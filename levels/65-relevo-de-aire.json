@@ -1,0 +1,38 @@
+{
+  "nombre": "Relevo de aire",
+  "pista": "El aire sopla mientras alguien pisa un botón, y un rato más. Los de arriba están sobre pisos que se rompen.",
+  "reglas": {"reaparecer": true},
+  "mapa": [
+    "..............................................................................",
+    "..............WWW..................YYYYYY.............ZZZZZZ..................",
+    "..............WWW..................YYYYYY.............ZZZZZZ..................",
+    "..............WWW..................YYYYYY.............ZZZZZZ..................",
+    "..............WWW..................YYYYYY.............ZZZZZZ........L.........",
+    "..............WWW.!..cc..dd!.gg....YYYYYY....kk..hh...ZZZZZZ..!.qq.......G....",
+    "..............WWW####~~##~~########YYYYYY####~~##~~###ZZZZZZ##################",
+    "..............WWW####..##..########YYYYYY####..##..###ZZZZZZ##################",
+    "..............WWW####..##..########YYYYYY.............ZZZZZZ##################",
+    "..............WWW####..##..########YYYYYY.............ZZZZZZ##################",
+    "..............WWW####..##..########YYYYYY.............ZZZZZZ##################",
+    "..............WWW####..##..########YYYYYY.............ZZZZZZ##################",
+    "..............WWW####..##..########YYYYYY.............ZZZZZZ##################",
+    "..............WWW####..##..########YYYYYY.............ZZZZZZ##################",
+    "..............WWW####..##..########YYYYYY.............ZZZZZZ##################",
+    ".P......aaaa..WWW####..##..########YYYYYY.............ZZZZZZ##################",
+    "#####################..##..########YYYYYY.............ZZZZZZ##################",
+    "#####################..##..########YYYYYY.............ZZZZZZ##################",
+    "#####################..##..########YYYYYY.............ZZZZZZ##################"
+  ],
+  "objetos": {
+    "a": {"tipo": "boton", "canal": "a", "requiere": "mitad", "modo": "mantener"},
+    "c": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 0.5},
+    "d": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 0.5},
+    "W": {"tipo": "viento", "dir": "arriba", "canal": "a"},
+    "g": {"tipo": "boton", "canal": "b", "requiere": 1, "modo": "mantener"},
+    "h": {"tipo": "boton", "canal": "b", "requiere": 1, "modo": "tiempo", "segundos": 0.75},
+    "Y": {"tipo": "viento", "dir": "arriba", "canal": "b"},
+    "k": {"tipo": "boton", "canal": "c", "requiere": 1, "modo": "tiempo", "segundos": 0.75},
+    "q": {"tipo": "boton", "canal": "c", "requiere": 1, "modo": "fijo"},
+    "Z": {"tipo": "viento", "dir": "arriba", "canal": "c"}
+  }
+}

@@ -39,30 +39,30 @@ Los 11 actuales suman 38 nuevos y los dos mundos nuevos, 18.
 ### 1. Primeros pasos
 | Archivo | Nombre | Usa | Idea central | Dif. |
 |---|---|---|---|---|
-| `62-la-caja-sirve-dos-veces` | La caja sirve dos veces | bloque, botón de caja, compuerta | La caja es primero el escalón para subir a un estante y después el peso del botón. Se empuja entre la mitad; si la llevan al botón antes de que suba alguien, nadie llega a la lámpara. Hay lugar para traerla de vuelta. | 2 |
+| `62-la-caja-sirve-dos-veces` | La caja sirve dos veces | bloque, botón de caja, compuerta | La caja es primero el escalón para subir a un estante y después el peso del botón. Se empuja entre la mitad; si la llevan al botón antes de que suba alguien, nadie llega a la lámpara. Hay lugar para traerla de vuelta. *Al armarlo:* el estante es de piso fino, para que se suba desde abajo. | 2 |
 | `63-pisos-que-se-turnan` | Pisos que se turnan | piso traspasable, puente, botón | Dos torres, una por grupo. El botón de cada piso arma el puente del piso siguiente de la otra torre. Nadie sube dos pisos seguidos sin esperar al otro grupo. | 2 |
-| `64-ida-y-vuelta` | Ida y vuelta | `escondido`, semillas, piso traspasable, puente con tiempo, ascensor | La lámpara aparece al principio, cuando ya están todos en la otra punta. Los pisos finos se suben pero no se bajan, así que se vuelve por otro camino: un grupo sostiene el ascensor y el otro le arma el puente. | 3 |
+| `64-ida-y-vuelta` | Ida y vuelta | `escondido`, semillas, piso traspasable, puente con tiempo, ascensor | La lámpara aparece al principio, cuando ya están todos en la otra punta. Los pisos finos se suben pero no se bajan, así que se vuelve por otro camino: un grupo sostiene el ascensor y el otro le arma el puente. *Al armarlo:* el ascensor queda arriba y no vuelve a bajar. | 3 |
 
 ### 2. Caminos
 | Archivo | Nombre | Usa | Idea central | Dif. |
 |---|---|---|---|---|
 | `65-relevo-de-aire` | Relevo de aire | ventilador, botón, pisos frágiles, `reaparecer` | El ventilador sube a unos mientras otros pisan el botón. Arriba hay otro botón, sobre piso frágil, que enciende el aire de los que quedaron. Hay que turnarse arriba para que no se corte. | 3 |
-| `66-trasbordo-en-marcha` | Trasbordo en marcha | `camara` con avance, plataforma con botón, cintas, `reaparecer` | La cámara va dejando atrás los botones de las plataformas. Cada botón tiene un gemelo más adelante: alguien tiene que llegar al nuevo antes de que el viejo salga de cuadro. | 3 |
-| `67-dormidos-en-la-cinta` | Dormidos en la cinta | `turnos` (mitad), cintas, plataforma, `reaparecer` | Se mueve un grupo por vez y las cintas siguen. Hay que elegir dónde quedarse dormido: una cinta lleva gratis al otro lado y otra tira al pozo. Los despiertos hacen de tope para los dormidos. | 4 |
+| `66-trasbordo-en-marcha` | Trasbordo en marcha | `camara` con avance, plataforma con botón, cintas, `reaparecer` | La cámara va dejando atrás los botones de las plataformas. Cada botón tiene un gemelo más adelante: alguien tiene que llegar al nuevo antes de que el viejo salga de cuadro. *Al armarlo:* sin `reaparecer`, porque con la cámara se cruzaban los pozos cayéndose. Los botones van en repisas, fuera del paso. | 3 |
+| `67-dormidos-en-la-cinta` | Dormidos en la cinta | `turnos` (mitad), cintas, plataforma, `reaparecer` | Se mueve un grupo por vez y las cintas siguen. Hay que elegir dónde quedarse dormido: una cinta lleva gratis al otro lado y otra tira al pozo. Los despiertos hacen de tope para los dormidos. *Al armarlo:* las cintas no tiran al pozo solas; en los bordes sopla un ventilador que sí empuja. La plataforma anda con un botón, para no depender de los turnos. | 4 |
 
 ### 3. Peligros
 | Archivo | Nombre | Usa | Idea central | Dif. |
 |---|---|---|---|---|
-| `68-entre-dos-fuegos` | Entre dos fuegos | dos escudos, cañones, rayos | Tiran de los dos lados. Un escudo mira adelante y el otro atrás, con el grupo en el medio. El de atrás solo puede caminar entre tiro y tiro, y los rayos obligan a frenar juntos. | 3 |
-| `69-uno-para-cada-lado` | Uno para cada lado | dos fantasmas, erizos, semillas | Hay un fantasma en cada punta. Caminar para un lado es dejar de mirar el otro: avanzan de a pasos cortos, avisando quién mira. | 4 |
+| `68-entre-dos-fuegos` | Entre dos fuegos | dos escudos, cañones, rayos | Tiran de los dos lados. Un escudo mira adelante y el otro atrás, con el grupo en el medio. El de atrás solo puede caminar entre tiro y tiro, y los rayos obligan a frenar juntos. *Al armarlo:* los tramos son túneles, así no se saltan los tiros, y un botón al final de cada uno apaga los cañones. | 3 |
+| `69-uno-para-cada-lado` | Uno para cada lado | dos fantasmas, erizos, semillas | Hay un fantasma en cada punta. Caminar para un lado es dejar de mirar el otro: avanzan de a pasos cortos, avisando quién mira. *Al armarlo:* hay un foso con erizo a cada lado, y se vuelve sobre los propios pasos por la lámpara. | 4 |
 | `70-el-rodador` | El Rodador | **jefe**; bloque, bichos, rayo | Ver sección 3. | 4 |
 
 ### 4. En equipo
 | Archivo | Nombre | Usa | Idea central | Dif. |
 |---|---|---|---|---|
-| `71-colgados-en-rojo` | Colgados en rojo | `cuerda`, `semaforo` | En rojo nadie puede tirar de la cuerda, y quien cuelga queda colgado. Cada pozo se cruza y se sube entero en un verde, o se espera el siguiente con alguien abajo. | 4 |
+| `71-colgados-en-rojo` | Colgados en rojo | `cuerda`, `semaforo` | En rojo nadie puede tirar de la cuerda, y quien cuelga queda colgado. Cada pozo se cruza y se sube entero en un verde, o se espera el siguiente con alguien abajo. *Al armarlo:* las semillas están adentro de los pozos: uno se deja caer y los demás lo suben. En el medio, un escalón de tres al que el último sube tirado por la cuerda. | 4 |
 | `72-viaje-de-a-dos` | Viaje de a dos * | `mano`, `energia`, cintas, `reaparecer` | Quien va guardado no gasta. La barra no alcanza si caminan todos: hay que llevarse entre sí y lanzarse en los pozos. Con cantidad impar, uno va solo, y la barra se calcula para ese caso. | 4 |
-| `73-un-tuki-por-el-techo` | Un tuki por el techo * | `compartido`, `girar: "propia"`, espinas | Un solo personaje que además se da vuelta. Girar es la tecla de uno, y caminar o saltar, de otros: hay que contar juntos antes de cada giro. | 5 |
+| `73-un-tuki-por-el-techo` | Un tuki por el techo * | `compartido`, `girar: "propia"`, espinas | Un solo personaje que además se da vuelta. Girar es la tecla de uno, y caminar o saltar, de otros: hay que contar juntos antes de cada giro. *Al armarlo:* son tres pisos; por el del medio se vuelve hacia la izquierda. | 5 |
 
 ### 5. Poderes
 | Archivo | Nombre | Usa | Idea central | Dif. |
