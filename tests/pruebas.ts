@@ -7,7 +7,7 @@ import { LIMITES, WebSocket, montarRelevo } from '../game/servidor/relevo';
 import { escuchar } from '../game/src/cliente/oido';
 import { abierto, siguiente } from '../game/src/cliente/progreso';
 import { Reproductor } from '../game/src/cliente/reproductor';
-import { Anfitrion, Canal, Sala, leerPaquete, codigoPegado, leerSala, limpiarCodigo, rechazo } from '../game/src/red/sala';
+import { Anfitrion, Canal, Lector, Sala, leerPaquete, codigoPegado, leerSala, limpiarCodigo, rechazo } from '../game/src/red/sala';
 import { OTRA_VERSION, VERSION } from '../game/src/red/version';
 import { Pieza, celdas } from '../game/src/sim/encastre';
 import { Mundo, Nivel, Jugador, validar, escalar, mando, SOLIDOS, T, IZQ, DER, SALTAR, ENTRAR, parte } from '../game/src/sim/mundo';
@@ -395,6 +395,8 @@ const planes: (Etapa[] | undefined)[] = [
     const q = m.pelotas.find((p) => p.x0 === (9 + 2 * i) * T + 3), e = q ? patear(m, j, q, 1) : j.x < 48 * T ? ir(m, j, 1) : 0;
     // Si otro le corta el paso, lo salta.
     const s = e & DER ? 1 : -1, tapa = m.jugadores.some((p) => p !== j && (p.x - j.x) * s > 0 && Math.abs(p.x - j.x) < 16 && Math.abs(p.y - j.y) < 12);
+    // Si tarda, a veces primero la patea para atrás: si no, puede repetir para siempre la misma patada al pozo.
+    if (q && e & IZQ && m.tick > 2400 && Math.floor(m.tick / 600) % 2) return IZQ;
     return e | (e && tapa && (Math.floor(m.tick / 30) + j.id) % 3 ? pulso(m, SALTAR) : 0);
   }, hasta: (m) => m.dianas[0].activo }, fin],
   , // 37: es un tablero, lo juega otro bot
@@ -580,11 +582,13 @@ const prueba = (nombre: string, f: () => string | void) => {
   try { console.log(`ok     ${nombre} ${f() ?? ''}`); } catch (e) { fallas++; console.log(`FALLA  ${nombre}: ${(e as Error).message}`); }
 };
 
+/** Los bots aprietan saltar de a toques: acá lo mantienen mientras suben, para el salto entero. */
+const sostiene = (j: Jugador) => (j.salto && j.vy * j.s < 0 ? SALTAR : 0);
 const correr = (m: Mundo, ticks: number, bot: Bot) => {
   if (m.tick % 40 === 0) viaja(m);
   for (let t = 0; t < ticks; t++) m.paso(new Map(m.mandos.length
-    ? m.mandos.map(({ id }) => [id, bot(m, m.jugadores[0], 0)])
-    : m.jugadores.map((j, i) => [j.id, bot(m, j, i)])));
+    ? m.mandos.map(({ id }) => [id, bot(m, m.jugadores[0], 0) | sostiene(m.jugadores[0])])
+    : m.jugadores.map((j, i) => [j.id, bot(m, j, i) | sostiene(j)])));
 };
 
 prueba('cantidades relativas', () => {
@@ -1050,8 +1054,9 @@ const sala = () => {
   const teclas: number[][] = [], pausas: number[] = [];
   let ultima: Sala | null = null;
   const a = new Anfitrion('ABC234', 'Host', (s) => { ultima = s; }, (id, b) => teclas.push([id, b]), (id) => pausas.push(id));
-  const sumar = (nombre: unknown = 'Bot') => {
-    const c = { recibido: [] as any[], cerrado: false, enviar(m: unknown) { this.recibido.push(m); }, cerrar() { this.cerrado = true; } };
+  let van = 0;
+  const sumar = (nombre: unknown = `Bot ${++van}`) => {
+    const c = { recibido: [] as any[], cerrado: false, enviar(m: unknown) { this.recibido.push(m); return true; }, cerrar() { this.cerrado = true; } };
     a.abrir(c as Canal, 0); a.recibir(c as Canal, { t: 'hola', nombre, v: VERSION }, 0);
     return c;
   };
@@ -1104,9 +1109,100 @@ prueba('los nombres quedan cortos y sin signos raros', () => {
   for (const n of ['  Ana María de los Ángeles', '\u202Eojo<b>', 'Z\u0351\u0352\u0353algo', '😀😀', 'Ñandú 7']) s.sumar(n);
   assert.deepStrictEqual(s.gente().slice(1).map((g) => g.nombre), ['Ana Marí', 'ojob', 'Zalgo', 'Tuki', 'Ñandú 7']);
 });
+prueba('el salto sube según cuánto se aprieta', () => {
+  const sube = (aprieta: number, reglas = {}) => {
+    const m = mini([...Array(9).fill('................'), 'P..........L..G.', '################'], {}, reglas), w = new Mundo(m, [1]);
+    w.paso(new Map([[1, 0]]));
+    const j = w.jugadores[0], y = j.y;
+    let alto = 0;
+    for (let t = 0; t < 90; t++) { w.paso(new Map([[1, t < aprieta ? SALTAR : 0]])); alto = Math.max(alto, y - j.y); }
+    return alto;
+  };
+  const altos = [1, 5, 7, 30].map((n) => sube(n));
+  assert(altos[0] >= T && altos[0] < 1.25 * T, `el toque sube ${altos[0]}`);
+  assert(altos[3] >= 2 * T && altos[3] < 3 * T, `entero sube ${altos[3]}`);
+  assert(altos.every((a, i) => !i || a > altos[i - 1]), altos.join());
+  // Con otra gravedad se corta en la misma proporción.
+  const media = { gravedad: 0.5 };
+  assert(Math.abs(sube(1, media) / sube(60, media) - altos[0] / altos[3]) < 0.12);
+  return `(${altos.join(', ')} píxeles)`;
+});
+prueba('los invitados ven el nivel que marca el host', () => {
+  const s = sala(), g = s.sumar(), ultima = () => leerSala(g.recibido.filter((m) => m.t === 'sala').pop().s)!.elegido;
+  assert.strictEqual(ultima(), -1);
+  s.a.elegir(4);
+  assert.strictEqual(ultima(), 4);
+  const van = g.recibido.length;
+  s.a.elegir(4);
+  assert.strictEqual(g.recibido.length, van);
+  s.a.recibir(g as Canal, { t: 'elegir', n: 9 }, 0);
+  assert.strictEqual(ultima(), 4);
+  const otro = s.sumar();
+  assert.strictEqual(otro.recibido[0].s.elegido, 4);
+});
+prueba('no se entra con un nombre que ya está en la sala', () => {
+  const s = sala();
+  const ana = s.sumar('Ana');
+  for (const n of ['Ana', ' ANA ', 'host']) {
+    const [m] = s.sumar(n).recibido;
+    assert.deepStrictEqual(m, { t: 'error', motivo: 'nombre' });
+    assert(rechazo(m)!.startsWith('Ya hay alguien con ese nombre'));
+  }
+  for (const n of ['', undefined, '😀'] as unknown[]) s.sumar(n ?? null);
+  assert.deepStrictEqual(s.gente().map((g) => g.nombre), ['Host', 'Ana', 'Tuki', 'Tuki 2', 'Tuki 3']);
+  s.a.cerrar(ana as Canal);
+  s.sumar('Ana');
+  assert.strictEqual(s.gente().length, 5);
+});
+for (const falla of ['ninguna', 'salteada', 'perdida']) prueba(`mandar solo lo que cambia da las mismas fotos, con ${falla}`, () => {
+  let antes = 0, ahora = 0;
+  for (const nivel of niveles) {
+    const a = new Anfitrion('ABC234', 'Host', () => {}, () => {});
+    let d: any = null, pedidos = 0, turno = 0, azar = 7, vistas = 0;
+    const lector = new Lector(niveles.length, () => { pedidos++; a.recibir(canal, { t: 'entera' }, 0); });
+    const canal: Canal = { cerrar() {}, enviar(m: any) {
+      if (m.t !== 'host') return true;
+      turno++;
+      if (falla === 'salteada' && turno % 7 === 0) return false; // no salió, y el host lo sabe
+      if (falla === 'perdida' && turno % 50 === 0) return true; // salió y no llegó
+      d = JSON.parse(JSON.stringify(m.d));
+      return true;
+    } };
+    a.abrir(canal, 0); a.recibir(canal, { t: 'hola', nombre: 'Ana', v: VERSION }, 0);
+    const ids = [1, 2, 3, 4, 5, 6, 7, 8], teclas = new Map<number, number>();
+    let m = new Mundo(nivel, ids);
+    for (let i = 0; i < 300; i++) {
+      for (const id of ids) if ((azar = (azar * 48271) % 2147483647) % 12 === 0) teclas.set(id, azar % 16);
+      m.paso(teclas);
+      const f = m.foto();
+      d = null;
+      a.publicar({ k: 'foto', f });
+      if (d) {
+        const p = lector.leer(d);
+        if (p) { vistas++; assert(JSON.stringify(p) === JSON.stringify({ k: 'foto', f }), `${nivel.id}, foto ${i}`); }
+        antes += JSON.stringify(f).length; ahora += JSON.stringify(d).length;
+      }
+      if (m.fase !== 'jugando') m = new Mundo(nivel, ids, i + 2);
+    }
+    assert(vistas >= (falla === 'ninguna' ? 300 : 250), `${nivel.id}: ${vistas} fotos`);
+    assert.strictEqual(pedidos > 0, falla === 'perdida', `${nivel.id}: ${pedidos} pedidos`);
+  }
+  assert(ahora * 4 < antes, `${ahora} de ${antes}`);
+  return `(${Math.round(antes / ahora)} veces menos)`;
+});
+prueba('los cambios rotos no rompen al invitado', () => {
+  let pedidos = 0;
+  const l = new Lector(5, () => { pedidos++; }), f = JSON.parse(JSON.stringify(new Mundo(niveles[0], [1, 2]).foto()));
+  for (const c of [null, 5, 'x', { nada: [1] }, { js: { length: [99] } }, { js: { 9: [1] } }, { tick: { x: [1] } }, { js: [null] }, JSON.parse('{"__proto__":{"roto":[1]}}')]) {
+    assert(l.leer({ k: 'foto', n: 1, f }));
+    assert.strictEqual(l.leer({ k: 'cambios', n: 2, c }), null, JSON.stringify(c));
+  }
+  assert.strictEqual(pedidos, 9);
+  assert.strictEqual(({} as any).roto, undefined);
+});
 prueba('no se juntan versiones distintas del juego', () => {
   const s = sala();
-  const c = { recibido: [] as any[], enviar(m: unknown) { this.recibido.push(m); }, cerrar() {} };
+  const c = { recibido: [] as any[], enviar(m: unknown) { this.recibido.push(m); return true; }, cerrar() {} };
   s.a.abrir(c as Canal, 0);
   s.a.recibir(c as Canal, { t: 'hola', nombre: 'Viejo' }, 0);
   assert.strictEqual(rechazo(c.recibido[0]), OTRA_VERSION);

@@ -10,6 +10,8 @@ export const ALTO = 14;
 const VEL = 1.5;
 const GRAVEDAD = 0.4;
 const SALTO = 5.5;
+/** Salto corto: al soltar la tecla subiendo, desde qué parte de la velocidad inicial se corta y cuánta queda. Con un toque sube una casilla. */
+const CORTE = { desde: 0.79, queda: 0.36 };
 const RESORTE = 9.4;
 const CAIDA_MAX = 6;
 const COYOTE = 6;
@@ -113,7 +115,7 @@ export interface Reglas {
    * `avance`: se mueve sola, a tantas casillas por segundo; nadie puede salir de cuadro y al que se atrasa lo empuja.
    */
   camara?: 'grupo' | 'propia' | { avance: number };
-  /** Casillas a las que se puede atraer a un compañero con la tecla de entrar; otra vez la tecla lo lanza. */
+  /** Casillas a las que se puede atraer a un compañero con la tecla de interactuar; otra vez la tecla lo lanza. */
   mano?: number;
   /** Segundos de movimiento por jugador, en una barra de todo el equipo. */
   energia?: number;
@@ -131,7 +133,7 @@ export interface Reglas {
   pelotas?: Cantidad;
   /** Cada jugador es una pieza que cae. `cada`: segundos por casilla. `meta`: filas para ganar; sin ella no termina. */
   encastre?: { cada: number; meta?: number };
-  /** La tecla de entrar da vuelta la gravedad: la `propia` o la de `todos` los jugadores. */
+  /** La tecla de interactuar da vuelta la gravedad: la `propia` o la de `todos` los jugadores. */
   girar?: 'propia' | 'todos';
 }
 
@@ -180,6 +182,8 @@ export interface Jugador extends Cuerpo {
   golpe: number;
   /** Se está yendo por una rampa resbalosa. */
   resbala: boolean;
+  /** Velocidad con la que saltó, mientras sube y todavía se puede cortar el salto; 0 si no. */
+  salto: number;
 }
 /** Una habilidad del mapa. `de`: quién la lleva; `dejo`: quién la soltó y todavía la está tocando. */
 interface Poder extends Caja { da: Da; de: number; dejo: number; x0: number; y0: number; vy: number }
@@ -504,7 +508,7 @@ export class Mundo {
     // Salen en fila desde P hacia la derecha; el mapa deja 8 lugares libres.
     ids.forEach((id, i) => this.jugadores.push({
       tipo: 'jugador', id, x: this.inicio.x + i * (ANCHO + 1), y: this.inicio.y + T - ALTO, w: ANCHO, h: ALTO,
-      vy: 0, restoX: 0, restoY: 0, dir: 1, piso: true, coyote: 0, buffer: 0, previo: 0, andando: false, dentro: false, cuelga: false, muerto: 0, posta: -1, en: 0, tiro: 0, envion: 0, queda: (this.reglas.relojes ?? 0) * 60, auto: 0, planea: false, golpe: 0, s: 1, vuelta: false, resbala: false,
+      vy: 0, restoX: 0, restoY: 0, dir: 1, piso: true, coyote: 0, buffer: 0, previo: 0, andando: false, dentro: false, cuelga: false, muerto: 0, posta: -1, en: 0, tiro: 0, envion: 0, queda: (this.reglas.relojes ?? 0) * 60, auto: 0, planea: false, golpe: 0, s: 1, vuelta: false, resbala: false, salto: 0,
     }));
     if (this.reglas.encastre) {
       // Una fila menos de las que entran: arriba va el cartel.
@@ -1095,7 +1099,7 @@ export class Mundo {
       const c = { x: p.x + 2, y: p.y + T - ALTO, w: ANCHO, h: ALTO }, suelo = c.y;
       while (suelo - c.y < 9 * T && !this.paredEn({ ...c, y: c.y - 1 }) && !this.pasables.some((q) => toca({ ...c, y: c.y - 1 }, q))) c.y--;
       if (this.ocupado(c, [j])) { j.muerto = 1; continue; }
-      Object.assign(j, { ...c, vy: 0, restoX: 0, restoY: 0, buffer: 0, coyote: 0, piso: false, cuelga: false, tiro: 0, envion: 0, resbala: false, s: 1, vuelta: this.volteado });
+      Object.assign(j, { ...c, vy: 0, restoX: 0, restoY: 0, buffer: 0, coyote: 0, piso: false, cuelga: false, tiro: 0, envion: 0, resbala: false, salto: 0, s: 1, vuelta: this.volteado });
     }
   }
 
@@ -1148,7 +1152,7 @@ export class Mundo {
       j.x = p.x; j.y = p.y; j.dir = p.dir;
       // Sale del lado de la cabeza.
       const y = p.s > 0 ? p.y - j.h : p.y + p.h;
-      if (nuevo & SALTAR && !this.ocupado({ x: p.x, y, w: j.w, h: j.h }, [j])) Object.assign(j, { en: 0, y, vy: -REBOTE * p.s, restoX: 0, restoY: 0 });
+      if (nuevo & SALTAR && !this.ocupado({ x: p.x, y, w: j.w, h: j.h }, [j])) Object.assign(j, { en: 0, y, vy: -REBOTE * p.s, salto: 0, restoX: 0, restoY: 0 });
     } else if (j.auto > 0) { if (nuevo & ENTRAR && !this.vehiculo!.muerto) this.bajar(j); } else if (j.dentro && nuevo & ENTRAR) {
       const y = this.portal.y + this.portal.h - j.h;
       // Si la puerta está ocupada, sale por encima de quien la tapa.
@@ -1443,12 +1447,19 @@ export class Mundo {
       const cargado = this.encima(j).some((m) => m.tipo === 'jugador');
       if (j.buffer && (j.coyote || this.reglas.vuelo) && (!cargado || this.reglas.vuelo || da === 'planear')) {
         j.vy = -j.s * (this.reglas.vuelo ? ALETEO : da === 'salto' ? SALTO_ALTO : SALTO); j.restoY = 0; j.buffer = 0; j.coyote = 0; j.piso = false;
+        j.salto = this.reglas.vuelo ? 0 : Math.abs(j.vy);
         // Quien salta desde arriba de uno que vuela conserva el envión; un aleteo lo corta.
         j.envion = monta?.envion ?? 0;
         if (this.reglas.energia) this.gasto += SALTO_CUESTA;
       }
+      // Soltar la tecla corta el salto: un toque es un saltito.
+      if (j.salto) {
+        const sube = -j.vy * j.s;
+        if (sube <= 0) j.salto = 0;
+        else if (!(e & SALTAR) && sube <= j.salto * CORTE.desde) { j.vy = -j.s * Math.min(sube, j.salto * CORTE.queda); j.salto = 0; }
+      }
       // En la corriente de aire se sube flotando.
-      if (this.vientos.some((v) => v.activo && v.dir === 'arriba' && toca(j, v))) j.vy = Math.max(j.vy - 0.7, -2.4);
+      if (this.vientos.some((v) => v.activo && v.dir === 'arriba' && toca(j, v))) { j.vy = Math.max(j.vy - 0.7, -2.4); j.salto = 0; }
       if (j.tiro) {
         const d = Math.sign(j.tiro);
         j.tiro -= d; j.vy = 0;
@@ -1465,7 +1476,7 @@ export class Mundo {
       if (rebota) {
         if (!pisado.clase) this.bichos = this.bichos.filter((b) => b !== pisado);
         else while (toca(j, pisado) && this.subir(j));
-        j.vy = pisado.clase && e & SALTAR ? -REBOTE_ALTO : -REBOTE; j.restoY = 0; j.coyote = 0; j.buffer = 0; j.envion = 0;
+        j.vy = pisado.clase && e & SALTAR ? -REBOTE_ALTO : -REBOTE; j.restoY = 0; j.coyote = 0; j.buffer = 0; j.envion = 0; j.salto = 0;
       }
       const junta = (x: Caja & { de: number }) => (!x.de || x.de === j.id) && toca(j, x);
       if (this.semillas.some(junta)) {
@@ -1482,9 +1493,9 @@ export class Mundo {
       if (cambia) this.agrandar(j, cambia.a);
       if (!this.escudos.some((x) => x.de === j.id)) { const x = this.escudos.find((q) => !q.de && toca(j, q)); if (x) x.de = j.id; }
       if (this.reglas.duelo === 'reloj' && nuevo & SALTAR && this.marcador.get(j.id)! < 0) this.marcador.set(j.id, Math.round(Math.abs(this.resta()) * 100));
-      if (j.vy * j.s >= 0 && this.resortes.some((r) => r.s === j.s && toca(j, r))) { j.vy = -RESORTE * j.s; j.restoY = 0; j.coyote = 0; j.envion = 0; }
+      if (j.vy * j.s >= 0 && this.resortes.some((r) => r.s === j.s && toca(j, r))) { j.vy = -RESORTE * j.s; j.restoY = 0; j.coyote = 0; j.envion = 0; j.salto = 0; }
       const lanza = j.vy * j.s >= 0 ? this.impulsores.find((q) => q.s === j.s && toca(j, q) && cx(j) >= q.x && cx(j) <= q.x + q.w) : undefined;
-      if (lanza) Object.assign(j, { vy: -lanza.vy * j.s, envion: lanza.vx, dir: Math.sign(lanza.vx), restoX: 0, restoY: 0, coyote: 0, buffer: 0, tiro: 0 });
+      if (lanza) Object.assign(j, { vy: -lanza.vy * j.s, envion: lanza.vx, dir: Math.sign(lanza.vx), restoX: 0, restoY: 0, coyote: 0, buffer: 0, tiro: 0, salto: 0 });
       const vacio = this.afuera(j, j.s);
       if (vacio || [...this.espinas, ...this.tiros, ...this.prohibidos, ...this.fantasmas, ...this.rocas, ...this.rayos.filter((x) => x.e === 2).map(filo),
         ...this.bichos.filter((b) => !rebota || b !== pisado)].some((p) => toca(j, p))) {
@@ -1654,7 +1665,7 @@ export function validar(n: Nivel): string[] {
   if (invertidas.some((z) => rampas.some((r) => toca(z, r)))) e.push('no puede haber rampas dentro de una zona invertida');
   if (invertidas.some((z) => n.mapa.some((f) => [...f].some((c, k) => c === '!' && k >= z.x && k < z.x + z.w)))) e.push('un punto de control no puede estar en las columnas de una zona invertida: se vuelve cayendo del cielo');
   if (n.reglas?.girar !== undefined && !['propia', 'todos'].includes(n.reglas.girar)) e.push('girar tiene que ser propia o todos');
-  if (n.reglas?.girar && (n.reglas.mano || de('poder').length)) e.push('girar usa la tecla de entrar: no se combina con mano ni con habilidades');
+  if (n.reglas?.girar && (n.reglas.mano || de('poder').length)) e.push('girar usa la tecla de interactuar: no se combina con mano ni con habilidades');
   if (invertible(n) && (n.modo || n.reglas?.cuerda || n.reglas?.vuelo || de('vehiculo').length)) e.push('la gravedad invertida es para la campaña y no se combina con cuerda, vuelo ni vehículo');
   if (zonas.some((a, i) => zonas.slice(i + 1).some((b) => toca(a, b)))) e.push('las zonas de gravedad no se pueden encimar');
   const propias = Object.values(n.objetos).some((o) => o.tipo === 'semilla');

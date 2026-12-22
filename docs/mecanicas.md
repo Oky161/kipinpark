@@ -6,6 +6,7 @@ Ideas del género; no es un inventario verificado de ningún juego. El objetivo 
 
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
+| Salto | siempre | un toque sube 1 casilla; manteniendo la tecla, 2 |
 | Apilarse | siempre | quien lleva a otro encima no salta |
 | Farol y portal | `L` y `G` | el portal abre cuando llega el farol, que ahí desaparece; se entra y se sale con la tecla. El farol pasa al chocar con otro, con medio segundo de espera; si quedan pegados no vuelve a pasar hasta que se separen |
 | Botón | letra + `boton` | `canal`, `requiere`, `modo`: `mantener` o `fijo`. Muestra cuántos faltan. Con `requiere: "bloque"` solo lo aprieta una caja y muestra su dibujo; en los demás, la caja cuenta como uno |
@@ -60,7 +61,7 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 
 | Regla | Valor | Efecto |
 |---|---|---|
-| `mano` | casillas | con la tecla de entrar se atrae y guarda a quien está enfrente; otra vez, lo lanza en línea recta. El guardado puede salir saltando |
+| `mano` | casillas | con la tecla de interactuar se atrae y guarda a quien está enfrente; otra vez, lo lanza en línea recta. El guardado puede salir saltando |
 | `energia` | segundos por jugador | barra de todo el equipo que se gasta al caminar y saltar; las cintas no gastan |
 | `turnos` | `de` (cantidad) y `segundos` | se mueve un grupo por vez; los demás duermen |
 | `escondido` | `true` | la lámpara aparece al juntar todas las semillas |
@@ -115,9 +116,9 @@ Se usan en el mundo Cada uno lo suyo: Botas y guantes, Con casco, Todos al carro
 
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
-| Habilidad | letra + `poder`, en una sola fila | `da`: `salto` (botas, salta el doble de alto), `fuerza` (guantes, empuja por dos), `romper` (casco, rompe bloques agrietados) o `planear` (alas, manteniendo saltar cae despacio). `cuantos` opcional; si no se pone, hay una cada cuatro jugadores, repartidas a lo ancho de la letra. Se agarra al tocarla y cada uno lleva una sola. Con la tecla de entrar se deja en el piso; quien la dejó tiene que separarse para volver a agarrarla. Al entrar al portal queda afuera. Si cae al vacío o a las espinas, vuelve a su lugar. No se combina con `vuelo`, `mano` ni `compartido` |
+| Habilidad | letra + `poder`, en una sola fila | `da`: `salto` (botas, salta el doble de alto), `fuerza` (guantes, empuja por dos), `romper` (casco, rompe bloques agrietados) o `planear` (alas, manteniendo saltar cae despacio). `cuantos` opcional; si no se pone, hay una cada cuatro jugadores, repartidas a lo ancho de la letra. Se agarra al tocarla y cada uno lleva una sola. Con la tecla de interactuar se deja en el piso; quien la dejó tiene que separarse para volver a agarrarla. Al entrar al portal queda afuera. Si cae al vacío o a las espinas, vuelve a su lugar. No se combina con `vuelo`, `mano` ni `compartido` |
 | Bloque agrietado | letra + `grieta` | Ocupa como el suelo. Lo rompe solo quien lleva el casco, al empujarlo de costado o caerle encima, de a un golpe. Pide que haya una habilidad de `romper` en el nivel |
-| Vehículo | letra + `vehiculo`, de 3 por 2 casillas; uno por nivel | Se sube tocándolo y anda solo con todos arriba. Derecha avanza, izquierda frena (y, si se sigue apretando, retrocede despacio) y saltar salta. Con 2, uno avanza y el otro frena y salta; con más, las tres partes se reparten en orden y se repiten, y cada una responde si la aprieta al menos la mitad de los que la tienen. Se baja con la tecla de entrar, solo quieto. Una pared lo frena; el vacío, las espinas y los enemigos reinician el nivel, y con `reaparecer` el vacío lo devuelve al último banderín con todos arriba. Junta semillas, relojes y la lámpara. No se combina con ascensores ni plataformas, y solo admite las reglas `tiempo`, `gravedad`, `reaparecer`, `oscuro`, `escondido` y `camara` compartida o propia |
+| Vehículo | letra + `vehiculo`, de 3 por 2 casillas; uno por nivel | Se sube tocándolo y anda solo con todos arriba. Derecha avanza, izquierda frena (y, si se sigue apretando, retrocede despacio) y saltar salta. Con 2, uno avanza y el otro frena y salta; con más, las tres partes se reparten en orden y se repiten, y cada una responde si la aprieta al menos la mitad de los que la tienen. Se baja con la tecla de interactuar, solo quieto. Una pared lo frena; el vacío, las espinas y los enemigos reinician el nivel, y con `reaparecer` el vacío lo devuelve al último banderín con todos arriba. Junta semillas, relojes y la lámpara. No se combina con ascensores ni plataformas, y solo admite las reglas `tiempo`, `gravedad`, `reaparecer`, `oscuro`, `escondido` y `camara` compartida o propia |
 
 Quien planea puede saltar con alguien encima, y lo lleva.
 
@@ -137,7 +138,7 @@ Cae hacia arriba quien esté en una zona invertida, haya tocado un marcador, lle
 
 | Regla | Valor | Efecto |
 |---|---|---|
-| `girar` | `"propia"` o `"todos"` | la tecla de entrar da vuelta a uno o a todo el equipo. Solo parado y sin nadie encima. No se combina con `mano` ni con habilidades, que usan la misma tecla |
+| `girar` | `"propia"` o `"todos"` | la tecla de interactuar da vuelta a uno o a todo el equipo. Solo parado y sin nadie encima. No se combina con `mano` ni con habilidades, que usan la misma tecla |
 
 - Al revés todo es un espejo: se apilan hacia abajo, quien lleva a otro no salta y empujan igual. Izquierda y derecha no cambian. Uno derecho y uno al revés solo chocan.
 - Caerse por arriba del mapa es como caer al pozo. Al reaparecer o salir del portal se vuelve a estar derecho, o como esté el equipo con `girar: "todos"`.

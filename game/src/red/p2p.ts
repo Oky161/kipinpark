@@ -1,7 +1,7 @@
 // Conexión directa entre navegadores. PeerJS solo presenta a los jugadores; la partida no pasa por él.
 import { Peer, DataConnection } from 'peerjs';
 import { COLA_MAX, Conexion, ESPERA, Eventos, SILENCIO } from './conexion';
-import { Anfitrion, Canal, LARGO_CODIGO, LETRAS, leerPaquete, leerSala, limpiarCodigo, rechazo } from './sala';
+import { Anfitrion, Canal, LARGO_CODIGO, LETRAS, Lector, leerSala, limpiarCodigo, rechazo } from './sala';
 import { VERSION } from './version';
 
 const PREFIJO = 'tukipark-v1-';
@@ -23,8 +23,9 @@ const motivoDe = (tipo: string) => ({
 
 const canalDe = (c: DataConnection): Canal => ({
   enviar(m, prescindible) {
-    if (!c.open || (prescindible && (c.dataChannel?.bufferedAmount ?? 0) > COLA_MAX)) return;
+    if (!c.open || (prescindible && (c.dataChannel?.bufferedAmount ?? 0) > COLA_MAX)) return false;
     c.send(m);
+    return true;
   },
   // Con margen para que salga el último mensaje.
   cerrar: () => { setTimeout(() => c.close(), 200); },
@@ -57,7 +58,7 @@ export function crear(nombre: string, ev: Eventos, intento = 0): Conexion {
     clearTimeout(limite);
     if (e.type === 'unavailable-id' && intento < 3) { cerrar(); otra = crear(nombre, ev, intento + 1); } else fallar(motivoDe(e.type));
   });
-  return { teclas() {}, color: (c) => (otra ? otra.color(c) : anfitrion.color(c)), pausa: () => (otra ? otra.pausa() : anfitrion.pausa()), publicar: (p) => (otra ? otra.publicar(p) : anfitrion.publicar(p)), cerrar };
+  return { teclas() {}, color: (c) => (otra ? otra.color(c) : anfitrion.color(c)), pausa: () => (otra ? otra.pausa() : anfitrion.pausa()), elegir: (n) => (otra ? otra.elegir(n) : anfitrion.elegir(n)), publicar: (p) => (otra ? otra.publicar(p) : anfitrion.publicar(p)), cerrar };
 }
 
 export function entrar(entrada: string, nombre: string, niveles: number, ev: Eventos): Conexion {
@@ -66,6 +67,7 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
   let cerrada = false;
   let dentro = false;
   let visto = performance.now();
+  const lector = new Lector(niveles, () => { if (con?.open) con.send({ t: 'entera' }); });
   const latido = setInterval(() => {
     if (con?.open) con.send({ t: 'vivo' });
     if (dentro && performance.now() - visto > SILENCIO) fallar('Se cortó la conexión con el host.');
@@ -84,11 +86,11 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
       const no = rechazo(m);
       if (no) fallar(no);
       else if (m.t === 'sala') { const s = leerSala(m.s); if (s) { dentro = true; ev.sala(s); } }
-      else if (m.t === 'host' && dentro) { const p = leerPaquete(m.d, niveles); if (p) ev.paquete(p); }
+      else if (m.t === 'host' && dentro) { const p = lector.leer(m.d); if (p) ev.paquete(p); }
     });
     c.on('close', () => fallar('El host cerró la sala.'));
     c.on('error', () => fallar('Se cortó la conexión con el host.'));
   });
   peer.on('error', (e) => { if (!dentro) fallar(motivoDe(e.type)); });
-  return { teclas: (b) => { if (con?.open) con.send({ t: 'teclas', b }); }, color: (c) => { if (con?.open) con.send({ t: 'color', c }); }, pausa: () => { if (con?.open) con.send({ t: 'pausa' }); }, publicar() {}, cerrar };
+  return { teclas: (b) => { if (con?.open) con.send({ t: 'teclas', b }); }, color: (c) => { if (con?.open) con.send({ t: 'color', c }); }, pausa: () => { if (con?.open) con.send({ t: 'pausa' }); }, elegir() {}, publicar() {}, cerrar };
 }

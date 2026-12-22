@@ -4,7 +4,7 @@ export const ACCIONES = [
   { id: 'izquierda', nombre: 'izquierda', bit: IZQ, base: 'KeyA' },
   { id: 'derecha', nombre: 'derecha', bit: DER, base: 'KeyD' },
   { id: 'saltar', nombre: 'saltar', bit: SALTAR, base: 'Space' },
-  { id: 'entrar', nombre: 'entrar / salir', bit: ENTRAR, base: 'KeyW' },
+  { id: 'entrar', nombre: 'interactuar', bit: ENTRAR, base: 'KeyW' },
 ] as const;
 
 const CLAVE = 'tukipark.teclas';
@@ -33,6 +33,9 @@ export function reasignar(id: string, listo: () => void): void {
     listo();
   };
 }
+
+/** Deja de esperar una tecla, sin cambiar nada. */
+export function noReasignar(): void { esperando = null; }
 
 const bitDe = (code: string) => ACCIONES.find((a) => mapa[a.id] === code)?.bit ?? 0;
 addEventListener('keydown', (e) => {

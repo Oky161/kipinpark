@@ -18,7 +18,7 @@ Tomadas por el usuario el 2026-12-21.
 | Primera versión | 5 a 8 mecánicas y 5 niveles; solo campaña |
 | Controles | Solo teclado, teclas configurables |
 | Destino | Jugar con amigos |
-| Git | Repositorio local |
+| Git | Repositorio en GitHub; cada push a `main` publica el juego |
 | Mecánicas | A largo plazo, todas las del catálogo |
 | REA | No se usa: el juego es original, no una copia |
 | Textos | Simples y directos; nada cursi |
@@ -32,20 +32,24 @@ Tomadas por el usuario el 2026-12-21.
 | Paredes | Dos tipos, igual que los ascensores: vuelven al soltar el botón o quedan abiertas |
 | Colores | Se eligen en la sala; cada color es de una sola persona |
 | Física | Personajes más pesados, saltos más cortos |
+| Salto | Según cuánto se aprieta: un toque sube una casilla; manteniendo, las dos de siempre |
 | Portal | Se puede salir después de entrar, con la misma tecla |
 | Enemigos | Algunos se derrotan; otros son invencibles: unos hacen rebotar al pisarlos y matan de costado, otros matan siempre |
-| Pausa | Cualquiera pausa y pausa a todos |
+| Pausa | Cualquiera pausa y pausa a todos. Dice "La pidió" y el nombre, con el color del personaje, también a quien la pidió. Desde ahí cada uno abre su Configuración; si otro toca Seguir, se cierra y la partida sigue |
 | Cuerda | Un jugador apenas puede arrastrar a otro; colgado no se camina ni se trepa por las paredes |
 | Textos en el nivel | Los menos posibles: números, semáforo, semillas y teclas son sprites. Sin descripción durante el nivel |
 | Contador del puente | Se ve en el puente, no en el botón |
 | Estilo | Minimalista en todo (menús, sala y sprites): ni un rectángulo de un solo color ni algo muy detallado. Los menús tienen que parecer de un juego, no un formulario |
 | Nombres | Chicos, sobre cada personaje y de su color; cortos para que nadie abuse. No tienen que tapar el juego |
 | Inicio, botones | Apenas más chicos que los de la sala, que está bien de tamaño |
-| Configuración | Reemplaza a Teclas en el inicio: volumen y teclas |
+| Configuración | Reemplaza a Teclas en el inicio: volumen y teclas. En la barra del nivel no hay botón de sonido |
 | Tamaño de los menús | Relativo a la ventana, para que no queden chicos en monitores grandes, pero con aire alrededor |
 | Ícono de la pestaña | El tuki naranja |
 | Inicio | Simétrico: todo centrado sobre un mismo eje |
 | Saltitos del menú | Una vez por segundo saltan entre 1 y 8 tukis, con el 1 como lo más probable y el 8 lo menos, en proporción de Fibonacci. Quiénes, al azar; a uno le puede tocar varias veces seguidas |
+| Nombres repetidos | No se entra a una sala con un nombre que ya está: avisa y deja elegir otro |
+| Tecla de interactuar | La W se llama Interactuar: es una sola para el portal, soltar habilidades, girar la gravedad, atraer y lanzar, y bajar del vehículo |
+| Nivel elegido | En la sala, los invitados ven la miniatura, el nombre y la descripción del nivel que marca el host, sin poder elegir |
 | Quién sos | En la sala, una flechita sobre tu personaje en vez de "vos" |
 | Selector de niveles | Separado por contenido y ordenado por dificultad |
 | Desbloqueo | Los niveles arrancan cerrados y se abren de a uno. Manda el progreso del host; ganar en la sala de otro también cuenta para uno |
@@ -64,7 +68,7 @@ Tomadas por el usuario el 2026-12-21.
 | Zonas de gravedad | Baja y alta, con botón opcional. Afectan a jugadores, cajas y pelotas |
 | Impulsores | Lanzan en arco hacia un costado; en el aire no se frena ni se dobla |
 | Niveles de la tanda A | Cinco: uno por mecánica y uno que las combina, en un mundo nuevo, A saltos, antes de Bajo presión |
-| Habilidades por jugador | Salto alto, empujar por dos, romper y planear llevando a otro. Salen de un objeto del mapa, una por jugador, y se sueltan con la tecla de entrar para que las agarre otro. Hay una de cada tipo cada cuatro jugadores; el nivel puede cambiarlo |
+| Habilidades por jugador | Salto alto, empujar por dos, romper y planear llevando a otro. Salen de un objeto del mapa, una por jugador, y se sueltan con la tecla de interactuar para que las agarre otro. Hay una de cada tipo cada cuatro jugadores; el nivel puede cambiarlo |
 | Romper | Rompe un bloque nuevo, agrietado; los ladrillos siguen siendo solo de la pelota |
 | Planear | Cae despacio manteniendo saltar, con un compañero encima |
 | Vehículo | Suben todos y cada uno maneja una parte: avanzar, frenar o saltar. Si falta alguien, no anda. Las partes repetidas necesitan que apriete al menos la mitad. Con 2, uno avanza y el otro frena y salta. Se baja solo quieto. La pared frena; el pozo reinicia o vuelve al punto de control |
@@ -83,6 +87,11 @@ Tomadas por el usuario el 2026-12-21.
 - El servicio público de PeerJS solo presenta a los jugadores; la partida viaja directo entre navegadores.
 - `game/servidor/` queda para probar en local y para el modo túnel, que pidió el usuario para pruebas.
 - Códigos de sala de 6 caracteres; host e invitados validan todo lo que reciben.
+- Para los nombres repetidos no cuentan las mayúsculas. A quien no puso nombre no se lo rechaza: queda como Tuki, Tuki 2, Tuki 3.
+- El host manda a cada invitado solo lo que cambió desde la última foto, no el estado completo. Si se pierde una, el invitado pide una entera.
+- El salto corto vale también con las botas y con otra gravedad, en la misma proporción. No cambia el aleteo, los rebotes, los resortes, los impulsores ni el vehículo.
+- Si alguien había apagado el sonido con el botón que ya no está, queda con el volumen en cero.
+- En la pausa, Escape primero cierra la Configuración y después sigue la partida.
 - El código se escribe en un solo campo, no en seis casillas. Al lado tiene Pegar, que acepta el código con espacios, en minúscula o el link entero. Si lo pegado no es un código de 6, dice Código inválido y no completa nada; con Ctrl+V es igual. Entrar se habilita al completarlo.
 - En los saltitos del menú los pesos del 1 al 8 son 34, 21, 13, 8, 5, 3, 2 y 1; con menos jugadores, los últimos de esa serie. Los elegidos saltan a la vez. En la sala, el máximo es la cantidad de jugadores.
 - Al tocar Volver o Menú se borra el código. Si falla la conexión queda, para poder corregirlo.
@@ -102,7 +111,7 @@ Tomadas por el usuario el 2026-12-21.
 - Las semillas son compartidas y obligatorias para abrir el portal.
 - Con control compartido, si varios tienen la misma tecla alcanza con que uno la apriete.
 - Con `reaparecer`, cada uno vuelve a su propio punto de control: si fuera del equipo, morir serviría para saltear partes.
-- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 39, 42, 43, del 46 al 49 y del 52 al 55. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
+- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 36, 39, 42, 43, del 46 al 49 y del 52 al 55. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
 - La cámara compartida se aleja en vez de frenar a los jugadores en el borde, porque hay niveles donde el grupo se separa.
 - La pared vuelve al soltar el botón en los niveles 1 y 4.
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
@@ -135,7 +144,7 @@ Tomadas por el usuario el 2026-12-21.
 - Donde hay zona invertida manda la zona: ahí la tecla no hace nada. No se gira con alguien encima.
 - Al reaparecer o salir del portal se vuelve a estar derecho.
 - En los niveles con gravedad invertida, lo que tiene suelo arriba y no abajo cuelga solo del techo: espinas, resortes, botones e impulsores.
-- El objeto que da vuelta es un imán, y es una habilidad más: uno por jugador y se deja con la tecla de entrar.
+- El objeto que da vuelta es un imán, y es una habilidad más: uno por jugador y se deja con la tecla de interactuar.
 - La zona invertida es verde azulada, para distinguirla de la liviana y la pesada.
 - La rampa resbalosa tiene tapa de hielo celeste. Quien está frenado por algo hace pie y puede saltar: por eso se sube en cadena. Empujando una caja también se hace pie.
 - El vehículo no resbala.

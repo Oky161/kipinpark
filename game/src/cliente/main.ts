@@ -13,9 +13,9 @@ import { limpiarHud, pintarHud } from './hud';
 import { brincar, escala, lienzoCandado, lienzoCorona, lienzoFlecha, lienzoTilde, paisaje, pintarTitulo, vestir } from './interfaz';
 import { pintarMiniatura } from './piezas';
 import { abierto, ganados, ganar, siguiente } from './progreso';
-import { alternarSonido, haySonido, ponerVolumen, sonar, volumenActual } from './sonidos';
+import { ponerVolumen, sonar, volumenActual } from './sonidos';
 import { colorTexto, lienzoTuki } from './sprites';
-import { ACCIONES, escuchar, nombreTecla, reasignar } from './teclas';
+import { ACCIONES, escuchar, noReasignar, nombreTecla, reasignar } from './teclas';
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 
@@ -53,13 +53,31 @@ const soyHost = () => !!sala && sala.host === sala.yo;
 
 const hud = $<HTMLCanvasElement>('estado');
 
+/** Volumen y teclas son los mismos del inicio: se mudan al cartel de pausa mientras se usan. */
+const ajustando = () => !$('en-ajustes').hidden;
+function ajustar(abrir: boolean): void {
+  if (abrir === ajustando()) return;
+  noReasignar();
+  pintarTeclas();
+  // Si la barra de volumen quedara marcada, se comería las teclas del juego.
+  volumen.blur();
+  $('en-ajustes').hidden = !abrir;
+  $('en-pausa').hidden = abrir;
+  $('pausado').textContent = abrir ? 'Configuración' : 'Pausa';
+  (abrir ? $('en-ajustes') : document.querySelector('[data-de=config]')!).prepend($('ajustes'));
+}
+
 function pintarPausa(de: number): void {
+  if (!de) ajustar(false);
   // Al volver, la línea de tiempo arranca de nuevo: la pausa no cuenta como demora de la red.
   if (pausado && !de) escena.reanudar();
   pausado = de;
   $('pausa').hidden = !de;
   const quien = sala?.gente.find((g) => g.id === de);
-  $('pausador').textContent = !quien ? '' : quien.id === sala!.yo ? 'La pediste vos.' : `La pidió ${quien.nombre}.`;
+  const nombre = document.createElement('span');
+  nombre.textContent = quien?.nombre ?? '';
+  if (quien) nombre.style.color = colorTexto(quien.color);
+  $('pausador').replaceChildren(...(quien ? ['La pidió ', nombre] : []));
 }
 
 /** Récord de este navegador en un modo sin fin. */
@@ -139,9 +157,22 @@ function pintarColores(): void {
   }));
 }
 
+/** Lo que ve un invitado del nivel que tiene marcado el host. */
+let visto = -2;
+function pintarVista(): void {
+  if (!sala || !niveles.length || sala.elegido === visto) return;
+  visto = sala.elegido;
+  const n = niveles[visto], c = $('vista').querySelector('canvas')!;
+  c.hidden = !n;
+  if (n) pintarMiniatura(c.getContext('2d')!, n, c.width, c.height);
+  $('vista').querySelector('h2')!.textContent = n ? rotulo(visto) : 'Sin nivel elegido';
+  $('vista').querySelector('p')!.textContent = n?.pista ?? '';
+}
+
 function pintarSala(): void {
   if (!sala) return;
   pintarColores();
+  pintarVista();
   escena.ponerGente(new Map(sala.gente.map((g) => [g.id, g])));
   // Solo si cambió: volver a escribirlo borraría lo seleccionado.
   if ($('codigo').textContent !== sala.codigo) $('codigo').textContent = sala.codigo;
@@ -186,15 +217,18 @@ function conectar(abrir: (ev: Eventos) => Conexion): void {
 
 // Escape o el botón: pausa para todos.
 const pausar = () => { if (nivelActual >= 0) conexion?.pausa(); };
-addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) pausar(); });
+addEventListener('keydown', (e) => {
+  if (e.code !== 'Escape' || e.repeat || e.defaultPrevented) return;
+  if (ajustando()) ajustar(false); else pausar();
+});
+$('configurar').onclick = () => { $('configurar').blur(); ajustar(true); };
+$('cerrar-ajustes').onclick = () => ajustar(false);
 for (const id of ['pausar', 'seguir']) $(id).onclick = () => { $(id).blur(); pausar(); };
-const pintarSonido = () => { $('sonido').textContent = `Sonido: ${haySonido() ? 'sí' : 'no'}`; };
-$('sonido').onclick = () => { $('sonido').blur(); alternarSonido(); pintarSonido(); };
 const volumen = $<HTMLInputElement>('volumen');
 /** El tramo lleno de la barra lo pinta el estilo con --v. */
 const pintarVolumen = () => volumen.style.setProperty('--v', String(Number(volumen.value) / 100));
 volumen.value = String(volumenActual());
-volumen.oninput = () => { ponerVolumen(Number(volumen.value)); pintarVolumen(); pintarSonido(); sonar('semilla'); };
+volumen.oninput = () => { ponerVolumen(Number(volumen.value)); pintarVolumen(); sonar('semilla'); };
 document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) sonar('clic'); }, true);
 
 // F3: medidor de rendimiento.
@@ -346,6 +380,7 @@ function verMundo(m: number): void {
   $('elegido').textContent = elegido < 0 ? 'Mundo cerrado' : rotulo(elegido);
   $('pista').textContent = elegido < 0 ? 'Se abre al ganar el último nivel del mundo anterior.' : niveles[elegido].pista;
   pintarEmpezar();
+  if (soyHost()) conexion?.elegir(elegido);
 }
 const elegir = (i: number) => { elegido = i; verMundo(mundos().indexOf(niveles[i].mundo!)); };
 const pintarEmpezar = () => { $<HTMLButtonElement>('empezar').disabled = !sala || sala.gente.length < 2 || elegido < 0; };
@@ -385,7 +420,6 @@ medirTitulo();
 revisarCodigo();
 if (codigo.value) ver('codigo');
 pintarTeclas();
-pintarSonido();
 pintarVolumen();
 pintarPortada();
 brincar($('gente'));

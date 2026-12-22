@@ -1,6 +1,6 @@
 {
   "nombre": "Botas y guantes",
-  "pista": "Las botas saltan más; los guantes empujan por dos. La tecla de entrar los deja en el piso.",
+  "pista": "Las botas saltan más; los guantes empujan por dos. La tecla de interactuar los deja en el piso.",
   "mapa": [
     "....................D......................E.........................",
     "....................D......................E.........................",

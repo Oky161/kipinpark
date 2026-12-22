@@ -40,7 +40,7 @@ button.menta, button[aria-pressed=true] { --liso: var(--pasto); }
 /* Lo secundario: más angosto, sobre el mismo eje. */
 .chico { align-self: center; width: 50%; margin-top: 6px; }
 #inicio .grande { min-height: 54px; }
-#inicio :is(.chico, #teclas button) { min-height: 45px; line-height: 18px; }
+:is(#inicio, #pausa) :is(.chico, #teclas button) { min-height: 45px; line-height: 18px; }
 #inicio[data-vista=principal] [data-de=principal], #inicio[data-vista=codigo] [data-de=codigo], #inicio[data-vista=config] [data-de=config] { display: flex; }
 #inicio[data-vista=config] #apodo { display: none; }
 #inicio label:not(#fila-volumen) { display: block; text-align: center; }
@@ -64,10 +64,16 @@ input { font: inherit; color: var(--tinta); }
 #aviso { min-height: 24px; margin-top: 9px; text-align: center; color: var(--tinta); }
 #modo { position: fixed; right: 12px; bottom: 6px; color: #b5d3cf; display: none; }
 
+#ajustes { display: flex; flex-direction: column; gap: 6px; }
+
 /* Sala */
 #sala { display: none; justify-content: center; align-items: flex-start; gap: 18px; padding: 54px 12px 0; max-height: calc(100vh / var(--k) - var(--suelo) - 110px); overflow: auto; }
 #sala .isla { width: 318px; text-align: center; }
 #sala .isla.solo-host { width: 516px; }
+#vista .mini { display: block; width: 100%; height: 126px; margin-bottom: 6px; }
+#vista .mini[hidden] { display: none; }
+#sala #vista h2 { margin: 0; line-height: 28px; }
+#vista p { margin-top: 3px; line-height: 20px; }
 #sala h2:not(:first-child) { margin-top: 9px; }
 #codigo { margin: 3px 0 6px; background: var(--cielo); font-size: 32px; line-height: 48px; user-select: all; }
 /* Seleccionado cambia la letra: el fondo quedaría corrido por el espacio entre letras. */
@@ -107,15 +113,15 @@ input { font: inherit; color: var(--tinta); }
 @media (prefers-reduced-motion: reduce) { #gente .flecha { animation: none; } }
 
 /* Durante el nivel */
-#barra { display: none; position: fixed; inset: 0 0 auto; height: 48px; padding: 0 102px 0 15px; gap: 15px; align-items: center; color: #fff; white-space: nowrap; }
+#barra { display: none; position: fixed; inset: 0 0 auto; height: 45px; padding: 0 102px 0 15px; gap: 15px; align-items: center; color: #fff; white-space: nowrap; }
 #titulo { font-weight: normal; overflow: hidden; }
-#barra .solo-host { margin-left: auto; }
+/* En fila y no en renglón: apretar un botón no mueve al de al lado. */
+body.host #barra .solo-host { display: flex; gap: 8px; margin-left: auto; }
 #barra button, #salir { min-height: 39px; height: 39px; padding: 0 3px; border-width: 6px 9px 12px; line-height: 21px; }
 #barra button:active, #salir:active { border-width: 12px 9px 6px; padding: 0 3px; }
-#sonido { min-width: 118px; }
 #salir { display: none; position: fixed; top: 3px; right: 12px; }
 #cartel { white-space: pre-line; position: fixed; inset: 30% 0 auto; text-align: center; font-size: clamp(32px, 6vw, 64px); line-height: 1.4; color: #fff; -webkit-text-stroke: 12px var(--tinta); paint-order: stroke fill; pointer-events: none; }
-body:not(.host) .solo-host { display: none; }
+body:not(.host) .solo-host, body.host .solo-invitado { display: none; }
 body[data-pantalla=inicio] #inicio, body[data-pantalla=inicio] #modo { display: block; }
 body[data-pantalla=sala] #sala, body[data-pantalla=juego] #barra { display: flex; }
 /* Lo que sobra alrededor del nivel es un marco liso: no muestra nada que otro no vea. */
@@ -123,11 +129,14 @@ body[data-pantalla=juego] { background: #264d53; }
 body[data-pantalla=juego] :is(#gente, #paisaje) { display: none; }
 body:not([data-pantalla=inicio]) #salir { display: block; }
 #estado { position: fixed; inset: 57px 0 auto; margin: auto; max-width: calc(92vw / var(--k)); pointer-events: none; }
-#estado[hidden], #pausa[hidden] { display: none; }
+#estado[hidden], #pausa[hidden], #pausa [hidden] { display: none; }
 #pausa { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #dff3eacc; }
 #pausa .isla { width: min(330px, 92vw); text-align: center; }
 #pausa h2 { font-size: 32px; line-height: 40px; }
 #pausador { margin: 6px 0 12px; }
+#pausa .chico { width: auto; min-width: 50%; padding-inline: 12px; }
+#en-ajustes { margin-top: 9px; text-align: left; }
+#en-ajustes .chico { display: block; margin-inline: auto; }
 body[data-pantalla=juego][data-senal="2"] #lienzo { outline: 8px solid #b3263f; outline-offset: -8px; }
 body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #estado) { visibility: hidden; }
 #medidor { position: fixed; left: 12px; top: 60px; margin: 0; padding: 6px 10px; background: #fff; font: inherit; }

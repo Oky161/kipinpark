@@ -1,6 +1,6 @@
 {
   "nombre": "Todos al carro",
-  "pista": "Suban todos: cada uno maneja una parte. Para bajar, frenen y usen la tecla de entrar.",
+  "pista": "Suban todos: cada uno maneja una parte. Para bajar, frenen y usen la tecla de interactuar.",
   "reglas": {"reaparecer":true},
   "mapa": [
     "..................................................................................................",

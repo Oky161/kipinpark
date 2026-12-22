@@ -1,6 +1,6 @@
 {
   "nombre": "Todos de cabeza",
-  "pista": "La tecla de entrar da vuelta a todo el equipo a la vez. Avisen antes de usarla.",
+  "pista": "La tecla de interactuar da vuelta a todo el equipo a la vez. Avisen antes de usarla.",
   "reglas": {"reaparecer":true,"girar":"todos"},
   "mapa": [
     "#################################################......#############################################",

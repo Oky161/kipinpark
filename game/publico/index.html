@@ -32,8 +32,10 @@
     <button type="button" data-ir="principal" class="chico">Volver</button>
   </form>
   <div class="vista" data-de="config">
+    <div id="ajustes">
     <label id="fila-volumen">Volumen <input id="volumen" type="range" min="0" max="100" step="5"></label>
     <div id="teclas"></div>
+    </div>
     <button data-ir="principal" class="chico">Volver</button>
   </div>
   <p id="aviso" role="status"></p>
@@ -60,22 +62,33 @@
     <p id="pista"></p>
     <button id="empezar" class="grande coral">Empezar</button>
   </section>
+  <section id="vista" class="isla solo-invitado" aria-live="polite">
+    <canvas class="mini" width="576" height="252"></canvas>
+    <h2></h2>
+    <p></p>
+  </section>
 </main>
 
 <ul id="gente" aria-label="Jugadores"></ul>
 
 <header id="barra">
   <strong id="titulo"></strong>
-  <span><button id="pausar">Pausa</button> <button id="sonido"></button></span>
-  <span class="solo-host"><button id="reiniciar">Reiniciar</button> <button id="volver">Sala</button></span>
+  <button id="pausar">Pausa</button>
+  <span class="solo-host"><button id="reiniciar">Reiniciar</button><button id="volver">Sala</button></span>
 </header>
 <canvas id="estado" role="img" hidden></canvas>
 <button id="salir">Menú</button>
 <div id="pausa" role="dialog" aria-labelledby="pausado" hidden>
   <div class="isla">
     <h2 id="pausado">Pausa</h2>
-    <p id="pausador"></p>
-    <button id="seguir" class="grande coral">Seguir</button>
+    <div id="en-pausa">
+      <p id="pausador"></p>
+      <button id="seguir" class="grande coral">Seguir</button>
+      <button id="configurar" class="chico">Configuración</button>
+    </div>
+    <div id="en-ajustes" hidden>
+      <button id="cerrar-ajustes" class="chico">Volver</button>
+    </div>
   </div>
 </div>
 <pre id="medidor" hidden></pre>

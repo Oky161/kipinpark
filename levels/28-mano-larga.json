@@ -1,6 +1,6 @@
 {
   "nombre": "Mano larga",
-  "pista": "La tecla de entrar atrae a quien tengas enfrente y, después, lo lanza.",
+  "pista": "La tecla de interactuar atrae a quien tengas enfrente y, después, lo lanza.",
   "reglas": {"mano":8,"reaparecer":true},
   "mapa": [
     "................................................................",

@@ -1,5 +1,5 @@
 // Modo de prueba: todo pasa por el servidor de la PC. Las reglas de la sala son las mismas que en directo.
-import { Anfitrion, Canal, leerPaquete, leerSala, limpiarCodigo, rechazo } from './sala';
+import { Anfitrion, Canal, Lector, leerSala, limpiarCodigo, rechazo } from './sala';
 import { VERSION } from './version';
 import { COLA_MAX, Conexion, ESPERA, Eventos, SILENCIO } from './conexion';
 
@@ -34,7 +34,11 @@ export function crear(nombre: string, ev: Eventos): Conexion {
     if (!anfitrion || !Number.isInteger(o.n)) return;
     if (o.abre) {
       const canal: Canal = {
-        enviar: (m, prescindible) => { if (!prescindible || ws.bufferedAmount < COLA_MAX) mandar({ n: o.n, m }); },
+        enviar: (m, prescindible) => {
+          if (prescindible && ws.bufferedAmount >= COLA_MAX) return false;
+          mandar({ n: o.n, m });
+          return true;
+        },
         cerrar: () => mandar({ n: o.n, echar: true }),
       };
       canales.set(o.n, canal);
@@ -45,7 +49,7 @@ export function crear(nombre: string, ev: Eventos): Conexion {
     if (!canal) return;
     if (o.cierra) { canales.delete(o.n); anfitrion.cerrar(canal); } else anfitrion.recibir(canal, o.m, performance.now());
   };
-  return { teclas() {}, color: (c) => anfitrion?.color(c), pausa: () => anfitrion?.pausa(), publicar: (p) => anfitrion?.publicar(p), cerrar };
+  return { teclas() {}, color: (c) => anfitrion?.color(c), pausa: () => anfitrion?.pausa(), elegir: (n) => anfitrion?.elegir(n), publicar: (p) => anfitrion?.publicar(p), cerrar };
 }
 
 export function entrar(codigo: string, nombre: string, niveles: number, ev: Eventos): Conexion {
@@ -54,6 +58,7 @@ export function entrar(codigo: string, nombre: string, niveles: number, ev: Even
   let dentro = false;
   let visto = performance.now();
   const mandar = (o: unknown) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(o)); };
+  const lector = new Lector(niveles, () => mandar({ t: 'entera' }));
   const latido = setInterval(() => {
     mandar({ t: 'vivo' });
     if (performance.now() - visto > SILENCIO) fallar(CORTE);
@@ -70,7 +75,7 @@ export function entrar(codigo: string, nombre: string, niveles: number, ev: Even
     const no = rechazo(m);
     if (no) fallar(no);
     else if (m.t === 'sala') { const s = leerSala(m.s); if (s) { dentro = true; ev.sala(s); } }
-    else if (m.t === 'host' && dentro) { const p = leerPaquete(m.d, niveles); if (p) ev.paquete(p); }
+    else if (m.t === 'host' && dentro) { const p = lector.leer(m.d); if (p) ev.paquete(p); }
   };
-  return { teclas: (b) => mandar({ t: 'teclas', b }), color: (c) => mandar({ t: 'color', c }), pausa: () => mandar({ t: 'pausa' }), publicar() {}, cerrar };
+  return { teclas: (b) => mandar({ t: 'teclas', b }), color: (c) => mandar({ t: 'color', c }), pausa: () => mandar({ t: 'pausa' }), elegir() {}, publicar() {}, cerrar };
 }
