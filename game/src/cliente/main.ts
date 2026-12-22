@@ -7,10 +7,13 @@ import { cargarFuente } from './dibujo/fuente';
 import { prepararChangelog } from './pantallas/changelog';
 import { $, avisar, mostrar } from './pantallas/comun';
 import { prepararConfiguracion } from './pantallas/configuracion';
+import { anotar } from './logros/guardado';
 import { actualizar, prepararInicio, revisarCodigo, ver } from './pantallas/inicio';
 import { brincar, paisaje, vestir } from './pantallas/interfaz';
 import { mostrarFoto, mostrarGente, mostrarNivel, mostrarPausa, prepararJuego } from './pantallas/juego';
+import { prepararLogros } from './pantallas/logros';
 import { elegirDespuesDe, elegirSiguiente, prepararNiveles } from './pantallas/niveles';
+import { dejarCuenta } from './pantallas/premio';
 import { pintarPortada, pintarSala, prepararSala } from './pantallas/sala';
 import { cargar, cortar, escucharPartida, salir, teclear } from './partida';
 import { sonar } from './sonido/sonidos';
@@ -22,11 +25,11 @@ escucharPartida({
   nivel: mostrarNivel,
   foto: mostrarFoto,
   pausa: mostrarPausa,
-  espera(n) { if (n >= 0) elegirDespuesDe(n); mostrar('sala'); },
-  fin(motivo) { avisar(motivo); pintarPortada(); mostrar('inicio'); },
+  espera(n) { if (n >= 0) elegirDespuesDe(n); mostrar('sala'); dejarCuenta(); },
+  fin(motivo) { dejarCuenta(); avisar(motivo); pintarPortada(); mostrar('inicio'); },
 });
 escuchar(teclear);
-addEventListener('pagehide', cortar);
+addEventListener('pagehide', () => { dejarCuenta(); cortar(); });
 document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) sonar('clic'); }, true);
 $('salir').onclick = () => { salir(''); ver('principal'); };
 
@@ -37,6 +40,7 @@ prepararJuego();
 prepararInicio();
 prepararConfiguracion();
 prepararChangelog();
+prepararLogros();
 prepararNiveles();
 prepararSala();
 pintarPortada();
@@ -49,6 +53,8 @@ Promise.all([traer('niveles.json'), traer('modo.json')]).then(([n, m]: [Nivel[],
   const porTunel = m.modo === 'tunel';
   $('modo').textContent = `Versión ${VERSION_PUBLICA}${porTunel ? ' · modo túnel (pruebas)' : ''}`;
   cargar(n, porTunel ? tunel : directo);
+  // Lo ganado antes de que existieran los logros, o en otra versión, cuenta sin avisar.
+  anotar(n);
   elegirSiguiente();
   $<HTMLButtonElement>('crear').disabled = false;
   revisarCodigo();

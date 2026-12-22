@@ -2,8 +2,10 @@
 import { pintarMiniatura } from '../dibujo/piezas/miniatura';
 import { empezar, laSala, losNiveles, marcarNivel } from '../partida';
 import { abierto, ganados, siguiente } from '../progreso';
+import { guardado } from '../logros/guardado';
+import { justo, NOMBRES } from '../logros/medallas';
 import { $ } from './comun';
-import { lienzoCandado, lienzoTilde } from './interfaz';
+import { lienzoCandado, lienzoMedalla, lienzoTilde } from './interfaz';
 
 /** El marcado. */
 let elegido = 0;
@@ -32,7 +34,7 @@ function mini(i: number): HTMLCanvasElement {
 
 /** Muestra un mundo; si el nivel elegido no es de ahí, pasa al que toca jugar. Siempre hay uno: el primero está abierto. */
 function verMundo(m: number): void {
-  const niveles = losNiveles(), g = ganados(), nombres = mundos();
+  const niveles = losNiveles(), g = ganados(), nombres = mundos(), { marcas } = guardado();
   const suyos = niveles.flatMap((n, i) => (n.mundo === nombres[m] ? [i] : [])), libres = suyos.filter((i) => abierto(niveles, i, g));
   if (!libres.includes(elegido)) elegido = libres.find((i) => !g.has(niveles[i].id)) ?? libres[0];
   const campaña = !niveles[suyos[0]].modo;
@@ -51,16 +53,19 @@ function verMundo(m: number): void {
     b.onclick = () => verMundo(m + paso);
   }
   $('niveles').replaceChildren(...suyos.map((i) => {
-    const b = document.createElement('button'), libre = libres.includes(i), ganado = g.has(niveles[i].id), texto = document.createElement('span');
+    const b = document.createElement('button'), marca = marcas[niveles[i].id], libre = libres.includes(i), ganado = g.has(niveles[i].id), texto = document.createElement('span');
+    // La medalla y el mejor tiempo, con cuántos eran.
+    const mejor = marca && ganado ? `${marca.m ? `${NOMBRES[marca.m]}, ` : ''}${justo(marca.t)} con ${marca.n}` : '';
     b.type = 'button';
     b.disabled = !libre;
-    b.title = libre ? niveles[i].nombre : 'Se abre al ganar el anterior';
-    b.setAttribute('aria-label', `${rotulo(i)}${libre ? ganado ? ', ganado' : '' : ', cerrado'}`);
+    b.title = libre ? `${niveles[i].nombre}${mejor && `. ${mejor}`}` : 'Se abre al ganar el anterior';
+    b.setAttribute('aria-label', `${rotulo(i)}${libre ? ganado ? `, ganado${mejor && `. ${mejor}`}` : '' : ', cerrado'}`);
     b.setAttribute('aria-pressed', String(i === elegido));
     texto.textContent = campaña ? numero(i) : niveles[i].nombre;
     if (libre) b.append(mini(i), texto);
     else { const c = document.createElement('span'); c.className = 'cerrado'; c.append(lienzoCandado()); b.append(c, texto); }
     if (campaña && ganado) { const t = lienzoTilde(); t.classList.add('tilde'); b.append(t); }
+    if (marca?.m && ganado) { const c = lienzoMedalla(marca.m); c.classList.add('medalla'); b.append(c); }
     b.onclick = () => { elegido = i; verMundo(m); };
     return b;
   }));

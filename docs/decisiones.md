@@ -211,3 +211,8 @@ Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde co
 - El Tragón aguanta 2 golpes en la última fase: una ronda completa de dientes cada uno. Después del primero le vuelven a salir.
 - En la fase 3 de El Tragón, la lengua sale después de cada diente roto y se queda afuera al vencerlo: quien rompe siempre tiene cómo volver. Si cae al pozo, gasta una vida y reaparece, y el casco vuelve a su lugar.
 - La caja de El Tragón vuelve sola a su lugar si toca la boca cerrada o queda contra la pared de enfrente.
+- Medallas: disco de bronce, rombo de plata y estrella de oro, para distinguirlas también por la forma. El mejor tiempo se lee al pasar por el nivel en el selector.
+- La pausa al ganar pasa de 1,5 a 3 segundos, para leer el tiempo y la medalla. Al perder sigue igual.
+- Con límite de tiempo, el bronce es terminar y la plata queda a mitad de camino entre el oro y ese límite.
+- El Muro con 8 usa para las medallas el tiempo del bot con 5: con 8 tuvo suerte.
+- Si en un duelo empatan todos, no cuenta como ganado para los logros. Lo caminado en un intento perdido sí suma. El aviso de un logro no lleva sonido.

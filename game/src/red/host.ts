@@ -8,6 +8,8 @@ const PASO = 1000 / 60;
 /** Cada cuánto se mira el reloj, en ms: más seguido que un paso, para que cada foto salga apenas toca. */
 const LATIDO = 4;
 const PAUSA_FIN = 1500;
+/** Al ganar se leen el tiempo y la medalla. */
+const PAUSA_VICTORIA = 3000;
 const PAUSA_PUNTAJE = 5000;
 
 export class Host {
@@ -76,7 +78,7 @@ export class Host {
       publicar = true;
     }
     if (m.fase === 'jugando') { if (publicar) this.publicar({ k: 'foto', f: m.foto() }); return; }
-    if (!this.finEn) { this.finEn = ahora + (m.fase === 'fin' ? PAUSA_PUNTAJE : PAUSA_FIN); this.publicar({ k: 'foto', f: m.foto() }); }
+    if (!this.finEn) { this.finEn = ahora + { fin: PAUSA_PUNTAJE, victoria: PAUSA_VICTORIA, derrota: PAUSA_FIN }[m.fase]; this.publicar({ k: 'foto', f: m.foto() }); }
     else if (ahora >= this.finEn) {
       if (m.fase !== 'victoria') this.empezar(this.n, m.vuelta());
       else if (this.niveles[this.n + 1] && !this.niveles[this.n + 1].modo) this.empezar(this.n + 1);

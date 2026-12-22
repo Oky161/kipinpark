@@ -20,7 +20,7 @@
   <div class="vista" data-de="principal">
     <button id="crear" class="grande coral" disabled>Crear sala</button>
     <button data-ir="codigo" class="grande menta">Unirse</button>
-    <button data-ir="config" class="chico">Configuración</button>
+    <div class="par"><button data-ir="config" class="chico">Configuración</button><button class="chico ver-logros" aria-haspopup="dialog">Logros</button></div>
   </div>
   <form id="unirse" class="vista" data-de="codigo">
     <label for="entrada">Código de la sala</label>
@@ -42,11 +42,20 @@
 </main>
 <small id="modo"></small>
 <button id="ver-novedades" aria-haspopup="dialog">Changelog</button>
-<dialog id="novedades" aria-labelledby="novedades-titulo">
+<dialog id="novedades" class="cartelera" aria-labelledby="novedades-titulo">
   <div class="isla">
     <h2 id="novedades-titulo">Changelog</h2>
-    <div id="versiones" tabindex="0" autofocus></div>
+    <div id="versiones" class="rollo" tabindex="0" autofocus></div>
     <button id="cerrar-novedades" class="chico">Volver</button>
+  </div>
+</dialog>
+
+<dialog id="logros" class="cartelera" aria-labelledby="logros-titulo">
+  <div class="isla">
+    <h2 id="logros-titulo">Logros</h2>
+    <p id="logros-total"></p>
+    <div id="rollo-logros" class="rollo" tabindex="0" autofocus><ul id="lista-logros"></ul></div>
+    <button id="cerrar-logros" class="chico">Volver</button>
   </div>
 </dialog>
 
@@ -57,6 +66,7 @@
     <div id="copiar"><button id="copiar-codigo">Copiar código</button><button id="copiar-link">Copiar link</button></div>
     <h2>Tu color</h2>
     <div id="colores" role="group" aria-label="Tu color"></div>
+    <button class="chico ver-logros" aria-haspopup="dialog">Logros</button>
     <p id="espera" role="status"></p>
   </section>
   <section class="isla solo-host">
@@ -81,6 +91,7 @@
 
 <header id="barra">
   <strong id="titulo"></strong>
+  <span id="tiempo" aria-label="Tiempo del intento" hidden></span>
   <button id="pausar">Pausa</button>
   <span class="solo-host"><button id="reiniciar">Reiniciar</button><button id="volver">Sala</button></span>
 </header>
@@ -101,6 +112,8 @@
 </div>
 <pre id="medidor" hidden></pre>
 <div id="cartel" role="status"></div>
+<div id="premio" class="isla" role="status" hidden></div>
+<div id="conseguido" class="isla" role="status" hidden></div>
 <script src="juego.js"></script>
 </body>
 </html>
