@@ -61,6 +61,7 @@ Tomadas por el usuario el 2026-12-21.
 | Reloj propio | Cada uno tiene su cuenta sobre la cabeza; si una llega a cero, pierden todos. Se frena al entrar al portal. El reloj del mapa suma solo a quien lo toca y desaparece |
 | Zonas de gravedad | Baja y alta, con botón opcional. Afectan a jugadores, cajas y pelotas |
 | Impulsores | Lanzan en arco hacia un costado; en el aire no se frena ni se dobla |
+| Niveles de la tanda A | Cinco: uno por mecánica y uno que las combina, en un mundo nuevo, A saltos, antes de Bajo presión |
 
 ## Derivadas (elegidas por Claude, revisables)
 
@@ -82,13 +83,13 @@ Tomadas por el usuario el 2026-12-21.
 - Las semillas son compartidas y obligatorias para abrir el portal.
 - Con control compartido, si varios tienen la misma tecla alcanza con que uno la apriete.
 - Con `reaparecer`, cada uno vuelve a su propio punto de control: si fuera del equipo, morir serviría para saltear partes.
-- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30 y 32. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
+- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 39, 42 y 43. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
 - La cámara compartida se aleja en vez de frenar a los jugadores en el borde, porque hay niveles donde el grupo se separa.
 - La pared vuelve al soltar el botón en los niveles 1 y 4.
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
 - Estilo minimalista: hasta tres tonos por pieza (base, luz arriba, sombra abajo), sin texturas ni contornos negros; fondo de lomas lisas. Los contornos quedan solo en números y nombres dentro del nivel, para leerlos.
 - La letra es propia, dibujada en código. Si a un nombre le falta una letra, sale con la del sistema.
-- Los mundos son siete, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, y Bajo presión. Hasta seis niveles por mundo, para que el botón Empezar entre en pantallas chicas. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
+- Los mundos son ocho, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, A saltos, y Bajo presión. Hasta seis niveles por mundo, para que el botón Empezar entre en pantallas chicas. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
 - La apertura es una sola fila de principio a fin: el último nivel de un mundo abre el primero del siguiente. Sin fin y duelos están siempre abiertos.
 - El progreso se guarda en cada navegador: borrar sus datos lo reinicia.
 - El primer número con el formato nuevo es 1.1.0. Para no mezclar versiones se sigue comparando una huella interna que no se muestra.
@@ -103,5 +104,7 @@ Tomadas por el usuario el 2026-12-21.
 - La semilla propia lleva el ojo del tuki, para no confundirla con la común, que es naranja como el primer color.
 - El reloj propio no va en el cartel de arriba, solo sobre cada uno. A quien tiene a alguien parado encima se le ve al costado. En los últimos cinco segundos de cualquiera, suena para todos.
 - El impulsor es rosa como el hongo: lo rosa lanza. Lleva también a los que van encima, que pueden saltar en pleno vuelo.
-- Las zonas livianas son lilas con flechas hacia arriba; las pesadas, grises con flechas hacia abajo. Apagadas muestran solo las esquinas.
+- Las zonas livianas son lilas con flechas hacia arriba; las pesadas, grises con flechas hacia abajo. Apagadas muestran el borde punteado, para que se vea qué prende el botón.
 - Al cambiar el nombre, lo guardado en cada navegador pasa solo al nuevo: `guardado.ts` es lo único del código que todavía nombra al anterior, y no hay que sacarlo.
+- Los relojes del mapa no cambian con la cantidad: con pocos jugadores sobran y el nivel es más fácil. En Un reloj cada uno son 30 segundos y en Semillas en el aire 50; hay que ajustarlos jugando.
+- En Por el aire, el que lleva a otro cae al vacío y reaparece: hace falta ese salto para prender el puente.

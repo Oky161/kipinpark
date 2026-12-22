@@ -149,12 +149,13 @@ export const pintarVentilador = (activo: boolean, giro: number): Pintor => (g, w
   for (let m = 8; m < w; m += 16) { const a = [6, 4, 2][giro]; r(g, activo ? '#7cc6ff' : METAL[1], m - a, 1, a * 2, 2); }
 };
 
-/** Zona de gravedad: teñida si está activa; apagada quedan solo las esquinas. Lila es liviana y gris azulada es pesada. */
+/** Zona de gravedad: teñida si está activa; apagada queda el borde punteado. Lila es liviana y gris azulada es pesada. */
 export const TONO_GRAVEDAD = (fuerza: number) => (fuerza < 1 ? 0xa07bf0 : 0x5a6b8c);
 export const pintarGravedad = (fuerza: number, activo: boolean): Pintor => (g, w, h) => {
   const c = hex(TONO_GRAVEDAD(fuerza));
   if (activo) { g.globalAlpha = 0.2; r(g, c, 0, 0, w, h); }
   g.globalAlpha = 0.7;
+  if (!activo) for (let y = h - 16; y > 0; y -= 8) for (const x of [0, w - 2]) r(g, c, x, y, 2, 4);
   for (const x of [0, w - 8]) for (const y of [0, h - 2]) r(g, c, x, y, 8, 2);
   for (const x of [0, w - 2]) for (const y of [2, h - 8]) r(g, c, x, y, 2, 6);
   g.globalAlpha = 1;

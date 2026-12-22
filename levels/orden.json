@@ -6,6 +6,7 @@
     { "nombre": "En equipo", "niveles": ["21-cajas-de-colores", "11-atados", "28-mano-larga", "30-por-turnos", "29-poca-energia", "15-un-solo-tuki"] },
     { "nombre": "Poderes", "niveles": ["16-paso-de-luna", "23-escudo", "26-chicos-y-grandes", "27-aleteo"] },
     { "nombre": "Pelotas y piezas", "niveles": ["32-pelota", "35-ladrillos", "36-una-para-cada-uno", "37-a-encastrar"] },
+    { "nombre": "A saltos", "niveles": ["39-cada-uno-la-suya", "41-liviano-y-pesado", "40-un-reloj-cada-uno", "42-por-el-aire", "43-semillas-en-el-aire"] },
     { "nombre": "Bajo presión", "niveles": ["12-quietos", "19-camara-en-movimiento", "13-a-oscuras", "31-contra-reloj", "14-se-viene-la-niebla", "34-todo-junto"] }
   ]
 }

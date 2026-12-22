@@ -97,7 +97,7 @@ Se usa en Desde abajo, junto con el rayo acostado.
 
 ## Implementadas (tanda 6)
 
-Todavía sin niveles. Se reinician con el nivel; si alguien se desconecta, el nivel arranca de nuevo adaptado a los que quedan.
+Se usan en el mundo A saltos: Cada uno la suya, Liviano y pesado, Un reloj cada uno, Por el aire y Semillas en el aire. Se reinician con el nivel; si alguien se desconecta, el nivel arranca de nuevo adaptado a los que quedan.
 
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
