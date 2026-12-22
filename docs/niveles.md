@@ -7,7 +7,7 @@ Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `m
 - Una `rampa` ocupa un rectángulo tan ancho como alto (empinada) o del doble de ancho (suave), con suelo en toda su base.
 - Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad) o `"cuarto"` (y `"bloque"` en botones); se ajustan a los jugadores presentes.
 
-Un jefe es un objeto más, `jefe`, con su lista `fases`. Con jefe, cualquier otro objeto puede llevar `fases` (en cuáles existe, contando desde 1), y una lista en un parámetro es un valor por fase. El detalle, en `mecanicas.md`. Cada fase se revisa como un nivel aparte.
+Un jefe es un objeto más, `jefe`, con su lista `fases`. Con jefe, cualquier otro objeto puede llevar `fases` (en cuáles existe, contando desde 1), y una lista en un parámetro es un valor por fase. El detalle, en `mecanicas.md`. Cada fase se revisa como un nivel aparte. La forma de perder va en `muerte`: `"todo"`, `"fase"` o vidas del equipo, `{"vidas": 4, "mas": "mitad"}`.
 
 ```json
 "J": {"tipo": "jefe", "aspecto": "muro", "canal": "a", "muerte": "fase", "fases": [
@@ -42,6 +42,8 @@ Al diseñar:
 - Con `girar`, un muro no alcanza para separar: se gira arriba y se cae del otro lado. Mejor un pozo ancho.
 - Dejar 7 casillas libres antes de una rampa por la que se sube una caja.
 - La arena de un jefe se ve entera, desde el borde izquierdo hasta la compuerta que abre: conviene que no pase de 26 columnas.
+- Con un jefe que aspira, que caminar en contra siempre alcance y que haya dónde pararse lejos de la boca. Todos los ataques tienen que poder esquivarse también con el equipo entero vivo.
+- Si en una fase hace falta una habilidad, que quien la tiene pueda volver siempre: con vidas del equipo, los que caen reaparecen y nadie queda solo.
 - Contra un jefe que embiste, dejar cintas que alejen de las paredes: quien queda contra una no tiene salida.
 - Una cinta deja al que no camina parado en el borde: para que caiga al pozo, sumar un ventilador en esa casilla.
 - Con cámara que avanza y `reaparecer`, caerse sirve para cruzar un pozo: no juntarlos si el pozo importa.

@@ -46,6 +46,7 @@ const SUELTOS: Record<string, string[]> = {
   semilla: ['...VV...', '..vV....', '..OOOO..', '.OooOOO.', '.OooOOO.', '.OOOOOO.', '.OOOOOO.', '..OOOO..'],
   // La de un solo jugador: de su color y con el ojo del tuki.
   'semilla-propia': ['...VV...', '..vV....', '..cccc..', '.ccbbcc.', '.cbbnbc.', '.cbbnbc.', '.ccbbcc.', '..dddd..'],
+  vida: ['.nnn.nnn.', 'nrrnnrrrn', 'nrbrrrrrn', 'nrrrrrrrn', '.nrrrrrn.', '..nrrrn..', '...nrn...', '....n....'],
   'semilla-falta': ['...GG...', '..GG....', '..GGGG..', '.G....G.', '.G....G.', '.G....G.', '.G....G.', '..GGGG..'],
   escudo: contorno('A', ['nnnn.', 'naan.', 'naaan', 'naaan', 'nabbn', 'nabbn', 'nbbbn', 'nbbbn', 'nbbbn', 'nabbn', 'nabbn', 'naaan', 'naaan',
     'naaan', 'naan.', 'nnnn.']),

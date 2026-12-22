@@ -10,6 +10,7 @@ import { pintarAscensor, pintarBoton, pintarCajon, pintarCinta, pintarCompuerta,
   pintarPasable, pintarPiso, pintarPlataforma, pintarPuente } from './mecanismos';
 import { pintarBicho, pintarCanon, pintarEmisor, pintarProhibido, zigzag } from './peligros';
 import { pintarMuro, pintarOjo, pintarRodador } from './jefe';
+import { pintarCara, pintarTragon } from './jefes-finales';
 import { pintarGrieta, pintarLadrillo } from './pelotas';
 import { RUEDAS, pintarCarro } from './vehiculo';
 
@@ -27,6 +28,8 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
     if (s > puntos) { puntos = s; mejor = c; }
   }
   if (n.reglas?.encastre) mejor = (mapa[0].length - w / T) / 2;
+  // El Tragón está contra un borde, lejos de sus piezas, y sin él no se entiende.
+  if (jefeDe(n)?.aspecto === 'tragon') mejor = 0;
   if (!fondoMini) {
     fondoMini = document.createElement('canvas');
     fondoMini.width = FONDO.w; fondoMini.height = FONDO.h;
@@ -86,9 +89,11 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   for (const q of f.canones) en(pintarCanon(false), q.x, q.y, T, T, q.dir < 0);
   for (const q of f.botones) en(pintarBoton(false, q.fijo), q.x - 1, q.techo ? q.y : q.y - 4, q.w + 2, 8, false, q.techo);
   if (f.jefe) {
-    const q = f.jefe;
-    en(jefeDe(n)!.aspecto === 'muro' ? pintarMuro('calmo') : pintarRodador('calmo'), q.x, q.y, q.w, q.h, q.dir > 0);
-    for (const o of q.ojos) en(pintarOjo(false), q.x + 1, o.y, 22, o.h);
+    const q = f.jefe, { aspecto, fases } = jefeDe(n)!, { boca } = fases[0];
+    if (aspecto === 'doble') for (const i of [0, 1]) en(pintarCara('calmo', !i, false), q.x, q.y + i * q.h / 2, q.w, q.h / 2);
+    else if (aspecto === 'tragon') en(pintarTragon('bravo', q.h - (boca!.alto + boca!.mide) * T, boca!.mide * T, 0.75), q.x, q.y, q.w, q.h, q.dir < 0);
+    else en(aspecto === 'muro' ? pintarMuro('calmo') : pintarRodador('calmo'), q.x, q.y, q.w, q.h, q.dir > 0);
+    if (aspecto === 'muro') for (const o of q.ojos) en(pintarOjo(false), q.x + 1, o.y, 22, o.h);
   }
   for (const q of f.bichos) if (q.clase) suelto(q.clase === 1 ? 'gomoso' : 'erizo', q.x, q.y); else en(pintarBicho(0), q.x, q.y, 12, 10, true);
   for (const q of f.ladrillos) en(pintarLadrillo(q.golpes), q.x, q.y, T, T);

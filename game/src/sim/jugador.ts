@@ -90,7 +90,7 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
     if (caia * j.s > 2 && !j.vy) golpear(w, j, 0, j.s);
   }
   const pisado = pisarBicho(w, j);
-  if (w.jefe) pisarJefe(w.jefe, j);
+  if (w.jefe) pisarJefe(w, w.jefe, j);
   juntar(w, j, nuevo);
   despegar(w, j);
   const vacio = afuera(w, j, j.s);

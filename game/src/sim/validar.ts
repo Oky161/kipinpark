@@ -2,6 +2,7 @@
 import { ANCHO_VISTA, ARCO, CARRO, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 import { enFase, jefeDe } from './fases';
 import { toca } from './geometria';
+import { canalesDe } from './sistemas/cuerpo';
 import { escalar, invertible } from './nivel';
 import { revisarJefe } from './validar-jefe';
 import type { Caja, Nivel, Objeto } from './tipos';
@@ -73,7 +74,7 @@ function revisarObjetos(r: Revision): void {
       const problema = revisarPieza(r, o, { x, y, w: new Set(xs).size, h: new Set(ys).size }, [...new Set(xs)], z.w * z.h);
       for (const p of problema) e.push(`${letra} ${p}`);
     }
-    if (!activa(o) && 'canal' in o && !r.objetos.some((b) => activa(b) && (('canal' in b && b.canal === o.canal) || (b.tipo === 'jefe' && b.calma === o.canal)))) e.push(`${letra} no tiene botón en su canal`);
+    if (!activa(o) && 'canal' in o && !r.objetos.some((b) => activa(b) && (('canal' in b && b.canal === o.canal) || (b.tipo === 'jefe' && (b.calma === o.canal || canalesDe(b).includes(o.canal)))))) e.push(`${letra} no tiene botón en su canal`);
   }
 }
 
@@ -112,6 +113,7 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
     case 'poder': return si(!PODERES.includes(o.da) || z.h !== 1 || (o.cuantos !== undefined && !esCantidad(o.cuantos)),
       `necesita da (${PODERES.join(', ')}), una sola fila y cuantos válido`);
     case 'vehiculo': return si(z.w !== CARRO.w || z.h !== CARRO.h, `tiene que medir ${CARRO.w} por ${CARRO.h}`);
+    case 'grieta': return si(o.cuantos !== undefined && !esCantidad(o.cuantos), 'necesita cuantos válido');
     case 'ladrillo': return si(![1, 2, 3].includes(o.golpes ?? 1), 'tiene que romperse con 1, 2 o 3 golpes');
     default: return [];
   }

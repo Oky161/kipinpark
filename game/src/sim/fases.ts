@@ -21,7 +21,7 @@ export function enFase(nivel: Nivel, fase: number, n: number): Nivel {
     if (esta && p.tipo !== 'simbolo') { objetos[letra] = p; continue; }
     // Con `cuantos` quedan los primeros, de izquierda a derecha.
     mapa.flatMap((f, y) => f.flatMap((c, x) => (c === letra ? [{ x, y }] : []))).sort((a, b) => a.x - b.x)
-      .forEach(({ x, y }, i) => { mapa[y][x] = esta && p.tipo === 'simbolo' && i < escalar(p.cuantos ?? Infinity, n) ? p.es : '.'; });
+      .forEach(({ x, y }, i) => { mapa[y][x] = esta && p.tipo === 'simbolo' && (p.cuantos === undefined || i < escalar(p.cuantos, n)) ? p.es : '.'; });
   }
   return { ...nivel, mapa: mapa.map((f) => f.join('')), objetos };
 }

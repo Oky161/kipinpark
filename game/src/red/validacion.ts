@@ -36,6 +36,7 @@ const esVehiculo = (v: unknown) => esObjeto(v) && num(v.x, v.y, v.w, v.h, v.vx, 
 
 const esJefe = (q: unknown) => esObjeto(q) && num(q.x, q.y, q.w, q.h, q.dir, q.va, q.vidas) && entero(q.fase, 1, 20) && entero(q.golpes, 0, 20) && entero(q.faltan, 0, MAX)
   && ['normal', 'avisa', 'ataca', 'mareado'].includes(q.estado) && typeof q.vencido === 'boolean'
+  && (q.hace === null || ['embiste', 'dispara', 'suelta', 'flota', 'aspira', 'lengua'].includes(q.hace))
   && lista(q.ojos, 10, (o) => num(o.y, o.h) && typeof o.cerrado === 'boolean') && Array.isArray(q.pases) && q.pases.length <= 20 && num(...q.pases);
 
 /** Lado del invitado: por qué no se puede entrar, o null si el mensaje no lo impide. */

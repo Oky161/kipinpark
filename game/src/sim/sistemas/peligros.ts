@@ -16,7 +16,7 @@ export function peligros(w: Mundo): void {
   for (const r of w.rayos) {
     const t = w.tick % (r.prendido + r.apagado);
     r.e = r.canal && activo(w, r.canal) ? 0 : t >= r.apagado ? 2 : t >= r.apagado - 30 ? 1 : 0;
-    if (w.jefe && r.e) r.e = sinRayo(w.jefe, r);
+    if (w.jefe) r.e = sinRayo(w.jefe, r);
   }
   perseguir(w);
   moverPelotas(w);
