@@ -6,7 +6,7 @@ import { medidas } from '../dibujo/cuadro';
 import { Escena } from '../dibujo/escena';
 import { limpiarHud, pintarHud } from '../dibujo/hud';
 import { colorTexto } from '../dibujo/sprites';
-import { esElUltimo, jugando, laSala, losNiveles, pausar, persona, reiniciar, volverALaSala } from '../partida';
+import { conBots, esElUltimo, jugando, laSala, losNiveles, pausar, persona, reiniciar, volverALaSala } from '../partida';
 import { ganar, recordDe } from '../progreso';
 import { $, alTocar, mostrar } from './comun';
 import { ajustando, ajustar } from './configuracion';
@@ -55,7 +55,7 @@ function resultado(f: Foto, n: Nivel): string {
 export function mostrarNivel(i: number): void {
   const n = losNiveles()[i], { yo, gente } = laSala()!;
   escena.ponerNivel(n, yo);
-  empezarCuenta(n, yo, gente.map((g) => g.id));
+  empezarCuenta(n, yo, gente.map((g) => g.id), conBots());
   $('titulo').textContent = rotulo(i);
   limpiarHud(hud);
   $('cartel').textContent = '';
@@ -65,7 +65,7 @@ export function mostrarFoto(f: Foto): void {
   const n = jugando()!;
   escena.ponerFoto(f);
   pintarHud(hud, f, laSala()!.yo, (id) => persona(id)?.color ?? id - 1);
-  if (f.fase === 'victoria') ganar(n.id);
+  if (f.fase === 'victoria') ganar(n.id, conBots());
   $('cartel').textContent = f.fase === 'victoria' ? (esElUltimo() ? 'Fin de la campaña' : 'Nivel completado') : f.fase === 'fin' ? resultado(f, n) : '';
   // Al final: los logros miran lo ganado y los récords.
   contarFoto(f, n);

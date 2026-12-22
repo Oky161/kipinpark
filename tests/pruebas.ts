@@ -24,6 +24,7 @@ import './reglas/modos';
 import './reglas/individuales';
 import './reglas/logros';
 import './reglas/medallas';
+import './reglas/bots';
 import './campana';
 import { pruebaConRed, terminar } from './marco';
 import { probarRelevo } from './reglas/relevo';

@@ -10,7 +10,8 @@ export const MAX_NOMBRE = 8;
 /** Cuántos cambios de teclas entran en un mensaje. */
 export const MAX_CAMBIOS = 16;
 
-export interface Persona { id: number; nombre: string; color: number }
+/** `bot`: lo maneja el navegador del host. */
+export interface Persona { id: number; nombre: string; color: number; bot?: true }
 export interface Sala { codigo: string; yo: number; host: number; gente: Persona[];
   /** Nivel que tiene marcado el host; -1 si ninguno. */
   elegido: number }
@@ -21,6 +22,9 @@ export const esColor = (c: unknown): c is number => Number.isInteger(c) && (c as
 export const limpiarNombre = (n: unknown) => [...(typeof n === 'string' ? n.slice(0, 200) : '').normalize('NFC').replace(/[^\p{L}\p{N} _.-]/gu, '').trim()]
   .slice(0, MAX_NOMBRE).join('').trim();
 export const SIN_NOMBRE = 'Tuki';
+/** Los bots no tienen nombre propio: esto es lo que se lee donde haga falta uno. */
+export const NOMBRE_BOT = 'Bot';
+export const hayBots = (s: Sala | null): boolean => !!s?.gente.some((g) => g.bot);
 
 const num = (...v: unknown[]) => v.every((x) => typeof x === 'number' && Number.isFinite(x));
 const lista = (v: unknown, max: number, ok: (o: Record<string, any>) => boolean) =>
@@ -45,6 +49,7 @@ export function rechazo(m: Record<string, any>): string | null {
   if (m.t === 'sala' ? m.v !== VERSION : m.t === 'error' && m.motivo === 'version') return OTRA_VERSION;
   if (m.t !== 'error') return null;
   if (m.motivo === 'nombre') return 'Ya hay alguien con ese nombre en la sala. Elegí otro.';
+  if (m.motivo === 'expulsado') return 'Has sido expulsado de la sala.';
   return m.motivo === 'llena' ? 'La sala está llena.' : 'No se pudo entrar a la sala.';
 }
 
@@ -54,7 +59,7 @@ export function leerSala(m: unknown): Sala | null {
   if (!lista(m.gente, MAX, (g) => Number.isInteger(g.id) && g.id >= 1 && g.id <= MAX && typeof g.nombre === 'string' && esColor(g.color))) return null;
   return {
     codigo: limpiarCodigo(m.codigo), yo: m.yo, host: m.host, elegido: m.elegido,
-    gente: m.gente.map((g: Persona) => ({ id: g.id, nombre: limpiarNombre(g.nombre) || SIN_NOMBRE, color: g.color })),
+    gente: m.gente.map((g: Persona) => ({ id: g.id, nombre: limpiarNombre(g.nombre) || SIN_NOMBRE, color: g.color, ...(g.bot === true ? { bot: true as const } : {}) })),
   };
 }
 

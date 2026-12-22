@@ -8,7 +8,9 @@ export interface Eventos {
   pausa(id: number): void;
   fin(motivo: string): void;
 }
-export interface Conexion { teclas(b: number): void; color(c: number): void; pausa(): void; elegir(n: number): void; publicar(p: Paquete): void; cerrar(): void }
+export interface Conexion { teclas(b: number): void; color(c: number): void; pausa(): void; elegir(n: number): void; publicar(p: Paquete): void; cerrar(): void;
+  /** Solo hacen algo para el host. */
+  agregarBot(): void; sacar(id: number): void }
 
 /** Una forma de conectarse: directa (p2p.ts) o por túnel (tunel.ts). */
 export interface Transporte {

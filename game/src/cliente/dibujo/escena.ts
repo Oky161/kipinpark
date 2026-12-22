@@ -116,6 +116,7 @@ export class Escena extends Phaser.Scene {
       foco: f.js.find((j) => j.id === this.yo) ?? f.js[0],
       g: this.movil.clear(), detras: this.detras.clear(), frente: this.frente.clear(),
       color: (id) => (this.gente.get(id)?.color ?? id - 1) % COLORES.length,
+      cuerpo: (id) => `${this.gente.get(id)?.bot ? 'robot' : 'tuki'}${(this.gente.get(id)?.color ?? id - 1) % COLORES.length}`,
     };
     this.im.empezar();
     this.dibujar(c);

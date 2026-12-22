@@ -1,14 +1,19 @@
 // Selector de niveles de la sala: un mundo por vez, con miniaturas. Lo usa el host.
 import { pintarMiniatura } from '../dibujo/piezas/miniatura';
-import { empezar, laSala, losNiveles, marcarNivel } from '../partida';
-import { abierto, ganados, siguiente } from '../progreso';
+import { sabenJugar } from '../../bots/cerebro';
+import { lienzoTuki } from '../dibujo/sprites';
+import { conBots, empezar, laSala, losNiveles, marcarNivel } from '../partida';
+import { abierto, hechos, practicas, siguiente } from '../progreso';
 import { guardado } from '../logros/guardado';
 import { justo, NOMBRES } from '../logros/medallas';
 import { $ } from './comun';
-import { lienzoCandado, lienzoMedalla, lienzoTilde } from './interfaz';
+import { lienzoCandado, lienzoMedalla, lienzoPractica, lienzoTilde } from './interfaz';
 
-/** El marcado. */
+/** El marcado; -1 si en el mundo que se ve no hay ninguno para jugar. */
 let elegido = 0;
+/** El que estaba marcado antes de sumar el primer bot, para volver a él; -1 si no hay bots. */
+let antes = -1;
+const juegan = () => (conBots() ? sabenJugar : undefined);
 
 const mundos = () => [...new Set(losNiveles().map((n) => n.mundo!))];
 /** El mundo y el número dentro del suyo: "2-4". */
@@ -21,6 +26,9 @@ export function rotulo(i: number): string {
   return n.modo ? n.nombre : `${numero(i)} ${n.nombre}`;
 }
 
+/** En lugar del candado, en los que los bots no saben jugar. */
+function sinRobot(): HTMLCanvasElement { const c = lienzoTuki(7, true); c.className = 'sin-robot'; return c; }
+
 const minis = new Map<number, HTMLCanvasElement>();
 function mini(i: number): HTMLCanvasElement {
   let c = minis.get(i);
@@ -32,14 +40,14 @@ function mini(i: number): HTMLCanvasElement {
   return c;
 }
 
-/** Muestra un mundo; si el nivel elegido no es de ahí, pasa al que toca jugar. Siempre hay uno: el primero está abierto. */
+/** Muestra un mundo; si el nivel elegido no es de ahí, pasa al que toca jugar. Sin bots siempre hay uno: el primero está abierto. */
 function verMundo(m: number): void {
-  const niveles = losNiveles(), g = ganados(), nombres = mundos(), { marcas } = guardado();
-  const suyos = niveles.flatMap((n, i) => (n.mundo === nombres[m] ? [i] : [])), libres = suyos.filter((i) => abierto(niveles, i, g));
-  if (!libres.includes(elegido)) elegido = libres.find((i) => !g.has(niveles[i].id)) ?? libres[0];
+  const niveles = losNiveles(), g = hechos(), practica = practicas(), saben = juegan(), nombres = mundos(), { marcas } = guardado();
+  const suyos = niveles.flatMap((n, i) => (n.mundo === nombres[m] ? [i] : [])), libres = suyos.filter((i) => abierto(niveles, i, g, saben));
+  if (!libres.includes(elegido)) elegido = libres.find((i) => !g.has(niveles[i].id)) ?? libres[0] ?? -1;
   const campaña = !niveles[suyos[0]].modo;
   $('mundo').textContent = nombres[m];
-  $('cuenta').textContent = campaña ? `${suyos.filter((i) => g.has(niveles[i].id)).length} de ${suyos.length}` : 'Aparte de la campaña';
+  $('cuenta').textContent = saben ? `Con bots se ${suyos.filter((i) => saben(niveles[i].id)).length === 1 ? 'juega' : 'juegan'} ${suyos.filter((i) => saben(niveles[i].id)).length} de ${suyos.length}` : campaña ? `${suyos.filter((i) => g.has(niveles[i].id)).length} de ${suyos.length}` : 'Aparte de la campaña';
   // Un círculo por mundo, lleno el que se está viendo.
   $('puntos').setAttribute('aria-label', `Mundo ${m + 1} de ${nombres.length}`);
   $('puntos').replaceChildren(...nombres.map((_, k) => {
@@ -56,36 +64,48 @@ function verMundo(m: number): void {
     const b = document.createElement('button'), marca = marcas[niveles[i].id], libre = libres.includes(i), ganado = g.has(niveles[i].id), texto = document.createElement('span');
     // La medalla y el mejor tiempo, con cuántos eran.
     const mejor = marca && ganado ? `${marca.m ? `${NOMBRES[marca.m]}, ` : ''}${justo(marca.t)} con ${marca.n}` : '';
+    const sinBots = !!saben && !saben(niveles[i].id), motivo = sinBots ? 'Todavía no se juega con bots' : 'Se abre al ganar el anterior';
     b.type = 'button';
     b.disabled = !libre;
-    b.title = libre ? `${niveles[i].nombre}${mejor && `. ${mejor}`}` : 'Se abre al ganar el anterior';
-    b.setAttribute('aria-label', `${rotulo(i)}${libre ? ganado ? `, ganado${mejor && `. ${mejor}`}` : '' : ', cerrado'}`);
+    b.title = libre ? `${niveles[i].nombre}${mejor && `. ${mejor}`}` : motivo;
+    b.setAttribute('aria-label', `${rotulo(i)}${libre ? ganado ? `, ganado${mejor && `. ${mejor}`}` : '' : `, cerrado. ${motivo}`}`);
     b.setAttribute('aria-pressed', String(i === elegido));
     texto.textContent = campaña ? numero(i) : niveles[i].nombre;
     if (libre) b.append(mini(i), texto);
-    else { const c = document.createElement('span'); c.className = 'cerrado'; c.append(lienzoCandado()); b.append(c, texto); }
+    else { const c = document.createElement('span'); c.className = 'cerrado'; c.append(sinBots ? sinRobot() : lienzoCandado()); b.append(c, texto); }
     if (campaña && ganado) { const t = lienzoTilde(); t.classList.add('tilde'); b.append(t); }
     if (marca?.m && ganado) { const c = lienzoMedalla(marca.m); c.classList.add('medalla'); b.append(c); }
+    else if (practica.has(niveles[i].id)) { const c = lienzoPractica(); c.classList.add('medalla'); b.append(c); }
     b.onclick = () => { elegido = i; verMundo(m); };
     return b;
   }));
-  $('elegido').textContent = rotulo(elegido);
-  $('pista').textContent = niveles[elegido].pista;
+  $('elegido').textContent = elegido < 0 ? 'Sin niveles con bots' : rotulo(elegido);
+  $('pista').textContent = niveles[elegido]?.pista ?? 'Los bots todavía no saben jugar este mundo. Prueben otro o saquen a los bots.';
   pintarEmpezar();
   marcarNivel(elegido);
 }
 
 function elegir(i: number): void { elegido = i; verMundo(mundos().indexOf(losNiveles()[i].mundo!)); }
-export const elegirSiguiente = () => elegir(siguiente(losNiveles(), ganados()));
+export const elegirSiguiente = () => elegir(siguiente(losNiveles(), hechos(), 0, juegan()));
 /** Después de jugar `i`: el mismo o, si se ganó, el que sigue. */
 export function elegirDespuesDe(i: number): void {
   const n = losNiveles()[i];
-  if (!n.modo && ganados().has(n.id)) elegir(siguiente(losNiveles(), ganados(), i)); else elegir(i);
+  if (!n.modo && hechos().has(n.id)) elegir(siguiente(losNiveles(), hechos(), i, juegan())); else elegir(i);
+}
+/** Al sumar o sacar bots cambia qué se puede jugar: con el primero se pasa al próximo que sepan; sin ninguno, se vuelve al de antes. */
+let habia = false;
+export function revisarNiveles(): void {
+  if (!losNiveles().length || conBots() === habia) return;
+  habia = conBots();
+  const libre = (i: number) => i >= 0 && abierto(losNiveles(), i, hechos(), juegan());
+  if (habia) { antes = elegido; elegir(libre(elegido) ? elegido : siguiente(losNiveles(), hechos(), Math.max(0, elegido), juegan())); return; }
+  // Si mientras tanto jugaron y ganaron, se queda en lo que sigue.
+  elegir(libre(elegido) ? elegido : libre(antes) ? antes : siguiente(losNiveles(), hechos()));
 }
 
 export function pintarEmpezar(): void {
   const sala = laSala();
-  $<HTMLButtonElement>('empezar').disabled = !sala || sala.gente.length < 2;
+  $<HTMLButtonElement>('empezar').disabled = !sala || sala.gente.length < 2 || elegido < 0;
 }
 export function prepararNiveles(): void {
   $('empezar').onclick = () => { $('empezar').blur(); empezar(elegido); };

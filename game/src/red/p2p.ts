@@ -70,6 +70,8 @@ export function crear(nombre: string, ev: Eventos, intento = 0): Conexion {
     color: (c) => (otra ?? anfitrion).color(c),
     pausa: () => (otra ?? anfitrion).pausa(),
     elegir: (n) => (otra ?? anfitrion).elegir(n),
+    agregarBot: () => (otra ?? anfitrion).agregarBot(),
+    sacar: (id) => (otra ?? anfitrion).sacar(id),
     publicar: (p) => (otra ? otra.publicar(p) : anfitrion.publicar(p, performance.now())),
     cerrar,
   };
@@ -123,6 +125,6 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
     teclas: (b) => { if (con?.open) visitante.teclas(b, performance.now()); },
     color: (c) => mandar({ t: 'color', c }),
     pausa: () => mandar({ t: 'pausa' }),
-    elegir() {}, publicar() {}, cerrar,
+    elegir() {}, publicar() {}, agregarBot() {}, sacar() {}, cerrar,
   };
 }

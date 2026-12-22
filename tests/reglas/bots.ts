@@ -1,0 +1,153 @@
+// Los bots de la sala: agregarlos y sacarlos, qué niveles abren y cómo acompañan a personas simuladas.
+import assert from 'assert';
+import { sabenJugar } from '../../game/src/bots/cerebro';
+import { abierto, ganados, ganar, hechos, practicas, siguiente } from '../../game/src/cliente/progreso';
+import { Host } from '../../game/src/red/host';
+import { Anfitrion, Canal, hayBots, leerSala, MAX, rechazo, Sala } from '../../game/src/red/sala';
+import { VERSION } from '../../game/src/red/version';
+import { enOrden, prueba } from '../marco';
+import { jugar, Persona, PERSONAS } from '../personas';
+
+// ---------- La sala ----------
+const sala = () => {
+  let ultima: Sala | null = null;
+  const a = new Anfitrion('ABC234', 'Host', (s) => { ultima = s; }, () => undefined, () => undefined);
+  const sumar = (nombre: string) => {
+    const c = { recibido: [] as any[], cerrado: false, enviar(m: unknown) { this.recibido.push(m); return true; }, cerrar() { this.cerrado = true; } };
+    a.abrir(c as Canal, 0); a.recibir(c as Canal, { t: 'hola', nombre, v: VERSION }, 0);
+    return c;
+  };
+  return { a, sumar, gente: () => ultima!.gente, ultima: () => ultima! };
+};
+prueba('los bots ocupan lugar, con un color que no usa nadie', () => {
+  for (let vez = 0; vez < 30; vez++) {
+    const s = sala();
+    s.sumar('Ana');
+    for (let i = 0; i < 9; i++) s.a.agregarBot();
+    assert.strictEqual(s.gente().length, MAX);
+    assert.strictEqual(new Set(s.gente().map((g) => g.color)).size, MAX);
+    assert.deepStrictEqual(s.gente().map((g) => g.id).sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.deepStrictEqual(s.sumar('Tarde').recibido, [{ t: 'error', motivo: 'llena' }]);
+    // Al sacar uno se hace lugar.
+    s.a.sacar(s.gente().find((g) => g.bot)!.id);
+    s.sumar('Beto');
+    assert.strictEqual(s.gente().filter((g) => !g.bot).length, 3);
+    assert.strictEqual(new Set(s.gente().map((g) => g.id)).size, MAX);
+  }
+});
+prueba('si alguien elige el color de un bot, el bot toma otro', () => {
+  const s = sala();
+  s.a.agregarBot();
+  const de = s.gente().find((g) => g.bot)!.color;
+  s.a.color(de);
+  assert.strictEqual(s.gente()[0].color, de);
+  assert.notStrictEqual(s.gente()[1].color, de);
+  // Con la sala llena no queda ninguno libre: se cambian entre ellos.
+  while (s.gente().length < MAX) s.a.agregarBot();
+  const otro = s.gente()[3].color;
+  s.a.color(otro);
+  assert.deepStrictEqual([s.gente()[0].color, s.gente()[3].color], [otro, de]);
+});
+prueba('el host expulsa y a esa persona le llega el motivo', () => {
+  const s = sala(), ana = s.sumar('Ana'), beto = s.sumar('Beto');
+  s.a.sacar(s.gente().find((g) => g.nombre === 'Ana')!.id);
+  assert.deepStrictEqual(ana.recibido[ana.recibido.length - 1], { t: 'error', motivo: 'expulsado' });
+  assert(ana.cerrado && !beto.cerrado);
+  assert.strictEqual(rechazo(ana.recibido[ana.recibido.length - 1]), 'Has sido expulsado de la sala.');
+  s.a.sacar(1); s.a.sacar(99);
+  assert.deepStrictEqual(s.gente().map((g) => g.nombre), ['Host', 'Beto']);
+  // Nadie más puede: un pedido de un invitado no hace nada.
+  s.a.agregarBot();
+  s.a.recibir(beto as Canal, { t: 'sacar', id: s.gente()[2].id }, 0);
+  assert.strictEqual(s.gente().length, 3);
+});
+prueba('quien entra ve cuáles son bots', () => {
+  const s = sala();
+  s.a.agregarBot();
+  const c = s.sumar('Ana'), m = JSON.parse(JSON.stringify(c.recibido.filter((x) => x.t === 'sala').pop().s));
+  const leida = leerSala(m)!;
+  assert.deepStrictEqual(leida.gente.map((g) => !!g.bot), s.gente().map((g) => !!g.bot));
+  assert(hayBots(leida));
+  m.gente[0].bot = 'x';
+  assert(!leerSala(m)!.gente[0].bot);
+});
+
+// ---------- Qué se puede jugar ----------
+prueba('con bots se abre el próximo que sepan jugar y al sacarlos se cierra', () => {
+  const lista = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, mundo: '1' })).concat([{ id: 'x', mundo: 'Duelos', modo: 'duelo' } as any]);
+  const saben = (id: string) => 'bdx'.includes(id);
+  const abre = (con: boolean, ...g: string[]) => lista.filter((_, i) => abierto(lista, i, new Set(g), con ? saben : undefined)).map((n) => n.id).join('');
+  assert.strictEqual(abre(true), 'b', 'el primero no lo saben: se abre el segundo, y el cuarto espera');
+  assert.strictEqual(abre(false), 'ax', 'sin bots, como siempre');
+  // Ganar "b" con bots abre "d", que está detrás de otro que no saben. Al sacarlos queda lo ganado y el que le sigue.
+  assert.strictEqual(abre(true, 'b'), 'bd');
+  assert.strictEqual(abre(false, 'b'), 'abcx');
+  assert.strictEqual(siguiente(lista, new Set(['b']), 1, saben), 3);
+  // Todo ganado: el primero que se pueda.
+  assert.strictEqual(siguiente(lista, new Set(['a', 'b', 'c', 'd', 'e']), 0, saben), 1);
+  assert.strictEqual(siguiente(lista, new Set(['b', 'd']), 3, saben), 1);
+});
+prueba('con el orden de verdad, los bots llegan a todos los que saben', () => {
+  const lista = enOrden(), g = new Set<string>(), suyos = lista.filter((n) => sabenJugar(n.id));
+  assert.strictEqual(suyos.length, 6);
+  for (let i = 0; i < suyos.length; i++) g.add(lista[siguiente(lista, g, 0, sabenJugar)].id);
+  assert.deepStrictEqual([...g].sort(), suyos.map((n) => n.id).sort());
+});
+prueba('lo ganado con bots abre niveles pero no cuenta para los logros', () => {
+  const g = globalThis as any, antes = g.localStorage, datos = new Map<string, string>();
+  g.localStorage = { getItem: (k: string) => datos.get(k) ?? null, setItem: (k: string, v: string) => datos.set(k, v) };
+  try {
+    ganar('a'); ganar('b', true);
+    assert.deepStrictEqual([[...ganados()], [...practicas()], [...hechos()]], [['a'], ['b'], ['a', 'b']]);
+  } finally { g.localStorage = antes; }
+});
+prueba('el host no empieza con bots un nivel que no saben, y al ganar saltea esos', () => {
+  const g = globalThis as any, antes = [g.Worker, g.Blob, g.performance, URL.createObjectURL, URL.revokeObjectURL];
+  let hora = 0;
+  g.Worker = class { terminate(): void { /* nada */ } }; g.Blob = class { /* nada */ }; g.performance = { now: () => hora };
+  URL.createObjectURL = () => ''; URL.revokeObjectURL = () => undefined;
+  try {
+    const lista = enOrden(), saben = lista.flatMap((n, i) => (sabenJugar(n.id) ? [i] : [])), jugados: number[] = [];
+    let espera = 0;
+    const host: any = new Host(lista, (p) => { if (p.k === 'nivel') jugados.push(p.n); else if (p.k === 'espera') espera++; });
+    const ganarlo = () => { host.mundo.fase = 'victoria'; for (let t = 0; t < 400 && host.mundo?.fase === 'victoria'; t++) { hora += 17; host.reloj.onmessage(); } };
+    host.gente([1, 2], [2]);
+    host.empezar(lista.findIndex((n) => !sabenJugar(n.id)));
+    assert.deepStrictEqual(jugados, []);
+    host.empezar(saben[0]);
+    for (let i = 0; i < saben.length; i++) ganarlo();
+    assert.deepStrictEqual(jugados, saben);
+    assert(espera > 0, 'después del último vuelve a la sala');
+    // Entra alguien en lugar del bot: sigue con cualquiera.
+    host.gente([1, 2]); host.empezar(saben[0]); ganarlo();
+    assert.strictEqual(jugados[jugados.length - 1], saben[0] + 1);
+    host.cerrar?.();
+  } finally { [g.Worker, g.Blob, g.performance, URL.createObjectURL, URL.revokeObjectURL] = antes; }
+});
+
+// ---------- Cómo juegan ----------
+/** Personas y bots. En total van de 2 a 8. */
+type Mezcla = [number, number];
+const COMUNES: Mezcla[] = [[1, 1], [2, 1], [1, 3], [2, 2], [3, 1], [1, 5], [2, 5], [1, 7], [4, 4]];
+/** Donde se piden menos: un tropiezo de las personas simuladas hace perder a todos. */
+const MEZCLAS: Record<string, Mezcla[]> = {
+  '01-un-hombro-amigo': [[1, 1], [1, 2], [1, 3]],
+  '28-mano-larga': COMUNES.filter(([n]) => n < 4),
+  '70-el-rodador': [[1, 1], [1, 2], [1, 3], [2, 2], [1, 5]],
+};
+const campana = enOrden(), LIMITE = 60 * 120;
+for (const [id, formas] of Object.entries(PERSONAS)) {
+  const nivel = campana.find((n) => n.id === id)!, demora = id.startsWith('15') ? 0 : 2;
+  for (const [como, persona] of Object.entries(formas)) for (const [n, b] of MEZCLAS[id] ?? COMUNES) {
+    prueba(`bots en ${id}, ${como}: ${n} y ${b}`, () => {
+      const r = jugar(nivel, id, persona, n, b, 1, LIMITE, demora);
+      assert(r.gano, `no terminaron en ${LIMITE / 60} s, con ${r.intentos} intentos`);
+      return `(${Math.round(r.pasos / 60)} s)`;
+    });
+  }
+  // Complemento, no reemplazo: si las personas no hacen nada, los bots no ganan por ellas.
+  prueba(`los bots no resuelven solos ${id}`, () => {
+    const quieta: Persona = () => 0;
+    for (const b of [1, 3, 7]) assert(!jugar(nivel, id, quieta, 1, b, 1, 60 * 40, demora).gano, `ganaron ${b} bots solos`);
+  });
+}

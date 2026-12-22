@@ -29,7 +29,7 @@ export class Personajes {
 
   /** `lejos`: cuánto más ancho que lo normal ve la cámara. */
   dibujar(c: Cuadro, gente: ReadonlyMap<number, Quien>, lejos: number): void {
-    const { a, f, mezcla, ahora, color } = c;
+    const { a, f, mezcla, ahora, color, cuerpo } = c;
     if (c.nivel.reglas?.cuerda) this.atar(c, c.nivel.reglas.cuerda * T);
     f.js.forEach((j) => {
       let s = this.tukis.get(j.id);
@@ -37,7 +37,7 @@ export class Personajes {
       const p = a.js.find((q) => q.id === j.id) ?? j;
       const dormido = !j.activo && j.piso;
       const pose = dormido ? 'dormido' : !j.piso || j.resbala ? 'aire' : j.andando && Math.floor(ahora / 110) % 2 ? 'paso' : 'quieto';
-      s.setTexture(`tuki${color(j.id)}-${pose}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
+      s.setTexture(`${cuerpo(j.id)}-${pose}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
       // Quien va guardado por otro se ve chiquito arriba de su cabeza.
       const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), y = mezcla(p.y, j.y);
       s.setScale(k, j.en ? k : j.h / ALTO).setAlpha(j.activo ? 1 : 0.75)
@@ -50,10 +50,10 @@ export class Personajes {
       this.nombrar(c, j, x, y, gente.get(j.id), lejos);
       this.contar(c, j, x, y);
     });
-    this.caidas.forEach((q, id) => caer(c, q, color(id)));
+    this.caidas.forEach((q, id) => caer(c, q, color(id), cuerpo(id)));
   }
 
-  /** Nombre chico sobre cada uno; se corre si lleva la lámpara y se esconde si tiene a alguien parado encima. */
+  /** Nombre chico sobre cada uno, menos los bots; se corre si lleva la lámpara y se esconde si tiene a alguien parado encima. */
   private nombrar({ f, im, nivel, yo }: Cuadro, j: JugadorFoto, x: number, y: number, quien: Quien | undefined, lejos: number): void {
     const { textures } = this.escena;
     let t = this.nombres.get(j.id);
@@ -61,7 +61,7 @@ export class Personajes {
     const tapado = f.js.some((q) => q !== j && !q.dentro && !q.muerto && !q.en && q.s === j.s
       && Math.abs(j.s > 0 ? q.y + q.h - j.y : j.y + j.h - q.y) < 3 && q.x < j.x + j.w && j.x < q.x + q.w);
     const lampara = f.farol.de === j.id && !f.abierto && !f.farol.oculto, guarda = f.js.some((q) => q.en === j.id);
-    t.setVisible(!j.dentro && !j.muerto && !j.en && !tapado && !!quien && (!j.auto || j.id === yo));
+    t.setVisible(!j.dentro && !j.muerto && !j.en && !tapado && !!quien && !quien.bot && (!j.auto || j.id === yo));
     if (!t.visible || !quien) return;
     // En fila, los nombres se alternan en dos alturas para no taparse.
     const fila = f.js.filter((q) => !q.dentro && !q.muerto && !q.en && Math.abs(q.y - j.y) < 9).sort((p, q) => p.x - q.x || p.id - q.id);
@@ -123,11 +123,11 @@ function vestir({ f, im, ahora }: Cuadro, j: JugadorFoto, x: number, y: number):
 }
 
 /** Muerte: salta dando vueltas con el ojo en cruz y cae fuera de la pantalla, entre gotas de su color. */
-function caer({ im, g, ahora }: Cuadro, c: Caida, color: number): void {
+function caer({ im, g, ahora }: Cuadro, c: Caida, color: number, cuerpo: string): void {
   const t = (ahora - c.t) / 1000;
   if (t * 1000 > CAIDA) return;
   const quieto = Math.max(0, t - 0.12);
-  im.figura(`tuki${color}-golpe`, c.x - c.dir * quieto * 30, c.y + 5 - 170 * quieto + 330 * quieto * quieto, c.dir < 0)
+  im.figura(`${cuerpo}-golpe`, c.x - c.dir * quieto * 30, c.y + 5 - 170 * quieto + 330 * quieto * quieto, c.dir < 0)
     .setOrigin(0.5).setAngle(-c.dir * quieto * 420).setScale(t < 0.12 ? 1.25 : 1).setDepth(5);
   g.fillStyle(COLORES[color]);
   for (let i = 0; i < 8; i++) {

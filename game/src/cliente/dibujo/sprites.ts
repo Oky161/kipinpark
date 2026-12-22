@@ -23,6 +23,15 @@ const PIES = {
   paso: ['cccccccccccc', 'ddd.dddd.ddd', 'dd...dd...dd'],
   aire: ['.cccccccccc.', '..dddddddd..', '....dddd....'],
 };
+// Robot: el mismo cuerpo, con antena, visor, juntas de chapa y un tornillo en cada placa.
+const ANTENA = ['.....ee.....', '.....ee.....', '.....dd.....'];
+const CHAPA = [
+  '....hhhh....', '..hhcccccc..', '.hcccccccccc'.slice(0, 11) + '.', '.ccnnnnnnnn.', 'hccnnnnbbnnc', 'cccnnnnbbnnc',
+  'cccnnnnbbnnc', 'cdcnnnnnnnnc', 'cccccccccccc', 'dddddddddddd', 'cdccccccccdc',
+];
+/** El visor en cruz y con una raya, como el ojo del tuki. */
+const CHAPA_GOLPE = pegar(CHAPA, 3, 3, ['nbnnnnbn', 'nnbnnbnn', 'nnnbbnnn', 'nnbnnbnn', 'nbnnnnbn']);
+const CHAPA_DORMIDA = pegar(CHAPA, 3, 3, ['nnnnnnnn', 'nnnnnnnn', 'nnnnnnnn', 'nnbbbbnn', 'nnnnnnnn']);
 const FAROL = ['...mm...', '..mmmm..', '.moooom.', '.oobboo.', '.oobboo.', '.oOooOo.', '.moooom.', '..mmmm..'];
 const ESPINA = ['...rR...', '...rR...', '..rrRR..', '..rrRR..', '.rrrRRR.', '.rrrRRR.', 'rrrrRRRR', 'rrrrRRRR'].map((f) => f + f);
 /** Cambia el contorno oscuro por un color de la pieza. */
@@ -138,6 +147,7 @@ export const mezclar = (a: string, b: string, k: number) => {
   return `#${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, '0')).join('')}`;
 };
 
+const filasRobot = (pies: string[], cuerpo = CHAPA) => [...ANTENA, ...cuerpo, ...pies];
 const filasTuki = (pies: string[], cuerpo = CUERPO) => [...BROTE, ...cuerpo, ...pies];
 /** El color de cada uno, aclarado si hace falta para leer un nombre. */
 export const colorNombre = (i: number) => (i === 7 ? '#b9c6dc' : i === 3 ? '#c9b0ff' : hex(COLORES[i % COLORES.length]));
@@ -146,14 +156,20 @@ export const tinte = (i: number) => {
   return { c, d: mezclar(c, FIJOS.n, 0.28) };
 };
 
+/** El color de siempre, más gris y con brillo de metal; la bolita de la antena lo lleva puro. */
+const metal = (i: number) => {
+  const e = tinte(i).c, c = mezclar(e, '#b4bfca', 0.42);
+  return { e, c, d: mezclar(c, FIJOS.n, 0.42), h: mezclar(c, '#ffffff', 0.5) };
+};
+
 /** El mismo color, oscurecido para leerse sobre fondo claro. */
 export const colorTexto = (i: number) => mezclar(hex(COLORES[i % COLORES.length]), '#21484c', [0.25, 0.45, 0.4, 0.15, 0.4, 0.25, 0.45, 0][i % 8]);
 
-/** Un tuki suelto para los menús. */
-export function lienzoTuki(i: number): HTMLCanvasElement {
+/** Un tuki suelto para los menús, o su versión robot. */
+export function lienzoTuki(i: number, bot = false): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = 12; c.height = 17;
-  pintar(c.getContext('2d')!, filasTuki(PIES.quieto), tinte(i));
+  pintar(c.getContext('2d')!, bot ? filasRobot(PIES.quieto) : filasTuki(PIES.quieto), bot ? metal(i) : tinte(i));
   return c;
 }
 
@@ -162,6 +178,9 @@ export function crearSprites(s: Phaser.Scene): void {
     for (const [pose, pies] of Object.entries(PIES))
       dibujar(s, `tuki${i}-${pose}`, filasTuki(pies), tinte(i));
     dibujar(s, `tuki${i}-golpe`, filasTuki(PIES.aire, CUERPO_GOLPE), tinte(i));
+    for (const [pose, pies] of Object.entries(PIES)) dibujar(s, `robot${i}-${pose}`, filasRobot(pies), metal(i));
+    dibujar(s, `robot${i}-golpe`, filasRobot(PIES.aire, CHAPA_GOLPE), metal(i));
+    dibujar(s, `robot${i}-dormido`, filasRobot(PIES.quieto, CHAPA_DORMIDA), metal(i));
     dibujar(s, `pelota${i}`, SUELTOS.pelota, { r: tinte(i).c, R: tinte(i).d });
     dibujar(s, `semilla${i}`, SUELTOS['semilla-propia'], tinte(i));
     dibujar(s, `tuki${i}-dormido`, filasTuki(PIES.quieto, CUERPO_DORMIDO), tinte(i));

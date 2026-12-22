@@ -128,6 +128,8 @@ input { font: inherit; color: var(--tinta); }
 #colores [aria-pressed=true] canvas { margin-top: 3px; }
 #colores button:disabled { opacity: .25; cursor: not-allowed; }
 #sala .chico { min-height: 45px; line-height: 18px; }
+#extras { display: flex; gap: 3px; }
+#extras button { flex: 1; width: auto; padding-inline: 0; white-space: nowrap; }
 #espera { margin-top: 6px; color: var(--suave); }
 #mundos { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; }
 #mundos h2, #mundos p { margin: 0; }
@@ -143,6 +145,7 @@ input { font: inherit; color: var(--tinta); }
 #niveles [aria-pressed=true] { border-width: 12px 6px 6px; }
 #niveles .mini { display: block; width: 100%; height: calc(var(--fila) - 42px); object-fit: cover; object-position: bottom; image-rendering: auto; }
 #niveles .cerrado { display: flex; align-items: center; justify-content: center; height: calc(var(--fila) - 42px); background: var(--cielo); }
+#niveles .sin-robot { width: 24px; opacity: .3; filter: grayscale(1); }
 #niveles button:disabled { opacity: 1; color: var(--suave); cursor: not-allowed; }
 #niveles .tilde { position: absolute; right: 3px; bottom: 3px; }
 #niveles .medalla { position: absolute; left: 3px; bottom: 1px; }
@@ -158,6 +161,13 @@ input { font: inherit; color: var(--tinta); }
 #gente .tuki { margin-top: 6px; }
 #gente .tuki { width: 48px; }
 #gente .flecha { animation: asoma .8s steps(2) infinite; }
+/* Solo para el host: con el puntero o el foco encima se ve que un clic lo saca. */
+#gente .sacar { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 48px; min-height: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; pointer-events: auto; }
+#gente .cruz { position: absolute; left: 50%; bottom: 18px; margin-left: -18px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: #c8553d; clip-path: polygon(3px 0, 33px 0, 33px 3px, 36px 3px, 36px 33px, 33px 33px, 33px 36px, 3px 36px, 3px 33px, 0 33px, 0 3px, 3px 3px); opacity: 0; }
+#gente .sacar:is(:hover, :focus-visible) .cruz { opacity: 1; }
+#gente .sacar:is(:hover, :focus-visible) .tuki { opacity: .45; }
+/* Sin puntero no hay con qué pasar por encima: la cruz queda a la vista, más chica. */
+@media (hover: none) { #gente .cruz { opacity: 1; transform: translate(18px, -24px) scale(.6); } #gente .sacar:hover .tuki { opacity: 1; } }
 @keyframes asoma { 50% { transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { #gente .flecha { animation: none; } }
 

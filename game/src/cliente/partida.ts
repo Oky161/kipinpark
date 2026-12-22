@@ -2,7 +2,8 @@
 import type { Foto, Nivel } from '../sim/mundo';
 import type { Conexion, Eventos, Transporte } from '../red/conexion';
 import { Host, Paquete } from '../red/host';
-import type { Persona, Sala } from '../red/sala';
+import { Persona, Sala, hayBots } from '../red/sala';
+import { sabenJugar } from '../bots/cerebro';
 import { sonar } from './sonido/sonidos';
 
 /** Lo que las pantallas hacen con cada novedad. Las conecta `main.ts`. */
@@ -46,8 +47,10 @@ export const persona = (id: number): Persona | undefined => sala?.gente.find((g)
 export const soyHost = () => !!sala && sala.host === sala.yo;
 export const conectado = () => !!conexion;
 export const jugando = (): Nivel | undefined => niveles[nivelActual];
-/** Si después del que se juega no queda otro de campaña. */
-export const esElUltimo = () => !niveles[nivelActual + 1] || !!niveles[nivelActual + 1].modo;
+/** ¿Hay algún bot en la sala? */
+export const conBots = (): boolean => hayBots(sala);
+/** Si después del que se juega no queda otro de campaña; con bots, otro que sepan jugar. */
+export const esElUltimo = () => !niveles.some((n, i) => i > nivelActual && !n.modo && (!conBots() || sabenJugar(n.id)));
 
 // ---------- Conectarse ----------
 
@@ -68,7 +71,7 @@ function conectar(abrir: (ev: Eventos) => Conexion): void {
       if (nueva) avisar.entro();
       if (soyHost()) {
         host ??= new Host(niveles, (p) => { aplicar(p); conexion?.publicar(p); });
-        host.gente(s.gente.map((g) => g.id));
+        host.gente(s.gente.map((g) => g.id), s.gente.filter((g) => g.bot).map((g) => g.id));
       }
       avisar.sala(s);
     },
@@ -118,6 +121,9 @@ export function teclear(b: number): void {
 export const pedirColor = (c: number) => conexion?.color(c);
 /** Muestra a los invitados el nivel marcado. */
 export const marcarNivel = (n: number) => { if (soyHost()) conexion?.elegir(n); };
+export const agregarBot = () => conexion?.agregarBot();
+/** Saca un bot o expulsa a una persona. */
+export const sacar = (id: number) => conexion?.sacar(id);
 export const empezar = (n: number) => host?.empezar(n);
 export const reiniciar = () => host?.reiniciar();
 export const volverALaSala = () => host?.esperar();

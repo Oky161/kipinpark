@@ -119,7 +119,10 @@ Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde co
 | Si alguien se desconecta | Por ahora no lo reemplaza un bot |
 | Niveles sin bots | Hacer todo lo posible para que todos los tengan. Si en alguno no se puede, se bloquea y la pantalla deja claro que ese no se juega con bots |
 | Duelos y sin fin | Sin bots |
-| Aspecto de los bots | Un tuki robot, sin nombre en el nivel, del tamaño de siempre y con un color que no use nadie más |
+| Aspecto de los bots | Un tuki robot, sin nombre, del tamaño de siempre y con un color que no use nadie más. Antena en vez de planta, el mismo tono pero metalizado, líneas de placas y tornillos: se tiene que notar que es un robot |
+| Agregar un bot | Botón Agregar bot en la sala: le toca al azar uno de los colores libres |
+| Sacar bots y expulsar | En la fila de abajo, al pasar por encima se ve que un clic lo saca. El host puede hacer lo mismo con las personas; a quien expulsa le llega "Has sido expulsado de la sala." |
+| Niveles que los bots no juegan | Con un bot en la sala se abre el próximo que sí se pueda jugar |
 
 ## Derivadas (elegidas por Claude, revisables)
 
@@ -215,3 +218,9 @@ Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde co
 - Con límite de tiempo, el bronce es terminar y la plata queda a mitad de camino entre el oro y ese límite.
 - El Muro con 8 usa para las medallas el tiempo del bot con 5: con 8 tuvo suerte.
 - Si en un duelo empatan todos, no cuenta como ganado para los logros. Lo caminado en un intento perdido sí suma. El aviso de un logro no lleva sonido.
+- El ojo del bot es un visor oscuro con una luz que mira para adelante; al caer se le ve una cruz y dormido, una raya. La bolita de la antena lleva el color puro.
+- Si una persona elige el color de un bot, se lo queda y el bot toma otro. Con la sala llena, se los cambian.
+- Los niveles salteados por los bots no quedan ganados ni abiertos: al sacar al último bot se cierran, y queda lo que se ganó y el que le sigue. El selector vuelve al que estaba marcado, si todavía se puede.
+- Al ganar con bots se pasa al próximo que saben jugar; si no hay más, a la sala.
+- Expulsar no impide volver a entrar con el código.
+- La medalla "Práctica" es una tuerca. Se guarda aparte de lo ganado sin bots, y por eso no toca logros, medallas ni tiempos.

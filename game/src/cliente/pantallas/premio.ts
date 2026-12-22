@@ -5,7 +5,7 @@ import { anotar } from '../logros/guardado';
 import { conReloj, falto, justo, medallaDe, NOMBRES, reloj } from '../logros/medallas';
 import { losNiveles } from '../partida';
 import { $ } from './comun';
-import { lienzoMedalla } from './interfaz';
+import { lienzoMedalla, lienzoPractica } from './interfaz';
 
 /** Cuánto se ve el aviso, en ms, si antes no empieza otro nivel. */
 const DURA = 4500;
@@ -13,6 +13,8 @@ const DURA = 4500;
 const NOMBRADOS = 3;
 const cuenta = new Cuenta();
 let espera = 0;
+/** Con bots no se cuentan logros ni se guardan tiempos. */
+let practica = false;
 
 function anunciar(s: Suceso | null): void {
   const van = s ? anotar(losNiveles(), s).map((a) => a.titulo) : [];
@@ -33,8 +35,18 @@ function premiar(n: Nivel, cuantos: number, pasos: number): void {
   $('premio').hidden = false;
 }
 
-export function empezarCuenta(n: Nivel, yo: number, gente: number[]): void {
-  cuenta.empezar(n, yo, gente);
+function premiarPractica(pasos: number): void {
+  const textos = document.createElement('div');
+  for (const t of [`Práctica ${justo(pasos)}`, 'Con bots no hay logros ni récords']) { const p = document.createElement('p'); p.textContent = t; textos.append(p); }
+  $('premio').replaceChildren(lienzoPractica(6), textos);
+  $('premio').hidden = false;
+}
+
+export function empezarCuenta(n: Nivel, yo: number, gente: number[], bots: boolean): void {
+  // Lo que quedaba de una partida sin bots se anota antes de dejar de contar.
+  if (bots && !practica) dejarCuenta();
+  practica = bots;
+  if (!bots) cuenta.empezar(n, yo, gente);
   $('premio').hidden = $('conseguido').hidden = true;
   $('tiempo').hidden = !conReloj(n);
   $('tiempo').textContent = reloj(0);
@@ -42,9 +54,10 @@ export function empezarCuenta(n: Nivel, yo: number, gente: number[]): void {
 export function contarFoto(f: Foto, n: Nivel): void {
   const t = reloj(f.tick);
   if ($('tiempo').textContent !== t) $('tiempo').textContent = t;
+  if (practica) { if (f.fase === 'victoria' && $('premio').hidden) premiarPractica(f.tick); return; }
   const s = cuenta.foto(f);
   if (s?.victoria) premiar(n, s.victoria.cuantos, s.victoria.pasos);
   anunciar(s);
 }
 /** De vuelta en la sala, o afuera. */
-export const dejarCuenta = () => anunciar(cuenta.salir());
+export function dejarCuenta(): void { if (!practica) anunciar(cuenta.salir()); }

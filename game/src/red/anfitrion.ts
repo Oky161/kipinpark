@@ -2,7 +2,7 @@
 import { Foto, TECLAS } from '../sim/mundo';
 import { Cambios, comparar } from './cambios';
 import type { Paquete } from './host';
-import { MAX, MAX_CAMBIOS, Persona, SIN_NOMBRE, Sala, entero, esColor, esObjeto, limpiarNombre } from './validacion';
+import { MAX, MAX_CAMBIOS, NOMBRE_BOT, Persona, SIN_NOMBRE, Sala, entero, esColor, esObjeto, limpiarNombre } from './validacion';
 import { VERSION } from './version';
 
 const MAX_CANALES = 16;
@@ -42,6 +42,7 @@ const tukiAlAzar = () => `${SIN_NOMBRE}${10 + Math.floor(Math.random() * 90)}`;
 export class Anfitrion {
   private invitados = new Map<Canal, Invitado>();
   private yo: Persona;
+  private bots: Persona[] = [];
   private elegido = -1;
   /** Cambia con cada nivel que empieza: una foto demorada de la partida anterior no se confunde con las nuevas. */
   private partida = 0;
@@ -51,16 +52,47 @@ export class Anfitrion {
     this.yo = { id: 1, nombre: limpiarNombre(nombre) || tukiAlAzar(), color: 0 };
   }
 
-  private get gente(): Persona[] { return [this.yo, ...this.dentro.map((i) => i.persona!)]; }
+  private get gente(): Persona[] { return [this.yo, ...this.dentro.map((i) => i.persona!), ...this.bots]; }
 
-  /** Cada color es de una sola persona: si ya está tomado, no cambia nada. */
+  /** Cada color es de uno solo: si ya lo tiene una persona, no cambia nada; un bot lo cede y toma otro. */
   private pintar(p: Persona, color: unknown): void {
-    if (!esColor(color) || this.gente.some((q) => q.color === color)) return;
+    const de = this.gente.find((q) => q.color === color);
+    if (!esColor(color) || (de && !de.bot)) return;
+    const antes = p.color;
     p.color = color;
+    if (de) de.color = this.colorAlAzar() ?? antes;
     this.anunciar();
   }
+  /** Uno que no tenga nadie. */
+  private colorAlAzar(): number | undefined {
+    const libres = Array.from({ length: MAX }, (_, i) => i).filter((c) => !this.gente.some((g) => g.color === c));
+    return libres[Math.floor(Math.random() * libres.length)];
+  }
+  private idLibre(): number {
+    const usados = new Set(this.gente.map((g) => g.id));
+    let id = 2;
+    while (usados.has(id)) id++;
+    return id;
+  }
+  /** Ocupa un lugar de la sala, como una persona. */
+  agregarBot(): void {
+    const color = this.colorAlAzar();
+    if (this.gente.length >= MAX || color === undefined) return;
+    this.bots.push({ id: this.idLibre(), nombre: NOMBRE_BOT, color, bot: true });
+    this.anunciar();
+  }
+  /** Saca un bot o expulsa a una persona, que se entera por qué. */
+  sacar(id: number): void {
+    const i = this.dentro.find((x) => x.persona!.id === id);
+    if (i) { i.canal.enviar({ t: 'error', motivo: 'expulsado' }); this.echar(i.canal); return; }
+    const quedan = this.bots.filter((b) => b.id !== id);
+    if (quedan.length === this.bots.length) return;
+    this.bots = quedan;
+    this.anunciar();
+  }
+
   /** Sin distinguir mayúsculas: de lejos, dos nombres así son el mismo. */
-  private usado(nombre: string): boolean { return this.gente.some((g) => g.nombre.toLowerCase() === nombre.toLowerCase()); }
+  private usado(nombre: string): boolean { return this.gente.some((g) => !g.bot && g.nombre.toLowerCase() === nombre.toLowerCase()); }
   /** Para quien no puso nombre: Tuki y un número que nadie tenga en la sala. */
   private nombreLibre(): string {
     let nombre = tukiAlAzar();
@@ -87,12 +119,10 @@ export class Anfitrion {
     i.visto = ahora;
     if (m.t === 'hola' && !i.persona) {
       if (m.v !== VERSION) { canal.enviar({ t: 'error', motivo: 'version' }); this.invitados.delete(canal); return; }
-      const usados = new Set([1, ...this.dentro.map((x) => x.persona!.id)]);
-      if (usados.size >= MAX) { canal.enviar({ t: 'error', motivo: 'llena' }); this.invitados.delete(canal); return; }
+      if (this.gente.length >= MAX) { canal.enviar({ t: 'error', motivo: 'llena' }); this.invitados.delete(canal); return; }
       const nombre = limpiarNombre(m.nombre);
       if (nombre && this.usado(nombre)) { canal.enviar({ t: 'error', motivo: 'nombre' }); this.invitados.delete(canal); return; }
-      let id = 2;
-      while (usados.has(id)) id++;
+      const id = this.idLibre();
       let color = 0;
       while (this.gente.some((g) => g.color === color)) color++;
       i.persona = { id, nombre: nombre || this.nombreLibre(), color };

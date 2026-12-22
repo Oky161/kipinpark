@@ -22,6 +22,7 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
   - `sistemas/`: un archivo por mecánica o familia, con funciones que reciben el `Mundo`. Una mecánica nueva va ahí, con su etapa en `paso()`.
   - `jugador.ts`, el paso de cada jugador; `armar.ts`, del mapa al mundo; `foto.ts`, lo que viaja por la red; `validar.ts`, la revisión de niveles; `encastre.ts`, el tablero de piezas que caen; `fases.ts`, el nivel en cada fase de su jefe.
   - `constantes.ts`, `tipos.ts`, `geometria.ts` y `nivel.ts`: lo que comparten. Los sistemas importan de `mundo.ts` solo tipos, para no armar ciclos.
+- `src/bots/`: los bots de la sala, puros como la simulación. `cerebro.ts` dice qué niveles saben (`sabenJugar`) y da sus teclas, que el host suma antes de cada paso; `equipo.ts`, lo común (seguir, ceder el paso, repartirse tareas); `andar.ts`, los movimientos, que usan también las pruebas; un archivo por nivel. Acompañan: nunca resuelven sin las personas.
 - `src/red/host.ts`: simulación a 60 Hz en el navegador del host; publica fotos a 60 Hz. `cola.ts` guarda las teclas entre un paso y otro.
 - `src/red/sala.ts` junta las reglas de la sala, que no saben cómo viajan los mensajes: `anfitrion.ts`, lado del host; `lector.ts`, de los mensajes a las fotos; `validacion.ts`, la revisión de todo lo que llega; `codigo.ts`. `cambios.ts`, qué cambió entre dos fotos.
 - `src/red/p2p.ts` (directo, PeerJS) y `src/red/tunel.ts` (relevo) cumplen la misma interfaz, en `conexion.ts`; `modo.json` decide cuál se usa.
@@ -35,7 +36,7 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 - Jefes: `sistemas/jefe.ts` lleva fases, golpes y vidas; `ataques.ts`, lo que hacen; `cuerpo.ts`, `caras.ts` y `boca.ts`, cómo se los lastima; `validar-jefe.ts`, su revisión. Cada jefe es un nivel, sin código propio.
 - `servidor/`: archivos para probar en local y `relevo.ts`, el relevo con límites del modo túnel.
 - `.github/workflows/pages.yml`: prueba, compila y publica en GitHub Pages con cada push.
-- `tests/` (`pruebas.ts` es la entrada): `reglas/`, mecánicas y red; `planes/`, los bots de cada nivel, un archivo por mundo; `campana.ts`, lo que se le pide a cada nivel; `bots.ts` y `escenas.ts`, ayudas.
+- `tests/` (`pruebas.ts` es la entrada): `reglas/`, mecánicas y red; `planes/`, los bots de cada nivel, un archivo por mundo; `campana.ts`, lo que se le pide a cada nivel; `bots.ts` y `escenas.ts`, ayudas; `personas.ts`, personas simuladas para probar los bots de la sala.
 - `tests/huellas.json`: resumen de cada paso de cada nivel. Si una huella cambia sin querer, se rompió algo. Solo se rehace la de un nivel que cambia a propósito: se borra su entrada y `npm test -- --anotar` agrega las que faltan.
 - Comandos, desde `game/`: `npm start` (puerto 8080), `npm test`, `npm run check`. `npm test -- 44-botas` corre lo que tenga ese texto; `--parte=1/4`, una de cuatro partes, para correrlas a la vez.
 - `node tools/tiempos.js`, desde la raíz: corre los bots y escribe `levels/tiempos.json`, de donde salen las medallas.

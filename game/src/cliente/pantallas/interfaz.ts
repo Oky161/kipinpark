@@ -137,6 +137,7 @@ export function paisaje(c: HTMLCanvasElement): void {
 
 const CORONA = ['o..o..o', 'oo.o.oo', 'ooooooo', 'ooooooo'];
 const TILDE = ['.....x', '....xx', 'x..xx.', 'xxxx..', '.xx...'];
+const CRUZ = ['x...x', '.x.x.', '..x..', '.x.x.', 'x...x'];
 const CANDADO = ['.oooo.', '.o..o.', '.o..o.', 'oooooo', 'oooooo', 'oooooo', 'oooooo'];
 const FLECHA = ['xxxxxxx', '.xxxxx.', '..xxx..', '...x...'];
 // Cada medalla tiene su forma: disco, rombo y estrella. Así se distinguen también sin el color.
@@ -145,6 +146,8 @@ const MEDALLAS = [
   { filas: ['...x...', '..xhx..', '.xhhxx.', 'xhhxxxs', '.xxxxs.', '..xxs..', '...s...'], colores: { x: '#93a9bb', h: '#d3dee6', s: '#667e92' } },
   { filas: ['...x...', '..xhx..', 'xxhhxxx', '.xhxxs.', '..xxs..', '.xx.ss.', '.x...s.'], colores: { x: '#f0b91c', h: '#ffe28a', s: '#c08a0a' } },
 ];
+// Con bots: una tuerca.
+const TUERCA = ['.hhhhx.', 'hxxxxxs', 'hx...xs', 'hx...xs', 'hx...xs', 'xxxxxxs', '.sssss.'];
 const icono = (filas: string[], colores: Record<string, string>, k = 3) => {
   const c = lienzo(filas[0].length, filas.length, (g) => filas.forEach((f, y) => [...f].forEach((q, x) => { if (q !== '.') r(g, colores[q], x, y); })));
   c.style.width = `${c.width * k}px`;
@@ -157,5 +160,8 @@ export const lienzoCorona = () => icono(CORONA, { o: '#eebb1f' });
 export const lienzoTilde = () => icono(TILDE, { x: '#3d8f6d' });
 /** 1 bronce, 2 plata, 3 oro. */
 export const lienzoMedalla = (m: 1 | 2 | 3, k?: number) => icono(MEDALLAS[m - 1].filas, MEDALLAS[m - 1].colores, k);
+export const lienzoPractica = (k?: number) => icono(TUERCA, { x: '#7fa39b', h: '#bcd3cc', s: '#55786f' }, k);
+/** Para sacar a alguien de la sala. */
+export const lienzoCruz = () => icono(CRUZ, { x: '#ffffff' });
 export const lienzoCandado = () => icono(CANDADO, { o: '#a9c4be' });
 export const lienzoFlecha = (color: string) => icono(FLECHA, { x: color });

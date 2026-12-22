@@ -1,33 +1,13 @@
 // Ayudas para los bots: caminar, juntarse, subirse a otro, patear. Los planes de cada nivel están en `planes/`.
-import { DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../game/src/sim/mundo';
+import { pulso, ir, hacia, lugar, llegar, pasar, bajarse, cazar, lleva, montar, encima } from '../game/src/bots/andar';
+import { DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, T } from '../game/src/sim/mundo';
+
+export { pulso, ir, hacia, lugar, llegar, pasar, bajarse, cazar, lleva, montar, encima };
 
 /** Qué teclas aprieta cada uno. */
 export type Bot = (m: Mundo, j: Jugador, i: number) => number;
 /** Lo que hacen todos hasta que pasa algo. */
 export interface Etapa { bot: Bot; hasta: (m: Mundo) => boolean }
-export const pulso = (m: Mundo, tecla: number) => (m.tick % 2 ? tecla : 0);
-/** Camina hacia `s`; salta obstáculos, pozos, tiros y lo que haya que juntar; espera los pisos frágiles. */
-export const ir = (m: Mundo, j: Jugador, s: 1 | -1): number => {
-  const celda = (x: number, y: number) => m.nivel.mapa[Math.floor(y / T)]?.[Math.floor(x / T)] ?? '.';
-  const firme = (c: string) => SOLIDOS.includes(c);
-  const adelante = s > 0 ? j.x + j.w + 3 : j.x - 4, pies = j.y + j.h;
-  const caja = { x: s > 0 ? j.x + j.w : j.x - 3, y: j.y, w: 3, h: j.h };
-  const choca = (b: { x: number; y: number; w: number; h: number }) => caja.x < b.x + b.w && b.x < caja.x + caja.w && b.y < pies && j.y < b.y + b.h;
-  const frente = celda(adelante, pies - 2), espina = celda(adelante + s * 5, pies - 2) === '^', abajo = celda(adelante, pies + 2);
-  if (abajo === '~' && firme(celda(s > 0 ? j.x + j.w - 1 : j.x, pies + 2)) && m.pisos.some((p) => p.t && Math.abs(p.x - j.x) < 7 * T)) return 0;
-  const junta = (o: { x: number; y: number }) => Math.abs(o.x - j.x) < 20 && o.y < j.y - 4;
-  let pozo = true;
-  for (let y = pies + 2; y < m.alto; y += T) if (celda(adelante, y) !== '.') pozo = false;
-  const tiro = m.tiros.some((t) => (t.x - j.x) * -t.dir > 0 && Math.abs(t.x - j.x) < 42 && t.y < pies && t.y > j.y - 4);
-  const salta = m.bloques.some(choca) || m.ladrillos.some(choca) || m.canones.some(choca) || firme(frente) || espina || pozo || tiro
-    || m.prohibidos.some((p) => p.x > j.x === s > 0 && Math.abs(p.x - j.x) < 22 && p.y < pies && p.y > j.y)
-    || (m.farol.de < 0 && junta(m.farol)) || m.semillas.some(junta);
-  const cargado = m.jugadores.some((q) => !q.dentro && q.y + q.h === j.y && q.x < j.x + j.w && j.x < q.x + q.w);
-  // Un compañero en el aire justo encima cortaría el salto.
-  const techo = m.jugadores.some((q) => q !== j && !q.dentro && !q.muerto && !q.piso && q.y < j.y && q.y > j.y - 4 * T && Math.abs(q.x - j.x) < 20);
-  if ((cargado || techo) && (espina || pozo)) return 0;
-  return (s > 0 ? DER : IZQ) | (salta ? pulso(m, SALTAR) : 0);
-};
 /** Va a la derecha y, con el portal abierto, vuelve hasta él y entra. */
 export const avanzar: Bot = (m, j) => {
   if (j.dentro) return 0;
@@ -48,38 +28,8 @@ export const avanzar: Bot = (m, j) => {
   return ir(m, j, 1);
 };
 export const fin: Etapa = { bot: avanzar, hasta: (m) => m.fase === 'victoria' };
-export const hacia = (j: Jugador, x: number, margen = 1) => (j.x < x - margen ? DER : j.x > x + margen ? IZQ : 0);
-/** Lugar de cada uno sobre un botón ancho que empieza en la casilla `c`. */
-export const lugar = (c: number, i: number) => c * T + 2 + i * 13;
-/** Camina hasta el lugar `x` saltando lo que haya en el medio. */
-export const llegar = (m: Mundo, j: Jugador, x: number) => (j.x < x - 1 ? ir(m, j, 1) : hacia(j, x));
-/** Va hasta `x` pasando por encima de los compañeros que tenga adelante. */
-export const pasar = (m: Mundo, j: Jugador, x: number): number => {
-  if (Math.abs(j.x - x) <= 1) return 0;
-  const s = j.x < x ? 1 : -1, tapa = m.jugadores.some((q) => q !== j && !q.dentro && !q.muerto && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 17
-    && q.y < j.y + j.h && j.y < q.y + q.h);
-  return ir(m, j, s) | (tapa ? pulso(m, SALTAR) : 0);
-};
-/** Quien quedó parado sobre un compañero se baja. */
-export const bajarse = (m: Mundo, j: Jugador) => (m.jugadores.some((q) => q !== j && !q.dentro && !q.muerto && j.y + j.h === q.y && j.x < q.x + q.w
-  && q.x < j.x + j.w) ? IZQ : 0);
-/** Busca al bicho más cercano y lo pisa. */
-export const cazar = (m: Mundo, j: Jugador): number => {
-  const b = [...m.bichos].sort((p, q) => Math.abs(p.x - j.x) - Math.abs(q.x - j.x))[0];
-  if (!b) return 0;
-  const d = b.x - j.x;
-  // Si va a caer pegado, pero no encima, se aparta.
-  if (!j.piso) return j.vy > 2 && Math.abs(d) > 15 && Math.abs(d) < 32 ? hacia(j, j.x - d) : hacia(j, b.x);
-  // Espera del otro lado del escalón hasta que el bicho se aleje.
-  const escalon = m.nivel.mapa[Math.floor((j.y + 12) / T)][Math.floor((d > 0 ? j.x + j.w + 4 : j.x - 5) / T)] === '#';
-  if (escalon && Math.abs(d) < 5 * T) return 0;
-  if (Math.abs(d) < 32) return pulso(m, SALTAR) | hacia(j, b.x);
-  // Si viene hacia acá, conviene esperarlo quieto.
-  return Math.abs(d) < 4 * T && b.dir * d < 0 ? 0 : ir(m, j, d > 0 ? 1 : -1);
-};
 /** El de más adelante se queda en `x`, sobre el botón, y los demás lo alcanzan. */
 export const sostener = (m: Mundo, j: Jugador, x: number) => (j === [...m.jugadores].sort((a, b) => b.x - a.x)[0] ? hacia(j, x) : j.x < x ? DER : 0);
-export const lleva = (m: Mundo, j: Jugador) => m.jugadores.some((q) => !q.dentro && q.y + q.h === j.y && q.x < j.x + j.w && j.x < q.x + q.w);
 /** Pasa de a uno sobre el bicho del pozo que empieza en el escalón `c` y termina en `fin`; con `rebota`, usándolo de resorte. */
 export const saltarBicho = (c: number, fin: number, rebota: boolean): Bot => (m, j, i) => {
   if (j.x >= fin * T) return j.x < (fin + 0.3) * T + i * 13 ? DER : 0;
@@ -118,12 +68,6 @@ export const tiene = (m: Mundo, da: string) => m.jugadores.filter((j) => m.poder
 export const dejar = (m: Mundo, j: Jugador, sirve: string[]) => (m.poder(j) && !sirve.includes(m.poder(j)!) ? pulso(m, ENTRAR) : 0);
 /** En fila hasta `x`, el último del arreglo adelante. */
 export const filaEn = (m: Mundo, j: Jugador, i: number, x: number) => pasar(m, j, x - (m.jugadores.length - 1 - i) * 13);
-/** Se sube encima de `abajo`, que espera quieto. */
-export const montar = (m: Mundo, j: Jugador, abajo: Jugador): number => {
-  if (j.vy > 0 && j.y + j.h <= abajo.y) return hacia(j, abajo.x);
-  return Math.abs(abajo.x - j.x) > 26 ? pasar(m, j, abajo.x) : hacia(j, abajo.x) | pulso(m, SALTAR);
-};
-export const encima = (j: Jugador, abajo: Jugador) => j.piso && j.y + j.h === abajo.y && Math.abs(j.x - abajo.x) < 12;
 /** El plan de cada nivel; el que es un tablero lo juega el bot de `encastrador.ts`. */
 export type Planes = Record<string, Etapa[] | 'tablero'>;
 /** Se queda quieto. */

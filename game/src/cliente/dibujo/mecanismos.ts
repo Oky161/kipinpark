@@ -72,7 +72,7 @@ export function botones({ f, g, im }: Cuadro): void {
   }
 }
 
-export function cajas({ a, f, mezcla, im, color }: Cuadro): void {
+export function cajas({ a, f, mezcla, im, color, cuerpo }: Cuadro): void {
   f.bloques.forEach((b, i) => {
     const p = a.bloques[i], x = mezcla(p.x, b.x), y = mezcla(p.y, b.y), giro = Math.atan(mezcla(p.inclina, b.inclina));
     // La caja de color lleva el del único que la puede empujar.
@@ -80,7 +80,7 @@ export function cajas({ a, f, mezcla, im, color }: Cuadro): void {
     im.pieza(b.de ? `cajon-${tono}` : 'cajon', b.w, b.h, () => pintarCajon(tono), x + b.w / 2, y + b.h).setOrigin(0.5, 1).setRotation(giro);
     // El centro de la caja, girada sobre el medio de lo que apoya.
     const mx = x + b.w / 2 + Math.sin(giro) * b.h / 2, my = y + b.h - Math.cos(giro) * b.h / 2;
-    if (b.de) im.figura(`tuki${tono}-quieto`, mx - 6, my - 8);
+    if (b.de) im.figura(`${cuerpo(b.de)}-quieto`, mx - 6, my - 8);
     else if (b.hay < b.pide) im.numero(mx, my, b.pide - b.hay);
   });
 }

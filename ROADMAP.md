@@ -49,7 +49,7 @@ Al 2026-12-22, con la 1.10.0 publicada. Las decisiones están en `docs/decisione
 En este orden, salvo que el usuario diga otra cosa. Solo los bots en la sala están decididos.
 
 - **Jugar con gente y ajustar.** Dificultad, medallas y metas de los logros salen de bots: es lo primero.
-- **Bots en la sala:** decidido, con una prueba chica primero. Todo definido en `docs/decisiones.md`.
+- **Bots en la sala:** la prueba chica, con seis niveles, está en la rama `prueba/bots` para jugarla. Todo definido en `docs/decisiones.md`.
 - **Recompensas de los logros**, cosméticas u otras.
 - **Reconexión:** quien se cae vuelve solo a la sala. Postergada. En una prueba de los jefes, a un invitado con la pestaña de fondo se le cortó la conexión una vez; no se investigó.
 - **Copiar el progreso a otro navegador** con un código. Con logros y medallas, perderlo va a doler más.

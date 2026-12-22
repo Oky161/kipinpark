@@ -1,5 +1,6 @@
 // Corre solo en el navegador del host: simula y publica fotos del mundo.
 import { Desde, Mundo, Nivel, Foto } from '../sim/mundo';
+import { Cerebro, sabenJugar } from '../bots/cerebro';
 import { ColaTeclas } from './cola';
 
 export type Paquete = { k: 'nivel'; n: number } | { k: 'foto'; f: Foto } | { k: 'espera' } | { k: 'pausa'; de: number };
@@ -16,6 +17,9 @@ export class Host {
   private mundo: Mundo | null = null;
   private teclas = new ColaTeclas();
   private ids: number[] = [];
+  private bots: number[] = [];
+  /** Decide las teclas de los bots. Uno nuevo por intento. */
+  private cerebro: Cerebro | null = null;
   private n = 0;
   private resto = 0;
   private antes = performance.now();
@@ -44,19 +48,25 @@ export class Host {
   }
 
   /** Cualquier cambio de gente reinicia el nivel, readaptado a los que están. */
-  gente(ids: number[]): void {
-    const cambio = ids.join() !== this.ids.join();
-    this.ids = ids;
+  gente(ids: number[], bots: number[] = []): void {
+    const cambio = ids.join() !== this.ids.join() || bots.join() !== this.bots.join();
+    this.ids = ids; this.bots = bots;
     this.teclas.dejar(ids);
     if (!cambio || !this.mundo) return;
-    if (ids.length < 2) this.esperar(); else this.empezar(this.n);
+    if (ids.length < 2 || !this.sirve(this.n)) this.esperar(); else this.empezar(this.n);
   }
+
+  /** Con bots, solo los niveles que saben jugar. */
+  private sirve(n: number): boolean { return !this.bots.length || sabenJugar(this.niveles[n].id); }
+  /** El que sigue en la campaña; -1 si no hay más. */
+  private proximo(): number { return this.niveles.findIndex((q, i) => i > this.n && !q.modo && this.sirve(i)); }
 
   /** `desde`: la fase del jefe a la que se vuelve; si falta, desde el principio. */
   empezar(n: number, desde?: Desde): void {
-    if (this.ids.length < 2 || !this.niveles[n]) return;
+    if (this.ids.length < 2 || !this.niveles[n] || !this.sirve(n)) return;
     this.n = n;
     this.mundo = new Mundo(this.niveles[n], [...this.ids].sort((a, b) => a - b), Math.floor(Math.random() * 2 ** 31), desde);
+    this.cerebro = this.bots.length ? new Cerebro(this.niveles[n].id, this.bots) : null;
     this.finEn = 0;
     this.pausa = 0;
     this.publicar({ k: 'nivel', n });
@@ -74,14 +84,15 @@ export class Host {
     if (!m || this.pausa) { this.resto = 0; this.teclas.avanzar(); return; }
     let publicar = false;
     for (; this.resto >= PASO; this.resto -= PASO) {
-      m.paso(this.teclas.avanzar());
+      const teclas = this.teclas.avanzar();
+      m.paso(this.cerebro ? new Map([...teclas, ...this.cerebro.pensar(m, teclas)]) : teclas);
       publicar = true;
     }
     if (m.fase === 'jugando') { if (publicar) this.publicar({ k: 'foto', f: m.foto() }); return; }
     if (!this.finEn) { this.finEn = ahora + { fin: PAUSA_PUNTAJE, victoria: PAUSA_VICTORIA, derrota: PAUSA_FIN }[m.fase]; this.publicar({ k: 'foto', f: m.foto() }); }
     else if (ahora >= this.finEn) {
       if (m.fase !== 'victoria') this.empezar(this.n, m.vuelta());
-      else if (this.niveles[this.n + 1] && !this.niveles[this.n + 1].modo) this.empezar(this.n + 1);
+      else if (this.proximo() >= 0) this.empezar(this.proximo());
       else this.esperar();
     }
   }

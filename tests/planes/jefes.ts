@@ -1,52 +1,11 @@
 // Planes de bots de los niveles con jefe, el último de su mundo.
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { aplastar, caen, rodador as sostenerOPisar } from '../../game/src/bots/rodador';
 import { Bot, fin, hacia, ir, pasar, patear, Planes, pulso } from '../bots';
 
-/** Va hasta el bicho y le cae encima. */
-export const aplastar = (m: Mundo, j: Jugador, b: { x: number }): number =>
-  (!j.piso || Math.abs(b.x - j.x) < 30 ? hacia(j, b.x) | pulso(m, SALTAR) : ir(m, j, b.x > j.x ? 1 : -1));
-/** Dónde van a caer los bichos que está por soltar, o que ya vienen en el aire. */
-export const caen = (m: Mundo): number[] => {
-  const q = m.jefe!, { patron } = q.datos.fases[q.fase - 1], a = patron[q.turno % patron.length];
-  return [...m.bichos.flatMap((b) => (b.vuelo ? [b.vuelo.x1] : [])), ...(a.tipo === 'suelta' && q.estado === 'avisa' ? a.en.map((k) => k * T) : [])];
-};
+export { aplastar, caen };
+export const rodador: Bot = (m, j) => sostenerOPisar(m, j);
 
-const filas = new WeakMap<Mundo, number[]>();
-/** Los más cercanos a la caja del lado por el que viene la sostienen; el resto espera atrás y le salta a la panza cuando queda tirado. */
-export const rodador: Bot = (m, j) => {
-  const q = m.jefe!, n = m.jugadores.length, s = -q.dir, sostienen = Math.ceil(n / 2);
-  if (q.pausa) return 0;
-  const contra = s > 0 ? DER : IZQ, atras = s > 0 ? IZQ : DER;
-  const caja = [...m.bloques].sort((a, b) => (b.x - a.x) * s)[0], borde = s > 0 ? caja.x - j.w : caja.x + caja.w;
-  const lejos = (p: Jugador): number => (borde - p.x) * s, subido = (p: Jugador): boolean => !!p.piso && p.y + p.h < q.base;
-  // Primero los que ya están del lado de empujar, del más cercano al más lejano; quien quedó arriba de otro, al final.
-  const puesto = (p: Jugador): number => (lejos(p) < 0 ? 1000 : 0) + Math.abs(lejos(p)) + (subido(p) ? 300 : 0) + p.id / 100;
-  // Una vez tirado, los que lo frenaron siguen sosteniendo.
-  if (q.estado !== 'mareado' || !filas.has(m)) filas.set(m, [...m.jugadores].sort((a, b) => puesto(a) - puesto(b)).map((p) => p.id));
-  const i = filas.get(m)!.indexOf(j.id), sostiene = i < sostienen;
-  // Con el rayo prendido nadie salta.
-  const rayo = m.rayos.length > 0 && (q.estado === 'ataca' || (q.estado === 'avisa' && q.t < 40)), alto = (e: number): number => (rayo ? e & ~SALTAR : e);
-  if (q.estado === 'ataca' && sostiene) return contra;
-  if (m.foto().jefe!.faltan && !sostiene && !q.pisaron.has(j.id)) return hacia(j, q.x + q.w / 2 - 6) | pulso(m, SALTAR);
-  const suelos = m.bichos.filter((p) => !p.vuelo).sort((a, b) => Math.abs(a.x - j.x) - Math.abs(b.x - j.x)), cerca = suelos[0];
-  if (cerca && Math.abs(cerca.x - j.x) < 34) return alto(aplastar(m, j, cerca));
-  // Se corre de donde está por caer un bicho.
-  const cae = m.bichos.map((b) => b.vuelo?.x1).find((x) => x !== undefined && Math.abs(x - j.x) < 24);
-  if (cae !== undefined) return alto(pasar(m, j, j.x + (j.x >= cae ? 40 : -40)));
-  if (lejos(j) < 0) return alto(pasar(m, j, borde - s * 8));
-  if (j.y + j.h < q.base && lejos(j) < 13 * n) return atras;
-  if (sostiene) {
-    if (lejos(j) > 4 + i * 13) return contra;
-    // Mientras vuelve de un salto no hay que meterle la caja en su lugar.
-    return q.viaje && (s > 0 ? caja.x + caja.w > q.viaje.x1 - 32 : caja.x < q.viaje.x1 + q.w + 32) ? 0 : contra;
-  }
-  // A los que andan lejos va uno solo, el que está más cerca.
-  const [caza] = cerca ? m.jugadores.filter((p) => p !== j && Math.abs(p.x - cerca.x) < Math.abs(j.x - cerca.x)) : [j];
-  if (!caza && q.estado !== 'ataca') return alto(aplastar(m, j, cerca));
-  let x = borde - s * (i * 13 + 8);
-  while (caen(m).some((c) => Math.abs(c - x) < 24)) x -= s * 6;
-  return alto(hacia(j, x));
-};
 type Pateada = { x: number; y: number };
 /** ¿Una pelota que sale así le pega a un ojo abierto o al ladrillo que lo tapa? */
 const acierta = (m: Mundo, p: Pateada, vx: number, vy: number): boolean => {

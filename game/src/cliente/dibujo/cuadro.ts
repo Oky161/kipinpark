@@ -16,7 +16,7 @@ export const CIELO = FILAS_CIELO * T;
 /** Lo que toca el borde de arriba del mapa sigue: si no, parece que se puede pasar por encima. */
 export const hastaElCielo = <C extends { y: number; h: number }>(c: C): C => (c.y ? c : { ...c, y: -CIELO, h: c.h + CIELO });
 
-export interface Quien { nombre: string; color: number }
+export interface Quien { nombre: string; color: number; bot?: true }
 export type JugadorFoto = Foto['js'][number];
 
 /** Todo lo que hace falta para dibujar un cuadro. Cada parte del dibujo es una función que lo recibe. */
@@ -41,4 +41,6 @@ export interface Cuadro {
   camara: Phaser.Cameras.Scene2D.Camera;
   /** Color de cada jugador, por su número. */
   color(id: number): number;
+  /** Con qué empieza el nombre de sus imágenes: `tuki3`, o `robot3` si es un bot. */
+  cuerpo(id: number): string;
 }
