@@ -24,14 +24,22 @@ Tomadas por el usuario el 2026-12-21.
 | Textos | Simples y directos; nada cursi |
 | Empuje | Cuenta a quien empuja detrás de otro quieto; fuerzas opuestas se anulan |
 | Ascensores | Dos versiones según el nivel: baja siempre o queda arriba |
-| Muerte | Hay niveles que reinician y niveles donde se reaparece |
+| Muerte | Tocar espinas, enemigos o tiros siempre reinicia el nivel. Solo se reaparece al caer al vacío, en los niveles que lo permiten, y se vuelve cayendo del cielo. Tiene animación |
 | Pisos frágiles | Muestran cuándo van a volver |
-| Farol | Desaparece al abrir el portal y se puede pasar entre jugadores |
+| Farol | Desaparece al abrir el portal. Cambia de manos al chocar con otro, con una espera; si quedan pegados no vuelve a pasar hasta que se separen. Sin tecla |
 | Botón de caja | Tiene que quedar claro que es para la caja |
 | Paredes | Dos tipos, igual que los ascensores: vuelven al soltar el botón o quedan abiertas |
 | Colores | Se eligen en la sala; cada color es de una sola persona |
 | Física | Personajes más pesados, saltos más cortos |
-| Cámara | Compartida: todos ven lo mismo. Puede haber niveles con otras, incluso en movimiento |
+| Portal | Se puede salir después de entrar, con la misma tecla |
+| Enemigos | Algunos se derrotan; otros son invencibles: unos hacen rebotar al pisarlos y matan de costado, otros matan siempre |
+| Pausa | Cualquiera pausa y pausa a todos |
+| Cuerda | Un jugador apenas puede arrastrar a otro; colgado no se camina ni se trepa por las paredes |
+| Textos en el nivel | Los menos posibles: números, semáforo, semillas y teclas son sprites. Sin descripción durante el nivel |
+| Contador del puente | Se ve en el puente, no en el botón |
+| Nombres | Chicos, sobre cada personaje y de su color; cortos para que nadie abuse |
+| Sonido | Efectos simples acordes a los sprites; sin música por ahora |
+| Cámara | Compartida: todos ven lo mismo. Puede haber niveles con otras, incluso en movimiento: esa empuja al que se atrasa, no lo mata ni reinicia |
 
 ## Derivadas (elegidas por Claude, revisables)
 
@@ -41,12 +49,19 @@ Tomadas por el usuario el 2026-12-21.
 - Si se va el host, se cierra la sala. Si queda un solo jugador, se vuelve a la sala de espera.
 - Quien entra con la partida empezada también reinicia el nivel, para que se readapte.
 - Un personaje con otro encima no puede saltar.
-- Tocar un bicho o un tiro, moverse en rojo, quedar en la niebla o agotar el tiempo tiene el mismo efecto que las espinas; la niebla y el tiempo siempre reinician el nivel.
+- Tocar un bicho o un tiro, moverse en rojo, quedar en la niebla o agotar el tiempo tiene el mismo efecto que las espinas: reinicia el nivel.
+- El enemigo que "de enfrente rebota" se interpretó como pisarlo desde arriba; manteniendo saltar rebota más alto.
+- Al que cuelga de la cuerda lo suben sus compañeros caminando hacia el otro lado.
+- Los nombres tienen hasta 8 letras, números o signos simples; en fila se alternan en dos alturas y se esconden si hay alguien parado encima.
+- Si alguien queda trabado contra una pared, la cámara en movimiento lo espera; si cae a un pozo, vuelve dentro de lo que se ve.
+- La pausa es con Escape o el botón, y la puede quitar cualquiera.
+- Los números muestran cuántos jugadores faltan, no cuántos hay.
+- La descripción de cada nivel se lee en la sala, al elegirlo.
+- Los modos sin fin y los duelos son archivos de nivel con `modo`; quedan fuera de la campaña y se repiten hasta volver a la sala. El récord se guarda en cada navegador.
 - Las semillas son compartidas y obligatorias para abrir el portal.
 - Con control compartido, si varios tienen la misma tecla alcanza con que uno la apriete.
 - Con `reaparecer`, cada uno vuelve a su propio punto de control: si fuera del equipo, morir serviría para saltear partes.
-- Se reaparece en los niveles 5, 8, 10, 13, 17 y 18. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
-- El farol se pasa con la tecla de entrar, no por contacto, para que no cambie de manos sin querer.
+- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30 y 32. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
 - La cámara compartida se aleja en vez de frenar a los jugadores en el borde, porque hay niveles donde el grupo se separa.
 - La pared vuelve al soltar el botón en los niveles 1 y 4.
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.

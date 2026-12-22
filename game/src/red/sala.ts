@@ -6,6 +6,8 @@ export const MAX = 8;
 const MAX_CANALES = 16;
 const MENSAJES_POR_SEGUNDO = 120;
 const SILENCIO = 12000;
+const ENTRE_PAUSAS = 400;
+export const MAX_NOMBRE = 8;
 
 export interface Persona { id: number; nombre: string; color: number }
 export interface Sala { codigo: string; yo: number; host: number; gente: Persona[] }
@@ -17,9 +19,11 @@ export const limpiarCodigo = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g
 
 const esObjeto = (m: unknown): m is Record<string, any> => !!m && typeof m === 'object' && !Array.isArray(m);
 const esColor = (c: unknown): c is number => Number.isInteger(c) && (c as number) >= 0 && (c as number) < MAX;
-const limpiarNombre = (n: unknown) => (typeof n === 'string' ? n : '').trim().slice(0, 12) || 'Kipin';
+/** Corto y solo con letras, números y algunos signos: se dibuja arriba del personaje. */
+const limpiarNombre = (n: unknown) => [...(typeof n === 'string' ? n.slice(0, 200) : '').normalize('NFC').replace(/[^\p{L}\p{N} _.-]/gu, '').trim()]
+  .slice(0, MAX_NOMBRE).join('').trim() || 'Kipin';
 
-interface Invitado { canal: Canal; persona: Persona | null; visto: number; ventana: number; mensajes: number }
+interface Invitado { canal: Canal; persona: Persona | null; visto: number; ventana: number; mensajes: number; pauso: number }
 
 /** Lado del host: admite gente, reparte la lista y recibe teclas. */
 export class Anfitrion {
@@ -27,7 +31,7 @@ export class Anfitrion {
   private yo: Persona;
 
   constructor(readonly codigo: string, nombre: string,
-    private alCambiar: (s: Sala) => void, private alTeclear: (id: number, b: number) => void) {
+    private alCambiar: (s: Sala) => void, private alTeclear: (id: number, b: number) => void, private alPausar: (id: number) => void = () => {}) {
     this.yo = { id: 1, nombre: limpiarNombre(nombre), color: 0 };
   }
 
@@ -40,12 +44,13 @@ export class Anfitrion {
     this.anunciar();
   }
   color(c: number): void { this.pintar(this.yo, c); }
+  pausa(): void { this.alPausar(this.yo.id); }
 
   private get dentro(): Invitado[] { return [...this.invitados.values()].filter((i) => i.persona); }
 
   abrir(canal: Canal, ahora: number): void {
     if (this.invitados.size >= MAX_CANALES) { canal.cerrar(); return; }
-    this.invitados.set(canal, { canal, persona: null, visto: ahora, ventana: ahora, mensajes: 0 });
+    this.invitados.set(canal, { canal, persona: null, visto: ahora, ventana: ahora, mensajes: 0, pauso: -ENTRE_PAUSAS });
   }
 
   recibir(canal: Canal, m: unknown, ahora: number): void {
@@ -66,6 +71,7 @@ export class Anfitrion {
       this.anunciar();
     } else if (m.t === 'teclas' && i.persona && Number.isInteger(m.b)) this.alTeclear(i.persona.id, m.b & 15);
     else if (m.t === 'color' && i.persona) this.pintar(i.persona, m.c);
+    else if (m.t === 'pausa' && i.persona && ahora - i.pauso >= ENTRE_PAUSAS) { i.pauso = ahora; this.alPausar(i.persona.id); }
   }
 
   cerrar(canal: Canal): void {
@@ -121,22 +127,34 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
   if (!esObjeto(p)) return null;
   if (p.k === 'espera') return { k: 'espera' };
   if (p.k === 'nivel') return Number.isInteger(p.n) && p.n >= 0 && p.n < niveles ? { k: 'nivel', n: p.n } : null;
+  if (p.k === 'pausa') return Number.isInteger(p.de) && p.de >= 0 && p.de <= MAX ? { k: 'pausa', de: p.de } : null;
   const f = p.f;
-  if (p.k !== 'foto' || !esObjeto(f) || !num(f.tick) || !['jugando', 'derrota', 'victoria'].includes(f.fase)) return null;
+  if (p.k !== 'foto' || !esObjeto(f) || !num(f.tick) || !['jugando', 'derrota', 'victoria', 'fin'].includes(f.fase)) return null;
   const ok = esObjeto(f.farol) && num(f.farol.x, f.farol.y, f.farol.de)
-    && lista(f.js, MAX, (o) => num(o.id, o.x, o.y, o.dir, o.posta))
-    && lista(f.bloques, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay))
+    && lista(f.js, MAX, (o) => num(o.id, o.x, o.y, o.dir, o.posta, o.w, o.h, o.en))
+    && lista(f.bloques, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay, o.de))
     && lista(f.ascensores, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay))
     && lista(f.botones, 50, (o) => num(o.x, o.y, o.w, o.pide, o.hay))
-    && lista(f.compuertas, 50, (o) => num(o.x, o.y, o.w, o.h))
+    && lista(f.compuertas, 50, (o) => num(o.x, o.y, o.w, o.h, o.queda))
     && lista(f.pisos, 300, (o) => num(o.x, o.y, o.e))
-    && lista(f.puentes, 50, (o) => num(o.x, o.y, o.w, o.h))
+    && lista(f.puentes, 50, (o) => num(o.x, o.y, o.w, o.h, o.queda))
     && lista(f.plataformas, 50, (o) => num(o.x, o.y, o.w, o.h))
     && lista(f.canones, 50, (o) => num(o.x, o.y, o.dir))
     && lista(f.tiros, 300, (o) => num(o.id, o.x, o.y))
-    && lista(f.bichos, 50, (o) => num(o.id, o.x, o.y, o.dir))
+    && lista(f.bichos, 50, (o) => num(o.id, o.x, o.y, o.dir, o.clase))
+    && lista(f.fantasmas, 20, (o) => num(o.x, o.y))
+    && lista(f.vientos, 50, (o) => num(o.x, o.y, o.w, o.h) && ['arriba', 'izq', 'der'].includes(o.dir))
+    && lista(f.rayos, 50, (o) => num(o.x, o.y, o.w, o.h, o.e))
+    && lista(f.tamanos, 50, (o) => num(o.x, o.y, o.w, o.h) && ['chico', 'normal', 'grande'].includes(o.a))
+    && lista(f.escudos, 20, (o) => num(o.x, o.y, o.de))
+    && lista(f.pelotas, 20, (o) => num(o.x, o.y))
+    && lista(f.dianas, 20, (o) => num(o.x, o.y, o.w, o.h))
+    && lista(f.relojes, 50, (o) => num(o.x, o.y))
+    && lista(f.rocas, 50, (o) => num(o.id, o.x, o.y, o.w, o.h))
+    && lista(f.marcador, MAX, (o) => num(o.id, o.p))
+    && Array.isArray(f.ganan) && f.ganan.length <= MAX && num(...f.ganan)
     && lista(f.semillas, 100, (o) => num(o.x, o.y))
     && lista(f.mandos, MAX, (o) => num(o.id, o.b))
-    && num(f.total, f.resta, f.senal, f.niebla, f.camara);
+    && num(f.total, f.resta, f.senal, f.niebla, f.camara, f.energia, f.puntos);
   return ok ? { k: 'foto', f: f as any } : null;
 }

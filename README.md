@@ -8,9 +8,12 @@ Juego cooperativo original de puzzles y plataformas, de 2 a 8 jugadores.
 |---|---|
 | Moverse | A y D |
 | Saltar | Espacio |
-| Entrar al portal, pasar la lámpara | W |
+| Entrar al portal y salir | W |
+| Pausa para todos | Escape |
 
-Las teclas se pueden cambiar en el inicio.
+La lámpara cambia de manos al chocar con otro. Las teclas se pueden cambiar en el inicio.
+
+Hay 34 niveles de campaña, 2 modos sin fin y 4 duelos.
 
 ## Correrlo en tu PC
 

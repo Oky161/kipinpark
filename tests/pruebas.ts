@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import http from 'http';
 import { LIMITES, WebSocket, montarRelevo } from '../game/servidor/relevo';
+import { escuchar } from '../game/src/cliente/oido';
 import { Reproductor } from '../game/src/cliente/reproductor';
 import { Anfitrion, Canal, Sala, leerPaquete, leerSala, rechazo } from '../game/src/red/sala';
 import { OTRA_VERSION, VERSION } from '../game/src/red/version';
@@ -32,6 +33,7 @@ const ir = (m: Mundo, j: Jugador, s: 1 | -1): number => {
   for (let y = pies + 2; y < m.alto; y += T) if (celda(adelante, y) !== '.') pozo = false;
   const tiro = m.tiros.some((t) => (t.x - j.x) * -t.dir > 0 && Math.abs(t.x - j.x) < 42 && t.y < pies && t.y > j.y - 4);
   const salta = m.bloques.some(choca) || m.canones.some(choca) || firme(frente) || espina || pozo || tiro
+    || m.prohibidos.some((p) => p.x > j.x === s > 0 && Math.abs(p.x - j.x) < 22 && p.y < pies && p.y > j.y)
     || (m.farol.de < 0 && junta(m.farol)) || m.semillas.some(junta);
   const cargado = m.jugadores.some((q) => !q.dentro && q.y + q.h === j.y && q.x < j.x + j.w && j.x < q.x + q.w);
   // Un compañero en el aire justo encima cortaría el salto.
@@ -42,9 +44,10 @@ const ir = (m: Mundo, j: Jugador, s: 1 | -1): number => {
 
 /** Va a la derecha y, con el portal abierto, vuelve hasta él y entra. */
 const avanzar: Bot = (m, j) => {
+  if (j.dentro) return 0;
   if (m.abierto) {
     const d = m.portal.x + 2 - j.x;
-    if (Math.abs(d) < 6) return pulso(m, ENTRAR);
+    if (Math.abs(d) < 8) return pulso(m, ENTRAR);
     if (d < 0) return ir(m, j, -1);
   }
   // Portal atrás: los que no llevan el farol pasan primero para no taparlo.
@@ -53,6 +56,8 @@ const avanzar: Bot = (m, j) => {
     const detras = m.jugadores.filter((q) => q.id !== m.farol.de && q.x > j.x).length;
     return j.x > m.portal.x - 20 - detras * 13 ? ir(m, j, -1) : 0;
   }
+  // La lámpara quedó atrás de todos: vuelve el más cercano.
+  if (m.farol.de < 0 && !m.semillas.length && m.jugadores.every((q) => q.x > m.farol.x + 2)) return j === [...m.jugadores].sort((a, b) => a.x - b.x)[0] ? ir(m, j, -1) : 0;
   return ir(m, j, 1);
 };
 const hacia = (j: Jugador, x: number, margen = 1) => (j.x < x - margen ? DER : j.x > x + margen ? IZQ : 0);
@@ -66,11 +71,14 @@ const cazar = (m: Mundo, j: Jugador): number => {
   const b = [...m.bichos].sort((p, q) => Math.abs(p.x - j.x) - Math.abs(q.x - j.x))[0];
   if (!b) return 0;
   const d = b.x - j.x;
-  if (!j.piso) return hacia(j, b.x);
+  // Si va a caer pegado, pero no encima, se aparta.
+  if (!j.piso) return j.vy > 2 && Math.abs(d) > 15 && Math.abs(d) < 32 ? hacia(j, j.x - d) : hacia(j, b.x);
   // Espera del otro lado del escalón hasta que el bicho se aleje.
   const escalon = m.nivel.mapa[Math.floor((j.y + 12) / T)][Math.floor((d > 0 ? j.x + j.w + 4 : j.x - 5) / T)] === '#';
   if (escalon && Math.abs(d) < 5 * T) return 0;
-  return Math.abs(d) < 32 ? pulso(m, SALTAR) | hacia(j, b.x) : ir(m, j, d > 0 ? 1 : -1);
+  if (Math.abs(d) < 32) return pulso(m, SALTAR) | hacia(j, b.x);
+  // Si viene hacia acá, conviene esperarlo quieto.
+  return Math.abs(d) < 4 * T && b.dir * d < 0 ? 0 : ir(m, j, d > 0 ? 1 : -1);
 };
 const fin: Etapa = { bot: avanzar, hasta: (m) => m.fase === 'victoria' };
 
@@ -87,6 +95,59 @@ const cruzar: Bot = (m, j) => {
   const salta = m.farol.de < 0 && Math.abs(m.farol.x - j.x) < 16 ? pulso(m, SALTAR) : 0;
   return salta | (j.x < p.x + 6 ? DER : 0);
 };
+
+const lleva = (m: Mundo, j: Jugador) => m.jugadores.some((q) => !q.dentro && q.y + q.h === j.y && q.x < j.x + j.w && j.x < q.x + q.w);
+/** Pasa de a uno sobre el bicho del pozo que empieza en el escalón `c` y termina en `fin`; con `rebota`, usándolo de resorte. */
+const saltarBicho = (c: number, fin: number, rebota: boolean): Bot => (m, j, i) => {
+  if (j.x >= fin * T) return j.x < (fin + 0.3) * T + i * 13 ? DER : 0;
+  if (m.jugadores.some((q) => q !== j && q.x > (c - 1) * T && q.x < fin * T)
+    || j !== [...m.jugadores].filter((q) => q.x < c * T + 1).sort((a, b) => b.x - a.x - (lleva(m, b) ? 500 : 0) + (lleva(m, a) ? 500 : 0))[0] && j.x < c * T + 1) return 0;
+  const b = m.bichos.find((q) => q.x > c * T && q.x < fin * T)!, d = b.x - j.x;
+  if (j.x < c * T + 1) return ir(m, j, 1);
+  if (j.x < (c + 1) * T && j.piso) return d > 22 && d < 36 && b.dir < 0 && m.tick % 2 ? SALTAR | DER : 0;
+  if (!rebota) return ir(m, j, 1);
+  return SALTAR | ((j.vy < 0 && j.y < 9 * T && j.x > (fin - 2.6) * T) || j.y < 7 * T - 10 && j.x > (fin - 2) * T ? DER : hacia(j, b.x));
+};
+/** El dueño de la caja pasa por encima de los demás y la empuja; el resto espera. */
+const empujaSolo = (m: Mundo, j: Jugador, dueno: number, desde: number) =>
+  (j.id !== dueno ? 0 : j.x < desde * T ? ir(m, j, 1) | (m.jugadores.some((q) => q !== j && q.x > j.x && q.x - j.x < 16) ? pulso(m, SALTAR) : 0) : DER);
+/** Semillas altas: el último hace de escalón en `c` y el anterior salta desde arriba. */
+const escalon = (c: number): Etapa[] => [
+  { bot: (m, j, i) => (i === m.jugadores.length - 1 ? llegar(m, j, c * T + 2) : 0), hasta: (m) => { const j = m.jugadores[m.jugadores.length - 1]; return j.piso && Math.abs(j.x - c * T - 2) < 3; } },
+  { bot: (m, j, i) => {
+    if (i !== m.jugadores.length - 2) return 0;
+    const d = c * T + 2 - j.x;
+    return d > 24 ? ir(m, j, 1) : hacia(j, c * T + 2) | pulso(m, SALTAR);
+  }, hasta: (m) => !m.semillas.some((q) => Math.abs(q.x - c * T) < T) }];
+/** Frena antes de un rayo prendido o por prenderse. */
+const rayos = (b: Bot): Bot => (m, j, i) => {
+  const r = m.rayos.find((q) => q.x >= j.x + j.w && q.x - j.x - j.w < 8);
+  if (r && (r.canal ? r.e === 2 : m.tick % (r.prendido + r.apagado) > r.apagado - 34)) return 0;
+  return b(m, j, i);
+};
+/** Todos suben por la corriente de aire: uno sostiene el botón de abajo en `b` y otro el de arriba en `c`. */
+const ventilador = (b: number, c: number, borde: number): Etapa[] => [
+  { bot: (m, j, i) => (i ? (j.x < (c - 1) * T + i * 13 ? ir(m, j, 1) : 0) : llegar(m, j, b * T + 4)),
+    hasta: (m) => m.jugadores.slice(1).every((j) => j.piso && j.x > borde * T) && m.jugadores.slice(1).some((j) => Math.abs(j.x - c * T - 6) < 14) },
+  { bot: (_m, _j, i) => (i ? 0 : DER), hasta: (m) => m.jugadores[0].piso && m.jugadores[0].x > borde * T }];
+/** Regla `mano`: el de más a la derecha de este lado lanza a los demás; uno del otro lado lo trae. */
+const lanzar = (orilla: number, otra: number): Etapa => ({
+  bot: (m, j) => {
+    if (j.en) return j.x > otra * T ? pulso(m, SALTAR) : 0;
+    if (j.x > otra * T - 12) {
+      const falta = m.jugadores.filter((q) => q.x < otra * T - 12 || q.en);
+      const primero = [...m.jugadores].filter((q) => q.x > otra * T - 12 && !q.en).sort((a, b) => a.x - b.x)[0];
+      if (falta.length === 1 && j === primero && !falta[0].en && falta[0].piso) return j.x > otra * T + 6 ? IZQ : j.dir > 0 ? IZQ : pulso(m, ENTRAR);
+      return j.x < (otra + 3) * T + j.id * 13 ? DER : 0;
+    }
+    const aca = m.jugadores.filter((q) => q.x < otra * T - 12 && q.piso && !q.en).sort((a, b) => b.x - a.x);
+    if (j !== aca[0]) return aca[0] && j.x < aca[0].x - 16 ? DER : 0;
+    if (j.x < orilla * T - (j.dir < 0 ? 40 : 24)) return DER;
+    const lleva = m.jugadores.some((q) => q.en === j.id);
+    if (lleva) return j.dir < 0 ? DER : m.jugadores.some((q) => q.x > orilla * T && q.x < (otra + 2) * T) ? 0 : pulso(m, ENTRAR);
+    if (aca.length < 2 && !m.jugadores.some((q) => !q.piso && q.x < otra * T)) return j.dir < 0 ? DER : 0;
+    return j.dir > 0 ? IZQ : pulso(m, ENTRAR);
+  }, hasta: (m) => m.jugadores.every((j) => !j.en && j.piso && j.x > otra * T - 12) });
 
 const planes: Etapa[][] = [
   [{ // el de adelante hace de escalón y el siguiente salta la compuerta
@@ -135,7 +196,10 @@ const planes: Etapa[][] = [
   (() => { // 11: saltan de a uno, con el de atrás cerca; el que cuelga trepa
     const atado = (m: Mundo, j: Jugador, i: number) => {
       const atras = m.jugadores[i - 1];
-      if (j.cuelga) return DER | SALTAR;
+      if (j.cuelga) return 0;
+      // Al que cuelga se lo sube caminando hacia el otro lado.
+      const caido = [atras, m.jugadores[i + 1]].find((q) => q && q.cuelga && !q.dentro);
+      if (caido && j.piso) return caido.x > j.x ? IZQ : DER;
       if (j.piso && atras && !atras.dentro && !m.abierto && j.x - atras.x > 36) return 0;
       return avanzar(m, j, i);
     };
@@ -164,7 +228,7 @@ const planes: Etapa[][] = [
     { bot: (m, j) => (j.x < 23 * T ? ir(m, j, 1) : cazar(m, j)), hasta: (m) => !m.bichos.length }, fin],
   [{ bot: (m, j, i) => llegar(m, j, lugar(36, i)), hasta: (m) => m.compuertas[0].abierta }, fin], // 16
   [ // 17: se puede morir en el camino
-    { bot: (m, j, i) => (m.bichos.length && j.x > 34 * T && j.x < 47 * T ? cazar(m, j) : llegar(m, j, lugar(52, i))), hasta: (m) => m.compuertas[0].abierta }, fin],
+    { bot: (m, j, i) => (!m.bichos.length ? llegar(m, j, lugar(52, i)) : i < m.jugadores.length - 1 ? 0 : j.x > 34 * T ? cazar(m, j) : ir(m, j, 1)), hasta: (m) => m.compuertas[0].abierta }, fin],
   [ // 18: cruzan en tandas y uno corre a apagar el cañón
     { bot: (m, j, i) => cruzar(m, j, i), hasta: (m) => m.jugadores.every((j) => !j.muerto && j.x > 39 * T) && m.farol.de > 0 },
     { bot: (m, j) => (j === [...m.jugadores].sort((a, b) => b.x - a.x)[0] ? llegar(m, j, 59 * T + 2) : 0), hasta: (m) => m.botones[0].activo }, fin],
@@ -177,14 +241,71 @@ const planes: Etapa[][] = [
       if (j.piso && ((borde - j.x < 6 * T && borde < m.ancho) || (pozo && lleno))) return 0;
       return avanzar(m, j, i);
     }, hasta: fin.hasta }],
+  [{ bot: saltarBicho(13, 19, true), hasta: (m) => m.jugadores.every((j) => j.x > 19 * T) }, // 20
+    { bot: (m, j, i) => (j.x < 28 * T && j.y < 8 * T ? ir(m, j, 1) : saltarBicho(33, 44, false)(m, j, i)), hasta: (m) => m.jugadores.every((j) => j.x > 44 * T) }, fin],
+  [{ bot: (m, j) => empujaSolo(m, j, 1, 10), hasta: (m) => m.bloques[0].x === 18 * T }, // 21
+    { bot: (m, j) => empujaSolo(m, j, 2, 28), hasta: (m) => m.compuertas[0].abierta }, fin],
+  [...ventilador(10, 22, 19), fin], // 22
+  [{ bot: (m, j, i) => (i < m.jugadores.length - 1 ? 0 : j.x < 38 * T ? ir(m, j, 1) : hacia(j, 39 * T + 2)), hasta: (m) => m.botones[0].activo && !m.tiros.length }, fin], // 23
+  [{ bot: rayos((m, j, i) => (i ? (j.x < 42 * T + i * 13 ? ir(m, j, 1) : 0) : llegar(m, j, 33 * T + 6))), hasta: (m) => m.jugadores.slice(1).every((j) => j.x > 42 * T) }, // 24
+    { bot: rayos((m, j, i) => (i ? (i === 1 ? hacia(j, 42 * T + 6) : 0) : m.jugadores[1].x < 43 * T ? DER : 0)), hasta: (m) => m.jugadores[0].x > 39 * T },
+    { bot: rayos(avanzar), hasta: fin.hasta }],
+  (() => { // 25: el que mira se queda atrás
+    const mirar = (b: Bot): Bot => (m, j, i) => {
+      const f = m.fantasmas[0], ultimo = m.jugadores.reduce((p, q) => (q.x < p.x ? q : p));
+      return j === ultimo && j.x - f.x < 7 * T && f.x < j.x ? (j.dir > 0 ? IZQ : 0) : b(m, j, i);
+    };
+    return [
+      { bot: (m: Mundo, j: Jugador, i: number) => (i ? DER : j.dir > 0 ? IZQ : 0), hasta: (m: Mundo) => m.bloques[0].x === 27 * T },
+      { bot: (m: Mundo, j: Jugador, i: number) => (j.x < 38 * T + 2 + i * 13 ? ir(m, j, 1) : i ? 0 : j.dir > 0 ? IZQ : 0), hasta: (m: Mundo) => m.ascensores[0].y === m.ascensores[0].tope },
+      { bot: mirar(avanzar), hasta: fin.hasta }];
+  })(),
+  [{ bot: (m, j) => (j.w === 7 && j.x > 26 * T && j.x < 28 * T && m.jugadores.some((q) => q !== j && q.x > j.x && (q.w === 7 || q.x < 31 * T)) ? 0 : j.w < 13 && j.x < 29 * T ? ir(m, j, 1) : DER), hasta: (m) => m.jugadores.every((j) => j.w === 20) }, // 26
+    { bot: () => DER, hasta: (m) => m.bloques[0].x === 50 * T }, fin],
+  [{ bot: (m, j) => { // 27: apunta al hueco de la próxima columna
+    if (j.dentro) return 0;
+    if (m.abierto || j.x > 76 * T) return avanzar(m, j, 0);
+    const mapa = m.nivel.mapa, k = Math.floor((j.x - 4) / T);
+    let c = k; while (c < k + 7 && mapa[0][c] !== '#') c++;
+    let alto = m.farol.de < 0 && j.x < 51 * T && j.x > 46 * T ? 7 * T : 8 * T;
+    if (mapa[0][c] === '#') { let y = 0; while (mapa[y][c] === '#') y++; alto = (y + 3.4) * T; }
+    return DER | (j.y > alto - (j.id % 3) * 6 && j.vy > -0.5 ? pulso(m, SALTAR) : 0);
+  }, hasta: fin.hasta }],
+  [lanzar(18, 24), fin], // 28
+  [{ bot: (m, j, i) => { // 29: sobre la cinta no hace falta caminar
+    const abajo = m.nivel.mapa[Math.floor((j.y + 16) / T)]?.[Math.floor((j.x + 6) / T)];
+    const espina = j.x > 43 * T && j.x < 46 * T;
+    return abajo === '>' && !espina && !m.abierto ? 0 : j.x < 10 * T && m.jugadores[i + 1]?.x < j.x + 14 ? 0 : avanzar(m, j, i);
+  }, hasta: fin.hasta }],
+  [{ bot: (m, j, i) => { // 30: no arranca un salto ni pisa lo frágil si le queda poco turno
+    const queda = 240 - m.tick % 240, k = Math.floor((j.x + j.w + 6) / T), c = m.nivel.mapa[10][k];
+    return queda < 50 && j.piso && (c === '.' || c === '~') && m.nivel.mapa[10][Math.floor((j.x + 6) / T)] === '#' ? 0 : avanzar(m, j, i);
+  }, hasta: fin.hasta }],
+  [...escalon(31), fin], // 31
+  [{ bot: (m, j, i) => { // 32: uno solo patea
+    if (i !== m.jugadores.length - 1) return 0;
+    const q = m.pelotas[0];
+    if (!q) return 0;
+    if (q.x < j.x) return q.x > j.x - 40 && q.vy === 0 ? pulso(m, SALTAR) | IZQ : ir(m, j, -1);
+    return ir(m, j, 1);
+  }, hasta: (m) => m.dianas[0].activo }, fin],
+  [{ bot: (m, j, i) => (i < Math.floor(m.jugadores.length / 2) ? 0 : j.x < 11 * T ? ir(m, j, 1) : DER), hasta: (m) => m.compuertas[0].abierta }, fin], // 33
+  [{ bot: rayos((m, j) => empujaSolo(m, j, 2, 15)), hasta: (m) => m.bloques[0].x === 24 * T }, // 34
+    ...ventilador(38, 49, 46).map((e) => ({ ...e, bot: rayos(e.bot) })),
+    { bot: (m, j, i) => (j.x < 56 * T ? ir(m, j, 1) : saltarBicho(61, 71, false)(m, j, i)), hasta: (m) => m.jugadores.every((j) => j.x > 71 * T) },
+    { bot: (m, j, i) => (j.x < 74 * T + 2 + i * 13 ? ir(m, j, 1) : 0), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope }, fin],
 ];
 
+/** Lo que ve un invitado: la foto tiene que sobrevivir el viaje por la red en cualquier momento de la partida. */
+const viaja = (m: Mundo) => assert(leerPaquete(JSON.parse(JSON.stringify({ k: 'foto', f: m.foto() })), 5), `foto inválida en el tick ${m.tick}`);
 let fallas = 0;
+const modo = (id: string, n: number, azar = 7) => new Mundo(niveles.find((x) => x.id.startsWith(id))!, Array.from({ length: n }, (_, i) => i + 1), azar);
 const prueba = (nombre: string, f: () => string | void) => {
   try { console.log(`ok     ${nombre} ${f() ?? ''}`); } catch (e) { fallas++; console.log(`FALLA  ${nombre}: ${(e as Error).message}`); }
 };
 
 const correr = (m: Mundo, ticks: number, bot: Bot) => {
+  if (m.tick % 40 === 0) viaja(m);
   for (let t = 0; t < ticks; t++) m.paso(new Map(m.mandos.length
     ? m.mandos.map(({ id }) => [id, bot(m, m.jugadores[0], 0)])
     : m.jugadores.map((j, i) => [j.id, bot(m, j, i)])));
@@ -264,13 +385,45 @@ prueba('el portal no abre si faltan semillas', () => {
   correr(m, 60, (w, j) => hacia(j, w.portal.x));
   assert(m.farol.de === 1 && !m.abierto);
 });
-prueba('la cuerda frena, sostiene al que cae y deja trepar', () => {
-  const m = new Mundo(mini(['..........LG', 'P...........', '###.........', ...Array(8).fill('###.........')], {}, { cuerda: 3 }), [1, 2]);
-  correr(m, 200, (_m, _j, i) => (i ? DER : 0));
-  assert(m.jugadores[1].cuelga && m.fase === 'jugando');
-  assert.strictEqual(m.jugadores[1].y - m.jugadores[0].y, 3 * T);
-  correr(m, 90, (_m, _j, i) => (i ? IZQ | SALTAR : 0));
-  assert(m.jugadores[1].y <= m.jugadores[0].y && m.fase === 'jugando');
+const acantilado = ['....................LG', '......P...............', '#########.............', ...Array(8).fill('#########.............')];
+prueba('la cuerda sostiene al que cae y se lo sube caminando hacia el otro lado', () => {
+  const m = new Mundo(mini(acantilado, {}, { cuerda: 3 }), [1, 2]);
+  correr(m, 120, (_m, _j, i) => (i ? DER : 0));
+  const [a, b] = m.jugadores;
+  assert(b.cuelga && a.piso && m.fase === 'jugando');
+  assert(Math.hypot(a.x - b.x, a.y - b.y) <= 3 * T + 1);
+  correr(m, 200, (_m, _j, i) => (i ? 0 : IZQ));
+  assert(b.piso && b.y === a.y && b.x < 9 * T, `quedó en ${b.x},${b.y}`);
+});
+prueba('atado, saltar contra una pared no sirve para treparla ni para caminar en el aire', () => {
+  const pared = ['....................LG', ...Array(7).fill('.........#............'), '..P......#............', '######################'];
+  const m = new Mundo(mini(pared, {}, { cuerda: 4 }), [1, 2]);
+  const suelo = m.jugadores[1].y;
+  let alto = 0;
+  correr(m, 900, (w, j, i) => { alto = Math.max(alto, suelo - j.y); return i ? DER | (w.tick % 40 < 30 ? SALTAR : 0) : w.tick % 200 < 100 ? DER : IZQ; });
+  assert(alto < 4 * T, `subió ${alto}`);
+  // Colgado, las teclas no lo mueven.
+  const c = new Mundo(mini(acantilado, {}, { cuerda: 3 }), [1, 2]);
+  correr(c, 120, (_m, _j, i) => (i ? DER : 0));
+  const { x, y } = c.jugadores[1];
+  correr(c, 60, (w, _j, i) => (i ? (w.tick % 2 ? IZQ : DER) | pulso(w, SALTAR) : 0));
+  assert.deepStrictEqual([c.jugadores[1].x, c.jugadores[1].y], [x, y]);
+});
+prueba('con la cuerda tirante apenas se arrastra a quien está parado, y nada si resiste', () => {
+  const armar = () => new Mundo(mini(['..................LG', '....P...............', '####################'], {}, { cuerda: 3 }), [1, 2]);
+  const suelto = armar(), firme = armar();
+  const x = suelto.jugadores[0].x;
+  correr(suelto, 60, (_m, _j, i) => (i ? DER : 0)); correr(firme, 60, (_m, _j, i) => (i ? DER : IZQ));
+  const antes = suelto.jugadores[0].x;
+  correr(suelto, 60, (_m, _j, i) => (i ? DER : 0));
+  assert.strictEqual(suelto.jugadores[0].x - antes, 20);
+  assert(firme.jugadores[0].x <= x);
+});
+prueba('dos que cuelgan solo uno del otro caen', () => {
+  const m = new Mundo(mini(['..P...............LG', '....................', ...Array(9).fill('....................')], {}, { cuerda: 2 }), [1, 2]);
+  m.jugadores[1].x = m.jugadores[0].x + 2 * T;
+  correr(m, 150, nada);
+  assert.strictEqual(m.fase, 'derrota');
 });
 prueba('en rojo pierde el que se mueve, no el que espera', () => {
   const armar = () => new Mundo(mini(['..............LG', 'P...............', '################'], {}, { semaforo: { verde: 2, rojo: 1 } }), [1]);
@@ -353,30 +506,157 @@ prueba('el ascensor deja salir a quien quedó abajo', () => {
   correr(m, 900, (w, _j, i) => (i ? 0 : IZQ | pulso(w, SALTAR)));
   assert(m.jugadores[0].x < 10 * T, `quedó en ${m.jugadores[0].x}`);
 });
-prueba('la lámpara se pasa a quien está cerca y no a quien está lejos', () => {
+prueba('la lámpara cambia de manos al chocar, y pegados no vuelve a pasar', () => {
   const m = new Mundo(mini(['..............G.', '................', 'P.L.............', '################']), [1, 2]);
-  m.jugadores[0].x = 2 * T; m.jugadores[1].x = 9 * T;
-  const usar: Bot = (w, _j, i) => (i === 0 ? pulso(w, ENTRAR) : 0);
-  correr(m, 40, usar);
+  m.jugadores[0].x = 2 * T; m.jugadores[1].x = 7 * T;
+  correr(m, 40, nada);
   assert.strictEqual(m.farol.de, 1);
-  m.jugadores[1].x = 2 * T + 28;
-  correr(m, 40, usar);
+  correr(m, 60, (_m, _j, i) => (i ? 0 : DER));
+  assert.strictEqual(m.farol.de, 2);
+  correr(m, 120, (_m, _j, i) => (i ? 0 : DER));
+  assert.strictEqual(m.farol.de, 2);
+  correr(m, 20, (_m, _j, i) => (i ? 0 : IZQ));
+  correr(m, 40, (_m, _j, i) => (i ? 0 : DER));
+  assert.strictEqual(m.farol.de, 1);
+});
+prueba('la lámpara no pasa antes de que termine la espera', () => {
+  const m = new Mundo(mini(['..............G.', '................', 'P...............', '################']), [1, 2]);
+  const [a, b] = m.jugadores;
+  a.x = 2 * T; b.x = 6 * T; m.farol.de = 1;
+  correr(m, 40, nada);
+  b.x = a.x + 12; correr(m, 1, nada);
+  assert.strictEqual(m.farol.de, 2);
+  b.x = 6 * T; correr(m, 5, nada);
+  b.x = a.x + 12; correr(m, 1, nada);
   assert.strictEqual(m.farol.de, 2);
 });
-prueba('con reaparecer se vuelve al propio punto de control sin perder', () => {
-  const m = new Mundo(mini(['...............LG', 'P....!...^.......', '#################'], {}, { reaparecer: true }), [1, 2]);
-  correr(m, 120, (w, j, i) => (i && !j.muerto && j.posta < 0 ? DER : 0));
+const pozo = ['...............LG', '.................', '.................', 'P....!...^..%....', '######.##########'];
+prueba('quien cae al vacío vuelve cayendo del cielo en su punto de control', () => {
+  const m = new Mundo(mini(pozo, {}, { reaparecer: true }), [1, 2]);
+  m.jugadores[1].x = 5 * T + 2; correr(m, 2, nada);
   assert.deepStrictEqual(m.jugadores.map((j) => j.posta), [-1, 0]);
-  let murio = false;
-  for (let t = 0; t < 120; t++) { correr(m, 1, (_w, j, i) => (i && !murio ? DER : 0)); murio = murio || m.jugadores[1].muerto > 0; }
-  assert(murio && m.fase === 'jugando' && !m.jugadores[1].muerto);
-  assert.strictEqual(m.jugadores[1].x, 5 * T + 2);
+  m.jugadores[1].x = 6 * T + 2;
+  let cielo = 0;
+  for (let t = 0; t < 200; t++) { const antes = m.jugadores[1].muerto; correr(m, 1, nada); if (antes && !m.jugadores[1].muerto) cielo = m.jugadores[1].y; }
+  assert(m.fase === 'jugando' && cielo < 0, `volvió en ${cielo}`);
+  assert.deepStrictEqual([m.jugadores[1].x, m.jugadores[1].y], [5 * T + 2, 4 * T - 14]);
 });
-prueba('si el punto de control está ocupado se reaparece encima', () => {
-  const m = new Mundo(mini(['...........LG', '.............', '.............', 'P............', '#############'], {}, { reaparecer: true }), [1, 2]);
-  m.jugadores[0].x = 2; m.jugadores[1].x = 6 * T; m.jugadores[1].muerto = 1;
+prueba('las espinas y los bichos reinician aunque se pueda reaparecer', () => {
+  for (const x of [9, 12]) {
+    const m = new Mundo(mini(pozo, {}, { reaparecer: true }), [1, 2]);
+    m.jugadores[1].x = x * T;
+    correr(m, 3, nada);
+    assert.strictEqual(m.fase, 'derrota');
+    assert(m.foto().js[1].muerto && !m.foto().js[0].muerto);
+  }
+});
+prueba('se puede salir del portal con la misma tecla', () => {
+  const m = new Mundo(mini(['............', '..P.........', '..L......G..', '############']), [1, 2]);
+  const [a] = m.jugadores;
+  a.x = m.portal.x + 2; a.y = 3 * T - 14; m.farol.de = 1;
   correr(m, 1, nada);
-  assert.deepStrictEqual([m.jugadores[1].muerto, m.jugadores[1].x, m.jugadores[1].y], [0, 2, m.jugadores[0].y - 14]);
+  correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR));
+  assert(a.dentro && m.abierto);
+  correr(m, 30, (_m, _j, i) => (i ? 0 : ENTRAR));
+  assert(a.dentro);
+  correr(m, 1, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR));
+  assert(!a.dentro && m.fase === 'jugando');
+});
+prueba('el gomoso hace rebotar y mata de costado; el erizo mata siempre', () => {
+  const caer = (c: string, tecla: number) => {
+    const m = new Mundo(mini(['...........LG', 'P............', '.............', '.............', `#..${c}....#...`, '#############']), [1]);
+    m.jugadores[0].x = 3 * T + 2; m.jugadores[0].y = T;
+    let alto = 999, toco = false;
+    correr(m, 70, (w, j) => { if (j.vy < 0) toco = true; if (toco) alto = Math.min(alto, j.y); return hacia(j, w.bichos[0].x) | tecla; });
+    return { m, alto };
+  };
+  const g = caer('$', 0), alto = caer('$', SALTAR), e = caer('&', 0);
+  assert.deepStrictEqual([g.m.fase, g.m.bichos.length, e.m.fase], ['jugando', 1, 'derrota']);
+  assert(alto.alto < g.alto - 8);
+  const lado = new Mundo(mini(['...........LG', '.............', 'P....$...#...', '#############']), [1]);
+  correr(lado, 200, nada);
+  assert.strictEqual(lado.fase, 'derrota');
+});
+prueba('la caja de color solo la mueve su dueño', () => {
+  for (const [quien, mueve] of [[1, false], [2, true]] as const) {
+    const m = new Mundo(mini(piso6, { B: { tipo: 'bloque', empuje: 1, dueno: 2 } }), [1, 2]);
+    m.jugadores[quien - 1].x = izqCaja - 12; m.jugadores[2 - quien].x = 0;
+    correr(m, 30, (_m, j) => (j.id === quien ? DER : 0));
+    assert.strictEqual(m.bloques[0].x > izqCaja, mueve);
+  }
+});
+prueba('el escudo frena los tiros de frente y no por la espalda', () => {
+  for (const [dir, fase] of [[1, 'jugando'], [-1, 'derrota']] as const) {
+    const m = new Mundo(mini(['.........LG.', '............', 'P.......k...', '############'], { k: { tipo: 'canon', dir: 'izq', cada: 0.5 } }), [1]);
+    m.escudos.push({ x: 0, y: 0, w: 4, h: 16, de: 1 }); m.jugadores[0].dir = dir;
+    correr(m, 200, nada);
+    assert.strictEqual(m.fase, fase);
+  }
+});
+prueba('el fantasma avanza solo si nadie lo mira', () => {
+  const armar = (dir: number) => { const m = new Mundo(mini(['...................LG', '?.........P..........', '#####################']), [1]); m.jugadores[0].dir = dir; correr(m, 300, nada); return m; };
+  assert.strictEqual(armar(-1).fantasmas[0].x, 1);
+  assert(armar(1).fantasmas[0].x > 40);
+});
+prueba('la corriente de aire sube y el rayo se apaga por momentos', () => {
+  const m = new Mundo(mini(['..........LG', 'WW..........', 'WW..........', 'WW..........', 'WW..........', 'P...........', '############'], { W: { tipo: 'viento', dir: 'arriba' } }), [1]);
+  m.jugadores[0].y -= 8;
+  correr(m, 90, nada);
+  assert(m.jugadores[0].y < 2 * T);
+  const r = new Mundo(mini(['..........LG', 'P...R.......', '############'], { R: { tipo: 'rayo', prendido: 1, apagado: 1 } }), [1]);
+  correr(r, 30, nada); assert.strictEqual(r.foto().rayos[0].e, 1);
+  correr(r, 40, nada); assert.strictEqual(r.foto().rayos[0].e, 2);
+  r.jugadores[0].x = 4 * T; correr(r, 1, nada);
+  assert.strictEqual(r.fase, 'derrota');
+});
+prueba('chico pasa por el hueco bajo y grande pesa el doble', () => {
+  const m = new Mundo(mini(['...........LG', '.............', 'P.c..=...g...', '#############'], { c: { tipo: 'tamano', a: 'chico' }, g: { tipo: 'tamano', a: 'grande' } }), [1]);
+  correr(m, 100, () => DER);
+  assert(m.jugadores[0].x > 6 * T);
+  assert.strictEqual(m.jugadores[0].w, 20);
+});
+prueba('la mano atrae y lanza a un compañero al otro lado de un pozo', () => {
+  const m = new Mundo(mini(['..............LG', '..P.............', '#######.....####', '#######.....####'], {}, { mano: 8 }), [1, 2]);
+  const [a, b] = m.jugadores;
+  a.x = 5 * T; b.x = 6 * T;
+  correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR));
+  assert.strictEqual(b.en, 1);
+  correr(m, 1, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR));
+  correr(m, 60, nada);
+  assert(!b.en && b.piso && b.x >= 12 * T - 11, `cayó en ${b.x}`);
+  b.dir = -1;
+  correr(m, 1, (_m, _j, i) => (i ? ENTRAR : 0));
+  assert.strictEqual(a.en, 2);
+});
+prueba('con turnos solo se mueve el grupo que toca, y la energía es de todos', () => {
+  const m = new Mundo(mini(['..............LG', '.P..............', '################'], {}, { turnos: { de: 'mitad', segundos: 1 } }), [1, 2]);
+  const x = m.jugadores.map((j) => j.x);
+  correr(m, 50, () => DER);
+  assert(m.jugadores[0].x > x[0] || m.jugadores[1].x === x[1]);
+  assert.strictEqual(m.jugadores[1].andando, false);
+  const e = new Mundo(mini(['..............LG', '.P..............', '################'], {}, { energia: 1 }), [1, 2]);
+  correr(e, 100, (w, _j, i) => (i ? (w.tick % 2 ? DER : IZQ) : 0));
+  assert.strictEqual(e.fase, 'jugando');
+  correr(e, 40, (w, _j, i) => (i ? (w.tick % 2 ? DER : IZQ) : 0));
+  assert.strictEqual(e.fase, 'derrota');
+});
+prueba('la pelota pateada llega a la diana y abre la pared', () => {
+  const m = new Mundo(mini(['.........DLG', 'P..(..OO.D..', '############'], { D: { tipo: 'compuerta', canal: 'a' }, O: { tipo: 'diana', canal: 'a' } }), [1]);
+  correr(m, 200, () => DER);
+  assert(m.dianas[0].activo && !m.pelotas.length && m.compuertas[0].abierta);
+});
+prueba('la lámpara escondida aparece con la última semilla y el reloj suma tiempo', () => {
+  const m = new Mundo(mini(['...............G', '................', 'P.L..*..@.......', '################'], {}, { escondido: true, tiempo: 3 }), [1]);
+  correr(m, 40, () => DER);
+  assert(m.farol.de < 0 && m.foto().farol.oculto);
+  correr(m, 60, () => DER);
+  assert(!m.foto().farol.oculto && m.foto().resta === 12);
+});
+prueba('el botón prohibido reinicia, también con una caja', () => {
+  const m = new Mundo(mini(['..........LG', '............', '..BB........', 'P.BB..._....', '############'], { B: { tipo: 'bloque', empuje: 1 } }), [1]);
+  m.jugadores[0].x = 2 * T - 12; m.jugadores[0].y = 4 * T - 14;
+  correr(m, 200, () => DER);
+  assert.strictEqual(m.fase, 'derrota');
 });
 prueba('un salto sube dos casillas y no tres', () => {
   const m = new Mundo(mini(['..........LG', '............', '............', '............', 'P...........', '############']), [1]);
@@ -393,13 +673,27 @@ prueba('la pared vuelve al soltar un botón de mantener y no con uno fijo', () =
     assert.strictEqual(m.compuertas[0].abierta, modo === 'fijo');
   }
 });
-prueba('la cámara que avanza frena al que se adelanta y deja afuera al que se atrasa', () => {
-  const armar = () => new Mundo(mini(['.'.repeat(58) + 'LG', 'P' + '.'.repeat(59), '#'.repeat(60)], {}, { camara: { avance: 2 } }), [1]);
-  const corre = armar(), espera = armar();
-  correr(corre, 280, () => DER); correr(espera, 280, nada);
-  assert.strictEqual(corre.fase, 'jugando');
+prueba('la cámara que avanza frena al que se adelanta y empuja al que se atrasa', () => {
+  const armar = (n: number, traba = '.') => new Mundo(mini(['.'.repeat(58) + 'LG', 'P' + '.'.repeat(29) + traba + '.'.repeat(29), '#'.repeat(60)], {}, { camara: { avance: 2 } }), Array.from({ length: n }, (_, k) => k + 1));
+  const corre = armar(1), espera = armar(3), trabado = armar(3, '#');
+  correr(corre, 280, () => DER); correr(espera, 500, nada);
   assert(corre.jugadores[0].x + 12 <= Math.ceil(corre.camara() + 384));
-  assert.strictEqual(espera.fase, 'derrota');
+  assert.strictEqual(espera.fase, 'jugando');
+  assert(espera.camara() > 160 && espera.jugadores.every((j) => j.x >= espera.camara()));
+  // Contra una pared la cámara espera, y sigue cuando saltan.
+  correr(trabado, 2000, nada);
+  assert.deepStrictEqual([trabado.fase, trabado.jugadores[2].x], ['jugando', 30 * T - 12]);
+  assert(trabado.jugadores.every((j) => j.x >= trabado.camara()));
+  // Hacia atrás tampoco se sale.
+  correr(espera, 60, () => IZQ);
+  assert(espera.fase === 'jugando' && espera.jugadores.every((j) => j.x >= espera.camara()));
+});
+prueba('si la cámara tira a alguien al pozo, vuelve dentro del cuadro', () => {
+  const m = new Mundo(mini(['.'.repeat(58) + 'LG', 'P' + '.'.repeat(59), '#'.repeat(10) + '..' + '#'.repeat(48)], {}, { camara: { avance: 2 }, reaparecer: true }), [1]);
+  let cayo = false;
+  for (let k = 0; k < 900; k++) { correr(m, 1, nada); cayo = cayo || m.jugadores[0].muerto > 0; }
+  assert(cayo && m.fase === 'jugando' && !m.jugadores[0].muerto);
+  assert(m.jugadores[0].x >= m.camara());
 });
 prueba('validar rechaza piezas y reglas mal armadas', () => {
   const mal = mini(['P.L.G..kkF', '##########'], { k: { tipo: 'canon', dir: 'izq', cada: 0 }, F: { tipo: 'plataforma', canal: 'z' } }, { cuerda: -1, inventada: 1 } as any);
@@ -425,15 +719,15 @@ prueba('el movimiento se ve parejo aunque la red sea irregular', () => {
 });
 
 const sala = () => {
-  const teclas: number[][] = [];
+  const teclas: number[][] = [], pausas: number[] = [];
   let ultima: Sala | null = null;
-  const a = new Anfitrion('ABC234', 'Host', (s) => { ultima = s; }, (id, b) => teclas.push([id, b]));
+  const a = new Anfitrion('ABC234', 'Host', (s) => { ultima = s; }, (id, b) => teclas.push([id, b]), (id) => pausas.push(id));
   const sumar = (nombre: unknown = 'Bot') => {
     const c = { recibido: [] as any[], cerrado: false, enviar(m: unknown) { this.recibido.push(m); }, cerrar() { this.cerrado = true; } };
     a.abrir(c as Canal, 0); a.recibir(c as Canal, { t: 'hola', nombre, v: VERSION }, 0);
     return c;
   };
-  return { a, teclas, sumar, gente: () => ultima!.gente };
+  return { a, teclas, pausas, sumar, gente: () => ultima!.gente };
 };
 prueba('la sala admite 8, rechaza al noveno y reusa lugares', () => {
   const s = sala();
@@ -449,7 +743,7 @@ prueba('la sala frena abusos y datos inválidos', () => {
   const s = sala();
   const largo = s.sumar('x'.repeat(5000));
   s.sumar({ malo: 1 });
-  assert.deepStrictEqual(s.gente().map((g) => g.nombre), ['Host', 'x'.repeat(12), 'Kipin']);
+  assert.deepStrictEqual(s.gente().map((g) => g.nombre), ['Host', 'x'.repeat(8), 'Kipin']);
   s.a.recibir(largo, { t: 'teclas', b: 999 }, 0);
   s.a.recibir(largo, { t: 'teclas', b: 'x' }, 0);
   assert.deepStrictEqual(s.teclas, [[2, 999 & 15]]);
@@ -458,6 +752,19 @@ prueba('la sala frena abusos y datos inválidos', () => {
   assert.strictEqual(s.gente().length, 2);
   s.a.latido(60000);
   assert.strictEqual(s.gente().length, 1);
+});
+prueba('cualquiera pausa, sin poder abusar', () => {
+  const s = sala(), g = s.sumar();
+  s.a.pausa();
+  for (const t of [1000, 1100, 1200, 1500]) s.a.recibir(g as Canal, { t: 'pausa' }, t);
+  assert.deepStrictEqual(s.pausas, [1, 2, 2]);
+  assert.deepStrictEqual(leerPaquete({ k: 'pausa', de: 3 }, 5), { k: 'pausa', de: 3 });
+  assert.strictEqual(leerPaquete({ k: 'pausa', de: 99 }, 5), null);
+});
+prueba('los nombres quedan cortos y sin signos raros', () => {
+  const s = sala();
+  for (const n of ['  Ana María de los Ángeles', '\u202Eojo<b>', 'Z\u0351\u0352\u0353algo', '😀😀', 'Ñandú 7']) s.sumar(n);
+  assert.deepStrictEqual(s.gente().slice(1).map((g) => g.nombre), ['Ana Marí', 'ojob', 'Zalgo', 'Kipin', 'Ñandú 7']);
 });
 prueba('no se juntan versiones distintas del juego', () => {
   const s = sala();
@@ -490,6 +797,62 @@ prueba('el invitado descarta paquetes rotos y acepta los reales', () => {
   for (const n of niveles) assert(leerPaquete(JSON.parse(JSON.stringify({ k: 'foto', f: new Mundo(n, [1, 2]).foto() })), 5));
 });
 
+prueba('columnas: suma puntos al pasar y termina si uno choca', () => {
+  const m = modo('sinfin-1', 3), quieto = modo('sinfin-1', 2);
+  correr(quieto, 1500, nada);
+  assert.deepStrictEqual([quieto.fase, quieto.puntos], ['fin', 0]);
+  const c = () => m.rocas.filter((r) => r.y > 0 && r.x + r.w > m.jugadores[0].x - 6)[0];
+  correr(m, 2400, (_m, j) => (j.y > (c()?.y ?? 110) - 26 && j.vy > -0.5 ? pulso(m, SALTAR) : 0));
+  assert(m.puntos >= 3, `${m.puntos} puntos`);
+  return `(${m.puntos} puntos)`;
+});
+prueba('rodillos: se pueden esquivar, y en el duelo gana el que queda', () => {
+  const esquiva: Bot = (w, j) => (w.rocas.some((r) => { const d = (r.x + r.w / 2 - j.x - 6) * -Math.sign(r.vx); return d > 0 && d < 3 + 13 * Math.abs(r.vx); }) ? pulso(w, SALTAR) : 0);
+  const m = modo('sinfin-2', 2);
+  correr(m, 1500, esquiva);
+  assert(m.puntos >= 5, `${m.puntos} puntos`);
+  const d = modo('duelo-1', 3);
+  correr(d, 3000, (w, j, i) => (i === 1 ? esquiva(w, j, i) : 0));
+  assert.deepStrictEqual([d.fase, d.ganan], ['fin', [2]]);
+});
+prueba('cada cosa suena una sola vez', () => {
+  const oir = (m: Mundo, ticks: number, bot: Bot) => {
+    const s: string[] = [];
+    let a = m.foto();
+    for (let t = 0; t < ticks; t++) { correr(m, 1, bot); const b = m.foto(); s.push(...escuchar(a, b, !!m.reglas.vuelo, () => true)); a = b; }
+    return s;
+  };
+  const plano = ['............LG', '..............', '..............', 'P.............', '##############'];
+  assert.deepStrictEqual(oir(new Mundo(mini(plano), [1]), 60, (m) => (m.tick < 5 ? SALTAR : 0)), ['salto']);
+  const vuela = oir(new Mundo(mini(plano, {}, { vuelo: true, gravedad: 0.45 }), [1]), 40, (m) => (m.tick % 20 < 4 ? SALTAR : 0));
+  assert.deepStrictEqual([...new Set(vuela)], ['aleteo']);
+  assert(vuela.length >= 2);
+  const g = new Mundo(mini(['...........LG', 'P............', '.............', '.............', '#...$....#...', '#############']), [1]);
+  g.jugadores[0].x = 3 * T; g.jugadores[0].y = T;
+  assert.deepStrictEqual(oir(g, 30, (m, j) => hacia(j, m.bichos[0].x)), ['rebote']);
+  assert.deepStrictEqual(oir(new Mundo(mini(['........L.G', 'P...^......', '###########']), [1]), 90, () => DER), ['caida', 'derrota']);
+  assert.deepStrictEqual(oir(new Mundo(mini(['..........LG', '..S.........', 'P...........', '############'].map((f, i) => (i === 1 ? '............' : i === 2 ? 'P..S........' : f))), [1]), 50, (m) => (m.jugadores[0].x < 3 * T ? DER : 0)), ['rebote']);
+});
+prueba('volando no se pasa por arriba del mapa', () => {
+  const m = modo('sinfin-1', 2);
+  correr(m, 90, (w) => (w.tick % 8 < 4 ? SALTAR : 0));
+  assert(m.jugadores.every((j) => j.y >= 0));
+});
+prueba('duelos: altura, reloj y cosecha', () => {
+  const alto = modo('duelo-2', 2);
+  alto.jugadores[0].x = 6 * T; alto.jugadores[0].y = 8 * T - 14;
+  correr(alto, 1801, nada);
+  assert.deepStrictEqual([alto.fase, alto.ganan], ['fin', [1]]);
+  const reloj = modo('duelo-3', 3);
+  correr(reloj, 700, (w, _j, i) => (w.tick === [300, 470, 479][i] ? SALTAR : 0));
+  assert.deepStrictEqual([reloj.fase, reloj.ganan], ['fin', [3]]);
+  const cosecha = modo('duelo-4', 2);
+  correr(cosecha, 2701, (_m, _j, i) => (i ? (_m.tick % 600 < 300 ? DER : IZQ) : 0));
+  assert.strictEqual(cosecha.fase, 'fin');
+  assert(cosecha.semillas.length === 1);
+  [alto, reloj, cosecha].forEach(viaja);
+});
+
 niveles.forEach((nivel, k) => {
   prueba(`formato ${nivel.id}`, () => assert.deepStrictEqual(validar(nivel), []));
   if (!planes[k]) return;
@@ -499,7 +862,7 @@ niveles.forEach((nivel, k) => {
       let t = 0;
       while (!etapa.hasta(m)) {
         correr(m, 1, etapa.bot);
-        if (m.fase === 'derrota' || ++t > 6000) throw new Error(`etapa ${e}, ${m.fase}, tick ${m.tick}, ${JSON.stringify(m.jugadores.map((j) => [j.id, j.x, j.y, j.dentro, j.muerto]))} farol ${m.farol.de} semillas ${JSON.stringify(m.semillas)}`);
+        if (m.fase === 'derrota' || ++t > 7000) throw new Error(`etapa ${e}, ${m.fase}, tick ${m.tick}, ${JSON.stringify(m.jugadores.map((j) => [j.id, j.x, j.y, j.dentro, j.muerto]))} farol ${m.farol.de} semillas ${JSON.stringify(m.semillas)}`);
       }
     });
     return `(${(m.tick / 60).toFixed(0)} s)`;

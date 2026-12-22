@@ -5,9 +5,10 @@ export interface Eventos {
   sala(s: Sala): void;
   paquete(p: Paquete): void;
   teclas(id: number, b: number): void;
+  pausa(id: number): void;
   fin(motivo: string): void;
 }
-export interface Conexion { teclas(b: number): void; color(c: number): void; publicar(p: Paquete): void; cerrar(): void }
+export interface Conexion { teclas(b: number): void; color(c: number): void; pausa(): void; publicar(p: Paquete): void; cerrar(): void }
 
 /** Una forma de conectarse: directa (p2p.ts) o por túnel (tunel.ts). */
 export interface Transporte {

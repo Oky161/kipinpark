@@ -1,0 +1,82 @@
+// Cartel de arriba, todo con sprites: semáforo, tiempo, semillas, energía, puntaje y teclas repartidas.
+import type { Foto } from '../sim/mundo';
+import { SIGNOS, SUELTOS, pintarEn, pintarNumero } from './sprites';
+import { ACCIONES } from './teclas';
+
+const ALTO = 18;
+const TINTA = '#1b1730';
+type Pieza = { w: number; dibujar(g: CanvasRenderingContext2D, x: number): void };
+
+const icono = (clave: string, w: number, y = 4): Pieza => ({ w, dibujar: (g, x) => pintarEn(g, SUELTOS[clave], x, y) });
+const numero = (n: string, color: 'blanco' | 'ocre' | 'rojo' = 'blanco'): Pieza => ({ w: n.length * 7, dibujar: (g, x) => { pintarNumero(g, n, x, 5, color); } });
+
+/** Tres luces en fila; solo brilla la que vale. */
+const semaforo = (senal: number): Pieza => ({
+  w: 46,
+  dibujar(g, x) {
+    g.fillStyle = TINTA; g.fillRect(x, 1, 46, 16);
+    g.fillStyle = '#5a6b8c'; g.fillRect(x + 1, 2, 44, 1);
+    [['#6fcf6a', '#26402f'], ['#ffd76a', '#4a4030'], ['#ff4d6d', '#45202e']].forEach(([prendida, apagada], i) => {
+      const a = x + 3 + i * 14, si = i === senal;
+      g.fillStyle = si ? prendida : apagada;
+      g.fillRect(a + 2, 3, 8, 12); g.fillRect(a, 5, 12, 8); g.fillRect(a + 1, 4, 10, 10);
+      if (si) { g.fillStyle = '#ffffff'; g.fillRect(a + 3, 5, 3, 2); }
+    });
+  },
+});
+const barra = (k: number): Pieza => ({
+  w: 72,
+  dibujar(g, x) {
+    g.fillStyle = TINTA; g.fillRect(x, 4, 72, 10);
+    g.fillStyle = k > 0.5 ? '#6fcf6a' : k > 0.2 ? '#ffd76a' : '#ff4d6d';
+    g.fillRect(x + 1, 5, Math.ceil(70 * k), 8);
+    g.fillStyle = '#ffffff66'; g.fillRect(x + 1, 6, Math.ceil(70 * k), 2);
+  },
+});
+const tecla = (id: string): Pieza => ({
+  w: 15,
+  dibujar(g, x) {
+    g.fillStyle = TINTA; g.fillRect(x, 2, 15, 15);
+    g.fillStyle = '#9fb0c8'; g.fillRect(x + 1, 3, 13, 13);
+    g.fillStyle = '#ffffff'; g.fillRect(x + 1, 3, 13, 11);
+    pintarEn(g, SIGNOS[id], x + 4, 5);
+  },
+});
+
+let clave = '';
+let senalAntes = 9;
+
+export function pintarHud(c: HTMLCanvasElement, f: Foto, yo: number): void {
+  const mio = f.mandos.find((m) => m.id === yo)?.b ?? 0;
+  const juntadas = f.total - f.semillas.length, k = Math.ceil(f.energia * 70) / 70;
+  const nueva = [f.senal, f.resta, f.total, juntadas, k, mio, f.puntos].join();
+  if (nueva === clave) return;
+  clave = nueva;
+  if (f.senal !== senalAntes) document.body.dataset.senal = String(senalAntes = f.senal);
+
+  const grupos: Pieza[][] = [];
+  const dice: string[] = [];
+  if (f.senal >= 0) { grupos.push([semaforo(f.senal)]); dice.push(`semáforo en ${['verde', 'amarillo', 'rojo'][f.senal]}`); }
+  if (f.resta !== -1) { grupos.push([icono('reloj', 11), numero(f.resta < 0 ? '??' : String(f.resta), f.resta >= 0 && f.resta <= 5 ? 'rojo' : 'blanco')]); dice.push(`tiempo ${f.resta}`); }
+  if (f.total) {
+    grupos.push(f.total <= 10
+      ? Array.from({ length: f.total }, (_, i) => icono(i < juntadas ? 'semilla' : 'semilla-falta', 8, 5))
+      : [icono('semilla', 8, 5), numero(String(f.semillas.length))]);
+    dice.push(`${juntadas} de ${f.total} semillas`);
+  }
+  if (f.energia >= 0) { grupos.push([barra(k)]); dice.push(`energía ${Math.round(k * 100)} %`); }
+  if (f.puntos) { grupos.push([numero(String(f.puntos), 'ocre')]); dice.push(`${f.puntos} puntos`); }
+  if (mio) { const as = ACCIONES.filter((a) => a.bit & mio); grupos.push(as.map((a) => tecla(a.id))); dice.push(`tus teclas: ${as.map((a) => a.nombre).join(', ')}`); }
+
+  c.hidden = !grupos.length;
+  if (!grupos.length) return;
+  const ancho = (ps: Pieza[]) => ps.reduce((t, p) => t + p.w + 2, -2);
+  c.width = grupos.reduce((t, ps) => t + ancho(ps) + 10, -10);
+  c.height = ALTO;
+  c.style.width = `${c.width * 3}px`;
+  c.setAttribute('aria-label', dice.join(', '));
+  const g = c.getContext('2d')!;
+  let x = 0;
+  for (const ps of grupos) { for (const p of ps) { p.dibujar(g, x); x += p.w + 2; } x += 8; }
+}
+export const limpiarHud = (c: HTMLCanvasElement) => { clave = ''; senalAntes = 9; c.hidden = true; document.body.dataset.senal = '-1'; };

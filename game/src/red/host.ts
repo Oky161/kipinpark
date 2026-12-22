@@ -1,10 +1,11 @@
 // Corre solo en el navegador del host: simula y publica fotos del mundo.
 import { Mundo, Nivel, Foto } from '../sim/mundo';
 
-export type Paquete = { k: 'nivel'; n: number } | { k: 'foto'; f: Foto } | { k: 'espera' };
+export type Paquete = { k: 'nivel'; n: number } | { k: 'foto'; f: Foto } | { k: 'espera' } | { k: 'pausa'; de: number };
 
 const PASO = 1000 / 60;
 const PAUSA_FIN = 1500;
+const PAUSA_PUNTAJE = 5000;
 
 export class Host {
   private mundo: Mundo | null = null;
@@ -14,6 +15,8 @@ export class Host {
   private resto = 0;
   private antes = performance.now();
   private finEn = 0;
+  /** Quién pausó; 0 si la partida corre. */
+  private pausa = 0;
   private reloj: Worker;
 
   constructor(private niveles: Nivel[], private publicar: (p: Paquete) => void) {
@@ -28,6 +31,13 @@ export class Host {
   tecla(id: number, b: number): void { this.entradas.set(id, b); }
   cerrar(): void { this.reloj.terminate(); }
 
+  /** Cualquiera pausa y cualquiera reanuda, para todos. */
+  pausar(id: number): void {
+    if (this.mundo?.fase !== 'jugando') return;
+    this.pausa = this.pausa ? 0 : id;
+    this.publicar({ k: 'pausa', de: this.pausa });
+  }
+
   /** Cualquier cambio de gente reinicia el nivel, readaptado a los que están. */
   gente(ids: number[]): void {
     const cambio = ids.join() !== this.ids.join();
@@ -40,8 +50,9 @@ export class Host {
   empezar(n: number): void {
     if (this.ids.length < 2 || !this.niveles[n]) return;
     this.n = n;
-    this.mundo = new Mundo(this.niveles[n], [...this.ids].sort((a, b) => a - b));
+    this.mundo = new Mundo(this.niveles[n], [...this.ids].sort((a, b) => a - b), Math.floor(Math.random() * 2 ** 31));
     this.finEn = 0;
+    this.pausa = 0;
     this.publicar({ k: 'nivel', n });
     this.publicar({ k: 'foto', f: this.mundo.foto() });
   }
@@ -54,17 +65,17 @@ export class Host {
     this.resto = Math.min(this.resto + ahora - this.antes, PASO * 10);
     this.antes = ahora;
     const m = this.mundo;
-    if (!m) { this.resto = 0; return; }
+    if (!m || this.pausa) { this.resto = 0; return; }
     let publicar = false;
     for (; this.resto >= PASO; this.resto -= PASO) {
       m.paso(this.entradas);
       publicar = true;
     }
     if (m.fase === 'jugando') { if (publicar) this.publicar({ k: 'foto', f: m.foto() }); return; }
-    if (!this.finEn) { this.finEn = ahora + PAUSA_FIN; this.publicar({ k: 'foto', f: m.foto() }); }
+    if (!this.finEn) { this.finEn = ahora + (m.fase === 'fin' ? PAUSA_PUNTAJE : PAUSA_FIN); this.publicar({ k: 'foto', f: m.foto() }); }
     else if (ahora >= this.finEn) {
-      if (m.fase === 'derrota') this.empezar(this.n);
-      else if (this.n + 1 < this.niveles.length) this.empezar(this.n + 1);
+      if (m.fase !== 'victoria') this.empezar(this.n);
+      else if (this.niveles[this.n + 1] && !this.niveles[this.n + 1].modo) this.empezar(this.n + 1);
       else this.esperar();
     }
   }

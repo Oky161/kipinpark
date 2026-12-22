@@ -4,6 +4,7 @@ import type Phaser from 'phaser';
 export const COLORES = [0xff8a5c, 0x5cd6c0, 0xeebb1f, 0xa07bf0, 0x7cc6ff, 0xff7fb0, 0x8ccb3f, 0x5a6b8c];
 const FIJOS: Record<string, string> = {
   n: '#1b1730', b: '#ffffff', v: '#6fcf6a', V: '#3d8f56', o: '#ffd76a', O: '#ff9f43', m: '#8a6a4f', r: '#e5486d', R: '#8f2747',
+  a: '#7cc6ff', A: '#3f7fc0', g: '#9fb0c8', G: '#5a6b8c', p: '#a56be0', P: '#6b3fa0', q: '#3a1f63',
 };
 
 // Kipin: gelatina de un solo ojo con un brote. 12x17 (el brote sobresale de la caja de choque).
@@ -12,6 +13,11 @@ const CUERPO = [
   '....cccc....', '..cccccccc..', '.cccccccccc.', '.ccccbbbbcc.', 'ccccbbbbbbcc', 'ccccbbbnnbcc',
   'ccccbbbnnbcc', 'ccccbbbbbbcc', 'cccccbbbbccc', 'cccccccccccc', 'cccccccccccc',
 ];
+const pegar = (filas: string[], y: number, x: number, parche: string[]) =>
+  filas.map((f, i) => (parche[i - y] ? f.slice(0, x) + parche[i - y] + f.slice(x + parche[i - y].length) : f));
+/** Con el ojo en cruz, para la caída, y cerrado, para quien espera su turno. */
+const CUERPO_GOLPE = pegar(CUERPO, 3, 4, ['nbbbbn', 'bnbbnb', 'bbnnbb', 'bnbbnb', 'nbbbbn', 'cbbbbc']);
+const CUERPO_DORMIDO = pegar(CUERPO, 3, 4, ['cccccc', 'cccccc', 'cccccc', 'nccccn', 'cnnnnc', 'cccccc']);
 const PIES = {
   quieto: ['cccccccccccc', 'dddddddddddd', '.dddddddddd.'],
   paso: ['cccccccccccc', 'ddd.dddd.ddd', 'dd...dd...dd'],
@@ -19,6 +25,58 @@ const PIES = {
 };
 const FAROL = ['...mm...', '..mmmm..', '.moooom.', '.oobboo.', '.oobboo.', '.oOooOo.', '.moooom.', '..mmmm..'];
 const ESPINA = ['...r.......r....', '...r...r...r....', '..rrr..r..rrr...', '..rRr.rrr.rRr..r', '.rrRr.rRr.rRrr.r', '.rRRrrrRrrrRRrrr', 'rrRRRrRRRrRRRrRr', 'RRRRRRRRRRRRRRRR'];
+
+const SUELTOS: Record<string, string[]> = {
+  gomoso: ['....aaaa....', '..aaaaaaaa..', '.aabaaaaaaa.', '.abbaaaaaaa.', 'aaaannaannaa', 'aaaannaannaa', 'aaaaaaaaaaaa', 'aaaaannnaaaa', 'AaaaaaaaaaaA', '.AAAAAAAAAA.'],
+  erizo: ['.n...nn...n.', '.nn.nggn.nn.', 'nggnggggnggn', '.ngrrggrrgn.', 'nggrnggnrggn', 'nggggggggggn', '.ngnbnbnbgn.', 'nggggggggggn', '.nGGnGGnGGn.', '.nn.nnnn.nn.'],
+  fantasma: ['....bbbbbb....', '..bbbbbbbbbb..', '.bbbbbbbbbbbb.', '.bbnnbbbbnnbb.', 'bbbnnbbbbnnbbb', 'bbbnnbbbbnnbbb', 'bbbbbbbbbbbbbb', 'bbbrnnnnnnrbbb', 'bbbbnrrrrnbbbb', 'bbbbbnnnnbbbbb', 'gbbbbbbbbbbbbg', 'gbbbbbbbbbbbbg', 'gbbg.gbbg.gbbg', '.gg...gg...gg.'],
+  'fantasma-quieto': ['....gggggg....', '..gggggggggg..', '.gggggggggggg.', '.ggbbbggbbbgg.', 'gggbbbggbbbggg', 'ggbbbbggbbbbgg', 'ggbbbbggbbbbgg', 'ggggggggggggGg', 'gggggnnnnggggg', 'gggggggggggggg', 'GggggggggggggG', 'GggggggggggggG', 'GggG.GggG.GggG', '.GG...GG...GG.'],
+  pelota: ['...nnnn...', '.nnbbrrnn.', '.nbbbrrrn.', 'nbbbbrrrrn', 'nbbbbrrrrn', 'nrrrrbbbbn', 'nrrrrbbbbn', '.nrrrbbbn.', '.nnrrbbnn.', '...nnnn...'],
+  reloj: ['..rr..rr..', '..nnnnnn..', '.nbbnbbbn.', 'nbbbnbbbbn', 'nbbbnbbbbn', 'nbbbnnnbbn', 'nbbbbbbbbn', '.nbbbbbbn.', '..nnnnnn..', '.n......n.'],
+  semilla: ['...VV...', '..vV....', '..OOOO..', '.OooOOO.', '.OooOOO.', '.OOOOOO.', '.OOOOOO.', '..OOOO..'],
+  'semilla-falta': ['...GG...', '..GG....', '..GGGG..', '.G....G.', '.G....G.', '.G....G.', '.G....G.', '..GGGG..'],
+  escudo: ['nnnn.', 'naan.', 'naaan', 'naaan', 'nabbn', 'nabbn', 'nbbbn', 'nbbbn', 'nbbbn', 'nabbn', 'nabbn', 'naaan', 'naaan', 'naaan', 'naan.', 'nnnn.'],
+  calavera: ['.nnnnnnn.', 'nbbbbbbbn', 'nbnnbnnbn', 'nbnnbnnbn', 'nbbbnbbbn', '.nbbbbbn.', '.nbnbnbn.', '..nnnnn..'],
+  diana: ['..nnnnnn..', '.nrrrrrrn.', 'nrrbbbbrrn', 'nrbbbbbbrn', 'nrbbrrbbrn', 'nrbbrrbbrn', 'nrbbbbbbrn', 'nrrbbbbrrn', '.nrrrrrrn.', '..nnnnnn..'],
+  rodillo: ['..nnnnnn..', '.nmmmmmmn.', 'nmmoooommn', 'nmoommoomn', 'nmommmmomn', 'nmommmmomn', 'nmoommoomn', 'nmmoooommn', '.nmmmmmmn.', '..nnnnnn..'],
+  // Cara del tragón, en dos poses.
+  'tragon-0': ['.....pppppppp.........', '...ppbbbbbbbbpp.......', '..ppbbbbbbbbbbpp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..ppbbbbbbbbbbpp......', '...ppbbbbbbbbpp.......', '.....pppppppp.........', '......................', '..qqqqqqqqqqqqqqqqqq..', '.qqbbqbbqbbqbbqbbqqqq.', '.qqbqqbqqbqqbqqbqqqqq.', '.qrrrrrrrrrrrrrrrrqqq.', '.qqrrrrrrrrrrrrrrqqqq.', '.qqqbqqbqqbqqbqqbqqqq.', '.qqbbqbbqbbqbbqbbqqqq.', '..qqqqqqqqqqqqqqqqqq..'],
+  'tragon-1': ['.....pppppppp.........', '...ppbbbbbbbbpp.......', '..ppbbbbbbbbbbpp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..ppbbbbbbbbbbpp......', '...ppbbbbbbbbpp.......', '.....pppppppp.........', '......................', '......................', '......................', '..qqqqqqqqqqqqqqqqqq..', '.qqbbqbbqbbqbbqbbqqqq.', '.qqqbbqbbqbbqbbqbqqqq.', '..qqqqqqqqqqqqqqqqqq..', '......................', '......................'],
+};
+/** Números de 5x7: se dibujan con borde para que se lean sobre cualquier fondo. */
+const NUMEROS: Record<string, string[]> = {
+  0: ['.###.', '##.##', '##.##', '##.##', '##.##', '##.##', '.###.'], 1: ['..##.', '.###.', '..##.', '..##.', '..##.', '..##.', '.####'],
+  2: ['.###.', '##.##', '...##', '..##.', '.##..', '##...', '#####'], 3: ['####.', '...##', '...##', '.###.', '...##', '...##', '####.'],
+  4: ['##.##', '##.##', '##.##', '#####', '...##', '...##', '...##'], 5: ['#####', '##...', '####.', '...##', '...##', '##.##', '.###.'],
+  6: ['.###.', '##...', '####.', '##.##', '##.##', '##.##', '.###.'], 7: ['#####', '...##', '...##', '..##.', '..##.', '.##..', '.##..'],
+  8: ['.###.', '##.##', '##.##', '.###.', '##.##', '##.##', '.###.'], 9: ['.###.', '##.##', '##.##', '.####', '...##', '...##', '.###.'],
+  '?': ['.###.', '##.##', '...##', '..##.', '..##.', '.....', '..##.'],
+};
+export const COLOR_NUMERO = { blanco: '#ffffff', ocre: '#ffd76a', rojo: '#ff8fa6' };
+export type ColorNumero = keyof typeof COLOR_NUMERO;
+/** Flechas y portal: lo que hace cada tecla. Van dentro de una tecla dibujada. */
+export const SIGNOS: Record<string, string[]> = {
+  izquierda: ['...n...', '..nn...', '.nnnnnn', 'nnnnnnn', '.nnnnnn', '..nn...', '...n...'],
+  derecha: ['...n...', '...nn..', 'nnnnnn.', 'nnnnnnn', 'nnnnnn.', '...nn..', '...n...'],
+  saltar: ['...n...', '..nnn..', '.nnnnn.', 'nnnnnnn', '..nnn..', '..nnn..', '..nnn..'],
+  entrar: ['nnnnnnn', 'nooooon', 'nooooon', 'nooooon', 'noooOon', 'nooooon', 'nooooon'],
+};
+export { SUELTOS };
+
+/** Dibuja un número en `g` y devuelve cuánto ocupa de ancho. */
+export function pintarNumero(g: CanvasRenderingContext2D, texto: string, x: number, y: number, color: ColorNumero): number {
+  [...texto].forEach((c, i) => {
+    const puntos = (NUMEROS[c] ?? NUMEROS['?']).flatMap((f, b) => [...f].flatMap((q, a) => (q === '#' ? [[x + 1 + i * 7 + a, y + 1 + b]] : [])));
+    g.fillStyle = FIJOS.n;
+    for (const [a, b] of puntos) g.fillRect(a - 1, b - 1, 3, 3);
+    g.fillStyle = COLOR_NUMERO[color];
+    for (const [a, b] of puntos) g.fillRect(a, b, 1, 1);
+  });
+  return texto.length * 7;
+}
+export function pintarEn(g: CanvasRenderingContext2D, filas: string[], x: number, y: number): void {
+  g.save(); g.translate(x, y); pintar(g, filas); g.restore();
+}
 
 function pintar(g: CanvasRenderingContext2D, filas: string[], extra: Record<string, string> = {}): void {
   filas.forEach((f, y) => [...f].forEach((c, x) => {
@@ -37,7 +95,9 @@ function dibujar(s: Phaser.Scene, clave: string, filas: string[], extra: Record<
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 const oscuro = (c: number) => ((c >> 1) & 0x7f7f7f) + ((c >> 2) & 0x3f3f3f);
 
-const filasKipin = (pies: string[]) => [...BROTE, ...CUERPO, ...pies];
+const filasKipin = (pies: string[], cuerpo = CUERPO) => [...BROTE, ...cuerpo, ...pies];
+/** El color de cada uno, aclarado si hace falta para leer un nombre. */
+export const colorNombre = (i: number) => (i === 7 ? '#b9c6dc' : i === 3 ? '#c9b0ff' : hex(COLORES[i % COLORES.length]));
 const tinte = (i: number) => { const c = COLORES[i % COLORES.length]; return { c: hex(c), d: hex(oscuro(c)) }; };
 
 /** Un kipin suelto para los menús. */
@@ -52,10 +112,29 @@ export function crearSprites(s: Phaser.Scene): void {
   COLORES.forEach((_, i) => {
     for (const [pose, pies] of Object.entries(PIES))
       dibujar(s, `kipin${i}-${pose}`, filasKipin(pies), tinte(i));
+    dibujar(s, `kipin${i}-golpe`, filasKipin(PIES.aire, CUERPO_GOLPE), tinte(i));
+    dibujar(s, `kipin${i}-dormido`, filasKipin(PIES.quieto, CUERPO_DORMIDO), tinte(i));
   });
+  for (const [clave, filas] of Object.entries(SUELTOS)) dibujar(s, clave, filas);
   dibujar(s, 'farol', FAROL);
   dibujar(s, 'espina', ESPINA);
   if (s.textures.exists('luz')) return;
+  for (const color of Object.keys(COLOR_NUMERO) as ColorNumero[]) for (const c of Object.keys(NUMEROS)) {
+    const t = s.textures.createCanvas(`n${c}-${color}`, 7, 9)!;
+    pintarNumero(t.getContext(), c, 0, 0, color);
+    t.refresh();
+  }
+  // Borde del tragón: gelatina con ondas que se repite hacia arriba y abajo.
+  const cuerpo = s.textures.createCanvas('tragon', 32, 64)!, b = cuerpo.getContext();
+  for (let y = 0; y < 64; y++) {
+    const x = Math.round(24 + 5 * Math.sin((y / 32) * Math.PI) + 2 * Math.sin((y / 16) * Math.PI));
+    b.fillStyle = FIJOS.P; b.fillRect(0, y, x, 1);
+    b.fillStyle = FIJOS.p; b.fillRect(x - 5, y, 3, 1);
+    b.fillStyle = FIJOS.q; b.fillRect(x, y, 1, 1);
+    if (y % 13 === 5) { b.fillStyle = FIJOS.p; b.fillRect((y * 7) % 14, y, 3, 2); }
+    if (y % 17 === 9) { b.fillStyle = FIJOS.q; b.fillRect((y * 5) % 12, y, 2, 2); }
+  }
+  cuerpo.refresh();
   // Círculo de luz con borde suave, para los niveles a oscuras.
   const luz = s.textures.createCanvas('luz', 128, 128)!, g = luz.getContext();
   const d = g.createRadialGradient(64, 64, 0, 64, 64, 64);

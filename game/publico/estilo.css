@@ -2,7 +2,7 @@
 :root { color-scheme: only light; --cielo: #dff3ea; --tinta: #21484c; --tierra: #2f5d62; --pasto: #63c98a; --coral: #ff8a5c; }
 body { margin: 0; height: 100vh; background: var(--cielo); color: var(--tinta); font: bold 17px/1.4 ui-monospace, Consolas, monospace; overflow: hidden; }
 #lienzo { position: fixed; inset: 44px 0 0; }
-.panel { display: none; width: min(400px, 92vw); max-height: calc(100vh - 210px); overflow: auto; margin: 0 auto; padding: 5vh 6px 12px; text-align: center; }
+.panel { display: none; width: min(400px, 92vw); max-height: calc(100vh - 210px); overflow: auto; margin: 0 auto; padding: 2vh 6px 12px; text-align: center; }
 h1 { margin: 0; font-size: clamp(44px, 9vw, 68px); line-height: 1.1; letter-spacing: -2px; }
 #codigo { letter-spacing: 8px; }
 p { margin: 8px 0 16px; }
@@ -33,21 +33,21 @@ summary { cursor: pointer; margin-top: 14px; }
 @keyframes brinco { 0%, 70%, 100% { transform: none; } 85% { transform: translateY(-12px); } }
 @media (prefers-reduced-motion: reduce) { #gente li { animation: none; } }
 #barra { display: none; position: fixed; inset: 0 96px auto 0; height: 44px; padding: 4px 12px; gap: 16px; align-items: center; font-size: 15px; }
-#pista { font-weight: normal; }
+#pista { font-weight: normal; min-height: 2.8em; margin: 4px 0 8px; }
 #barra .solo-host { margin-left: auto; white-space: nowrap; }
+#sonido { min-width: 118px; }
 #barra button, #salir { padding: 4px 10px; font-size: 14px; }
 #salir { display: none; position: fixed; top: 6px; right: 12px; }
-#cartel { position: fixed; inset: 30% 0 auto; text-align: center; font-size: clamp(32px, 7vw, 60px); color: #fff; -webkit-text-stroke: 10px var(--tinta); paint-order: stroke fill; pointer-events: none; }
+#cartel { white-space: pre-line; position: fixed; inset: 30% 0 auto; text-align: center; font-size: clamp(32px, 7vw, 60px); color: #fff; -webkit-text-stroke: 10px var(--tinta); paint-order: stroke fill; pointer-events: none; }
 body:not(.host) .solo-host { display: none; }
 body[data-pantalla=inicio] #inicio, body[data-pantalla=sala] #sala { display: block; }
 body[data-pantalla=juego] #barra { display: flex; }
 body[data-pantalla=juego] #gente { display: none; }
 body:not([data-pantalla=inicio]) #salir { display: block; }
-#estado { position: fixed; inset: 52px 0 auto; margin: auto; width: fit-content; max-width: 90vw; padding: 4px 14px; background: #fff; border: 3px solid var(--tinta); pointer-events: none; }
-#estado:empty { display: none; }
-body[data-senal="0"] #estado { background: var(--pasto); }
-body[data-senal="1"] #estado { background: #ffd76a; }
-body[data-senal="2"] #estado { background: #b3263f; color: #fff; font-size: 24px; }
+#estado { position: fixed; inset: 50px 0 auto; margin: auto; max-width: 92vw; image-rendering: pixelated; pointer-events: none; }
+#estado[hidden], #pausa[hidden] { display: none; }
+#pausa { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #dff3eadd; }
+#seguir { background: var(--coral); font-size: 20px; }
 body[data-pantalla=juego][data-senal="2"] #lienzo { outline: 8px solid #b3263f; outline-offset: -8px; }
 body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #estado) { visibility: hidden; }
 #medidor { position: fixed; left: 12px; top: 52px; margin: 0; padding: 6px 10px; background: #fff; border: 3px solid var(--tinta); font-size: 14px; }

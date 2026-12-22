@@ -7,6 +7,8 @@ import * as tunel from '../red/tunel';
 import { Sala, limpiarCodigo } from '../red/sala';
 import { VERSION } from '../red/version';
 import { Escena, ESCALA, VISTA } from './escena';
+import { limpiarHud, pintarHud } from './hud';
+import { alternarSonido, haySonido, sonar } from './sonidos';
 import { lienzoKipin } from './sprites';
 import { ACCIONES, escuchar, nombreTecla, reasignar } from './teclas';
 
@@ -17,6 +19,7 @@ let sala: Sala | null = null;
 let host: Host | null = null;
 let conexion: Conexion | null = null;
 let nivelActual = -1;
+let pausado = 0;
 let transporte: Transporte = directo;
 
 const escena = new Escena();
@@ -31,34 +34,51 @@ const mostrar = (p: 'inicio' | 'sala' | 'juego') => { document.body.dataset.pant
 const avisar = (s: string) => { $('aviso').textContent = s; };
 const soyHost = () => !!sala && sala.host === sala.yo;
 
-/** Lo que el nivel necesita decir por escrito: tiempo, semillas, semáforo y teclas repartidas. */
-function pintarEstado(f: Foto): void {
-  const mio = f.mandos.find((m) => m.id === sala?.yo)?.b;
-  const partes = [
-    ['Verde', 'Amarillo', 'Rojo'][f.senal],
-    f.resta >= 0 && `Tiempo ${f.resta}`,
-    f.total > 0 && `Semillas ${f.total - f.semillas.length}/${f.total}`,
-    mio && `Tus teclas: ${ACCIONES.filter((a) => a.bit & mio).map((a) => a.nombre).join(' y ')}`,
-  ].filter(Boolean).join(' · ');
-  if ($('estado').textContent !== partes) $('estado').textContent = partes;
-  document.body.dataset.senal = String(f.senal);
+const hud = $<HTMLCanvasElement>('estado');
+
+function pintarPausa(de: number): void {
+  // Al volver, la línea de tiempo arranca de nuevo: la pausa no cuenta como demora de la red.
+  if (pausado && !de) escena.reanudar();
+  pausado = de;
+  $('pausa').hidden = !de;
+  const quien = sala?.gente.find((g) => g.id === de);
+  $('pausador').textContent = !quien ? '' : quien.id === sala!.yo ? 'La pediste vos.' : `La pidió ${quien.nombre}.`;
+}
+
+/** Récord de este navegador en un modo sin fin. */
+function record(id: string, puntos: number): number {
+  const clave = `kipinpark.record.${id}`;
+  const mejor = Math.max(puntos, Number(localStorage.getItem(clave)) || 0);
+  localStorage.setItem(clave, String(mejor));
+  return mejor;
+}
+
+function resultado(f: Foto): string {
+  const n = niveles[nivelActual];
+  if (n.modo === 'sinfin') return `Puntaje ${f.puntos}\nRécord ${record(n.id, f.puntos)}`;
+  const ganan = f.ganan.map((id) => sala?.gente.find((g) => g.id === id)?.nombre ?? '').filter(Boolean);
+  if (!ganan.length) return 'No ganó nadie';
+  const marca = n.reglas?.duelo === 'reloj' ? f.marcador.find((m) => m.id === f.ganan[0])?.p : undefined;
+  return `${ganan.length > 1 ? 'Empataron' : 'Ganó'} ${ganan.join(', ')}${marca === undefined ? '' : `\na ${(marca / 100).toFixed(2).replace('.', ',')} segundos`}`;
 }
 
 function aplicar(p: Paquete): void {
-  if (p.k === 'espera') { nivelActual = -1; mostrar('sala'); }
+  if (p.k === 'espera') { nivelActual = -1; pintarPausa(0); mostrar('sala'); }
+  else if (p.k === 'pausa') { if (nivelActual >= 0) { sonar('pausa'); pintarPausa(p.de); } }
   else if (p.k === 'nivel') {
     nivelActual = p.n;
+    pintarPausa(0);
     const n = niveles[p.n];
     escena.ponerNivel(n, sala!.yo);
-    $('titulo').textContent = `${p.n + 1}. ${n.nombre}`;
-    $('pista').textContent = n.pista;
+    $('titulo').textContent = n.modo ? n.nombre : `${p.n + 1}. ${n.nombre}`;
+    limpiarHud(hud);
     $('cartel').textContent = '';
     mostrar('juego');
   } else if (nivelActual >= 0) {
     escena.ponerFoto(p.f);
-    pintarEstado(p.f);
-    const ultimo = nivelActual === niveles.length - 1;
-    $('cartel').textContent = p.f.fase === 'victoria' ? (ultimo ? 'Fin de la campaña' : 'Nivel completado') : p.f.fase === 'derrota' ? 'Reiniciando nivel' : '';
+    pintarHud(hud, p.f, sala!.yo);
+    const ultimo = !niveles[nivelActual + 1] || !!niveles[nivelActual + 1].modo;
+    $('cartel').textContent = p.f.fase === 'victoria' ? (ultimo ? 'Fin de la campaña' : 'Nivel completado') : p.f.fase === 'fin' ? resultado(p.f) : '';
   }
 }
 
@@ -93,7 +113,7 @@ function pintarColores(): void {
 function pintarSala(): void {
   if (!sala) return;
   pintarColores();
-  escena.ponerColores(new Map(sala.gente.map((g) => [g.id, g.color])));
+  escena.ponerGente(new Map(sala.gente.map((g) => [g.id, g])));
   $('codigo').textContent = sala.codigo;
   $('gente').replaceChildren(...sala.gente.map((g) => {
     return figura(g.color, g.nombre, g.id === sala!.yo ? 'vos' : g.id === sala!.host ? 'host' : '');
@@ -106,6 +126,7 @@ function pintarSala(): void {
 function cerrar(motivo: string): void {
   host?.cerrar(); host = null; sala = null; nivelActual = -1;
   conexion?.cerrar(); conexion = null;
+  pintarPausa(0);
   avisar(motivo);
   pintarPortada();
   mostrar('inicio');
@@ -118,6 +139,7 @@ function conectar(abrir: (ev: Eventos) => Conexion): void {
     fin: cerrar,
     paquete: aplicar,
     teclas: (id, b) => host?.tecla(id, b),
+    pausa: (id) => host?.pausar(id),
     sala(s) {
       const nueva = !sala;
       sala = s;
@@ -130,6 +152,13 @@ function conectar(abrir: (ev: Eventos) => Conexion): void {
     },
   });
 }
+
+// Escape o el botón: pausa para todos.
+const pausar = () => { if (nivelActual >= 0) conexion?.pausa(); };
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) pausar(); });
+for (const id of ['pausar', 'seguir']) $(id).onclick = () => { $(id).blur(); pausar(); };
+const pintarSonido = () => { $('sonido').textContent = `Sonido: ${haySonido() ? 'sí' : 'no'}`; };
+$('sonido').onclick = () => { $('sonido').blur(); alternarSonido(); pintarSonido(); };
 
 // F3: medidor de rendimiento.
 addEventListener('keydown', (e) => {
@@ -201,6 +230,7 @@ $('copiar').onclick = async () => {
 
 addEventListener('pagehide', () => conexion?.cerrar());
 pintarTeclas();
+pintarSonido();
 pintarPortada();
 mostrar('inicio');
 const traer = (f: string) => fetch(`${f}?v=${VERSION}`).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
@@ -209,6 +239,16 @@ Promise.all([traer('niveles.json'), traer('modo.json')]).then(([n, m]: [Nivel[],
   if (m.modo === 'tunel') transporte = tunel;
   $('modo').textContent = `Versión ${VERSION}${m.modo === 'tunel' ? ' · modo túnel (pruebas)' : ''}`;
   niveles = n;
-  $('nivel').replaceChildren(...n.map((x, i) => new Option(`${i + 1}. ${x.nombre}`, String(i))));
+  const grupo = (nombre: string, modo?: string) => {
+    const g = document.createElement('optgroup');
+    g.label = nombre;
+    n.forEach((x, i) => { if (x.modo === modo) g.append(new Option(modo ? x.nombre : `${i + 1}. ${x.nombre}`, String(i))); });
+    return g;
+  };
+  const elegido = $<HTMLSelectElement>('nivel');
+  elegido.replaceChildren(grupo('Campaña'), grupo('Sin fin, por puntaje', 'sinfin'), grupo('Duelos', 'duelo'));
+  elegido.onchange = () => { $('pista').textContent = n[Number(elegido.value)].pista; };
+  elegido.selectedIndex = 0;
+  $('pista').textContent = n[0].pista;
   $<HTMLButtonElement>('crear').disabled = $<HTMLButtonElement>('entrar').disabled = false;
 }).catch(() => avisar('No se pudo cargar el juego.'));

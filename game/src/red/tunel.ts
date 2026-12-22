@@ -27,7 +27,7 @@ export function crear(nombre: string, ev: Eventos): Conexion {
     const o = leer(e);
     if (!o || cerrada) return;
     if (o.codigo && !anfitrion) {
-      anfitrion = new Anfitrion(limpiarCodigo(String(o.codigo)), nombre, ev.sala, ev.teclas);
+      anfitrion = new Anfitrion(limpiarCodigo(String(o.codigo)), nombre, ev.sala, ev.teclas, ev.pausa);
       anfitrion.anunciar();
       return;
     }
@@ -45,7 +45,7 @@ export function crear(nombre: string, ev: Eventos): Conexion {
     if (!canal) return;
     if (o.cierra) { canales.delete(o.n); anfitrion.cerrar(canal); } else anfitrion.recibir(canal, o.m, performance.now());
   };
-  return { teclas() {}, color: (c) => anfitrion?.color(c), publicar: (p) => anfitrion?.publicar(p), cerrar };
+  return { teclas() {}, color: (c) => anfitrion?.color(c), pausa: () => anfitrion?.pausa(), publicar: (p) => anfitrion?.publicar(p), cerrar };
 }
 
 export function entrar(codigo: string, nombre: string, niveles: number, ev: Eventos): Conexion {
@@ -72,5 +72,5 @@ export function entrar(codigo: string, nombre: string, niveles: number, ev: Even
     else if (m.t === 'sala') { const s = leerSala(m.s); if (s) { dentro = true; ev.sala(s); } }
     else if (m.t === 'host' && dentro) { const p = leerPaquete(m.d, niveles); if (p) ev.paquete(p); }
   };
-  return { teclas: (b) => mandar({ t: 'teclas', b }), color: (c) => mandar({ t: 'color', c }), publicar() {}, cerrar };
+  return { teclas: (b) => mandar({ t: 'teclas', b }), color: (c) => mandar({ t: 'color', c }), pausa: () => mandar({ t: 'pausa' }), publicar() {}, cerrar };
 }

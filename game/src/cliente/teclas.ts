@@ -4,7 +4,7 @@ export const ACCIONES = [
   { id: 'izquierda', nombre: 'izquierda', bit: IZQ, base: 'KeyA' },
   { id: 'derecha', nombre: 'derecha', bit: DER, base: 'KeyD' },
   { id: 'saltar', nombre: 'saltar', bit: SALTAR, base: 'Space' },
-  { id: 'entrar', nombre: 'entrar / pasar lámpara', bit: ENTRAR, base: 'KeyW' },
+  { id: 'entrar', nombre: 'entrar / salir', bit: ENTRAR, base: 'KeyW' },
 ] as const;
 
 const CLAVE = 'kipinpark.teclas';

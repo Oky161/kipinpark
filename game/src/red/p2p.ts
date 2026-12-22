@@ -36,7 +36,7 @@ export function crear(nombre: string, ev: Eventos, intento = 0): Conexion {
   let cerrada = false;
   let abierta = false;
   let otra: Conexion | null = null;
-  const anfitrion = new Anfitrion(codigo, nombre, ev.sala, ev.teclas);
+  const anfitrion = new Anfitrion(codigo, nombre, ev.sala, ev.teclas, ev.pausa);
   const latido = setInterval(() => anfitrion.latido(performance.now()), 1000);
   const cerrar = () => { cerrada = true; clearInterval(latido); peer.destroy(); otra?.cerrar(); };
   const fallar = (motivo: string) => { if (!cerrada) { cerrar(); ev.fin(motivo); } };
@@ -57,7 +57,7 @@ export function crear(nombre: string, ev: Eventos, intento = 0): Conexion {
     clearTimeout(limite);
     if (e.type === 'unavailable-id' && intento < 3) { cerrar(); otra = crear(nombre, ev, intento + 1); } else fallar(motivoDe(e.type));
   });
-  return { teclas() {}, color: (c) => (otra ? otra.color(c) : anfitrion.color(c)), publicar: (p) => (otra ? otra.publicar(p) : anfitrion.publicar(p)), cerrar };
+  return { teclas() {}, color: (c) => (otra ? otra.color(c) : anfitrion.color(c)), pausa: () => (otra ? otra.pausa() : anfitrion.pausa()), publicar: (p) => (otra ? otra.publicar(p) : anfitrion.publicar(p)), cerrar };
 }
 
 export function entrar(entrada: string, nombre: string, niveles: number, ev: Eventos): Conexion {
@@ -90,5 +90,5 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
     c.on('error', () => fallar('Se cortó la conexión con el host.'));
   });
   peer.on('error', (e) => { if (!dentro) fallar(motivoDe(e.type)); });
-  return { teclas: (b) => { if (con?.open) con.send({ t: 'teclas', b }); }, color: (c) => { if (con?.open) con.send({ t: 'color', c }); }, publicar() {}, cerrar };
+  return { teclas: (b) => { if (con?.open) con.send({ t: 'teclas', b }); }, color: (c) => { if (con?.open) con.send({ t: 'color', c }); }, pausa: () => { if (con?.open) con.send({ t: 'pausa' }); }, publicar() {}, cerrar };
 }

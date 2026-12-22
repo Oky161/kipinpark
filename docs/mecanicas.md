@@ -7,8 +7,8 @@ Ideas del género; no es un inventario verificado de ningún juego. El objetivo 
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
 | Apilarse | siempre | quien lleva a otro encima no salta |
-| Farol y portal | `L` y `G` | el portal abre cuando llega el farol, que ahí desaparece; se entra con la tecla. La misma tecla pasa el farol a quien esté a menos de 2 casillas, también a través de una pared de una |
-| Botón | letra + `boton` | `canal`, `requiere`, `modo`: `mantener` o `fijo`. Con `requiere: "bloque"` solo lo aprieta una caja y muestra su dibujo; en los demás, la caja cuenta como uno |
+| Farol y portal | `L` y `G` | el portal abre cuando llega el farol, que ahí desaparece; se entra y se sale con la tecla. El farol pasa al chocar con otro, con medio segundo de espera; si quedan pegados no vuelve a pasar hasta que se separen |
+| Botón | letra + `boton` | `canal`, `requiere`, `modo`: `mantener` o `fijo`. Muestra cuántos faltan. Con `requiere: "bloque"` solo lo aprieta una caja y muestra su dibujo; en los demás, la caja cuenta como uno |
 | Compuerta | letra + `compuerta` | `canal`. Con un botón `mantener` vuelve al soltarlo; con uno `fijo` (dos topes a los costados) queda abierta. No se cierra encima de nadie |
 | Bloque pesado | letra + `bloque` | `empuje`. Cuenta toda la fila en contacto que empuja, aunque haya alguien quieto en el medio; las fuerzas opuestas se restan |
 | Ascensor por carga | letra + `ascensor` | `carga`, `sube` (casillas), `traba`: con traba queda arriba al llegar (muestra dos topes); sin traba baja cuando falta carga. Si hay algo debajo, sube un momento para dejarlo salir |
@@ -20,7 +20,7 @@ Ideas del género; no es un inventario verificado de ningún juego. El objetivo 
 
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
-| Botón con tiempo | letra + `boton` | `modo: "tiempo"` y `segundos`; la cuenta empieza al soltarlo |
+| Botón con tiempo | letra + `boton` | `modo: "tiempo"` y `segundos`; la cuenta empieza al soltarlo y se ve en el puente o la compuerta |
 | Puente | letra + `puente` | `canal`; existe mientras el botón está activo, no aparece encima de nadie |
 | Plataforma móvil | letra + `plataforma` | `dx` o `dy` en casillas. Con `canal` va si está activo y vuelve si no; sin `canal` va y viene sola |
 | Cañón | letra + `canon` | `dir`, `cada` (segundos), `canal` opcional que lo apaga. Los tiros mueren contra bloques y paredes |
@@ -32,24 +32,79 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 
 | Regla | Valor | Efecto |
 |---|---|---|
-| `cuerda` | casillas | une a cada jugador con el siguiente; sostiene al que cae, que trepa manteniendo saltar |
-| `semaforo` | `verde` y `rojo` en segundos | en rojo, moverse o saltar hace perder; avisa 1 s antes |
+| `cuerda` | casillas | une a cada jugador con el siguiente. Tirante, arrastra apenas a quien está parado y nada a quien hace fuerza en contra. Sostiene al que cae; para subirlo, los demás caminan hacia el otro lado |
+| `semaforo` | `verde` y `rojo` en segundos | en rojo, moverse o saltar hace perder; avisa 1 s antes. Se dibuja arriba |
 | `oscuro` | casillas | cada uno ve solo a su alrededor y al farol |
 | `gravedad` | multiplicador | menos de 1, saltos más largos |
-| `niebla` | casillas por segundo | avanza desde la izquierda a partir de los 3 s y frena antes del portal |
+| `niebla` | casillas por segundo | el tragón, un monstruo que avanza desde la izquierda a partir de los 3 s y frena antes del portal |
 | `tiempo` | segundos | límite para terminar |
-| `reaparecer` | `true` | quien muere vuelve al segundo, en el último `!` que tocó esa persona, y conserva el farol. No se combina con `niebla` |
-| `camara` | `"grupo"`, `"propia"` o `{"avance": casillas por segundo}` | `grupo` es la normal: todos ven lo mismo y se aleja para que entren todos. `propia` sigue a cada uno; a oscuras siempre es así. `avance` se mueve sola desde los 3 s: nadie pasa el borde derecho y quien queda atrás pierde; no se combina con `reaparecer` ni `oscuro` |
+| `reaparecer` | `true` | quien cae al vacío vuelve al segundo, cayendo del cielo sobre el último `!` que tocó, y conserva el farol. Las demás muertes reinician igual. Pide un pozo sin fondo. No se combina con `niebla` |
+| `camara` | `"grupo"`, `"propia"` o `{"avance": casillas por segundo}` | `grupo` es la normal: todos ven lo mismo y se aleja para que entren todos. `propia` sigue a cada uno; a oscuras siempre es así. `avance` se mueve sola desde los 3 s: nadie sale de cuadro, empuja al que se atrasa y espera al que está trabado. Con `reaparecer` se vuelve dentro del cuadro. No se combina con `oscuro` |
 | `compartido` | `true` | un solo personaje; las teclas se reparten y con más de 4 jugadores se repiten |
+
+## Implementadas (tanda 3)
+
+| Mecánica | En el mapa | Parámetros |
+|---|---|---|
+| Gomoso | `$` | invencible; pisarlo hace rebotar, más alto manteniendo saltar; de costado mata |
+| Erizo | `&` | invencible y mata siempre |
+| Fantasma | `?` | atraviesa todo hacia el más cercano; se queda quieto mientras alguien lo mire |
+| Caja de color | `bloque` con `dueno` | solo la empuja ese jugador (1 es el primero; si hay menos, se repiten) |
+| Ventilador | letra + `viento` | `dir`: `arriba`, `izq` o `der`; con `canal`, sopla solo si está activo |
+| Rayo | letra + `rayo` | `prendido` y `apagado` en segundos, avisa medio segundo antes; o `canal` que lo apaga |
+| Escudo | `)` | lo lleva quien lo toca; frena los tiros del lado al que mira |
+| Cambio de tamaño | letra + `tamano` | `a`: `chico`, `normal` o `grande`. Chico pasa por los huecos `=`; grande pesa y empuja por dos |
+| Pelota y diana | `(` y letra + `diana` | se patea de costado o se cabecea; al tocar la diana activa su `canal`. En el vacío o las espinas vuelve al principio |
+| Botón prohibido | `_` | si lo toca un jugador o una caja, se reinicia |
+| Reloj | `@` | suma 10 s; pide la regla `tiempo` |
+
+| Regla | Valor | Efecto |
+|---|---|---|
+| `mano` | casillas | con la tecla de entrar se atrae y guarda a quien está enfrente; otra vez, lo lanza en línea recta. El guardado puede salir saltando |
+| `energia` | segundos por jugador | barra de todo el equipo que se gasta al caminar y saltar; las cintas no gastan |
+| `turnos` | `de` (cantidad) y `segundos` | se mueve un grupo por vez; los demás duermen |
+| `escondido` | `true` | la lámpara aparece al juntar todas las semillas |
+| `vuelo` | `true` | cada toque de saltar es un aleteo |
+| `oleada` | `tipo` (`columnas` o `rodillos`), `cada` y `vel` | obstáculos que cruzan la pantalla, cada vez más rápidos |
+| `duelo` | `ultimo`, `altura`, `reloj` o `semillas` | todos contra todos |
+
+## Modos
+
+- Campaña: los niveles sin `modo`.
+- Sin fin (`"modo": "sinfin"`): Entre columnas y Rodillos. Un punto por obstáculo; si toca a uno, termina para todos.
+- Duelos (`"modo": "duelo"`): Último en pie, El más alto, Reloj interno y Cosecha.
 
 Todo vuelve al inicio al reiniciar el nivel, también cuando alguien entra o se desconecta.
 
 # Pendientes
 
 - Rampas, bucles e impulsores de velocidad.
-- Pelotas y otros objetos que ruedan o rebotan.
 - Coleccionables individuales.
-- Habilidad distinta por jugador: volar llevando a otro, romper, atraer, disparar.
-- Cambio de tamaño.
+- Habilidad distinta por jugador: volar llevando a otro, romper.
 - Gravedad que cambia dentro de un nivel.
-- Modos: infinito por puntaje y competitivo.
+- Ladrillos que se rompen con la pelota, y varias pelotas a la vez.
+- Piezas que caen y se encastran, cada uno con la suya.
+- Volar todos atados, y vehículos.
+- Un reloj propio para cada jugador.
+- Duelo de territorio con pelota.
+
+## Relevamiento del género (2026-12-21)
+
+Sirve para elegir ideas, no para copiar niveles. Fuentes: Wikipedia (Pico Park y Pico Park 2), picoparkgame.com y la guía de 9puz.com. Las wikis de Fandom y Namu no se pudieron leer, así que puede faltar algo; en particular, los modos nuevos de Pico Park 2.
+
+| Tema del original | Acá |
+|---|---|
+| Plataformas básicas, empujar y saltar | niveles 1 a 5 |
+| Atados con cuerda | `cuerda` |
+| Contra reloj, relojes que suman, llave al juntar todo | `tiempo`, `@`, `escondido` |
+| Escudo, tamaños, vuelo | `)`, `tamano`, `vuelo` |
+| Un personaje para todos | `compartido` |
+| Bloques por color, pantalla que avanza, botones prohibidos | `dueno`, `camara`, `_` |
+| Moverse y frenar, perseguidor, energía compartida | `semaforo`, `?`, `energia` |
+| Juegos retro de encastrar | pendiente |
+| Pelotas | `(`; faltan ladrillos y varias a la vez |
+| De a dos por turnos | `turnos` |
+| Atraer y lanzar compañeros | `mano` |
+| Viento con ascensor | `viento` |
+| Sin fin: esquivar, volar entre obstáculos | Rodillos, Entre columnas; faltan encastrar y volar atados |
+| Duelos: altura, último en pie, cronómetro, territorio | los tres primeros; falta territorio |

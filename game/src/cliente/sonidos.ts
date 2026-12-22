@@ -1,0 +1,89 @@
+// Efectos sintetizados en el momento, sin archivos: ondas simples y cortas, como los sprites.
+type Nota = [desde: number, hasta: number, dura: number];
+interface Efecto { onda: OscillatorType | 'ruido'; notas: Nota[]; vol?: number }
+
+const EFECTOS = {
+  salto: { onda: 'square', notas: [[220, 440, 0.09]], vol: 0.5 },
+  aleteo: { onda: 'triangle', notas: [[300, 420, 0.06]] },
+  rebote: { onda: 'square', notas: [[180, 720, 0.16]] },
+  aplasta: { onda: 'square', notas: [[320, 90, 0.1]] },
+  caida: { onda: 'square', notas: [[520, 390, 0.09], [390, 290, 0.09], [290, 70, 0.28]] },
+  cielo: { onda: 'triangle', notas: [[900, 300, 0.3]] },
+  lampara: { onda: 'triangle', notas: [[660, 660, 0.06], [880, 880, 0.06], [1320, 1320, 0.14]] },
+  pase: { onda: 'triangle', notas: [[880, 880, 0.05], [1175, 1175, 0.08]] },
+  portal: { onda: 'square', notas: [[392, 392, 0.08], [523, 523, 0.08], [659, 659, 0.08], [784, 784, 0.2]] },
+  entra: { onda: 'triangle', notas: [[440, 880, 0.14]] },
+  sale: { onda: 'triangle', notas: [[880, 440, 0.14]] },
+  semilla: { onda: 'triangle', notas: [[988, 988, 0.05], [1319, 1319, 0.12]] },
+  aprieta: { onda: 'square', notas: [[260, 200, 0.05], [390, 390, 0.06]], vol: 0.6 },
+  suelta: { onda: 'square', notas: [[300, 200, 0.07]], vol: 0.5 },
+  cruje: { onda: 'ruido', notas: [[900, 300, 0.12]], vol: 0.6 },
+  arrastra: { onda: 'ruido', notas: [[240, 180, 0.07]], vol: 0.5 },
+  tiro: { onda: 'ruido', notas: [[700, 120, 0.14]], vol: 0.6 },
+  rayo: { onda: 'sawtooth', notas: [[1400, 500, 0.1]], vol: 0.25 },
+  patea: { onda: 'triangle', notas: [[260, 130, 0.08]] },
+  reloj: { onda: 'triangle', notas: [[784, 784, 0.06], [1047, 1047, 0.06], [784, 784, 0.06]] },
+  tamano: { onda: 'square', notas: [[260, 330, 0.06], [330, 440, 0.06], [440, 590, 0.1]], vol: 0.6 },
+  atrae: { onda: 'sawtooth', notas: [[200, 700, 0.12]], vol: 0.4 },
+  lanza: { onda: 'sawtooth', notas: [[700, 180, 0.14]], vol: 0.4 },
+  punto: { onda: 'square', notas: [[660, 660, 0.05]], vol: 0.4 },
+  tic: { onda: 'square', notas: [[1000, 1000, 0.03]], vol: 0.4 },
+  aviso: { onda: 'square', notas: [[587, 587, 0.08], [587, 587, 0.08]], vol: 0.5 },
+  rojo: { onda: 'square', notas: [[196, 196, 0.22]], vol: 0.7 },
+  verde: { onda: 'square', notas: [[523, 784, 0.12]], vol: 0.5 },
+  pausa: { onda: 'triangle', notas: [[523, 523, 0.07], [392, 392, 0.1]] },
+  victoria: { onda: 'square', notas: [[523, 523, 0.1], [659, 659, 0.1], [784, 784, 0.1], [1047, 1047, 0.34]] },
+  derrota: { onda: 'square', notas: [[330, 330, 0.13], [262, 262, 0.13], [196, 180, 0.32]] },
+} satisfies Record<string, Efecto>;
+export type Nombre = keyof typeof EFECTOS;
+
+const CLAVE = 'kipinpark.sonido';
+const VOLUMEN = 0.09;
+let prendido = localStorage.getItem(CLAVE) !== 'no';
+let ctx: AudioContext | null = null;
+let ruido: AudioBuffer | null = null;
+const ultima = new Map<Nombre, number>();
+
+export const haySonido = () => prendido;
+export function alternarSonido(): void { prendido = !prendido; localStorage.setItem(CLAVE, prendido ? 'si' : 'no'); }
+
+// El navegador solo deja sonar después de un clic o una tecla.
+const despertar = () => { try { ctx ??= new AudioContext(); if (ctx.state === 'suspended') void ctx.resume(); } catch { /* sin audio se juega igual */ } };
+addEventListener('pointerdown', despertar);
+addEventListener('keydown', despertar);
+
+export function sonar(n: Nombre): void {
+  if (!prendido || !ctx || ctx.state !== 'running') return;
+  const ahora = ctx.currentTime;
+  // Ocho saltando a la vez no tienen que sonar ocho veces más fuerte.
+  if (ahora - (ultima.get(n) ?? -1) < 0.05) return;
+  ultima.set(n, ahora);
+  const e: Efecto = EFECTOS[n];
+  let t = ahora;
+  for (const [desde, hasta, dura] of e.notas) {
+    const g = ctx.createGain(), v = VOLUMEN * (e.vol ?? 1);
+    g.gain.setValueAtTime(v, t);
+    g.gain.setValueAtTime(v, t + dura * 0.6);
+    g.gain.linearRampToValueAtTime(0, t + dura);
+    g.connect(ctx.destination);
+    if (e.onda === 'ruido') {
+      if (!ruido) {
+        ruido = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
+        const d = ruido.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      const s = ctx.createBufferSource(), filtro = ctx.createBiquadFilter();
+      s.buffer = ruido; filtro.type = 'lowpass';
+      filtro.frequency.setValueAtTime(desde * 3, t);
+      filtro.frequency.linearRampToValueAtTime(hasta * 3, t + dura);
+      s.connect(filtro).connect(g); s.start(t); s.stop(t + dura);
+    } else {
+      const o = ctx.createOscillator();
+      o.type = e.onda;
+      o.frequency.setValueAtTime(desde, t);
+      o.frequency.exponentialRampToValueAtTime(hasta, t + dura);
+      o.connect(g); o.start(t); o.stop(t + dura);
+    }
+    t += dura;
+  }
+}

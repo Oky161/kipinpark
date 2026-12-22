@@ -15,7 +15,7 @@
 <main id="inicio" class="panel">
   <h1>KipinPark</h1>
   <p>Plataformas cooperativo online, de 2 a 8 jugadores.</p>
-  <label>Tu nombre <input id="nombre" maxlength="12" autocomplete="off"></label>
+  <label>Tu nombre <input id="nombre" maxlength="8" autocomplete="off"></label>
   <button id="crear" disabled>Crear sala</button>
   <form id="unirse">
     <label>Código <input id="entrada" maxlength="6" autocomplete="off" spellcheck="false"></label>
@@ -34,6 +34,7 @@
   <div id="colores" role="group" aria-label="Tu color"></div>
   <div class="solo-host">
     <label>Nivel <select id="nivel"></select></label>
+    <p id="pista"></p>
     <button id="empezar">Empezar</button>
   </div>
   <p id="espera" role="status"></p>
@@ -42,11 +43,17 @@
 <ul id="gente" aria-label="Jugadores"></ul>
 
 <header id="barra">
-  <strong id="titulo"></strong> <span id="pista"></span>
+  <strong id="titulo"></strong>
+  <span><button id="pausar">Pausa</button> <button id="sonido"></button></span>
   <span class="solo-host"><button id="reiniciar">Reiniciar</button> <button id="volver">Sala</button></span>
 </header>
-<div id="estado"></div>
+<canvas id="estado" role="img" hidden></canvas>
 <button id="salir">Salir</button>
+<div id="pausa" role="dialog" aria-labelledby="pausado" hidden>
+  <h1 id="pausado">Pausa</h1>
+  <p id="pausador"></p>
+  <button id="seguir">Seguir</button>
+</div>
 <pre id="medidor" hidden></pre>
 <div id="cartel" role="status"></div>
 <script src="juego.js"></script>

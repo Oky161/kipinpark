@@ -1,6 +1,6 @@
 {
   "nombre": "Cuerda",
-  "pista": "El que cae queda colgado. Mantener saltar para trepar.",
+  "pista": "El que cae queda colgado. Para subirlo, los demás caminan hacia el otro lado.",
   "reglas": {"cuerda": 5},
   "mapa": [
     "..................................................D.....................",

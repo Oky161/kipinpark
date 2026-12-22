@@ -1,0 +1,42 @@
+// Decide qué suena mirando dos fotos seguidas. Sin audio ni navegador, para poder probarlo.
+import type { Foto } from '../sim/mundo';
+import type { Nombre } from './sonidos';
+
+const subia = new Map<number, number>();
+/**
+ * Qué cambió entre dos fotos. Se deduce acá, y no en el host, porque alguna foto puede perderse.
+ * `visible` dice si algo está en pantalla: lo que pasa lejos no suena.
+ */
+export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) => boolean): Nombre[] {
+  const s = new Set<Nombre>();
+  const caen = new Map(a.js.map((j) => [j.id, j]));
+  for (const j of b.js) {
+    const p = caen.get(j.id);
+    if (!p) continue;
+    if (j.muerto && !p.muerto) s.add('caida');
+    if (!j.muerto && p.muerto) s.add('cielo');
+    if (j.dentro !== p.dentro) s.add(j.dentro ? 'entra' : 'sale');
+    if (j.en !== p.en) s.add(j.en ? 'atrae' : 'lanza');
+    if (j.w !== p.w) s.add('tamano');
+    // Un tirón hacia arriba es un salto si venía del suelo y un rebote si venía por el aire.
+    const vy = j.y - p.y, antes = subia.get(j.id) ?? 0;
+    subia.set(j.id, vy);
+    if (vy < -2 && antes > -1 && !j.muerto && !p.muerto && !j.dentro && !p.dentro && !j.en && !p.en && j.w === p.w) s.add(vuelo ? 'aleteo' : p.piso && vy > -7 ? 'salto' : 'rebote');
+  }
+  if (b.farol.de !== a.farol.de && b.farol.de > 0) s.add(a.farol.de > 0 ? 'pase' : 'lampara');
+  if (b.abierto && !a.abierto) s.add('portal');
+  if (b.semillas.length < a.semillas.length || b.marcador.some((m, i) => m.p > (a.marcador[i]?.p ?? 0) && b.semillas.length)) s.add('semilla');
+  if (b.relojes.length < a.relojes.length) s.add('reloj');
+  if (b.bichos.length < a.bichos.length) s.add('aplasta');
+  b.botones.forEach((q, i) => { const p = a.botones[i]; if (p && p.activo !== q.activo) s.add(q.activo ? 'aprieta' : 'suelta'); });
+  b.dianas.forEach((q, i) => { if (q.activo && !a.dianas[i]?.activo) s.add('portal'); });
+  b.pisos.forEach((q, i) => { if (q.e === 1 && a.pisos[i]?.e === 0 && visible(q.x)) s.add('cruje'); });
+  if (b.tick % 9 === 0) b.bloques.forEach((q, i) => { if (a.bloques[i] && a.bloques[i].x !== q.x && visible(q.x)) s.add('arrastra'); });
+  b.rayos.forEach((q, i) => { if (q.e === 2 && a.rayos[i]?.e !== 2 && visible(q.x)) s.add('rayo'); });
+  if (b.tiros.some((t) => visible(t.x) && !a.tiros.some((q) => q.id === t.id))) s.add('tiro');
+  if (b.puntos > a.puntos) s.add('punto');
+  if (b.resta !== a.resta && b.resta >= 0 && b.resta <= 5 && a.resta > b.resta) s.add('tic');
+  if (b.senal !== a.senal) s.add(b.senal === 2 ? 'rojo' : b.senal === 1 ? 'aviso' : 'verde');
+  if (b.fase !== a.fase) { if (b.fase === 'victoria') s.add('victoria'); else if (b.fase === 'fin') s.add('victoria'); else if (b.fase === 'derrota') s.add('derrota'); }
+  return [...s];
+}
