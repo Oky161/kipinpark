@@ -54,6 +54,7 @@ Tomadas por el usuario el 2026-12-21.
 | Selector de niveles | Separado por contenido y ordenado por dificultad |
 | Desbloqueo | Los niveles arrancan cerrados y se abren de a uno. Manda el progreso del host; ganar en la sala de otro también cuenta para uno |
 | Versión | 1.x.y: x para contenido nuevo, y para arreglos o cambios chicos. El número sube recién al publicar, para que no queden huecos. Lo que completa un paquete de contenido ya empezado también suma y: los niveles de la tanda B son la 1.6.2 |
+| Changelog | Se llama así, no Novedades. En el inicio, abajo a la izquierda, en el mismo gris que la versión. Abre un cartel con los cambios versión por versión, lo último arriba, en frases simples: técnicas pero coloquiales, sin renombres del proyecto y con los nombres de mundos, niveles y modos entre comillas. Sin saltos de número |
 | Sonido | Efectos simples acordes a los sprites, para todo lo que pasa; sin música por ahora. El volumen se ajusta en Configuración; tocar el parlante silencia todo sin mover la barra |
 | Igualdad | Todos ven exactamente el mismo cuadro, sin ventajas por el monitor. Lo que sobra de la ventana es un marco liso, y el dibujo usa la resolución de cada pantalla |
 | Cámara | Compartida: todos ven lo mismo. Puede haber niveles con otras, incluso en movimiento: esa empuja al que se atrasa, no lo mata ni reinicia |
@@ -157,3 +158,4 @@ Tomadas por el usuario el 2026-12-21.
 - En esos niveles nada escala con la cantidad ni se reaparece: con más jugadores es más difícil porque hay más gente que puede fallar.
 - La física va en píxeles enteros, pero cada cosa se dibuja con su fracción y la de aquello que la lleva: si no, plataformas, cintas, bichos y quien va encima avanzan a tirones.
 - Un toque de tecla nunca se pierde, aunque apretar y soltar lleguen juntos por la red: lo segundo espera al paso siguiente.
+- En el changelog, la 1.2.0 y la 1.4.0, que nunca se publicaron solas, llevan parte de lo que salió con la 1.3.0 y la 1.5.0. Lo publicado antes de la 1.1.0, que no tenía número, va de la 1.0.0 a la 1.0.3. No se listan los deploys que solo tocaron el README o la publicación.

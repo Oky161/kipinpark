@@ -5,11 +5,12 @@ import path from 'path';
 import http from 'http';
 import { LIMITES, WebSocket, montarRelevo } from '../game/servidor/relevo';
 import { escuchar } from '../game/src/cliente/oido';
+import { NOVEDADES } from '../game/src/cliente/novedades';
 import { abierto, siguiente } from '../game/src/cliente/progreso';
 import { Reproductor } from '../game/src/cliente/reproductor';
 import { ColaTeclas } from '../game/src/red/cola';
 import { Anfitrion, Canal, Lector, Sala, leerPaquete, codigoPegado, leerSala, limpiarCodigo, rechazo } from '../game/src/red/sala';
-import { OTRA_VERSION, VERSION } from '../game/src/red/version';
+import { OTRA_VERSION, VERSION, VERSION_PUBLICA } from '../game/src/red/version';
 import { Pieza, celdas } from '../game/src/sim/encastre';
 import { Mundo, Nivel, Jugador, validar, escalar, mando, SOLIDOS, T, IZQ, DER, SALTAR, ENTRAR, parte } from '../game/src/sim/mundo';
 
@@ -2333,6 +2334,18 @@ niveles.forEach((nivel, k) => {
     });
     return `(${(m.tick / 60).toFixed(0)} s)`;
   });
+});
+
+prueba('novedades sin saltear versiones', () => {
+  const partes = NOVEDADES.map(({ v }) => v.split('.').map(Number));
+  assert.deepStrictEqual(partes[partes.length - 1], [1, 0, 0]);
+  partes.slice(0, -1).forEach(([a, x, y], i) => {
+    const [pa, px, py] = partes[i + 1];
+    assert(a === pa && (y ? x === px && y === py + 1 : x === px + 1), `${NOVEDADES[i + 1].v} -> ${NOVEDADES[i].v}`);
+  });
+  // Mientras se trabaja, la de arriba puede ser la que todavía no se publicó.
+  assert(NOVEDADES.slice(0, 2).some(({ v }) => v === VERSION_PUBLICA), `falta la ${VERSION_PUBLICA}`);
+  assert(NOVEDADES.every(({ cambios }) => cambios.length));
 });
 
 async function probarRelevo(): Promise<void> {

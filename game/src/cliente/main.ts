@@ -11,6 +11,7 @@ import { Escena, medidas } from './escena';
 import { cargarFuente } from './fuente';
 import { limpiarHud, pintarHud } from './hud';
 import { brincar, escala, lienzoCandado, lienzoCorona, lienzoFlecha, lienzoParlante, lienzoTilde, paisaje, pintarTitulo, vestir } from './interfaz';
+import { NOVEDADES, TIPOS } from './novedades';
 import { pintarMiniatura } from './piezas';
 import { abierto, ganados, ganar, siguiente } from './progreso';
 import { ponerVolumen, silenciar, sonar, suena, volumenActual } from './sonidos';
@@ -47,7 +48,8 @@ function encajar(): void {
 juego.events.once(Phaser.Core.Events.READY, () => { encajar(); new ResizeObserver(encajar).observe(caja); });
 addEventListener('resize', encajar);
 
-const mostrar = (p: 'inicio' | 'sala' | 'juego') => { document.body.dataset.pantalla = p; };
+const novedades = $<HTMLDialogElement>('novedades');
+const mostrar = (p: 'inicio' | 'sala' | 'juego') => { document.body.dataset.pantalla = p; if (p !== 'inicio') novedades.close(); };
 const avisar = (s: string) => { $('aviso').textContent = s; };
 const soyHost = () => !!sala && sala.host === sala.yo;
 
@@ -244,6 +246,26 @@ volumen.value = String(volumenActual());
 volumen.oninput = () => { ponerVolumen(Number(volumen.value)); pintarVolumen(); sonar('semilla'); };
 document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) sonar('clic'); }, true);
 
+function pintarNovedades(): void {
+  $('versiones').replaceChildren(...NOVEDADES.flatMap(({ v, cambios }) => {
+    const titulo = document.createElement('h3'), lista = document.createElement('ul');
+    titulo.textContent = v;
+    lista.append(...cambios.map(([tipo, texto]) => {
+      const li = document.createElement('li'), marca = document.createElement('span'), cuerpo = document.createElement('span');
+      marca.dataset.tipo = tipo;
+      marca.textContent = TIPOS[tipo];
+      cuerpo.textContent = texto;
+      li.append(marca, cuerpo);
+      return li;
+    }));
+    return [titulo, lista];
+  }));
+}
+$('ver-novedades').onclick = () => { noReasignar(); pintarTeclas(); novedades.showModal(); $('versiones').scrollTop = 0; };
+$('cerrar-novedades').onclick = () => novedades.close();
+// Tocar afuera del panel también cierra; Escape ya lo hace el navegador.
+novedades.onclick = (e) => { if (e.target === novedades) novedades.close(); };
+
 // F3: medidor de rendimiento.
 addEventListener('keydown', (e) => {
   if (e.code !== 'F3') return;
@@ -433,6 +455,7 @@ medirTitulo();
 revisarCodigo();
 if (codigo.value) ver('codigo');
 pintarTeclas();
+pintarNovedades();
 pintarVolumen();
 pintarPortada();
 brincar($('gente'));

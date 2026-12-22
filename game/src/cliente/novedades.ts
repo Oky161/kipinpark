@@ -1,0 +1,107 @@
+// Lo que muestra Changelog en el inicio. Los nombres de mundos, niveles y modos van entre comillas. La más nueva va arriba y los números no se saltean: lo revisa tests/pruebas.ts.
+
+export type Tipo = 'nuevo' | 'cambio' | 'ui' | 'fix';
+export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', ui: 'UI', fix: 'Fix' };
+export interface Version { v: string; cambios: [Tipo, string][] }
+
+export const NOVEDADES: Version[] = [
+  { v: '1.7.1', cambios: [
+    ['ui', 'Changelog en el inicio, con todos los cambios versión por versión.'],
+  ] },
+  { v: '1.7.0', cambios: [
+    ['nuevo', 'Mundo "Sin ayuda": seis niveles donde cada uno pasa por su cuenta y, si uno falla, pierden todos.'],
+    ['ui', 'El parlante de Configuración silencia sin mover la barra de volumen.'],
+    ['fix', 'Plataformas, cintas, bichos y cajas ya no avanzan a tirones.'],
+    ['fix', 'Menos delay entre la simulación y lo que se ve.'],
+    ['fix', 'Los toques cortos de tecla ya no se pierden.'],
+  ] },
+  { v: '1.6.6', cambios: [
+    ['cambio', 'El salto depende de cuánto se aprieta: un toque es un saltito.'],
+    ['cambio', 'Menos consumo de red: el host manda solo lo que cambió.'],
+    ['cambio', 'No se puede entrar a una sala con un nombre repetido.'],
+    ['ui', 'La pausa dice quién la pidió y deja abrir la configuración.'],
+    ['ui', 'Los invitados ven en la sala el nivel que marca el host.'],
+    ['fix', 'Apretar un botón de la barra del nivel ya no mueve a los demás.'],
+  ] },
+  { v: '1.6.5', cambios: [
+    ['nuevo', 'Mundo "Patas para arriba": seis niveles con rampas, hielo y gravedad invertida.'],
+    ['nuevo', 'Imán: da vuelta la gravedad del que lo lleva.'],
+  ] },
+  { v: '1.6.4', cambios: [
+    ['ui', 'En el menú, lo más común es que salten pocos tukis a la vez.'],
+  ] },
+  { v: '1.6.3', cambios: [
+    ['ui', 'Los tukis del menú saltan al azar.'],
+  ] },
+  { v: '1.6.2', cambios: [
+    ['nuevo', 'Mundo "Cada uno lo suyo": seis niveles con habilidades por jugador.'],
+    ['nuevo', 'Botas, guantes, casco y alas: se agarran del mapa y se pueden soltar.'],
+    ['nuevo', 'Vehículo para todo el equipo: cada uno maneja una parte.'],
+    ['fix', 'La cámara ya no se queda atrás en computadoras lentas.'],
+  ] },
+  { v: '1.6.1', cambios: [
+    ['ui', 'Botones para copiar el código o el link de la sala, y para pegarlo al unirse.'],
+    ['ui', 'Unirse acepta el código en minúscula, con espacios o el link entero.'],
+    ['fix', 'Volver al menú borra el código anterior.'],
+  ] },
+  { v: '1.6.0', cambios: [
+    ['nuevo', 'Mundo "A saltos": cinco niveles con semillas propias, relojes, gravedad e impulsores.'],
+    ['ui', 'Las zonas de gravedad apagadas se ven con borde punteado.'],
+  ] },
+  { v: '1.5.0', cambios: [
+    ['nuevo', 'Semillas propias: cada una la junta solo el jugador de su color.'],
+    ['nuevo', 'Reloj por jugador: si uno llega a cero, pierden todos.'],
+    ['nuevo', 'Zonas de gravedad liviana y pesada, e impulsores que lanzan en arco.'],
+    ['ui', 'Configuración en el inicio, con volumen y teclas.'],
+  ] },
+  { v: '1.4.0', cambios: [
+    ['nuevo', 'Nivel "Desde abajo", con pisos que se atraviesan al saltar.'],
+    ['nuevo', 'Rayos en zigzag, también acostados.'],
+    ['nuevo', 'Sonidos para lo que todavía no tenía.'],
+    ['ui', 'Botones del inicio un poco más chicos.'],
+  ] },
+  { v: '1.3.0', cambios: [
+    ['nuevo', 'Modo sin fin "Encastrar" y nivel "A encastrar": cada jugador es una pieza que cae.'],
+    ['nuevo', 'Modo sin fin "Volar atados": todos aleteando, unidos por la cuerda.'],
+  ] },
+  { v: '1.2.0', cambios: [
+    ['nuevo', 'Mundo "Pelotas y piezas", con ladrillos que se rompen a pelotazos.'],
+    ['nuevo', 'Niveles con varias pelotas a la vez.'],
+    ['nuevo', 'Duelo "Territorio": la pelota pinta con el color del último que la tocó.'],
+  ] },
+  { v: '1.1.1', cambios: [
+    ['ui', 'Menús un poco más chicos, con más aire alrededor.'],
+    ['ui', 'Ícono propio en la pestaña del navegador.'],
+  ] },
+  { v: '1.1.0', cambios: [
+    ['nuevo', 'Seis mundos, con niveles que se abren a medida que se ganan.'],
+    ['cambio', 'Todos ven el mismo cuadro del nivel, sin ventaja por el monitor.'],
+    ['ui', 'Menús, sala y sprites rehechos en estilo minimalista, con letra propia.'],
+    ['ui', 'Los menús se agrandan según la ventana.'],
+    ['ui', 'Una flechita marca quién sos y los nombres van en color.'],
+  ] },
+  { v: '1.0.3', cambios: [
+    ['nuevo', '15 niveles más, dos modos sin fin y cuatro duelos.'],
+    ['nuevo', 'Pausa para todos, sonidos y animación de muerte.'],
+    ['cambio', 'La lámpara pasa de mano al chocar y se puede salir del portal.'],
+    ['cambio', 'La cámara en movimiento empuja en vez de hacer perder.'],
+    ['fix', 'La cuerda ya no deja caminar por las paredes.'],
+  ] },
+  { v: '1.0.2', cambios: [
+    ['nuevo', 'Cada uno elige su color en la sala.'],
+    ['nuevo', 'Cámara compartida que se aleja para mostrar a todos.'],
+    ['nuevo', 'Nivel "Cámara en movimiento": hay que seguirle el ritmo.'],
+    ['cambio', 'Personajes más pesados y saltos más cortos.'],
+    ['fix', 'Si el host y un invitado tienen versiones distintas, avisa en vez de congelarse.'],
+  ] },
+  { v: '1.0.1', cambios: [
+    ['nuevo', '13 niveles más.'],
+    ['nuevo', 'Puentes, plataformas, cañones, cintas, bichos y semillas.'],
+    ['nuevo', 'Cuerda, semáforo, oscuridad, niebla, tiempo límite y reaparición.'],
+    ['fix', 'Los empujes para lados opuestos ahora se restan.'],
+  ] },
+  { v: '1.0.0', cambios: [
+    ['nuevo', 'Primera versión: cinco niveles cooperativos, de 2 a 8 jugadores.'],
+    ['nuevo', 'Salas con código, directo entre navegadores y sin cuentas.'],
+  ] },
+];

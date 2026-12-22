@@ -4,7 +4,7 @@
 body { margin: 0; height: 100vh; background: var(--cielo); color: var(--tinta); font: 16px/24px Tuki, ui-monospace, Consolas, monospace; overflow: hidden; }
 canvas { image-rendering: pixelated; }
 /* --k agranda la interfaz según la ventana; la calcula interfaz.ts. Las medidas en vh se dividen por --k porque zoom también las agranda. */
-#inicio, #sala, #gente, #modo, #salir, #barra, #estado, #pausa .isla, #medidor { zoom: var(--k); }
+#inicio, #sala, #gente, #modo, #ver-novedades, #salir, #barra, #estado, #pausa .isla, #novedades .isla, #medidor { zoom: var(--k); }
 #paisaje { position: fixed; left: 0; bottom: calc((var(--suelo) - 72px) * var(--k)); z-index: -1; }
 #lienzo { position: fixed; inset: calc(48px * var(--k)) 0 0; overflow: hidden; }
 #lienzo canvas { display: block; }
@@ -67,6 +67,32 @@ input { font: inherit; color: var(--tinta); }
 #volumen::-moz-range-thumb { width: 15px; height: 27px; border: 0; border-radius: 0; background: linear-gradient(#ff8a5c 21px, #b86a50 0); }
 #aviso { min-height: 24px; margin-top: 9px; text-align: center; color: var(--tinta); }
 #modo { position: fixed; right: 12px; bottom: 6px; color: #b5d3cf; display: none; }
+/* Pareja de la versión, del otro lado: mismo gris y sin marco. El relleno agranda la zona para tocar. */
+#ver-novedades { display: none; position: fixed; left: 0; bottom: 0; min-height: 0; padding: 6px 12px; border: 0; background: none; font-size: smaller; color: #b5d3cf; }
+#ver-novedades:is(:hover, :focus-visible) { filter: none; color: #fff; }
+#ver-novedades:active:not(:disabled) { padding: 6px 12px; }
+#ver-novedades:focus-visible { outline-color: #fff; outline-offset: -3px; }
+
+/* Novedades */
+#novedades { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; align-items: center; justify-content: center; background: #dff3eacc; color: var(--tinta); }
+#novedades[open] { display: flex; }
+#novedades::backdrop { background: none; }
+#novedades .isla { display: flex; flex-direction: column; width: min(540px, calc(92vw / var(--k))); max-height: calc(86vh / var(--k)); }
+#novedades h2 { font-size: 32px; line-height: 40px; text-align: center; }
+#versiones { flex: 1; min-height: 0; margin: 9px 0 6px; padding: 0 12px 0 6px; overflow-y: auto; overscroll-behavior: contain; }
+#versiones:focus-visible { outline-offset: -3px; }
+#versiones::-webkit-scrollbar { width: 9px; }
+#versiones::-webkit-scrollbar-track { background: #d5eae0; }
+#versiones::-webkit-scrollbar-thumb { background: var(--pasto); }
+#versiones h3 { margin: 0; font-size: 24px; font-weight: normal; line-height: 32px; }
+#versiones ul { margin: 0 0 18px; padding: 0; list-style: none; }
+#versiones li { display: grid; grid-template-columns: 72px 1fr; line-height: 21px; }
+#versiones li + li { margin-top: 6px; }
+#versiones [data-tipo=nuevo] { color: #2b7a4d; }
+#versiones [data-tipo=fix] { color: #b04a2f; }
+#versiones [data-tipo=ui] { color: #6a55b0; }
+#versiones [data-tipo=cambio] { color: var(--suave); }
+#novedades .chico { min-height: 45px; line-height: 18px; }
 
 #ajustes { display: flex; flex-direction: column; gap: 6px; }
 
@@ -126,7 +152,7 @@ body.host #barra .solo-host { display: flex; gap: 8px; margin-left: auto; }
 #salir { display: none; position: fixed; top: 3px; right: 12px; }
 #cartel { white-space: pre-line; position: fixed; inset: 30% 0 auto; text-align: center; font-size: clamp(32px, 6vw, 64px); line-height: 1.4; color: #fff; -webkit-text-stroke: 12px var(--tinta); paint-order: stroke fill; pointer-events: none; }
 body:not(.host) .solo-host, body.host .solo-invitado { display: none; }
-body[data-pantalla=inicio] #inicio, body[data-pantalla=inicio] #modo { display: block; }
+body[data-pantalla=inicio] #inicio, body[data-pantalla=inicio] :is(#modo, #ver-novedades) { display: block; }
 body[data-pantalla=sala] #sala, body[data-pantalla=juego] #barra { display: flex; }
 /* Lo que sobra alrededor del nivel es un marco liso: no muestra nada que otro no vea. */
 body[data-pantalla=juego] { background: #264d53; }
@@ -149,6 +175,8 @@ body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #estado) { visibility: hid
 /* Ventanas bajas: menos suelo y menos aire, para que Empezar no quede cortado. */
 :root.baja { --suelo: 28px; }
 .baja #modo { inset: 6px 12px auto auto; color: var(--suave); }
+.baja #ver-novedades { inset: 0 auto auto 0; color: var(--suave); }
+.baja #ver-novedades:is(:hover, :focus-visible) { color: var(--tinta); outline-color: var(--tinta); }
 .baja #inicio { padding-top: 24px; }
 .baja #inicio h1 { margin-bottom: 15px; }
 .baja #apodo { margin-bottom: 12px; }
