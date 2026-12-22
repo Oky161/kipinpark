@@ -1,16 +1,16 @@
 # Roadmap
 
-Al 2026-12-22, con la 1.8.0 publicada. Lo hecho es un hecho; **lo que sigue** está decidido y repartido en prompts, salvo la sección "Después". Las decisiones están en `docs/decisiones.md`. El detalle de cada mecánica está en `docs/mecanicas.md`.
+Al 2026-12-22, con la 1.9.0 publicada. Lo hecho es un hecho; **lo que sigue** está decidido y repartido en prompts, salvo la sección "Después". Las decisiones están en `docs/decisiones.md`. El detalle de cada mecánica está en `docs/mecanicas.md`.
 
 ## Dónde estamos
 
 | | |
 |---|---|
-| Campaña | 63 niveles en 11 mundos, con 2 jefes; el primero de cada mundo está abierto y los demás se abren de a uno |
+| Campaña | 98 niveles en 11 mundos, con 2 jefes; el primero de cada mundo está abierto y los demás se abren de a uno |
 | Aparte | 4 modos sin fin y 5 duelos |
 | Jugadores | 2 a 8, online, directo entre navegadores y sin servidor propio |
 | Mecánicas | todas las del catálogo; no queda ninguna pendiente |
-| Pruebas | 652, todas bien, en medio minuto. Los bots completan la campaña con 2, 3, 5 y 8 |
+| Pruebas | 897, todas bien, en menos de un minuto. Los bots completan la campaña con 2, 3, 5 y 8 |
 | Publicación | automática con cada push a `main`, si pasan las pruebas |
 
 **En una frase:** el juego está completo en mecánicas y sólido por dentro. Lo que falta saber es si es divertido y si la dificultad está bien, y eso solo se aprende jugando con gente.
@@ -22,7 +22,7 @@ Al 2026-12-22, con la 1.8.0 publicada. Lo hecho es un hecho; **lo que sigue** es
 
 ### Lo que está flojo
 - **Dificultad estimada.** El orden de los mundos, los relojes y los márgenes de "Sin ayuda" se ajustaron con bots, no con gente.
-- **Mecánicas usadas una sola vez.** De la campaña, aparecen en un único nivel: fantasma, cambio de tamaño, piso traspasable, marcador de gravedad, imán, cámara que avanza, oscuridad, niebla, control compartido, cuerda, vuelo, mano, energía, turnos y lámpara escondida. Se presentan y no vuelven.
+- **Niveles nuevos sin probar con gente.** Los 35 de la 1.9.0 los completan los bots, pero nadie midió si se entienden ni si la dificultad está bien.
 - **El progreso vive en un navegador.** Si se borran los datos o se cambia de PC, se pierde.
 - **Los cortes cuestan caro.** Al que se le corta vuelve al inicio y tiene que entrar de nuevo; si se va el host, se cierra la sala.
 - **Dependencia de PeerJS.** Presenta a los jugadores y, si dos redes no se ven, queda su relevo público, sin garantías.
@@ -39,6 +39,7 @@ Al 2026-12-22, con la 1.8.0 publicada. Lo hecho es un hecho; **lo que sigue** es
 | 1.7 | 22/12 | Mundo "Sin ayuda", movimiento más parejo, silenciar y changelog |
 | 1.7.2 | 22/12 | Refactorización de simulación, cliente y pruebas en archivos chicos; canal rápido para fotos y teclas |
 | 1.8 | 22/12 | Tecla Acción, primer nivel de cada mundo abierto, selector para 9 niveles y los jefes "El Rodador" y "El Muro" |
+| 1.9 | 22/12 | 35 niveles nuevos en los once mundos: 98 en total |
 
 ## Lo que sigue
 
@@ -54,8 +55,8 @@ El paso a paso está en [docs/plan/README.md](docs/plan/README.md) y el diseño 
 - [x] Primer nivel de cada mundo abierto y selector para 9 niveles.
 - [x] Base de jefes, con "El Rodador" y "El Muro".
 
-### 3. Mega-pack, primera tanda (1.9.0)
-- [ ] 35 niveles nuevos en los 11 mundos actuales.
+### 3. Mega-pack, primera tanda (1.9.0, publicada)
+- [x] 35 niveles nuevos en los 11 mundos actuales.
 
 ### 4. Mundos nuevos, jefes finales y logros (1.10.0)
 - [ ] Mundos "Mezclas" y "El último tramo".

@@ -65,7 +65,6 @@ const planes: Planes = {
     { bot: (m, j, i) => (j.x < 74 * T + 2 + i * 13 ? ir(m, j, 1) : 0), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope }, fin],
   '97-que-no-quede-nadie': [{ bot: cadena, hasta: fin.hasta }],
   // En amarillo solo cruza quien llega; después del pozo se corre para dejar lugar.
-  // En amarillo solo cruza quien llega; después del pozo se corre para dejar lugar.
   '98-la-camara-no-frena': [{ bot: (m, j, i) => {
     const s = m.reglas.semaforo!, queda = s.verde * 60 - m.tick % ((s.verde + s.rojo) * 60), borde = m.camara() + 24 * T;
     if (queda <= 2) return 0;
@@ -77,10 +76,6 @@ const planes: Planes = {
     }
     return avanzar(m, j, i);
   }, hasta: fin.hasta }],
-  // De a dos: el de atrás carga al de adelante. En las cintas nadie camina, y en cada obstáculo se bajan y se vuelven a subir.
-  // De a dos: el de atrás carga al de adelante. En las cintas nadie camina, y en cada obstáculo se bajan y se vuelven a subir.
-  // De a dos: el de atrás carga al de adelante. En las cintas nadie camina, y en cada obstáculo se bajan y se vuelven a subir.
-  // De a dos: el de atrás carga al de adelante. En las cintas nadie camina, y en cada obstáculo se bajan y se vuelven a subir.
   // De a dos: el de atrás carga al de adelante. En las cintas nadie camina, y en cada obstáculo se bajan y se vuelven a subir.
   '99-correr-cuesta': [{ bot: (m, j, i) => {
     const js = m.jugadores, n = js.length, k = i ^ 1, solo = k >= n;

@@ -127,7 +127,12 @@ const planes: Planes = {
         hasta: (m: Mundo) => m.ascensores[0].y === m.ascensores[0].tope },
       { bot: mirar(avanzar), hasta: fin.hasta }];
   })(),
-  '68-entre-dos-fuegos': [...fuegos(12, 1), ...fuegos(52, 2), fin],
+  // El cañón de atrás del segundo túnel no se apaga: quien cierra la fila cubre hasta que salen todos, y sale después de un tiro.
+  '68-entre-dos-fuegos': [...fuegos(12, 1), ...fuegos(52, 2), { bot: (m, j, i) => {
+    if (i !== m.jugadores.length - 2) return avanzar(m, j, i);
+    const salieron = m.jugadores.every((q) => q === j || q.dentro || q.y < 8 * T), tiro = m.tiros.some((t) => t.dir > 0 && t.x < j.x && j.x - t.x < 60);
+    return j.y < 8 * T || !j.piso || (salieron && !tiro) ? avanzar(m, j, i) : j.dir > 0 ? IZQ : 0;
+  }, hasta: fin.hasta }],
   // Van todos a la izquierda, juntan, aprietan el botón y vuelven para el otro lado.
   '69-uno-para-cada-lado': [
     { bot: foso(19, -1, (_m, i) => 13 * T + 8 + (i % 3) * 14), hasta: (m) => m.jugadores.every((j) => j.piso && j.x < 18 * T) },

@@ -5,6 +5,12 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.9.0', cambios: [
+    ['nuevo', '35 niveles nuevos, repartidos en los once mundos: ahora son 98.'],
+    ['nuevo', 'Son más largos y mezclan mecánicas: cuerda con semáforo, vuelo a oscuras, gravedad con casco, turnos con relojes.'],
+    ['nuevo', '"Poderes" y "Pelotas y piezas" son los que más crecen, con cinco y cuatro niveles.'],
+    ['nuevo', '"Sin ayuda" suma tres pruebas: "Vuelo rasante", "Sin frenar" y "Elegir antes del rojo".'],
+  ] },
   { v: '1.8.0', cambios: [
     ['nuevo', 'Primer jefe: "El Rodador", al final de "Peligros". Frenalo con la caja entre varios y saltale a la panza.'],
     ['nuevo', 'Otro jefe: "El Muro", al final de "Pelotas y piezas". Pasen la pelota entre dos y péguenle en el ojo.'],

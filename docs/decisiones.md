@@ -134,7 +134,7 @@ Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de a
 - Las semillas son compartidas y obligatorias para abrir el portal.
 - Con control compartido, si varios tienen la misma tecla alcanza con que uno la apriete.
 - Con `reaparecer`, cada uno vuelve a su propio punto de control: si fuera del equipo, morir serviría para saltear partes.
-- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 36, 39, 42, 43, del 46 al 49, del 52 al 55, 65, 67, 72, 78, 82, 84, 86, 87, del 88 al 91 y 98. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
+- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 36, 39, 42, 43, del 46 al 49, del 52 al 55, 65, 67, 72, 78, 82, 84, 86, 87 y del 88 al 91. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
 - La cámara compartida se aleja en vez de frenar a los jugadores en el borde, porque hay niveles donde el grupo se separa.
 - La pared vuelve al soltar el botón en los niveles 1 y 4.
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
@@ -177,8 +177,9 @@ Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de a
 - La gravedad invertida no se combina con cuerda, vuelo, vehículo, sin fin ni duelos: el nivel se rechaza.
 - Si uno derecho y uno al revés se encuentran pie con pie en el aire, quedan trabados hasta que uno se corra.
 - Sin ayuda tiene seis niveles: Rayos seguidos, Piso que se va, Rebotes, Con cuidado, Quietos y calaveras, y Al derecho y al revés. Van de más a menos margen, medido con bots que aprietan tarde al azar; hay que ajustarlo jugando.
-- A Sin ayuda se suman Vuelo rasante, Sin frenar y Elegir antes del rojo, ordenados con la misma medida. Con las teclas hasta 6 pasos tarde, el bot termina el 75 %, el 39 % y el 100 % de las veces; Con cuidado, el 67 %. Vuelo rasante y Elegir antes del rojo llevan cámara propia: con la del grupo se ve todo muy chico.
+- A Sin ayuda se suman Vuelo rasante, Sin frenar y Elegir antes del rojo. Los dos primeros van ordenados con la misma medida; el tercero cierra el mundo porque junta lo que enseñan Quietos y calaveras y Al derecho y al revés, aunque da más margen para apretar. Con las teclas hasta 6 pasos tarde, el bot termina el 75 %, el 39 % y el 100 % de las veces; Con cuidado, el 67 %. Vuelo rasante y Elegir antes del rojo llevan cámara propia: con la del grupo se ve todo muy chico.
 - En esos niveles nada escala con la cantidad ni se reaparece: con más jugadores es más difícil porque hay más gente que puede fallar.
+- Al revisar juntos los 35 niveles del primer tramo del mega-pack se buscó si uno solo, con otro quieto, puede abrir el portal. Por eso en Entre dos fuegos la salida de cada túnel abre con todos y en Patear bajo tiros la diana se abre mientras alguien cubre. Todos de cabeza quedó antes de Mudanza por el techo y Romper el techo, que son más largos.
 - La física va en píxeles enteros, pero cada cosa se dibuja con su fracción y la de aquello que la lleva: si no, plataformas, cintas, bichos y quien va encima avanzan a tirones.
 - Un toque de tecla nunca se pierde, aunque apretar y soltar lleguen juntos por la red: lo segundo espera al paso siguiente.
 - En el changelog, la 1.2.0 y la 1.4.0, que nunca se publicaron solas, llevan parte de lo que salió con la 1.3.0 y la 1.5.0. Lo publicado antes de la 1.1.0, que no tenía número, va de la 1.0.0 a la 1.0.3. No se listan los deploys que solo tocaron el README o la publicación.

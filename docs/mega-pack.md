@@ -53,7 +53,7 @@ Los 11 actuales suman 38 nuevos y los dos mundos nuevos, 18.
 ### 3. Peligros
 | Archivo | Nombre | Usa | Idea central | Dif. |
 |---|---|---|---|---|
-| `68-entre-dos-fuegos` | Entre dos fuegos | dos escudos, cañones, rayos | Tiran de los dos lados. Un escudo mira adelante y el otro atrás, con el grupo en el medio. El de atrás solo puede caminar entre tiro y tiro, y los rayos obligan a frenar juntos. *Al armarlo:* los tramos son túneles, así no se saltan los tiros, y un botón al final de cada uno apaga los cañones. | 3 |
+| `68-entre-dos-fuegos` | Entre dos fuegos | dos escudos, cañones, rayos | Tiran de los dos lados. Un escudo mira adelante y el otro atrás, con el grupo en el medio. El de atrás solo puede caminar entre tiro y tiro, y los rayos obligan a frenar juntos. *Al armarlo:* los tramos son túneles, así no se saltan los tiros, y al final de cada uno un botón que pide a todos apaga el cañón y abre la salida: con un botón de uno, cruzaba uno solo por todos. | 3 |
 | `69-uno-para-cada-lado` | Uno para cada lado | dos fantasmas, erizos, semillas | Hay un fantasma en cada punta. Caminar para un lado es dejar de mirar el otro: avanzan de a pasos cortos, avisando quién mira. *Al armarlo:* hay un foso con erizo a cada lado, y se vuelve sobre los propios pasos por la lámpara. | 4 |
 | `70-el-rodador` | El Rodador | **jefe**; bloque, bichos, rayo | Ver sección 3. | 4 |
 
@@ -79,7 +79,7 @@ Los 11 actuales suman 38 nuevos y los dos mundos nuevos, 18.
 | `79-una-pieza-para-todos` | Una pieza para todos | `encastre` con meta 4, `compartido` | Cae una sola pieza y las teclas están repartidas: uno la lleva, otro la gira, otro la baja. **Quedó así:** Tablero de 13 filas. | 3 |
 | `80-filas-contra-reloj` | Filas contra reloj | `encastre` con meta 6, `tiempo` | Una pieza por jugador y límite de tiempo. No alcanza con que cada uno acomode la suya: hay que repartirse las columnas. **Quedó así:** Tablero de 15 filas y 90 segundos. | 3 |
 | `81-un-lado-cada-uno` | Un lado cada uno | dos pelotas, ladrillos, cambio de tamaño, hueco `=`, compuerta | Un muro grueso se rompe desde los dos lados. Los que se achican pasan por el hueco y juegan con la segunda pelota. Cada lado tiene ladrillos que el otro no alcanza. **Quedó así:** Lo que se rompe de un lado destapa los ladrillos del otro. Termina con una diana que pide las dos pelotas. | 4 |
-| `82-patear-bajo-tiros` | Patear bajo tiros | `pelotas` (mitad), diana de varias, escudos, cañones, `reaparecer`, puente | La diana está atrás de los cañones. El del escudo frena los tiros y los de atrás pasan la pelota por arriba, de cabeza. Prepara al jefe del mundo. **Quedó así:** El del escudo primero cruza y apaga el cañón que cuida el paso, y después cubre al pie de la diana. Los tiros vienen a una sola altura. | 4 |
+| `82-patear-bajo-tiros` | Patear bajo tiros | `pelotas` (mitad), diana de varias, escudos, cañones, `reaparecer`, puente | La diana está atrás de los cañones. El del escudo frena los tiros y los de atrás pasan la pelota por arriba, de cabeza. Prepara al jefe del mundo. **Quedó así:** El del escudo primero cruza y apaga el cañón que cuida el paso, y después cubre al pie de la diana, parado en el botón que la abre: sin eso, uno solo hacía todo. Los tiros vienen a una sola altura. | 4 |
 | `83-el-muro` | El Muro | **jefe**; pelotas, ladrillos, escudos | Ver sección 3. | 4 |
 
 ### 7. A saltos
@@ -117,7 +117,7 @@ Pruebas individuales: nada escala, nadie ayuda y no se reaparece. El peligro se 
 | Archivo | Nombre | Usa | Idea central | Dif. |
 |---|---|---|---|---|
 | `97-que-no-quede-nadie` | Que no quede nadie * | `niebla`, `mano`, cintas en contra | El tragón gana terreno en las cintas. Los de adelante atraen a los de atrás y los lanzan al tramo siguiente, en cadena. Van por túneles de una casilla: saltando, las cintas no frenan. | 4 |
-| `98-la-camara-no-frena` | La cámara no frena | `semaforo`, `camara` con avance, `reaparecer` | En rojo no se puede caminar, pero la cámara empuja igual. Antes de cada rojo hay que pararse lejos del borde y dejar lugar para todos: el último empuja a la fila. Solo hay pozos, sin espinas: el que cae vuelve. | 4 |
+| `98-la-camara-no-frena` | La cámara no frena | `semaforo`, `camara` con avance | En rojo no se puede caminar, pero la cámara empuja igual. Antes de cada rojo hay que pararse lejos del borde y dejar lugar para todos: el último empuja a la fila. Sin `reaparecer`: con la cámara, se cruzaban los pozos cayéndose, sin saltar nunca. | 4 |
 | `99-correr-cuesta` | Correr cuesta | `niebla`, `energia`, cintas | Hay que escapar, pero correr gasta la barra de todos. Las cintas van apenas más rápido que el tragón, y quien va encima de otro no gasta. | 5 |
 
 ### 12. Mezclas

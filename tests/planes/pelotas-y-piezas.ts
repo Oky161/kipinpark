@@ -184,7 +184,8 @@ const planes: Planes = {
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? conEscudo(m, j) : hacia(j, i * 13)), hasta: (m) => m.botones[0].activo },
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? cubrir(m, j) : llevar(m, j)), hasta: (m) => m.dianas[0].activo },
     // De a uno al puente, que hay que tomar desde afuera.
-    { bot: (m, j, i) => (j.x > 57 * T ? hacia(j, 64 * T + i * 13) : j.y + j.h <= 7 * T ? DER | (j.x > 55.6 * T ? pulso(m, SALTAR) : 0)
+    // El del escudo sostiene la compuerta hasta que otro aprieta el botón del otro lado.
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 && !m.botones[2].activo ? hacia(j, 885) : j.x > 57 * T ? hacia(j, 64 * T + i * 13) : j.y + j.h <= 7 * T ? DER | (j.x > 55.6 * T ? pulso(m, SALTAR) : 0)
       : j.x > 53.7 * T ? IZQ : pasar(m, j, 53.5 * T) | (j.x > 53 * T ? pulso(m, SALTAR) | DER : 0)), hasta: (m) => m.jugadores.every((j) => j.x > 60 * T) }, fin],
 };
 export default planes;
