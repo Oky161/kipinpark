@@ -1,0 +1,39 @@
+{
+  "nombre": "Pisos que se turnan",
+  "pista": "Cada botón arma un escalón en la otra torre. Hay que subir de a un piso por lado.",
+  "mapa": [
+    "#.................................#",
+    "#.................................#",
+    "#.................................#",
+    "#.................................#",
+    "#...............L.G......ff.......#",
+    "#..-------###############-------..#",
+    "#.........###############.........#",
+    "#..WWW....###############....HHH..#",
+    "#.......ee###############dd.......#",
+    "#..-------###############-------..#",
+    "#.........###############.........#",
+    "#..VVV....###############....FFF..#",
+    "#.......cc###############bb.......#",
+    "#..-------###############-------..#",
+    "#.................................#",
+    "#..UUU.......................EEE..#",
+    "#.......aa...P....................#",
+    "###################################",
+    "###################################"
+  ],
+  "objetos": {
+    "a": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
+    "b": {"tipo": "boton", "canal": "b", "requiere": 1, "modo": "mantener"},
+    "c": {"tipo": "boton", "canal": "c", "requiere": 1, "modo": "mantener"},
+    "d": {"tipo": "boton", "canal": "d", "requiere": 1, "modo": "mantener"},
+    "e": {"tipo": "boton", "canal": "e", "requiere": 1, "modo": "mantener"},
+    "f": {"tipo": "boton", "canal": "f", "requiere": 1, "modo": "mantener"},
+    "E": {"tipo": "puente", "canal": "a"},
+    "U": {"tipo": "puente", "canal": "b"},
+    "F": {"tipo": "puente", "canal": "c"},
+    "V": {"tipo": "puente", "canal": "d"},
+    "H": {"tipo": "puente", "canal": "e"},
+    "W": {"tipo": "puente", "canal": "f"}
+  }
+}

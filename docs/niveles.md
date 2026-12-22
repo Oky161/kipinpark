@@ -43,4 +43,6 @@ Al diseñar:
 - Dejar 7 casillas libres antes de una rampa por la que se sube una caja.
 - La arena de un jefe se ve entera, desde el borde izquierdo hasta la compuerta que abre: conviene que no pase de 26 columnas.
 - Contra un jefe que embiste, dejar cintas que alejen de las paredes: quien queda contra una no tiene salida.
+- Una cinta deja al que no camina parado en el borde: para que caiga al pozo, sumar un ventilador en esa casilla.
+- Con cámara que avanza y `reaparecer`, caerse sirve para cruzar un pozo: no juntarlos si el pozo importa.
 - Con `cuerda`, los pozos tienen que ser más hondos que la cuerda, con lugar para retroceder y subir al que cae.
