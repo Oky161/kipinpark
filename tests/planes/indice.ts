@@ -12,6 +12,7 @@ import sinAyuda from './sin-ayuda';
 import bajoPresion from './bajo-presion';
 import mezclas from './mezclas';
 import jefes from './jefes';
+import elUltimoTramo from './el-ultimo-tramo';
 
 export const planes = { ...primerosPasos, ...caminos, ...peligros, ...enEquipo, ...poderes, ...pelotasYPiezas,
-  ...aSaltos, ...cadaUnoLoSuyo, ...patasParaArriba, ...sinAyuda, ...bajoPresion, ...mezclas, ...jefes };
+  ...aSaltos, ...cadaUnoLoSuyo, ...patasParaArriba, ...sinAyuda, ...bajoPresion, ...mezclas, ...jefes, ...elUltimoTramo };
