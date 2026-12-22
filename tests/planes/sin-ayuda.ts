@@ -1,5 +1,5 @@
 // Planes de bots del mundo "Sin ayuda".
-import { DER, ENTRAR, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, ENTRAR, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../../game/src/sim/mundo';
 import { Etapa, hacia, Planes, pulso } from '../bots';
 
 /** Niveles de pruebas individuales: sale uno cuando los de adelante ya entraron. `antes`: a cuántos píxeles reacciona. */
@@ -67,7 +67,7 @@ const gira: Solo = (m, j, antes = 14) => {
   if (llego(m, j)) return pulso(m, ENTRAR);
   const riesgo = m.espinas.some((e) => (e.y > 100) === j.s > 0 && e.x + e.w > j.x && e.x - j.x - j.w <= antes);
   const baja = m.portal.x - j.x < 3 * T;
-  return DER | (j.piso && (riesgo || (baja && j.s < 0)) ? pulso(m, ENTRAR) : 0);
+  return DER | (j.piso && (riesgo || (baja && j.s < 0)) ? pulso(m, ACCION) : 0);
 };
 
 const planes: Planes = {

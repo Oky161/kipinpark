@@ -1,6 +1,6 @@
 // Cada nivel: el formato, su huella con teclas al azar y, si es de campaña, que los bots lo completen con 2, 3, 5 y 8.
 import assert from 'assert';
-import { Mundo, Nivel, validar } from '../game/src/sim/mundo';
+import { Mundo, Nivel, usaAccion, validar } from '../game/src/sim/mundo';
 import type { Etapa } from './bots';
 import { encastrador } from './encastrador';
 import { Huella, comprobar, rotos } from './huella';
@@ -58,9 +58,11 @@ function tablero(nivel: Nivel, n: number): string {
 
 function alAzar(nivel: Nivel): void {
   const h = new Huella(), ids = [1, 2, 3, 4, 5, 6, 7, 8], teclas = new Map<number, number>();
+  // Acción entra en el sorteo solo donde hace algo.
+  const distintas = usaAccion(nivel.reglas) ? 32 : 16;
   let azar = 7, m = new Mundo(nivel, ids);
   for (let i = 0; i < 1500; i++) {
-    for (const id of ids) if ((azar = (azar * 48271) % 2147483647) % 12 === 0) teclas.set(id, azar % 16);
+    for (const id of ids) if ((azar = (azar * 48271) % 2147483647) % 12 === 0) teclas.set(id, azar % distintas);
     m.paso(teclas);
     h.mirar(m);
     if (m.fase !== 'jugando') m = new Mundo(nivel, ids, i + 2);

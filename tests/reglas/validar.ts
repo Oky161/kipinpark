@@ -42,7 +42,7 @@ prueba('validar rechaza gravedad invertida y rampas mal armadas', () => {
   assert.strictEqual(mal(['......g..g..', 'P.L.G.g!.g..', '##########.#'], { g }, { reaparecer: true }), 1);
   assert.strictEqual(mal(['P.L.G.a.....', '############'], { a: { tipo: 'giro', a: 'der' } }), 1);
   assert.strictEqual(mal(['P.L.G.......', '############'], {}, { girar: 'nadie' }), 1);
-  assert.strictEqual(mal(['P.L.G.......', '############'], {}, { girar: 'todos', mano: 3 }), 1);
+  assert.strictEqual(mal(['P.L.G.......', '############'], {}, { girar: 'todos', mano: 3 }), 0);
   const r = { tipo: 'rampa', dir: 'der' };
   assert.strictEqual(mal(['P.L.G.rr....', '############'], { r }), 0);
   assert.strictEqual(mal(['P.L.G.rrr...', '############'], { r }), 1);

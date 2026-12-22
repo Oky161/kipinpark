@@ -4,7 +4,7 @@ import { Reproductor } from '../../game/src/cliente/dibujo/reproductor';
 import { ColaTeclas } from '../../game/src/red/cola';
 import { Anfitrion, Canal, codigoPegado, Lector, leerPaquete, leerSala, limpiarCodigo, rechazo, Sala } from '../../game/src/red/sala';
 import { OTRA_VERSION, VERSION } from '../../game/src/red/version';
-import { DER, IZQ, Mundo, SALTAR } from '../../game/src/sim/mundo';
+import { DER, IZQ, Mundo, SALTAR, TECLAS } from '../../game/src/sim/mundo';
 import { conPoder, subidos } from '../escenas';
 import { niveles, prueba } from '../marco';
 
@@ -81,7 +81,7 @@ prueba('la sala frena abusos y datos inválidos', () => {
   assert.deepStrictEqual(s.gente().map((g) => g.nombre), ['Host', 'x'.repeat(8), 'Tuki']);
   s.a.recibir(largo, { t: 'teclas', b: 999 }, 0);
   s.a.recibir(largo, { t: 'teclas', b: 'x' }, 0);
-  assert.deepStrictEqual(s.teclas, [[2, 999 & 15]]);
+  assert.deepStrictEqual(s.teclas, [[2, 999 & TECLAS]]);
   for (let i = 0; i < 200; i++) s.a.recibir(largo, { t: 'vivo' }, 1);
   assert(largo.cerrado);
   assert.strictEqual(s.gente().length, 2);
@@ -146,7 +146,7 @@ for (const falla of ['ninguna', 'salteada', 'perdida']) prueba(`mandar solo lo q
     const ids = [1, 2, 3, 4, 5, 6, 7, 8], teclas = new Map<number, number>();
     let m = new Mundo(nivel, ids);
     for (let i = 0; i < 300; i++) {
-      for (const id of ids) if ((azar = (azar * 48271) % 2147483647) % 12 === 0) teclas.set(id, azar % 16);
+      for (const id of ids) if ((azar = (azar * 48271) % 2147483647) % 12 === 0) teclas.set(id, azar % 32);
       m.paso(teclas);
       const f = m.foto();
       d = null;

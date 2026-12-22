@@ -140,8 +140,11 @@ Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de a
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
 - Estilo minimalista: hasta tres tonos por pieza (base, luz arriba, sombra abajo), sin texturas ni contornos negros; fondo de lomas lisas. Los contornos quedan solo en números y nombres dentro del nivel, para leerlos.
 - La letra es propia, dibujada en código. Si a un nombre le falta una letra, sale con la del sistema.
-- Los mundos son once, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, A saltos, Cada uno lo suyo, Patas para arriba, Sin ayuda (nombre provisorio, para las pruebas individuales) y Bajo presión. Hasta seis niveles por mundo, para que el botón Empezar entre en pantallas chicas. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
-- La apertura es una sola fila de principio a fin: el último nivel de un mundo abre el primero del siguiente. Sin fin y duelos están siempre abiertos.
+- Los mundos son once, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, A saltos, Cada uno lo suyo, Patas para arriba, Sin ayuda (nombre provisorio, para las pruebas individuales) y Bajo presión. Hasta nueve niveles por mundo, en una grilla de 3 x 3: las miniaturas se achican según el alto de la ventana para que el botón Empezar entre. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
+- El primer nivel de cada mundo está siempre abierto y los demás se abren al ganar el anterior. Sin fin y duelos están siempre abiertos.
+- Al volver a la sala después de ganar, se marca el primero sin ganar de ahí en adelante; si no queda ninguno, el primero sin ganar de la campaña.
+- Si alguien ya usaba la E para otra cosa, Acción toma la primera libre entre Q, F, R, C y X.
+- En el cartel de arriba, la tecla Acción lleva un destello.
 - El progreso se guarda en cada navegador: borrar sus datos lo reinicia.
 - El primer número con el formato nuevo es 1.1.0. Para no mezclar versiones se sigue comparando una huella interna que no se muestra.
 - Los ladrillos solo los rompe la pelota, nunca un personaje ni una caja.

@@ -1,5 +1,5 @@
 // Planes de bots del mundo "Patas para arriba".
-import { DER, ENTRAR, IZQ, SALTAR, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, ENTRAR, IZQ, SALTAR, T } from '../../game/src/sim/mundo';
 import { avanzar, bajarse, Etapa, fin, hacia, ir, pasar, Planes, pulso } from '../bots';
 
 /** Con la tecla que da vuelta a todos: se juntan en fila hasta `x` y el primero gira al equipo hacia `s`. */
@@ -7,7 +7,7 @@ const junto = (x: number, s: 1 | -1): Etapa => ({ bot: (m, j) => {
   const fila = [...m.jugadores].sort((a, b) => a.x - b.x || a.id - b.id), i = fila.indexOf(j);
   const lugarDe = (k: number) => x - (m.jugadores.length - 1 - k) * 13;
   if (Math.abs(j.x - lugarDe(i)) > 2) return hacia(j, lugarDe(i));
-  return !i && fila.every((q, k) => q.piso && Math.abs(q.x - lugarDe(k)) < 3) ? pulso(m, ENTRAR) : 0;
+  return !i && fila.every((q, k) => q.piso && Math.abs(q.x - lugarDe(k)) < 3) ? pulso(m, ACCION) : 0;
 }, hasta: (m) => m.jugadores.every((j) => j.s === s && j.piso) });
 
 const planes: Planes = {

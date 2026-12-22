@@ -69,7 +69,8 @@ function reglasRotas(w: Mundo): boolean {
   if (!semaforo || senal(w) !== 2) return false;
   const enRojo = w.tick % ((semaforo.verde + semaforo.rojo) * 60) - semaforo.verde * 60;
   if (enRojo <= GRACIA) return false;
-  return caen(activos.filter((j) => w.teclas(j) & (IZQ | DER | SALTAR)));
+  // Acción cuenta solo si movió a alguien. A quien venía lanzado desde el verde no se lo castiga.
+  return caen(activos.filter((j) => w.teclas(j) & (IZQ | DER | SALTAR) || w.accionaron.includes(j)));
 }
 
 /** Puntaje de los duelos y cuándo terminan. */

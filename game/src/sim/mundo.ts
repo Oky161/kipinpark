@@ -25,10 +25,10 @@ import type {
   Plataforma, Poder, Puente, Rampa, Rayo, Reglas, Roca, Tamano, Tiro, Vehiculo, Viento, Zona,
 } from './tipos';
 
-export { DER, ENTRAR, IZQ, SALTAR } from './teclas';
+export { ACCION, DER, ENTRAR, IZQ, SALTAR, TECLAS } from './teclas';
 export { ALTO, ANCHO, ANCHO_VISTA, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 export { acostado } from './geometria';
-export { cuelga, escalar, invertible, mando, parte, rampasDe } from './nivel';
+export { cuelga, escalar, invertible, mando, parte, rampasDe, usaAccion } from './nivel';
 export { validar } from './validar';
 export type { Caja, Cantidad, Da, Fase, Foto, Jugador, Nivel, Objeto, Rampa, Reglas, Tamano } from './tipos';
 
@@ -119,6 +119,8 @@ export class Mundo {
   puntos = 0;
   marcador = new Map<number, number>();
   ganan: number[] = [];
+  /** Los que en este paso movieron a alguien con Acción: en rojo hace perder. */
+  accionaron: Jugador[] = [];
   /** Pasos de movimiento gastados por el equipo. */
   gasto = 0;
   /** Segundos que sumaron los relojes. */
@@ -173,6 +175,7 @@ export class Mundo {
     this.entradas = repartir(this, entradas);
     if (this.encastre) { encastrar(this); return; }
     this.corrido.clear();
+    this.accionaron = [];
     revivir(this);
     avanzarCamara(this);
     mecanismos(this);

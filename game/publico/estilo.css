@@ -1,6 +1,6 @@
 /* Los marcos (--panel, --hueco, --boton-*) los pinta src/cliente/interfaz.ts. La letra cae en la grilla a 16, 24, 32 px. */
 * { box-sizing: border-box; }
-:root { color-scheme: only light; --cielo: #dff3ea; --tinta: #21484c; --suave: #5d827f; --pasto: #63c98a; --suelo: 72px; --k: 1; }
+:root { color-scheme: only light; --cielo: #dff3ea; --tinta: #21484c; --suave: #5d827f; --pasto: #63c98a; --suelo: 72px; --k: 1; --fila: 105px; }
 body { margin: 0; height: 100vh; background: var(--cielo); color: var(--tinta); font: 16px/24px Tuki, ui-monospace, Consolas, monospace; overflow: hidden; }
 canvas { image-rendering: pixelated; }
 /* --k agranda la interfaz según la ventana; la calcula interfaz.ts. Las medidas en vh se dividen por --k porque zoom también las agranda. */
@@ -120,11 +120,12 @@ input { font: inherit; color: var(--tinta); }
 #mundos h2, #mundos p { margin: 0; }
 #mundos p { color: var(--suave); line-height: 20px; }
 #mundos button { font-size: 24px; }
-#niveles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; min-height: 213px; align-content: start; margin: 6px 0; }
-#niveles button { position: relative; height: 105px; padding: 0; border-width: 6px 6px 12px; line-height: 21px; }
+#niveles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; min-height: calc(var(--fila) * 3 + 6px); align-content: start; margin: 6px 0; }
+/* --fila la calcula interfaz.ts: con tres filas, Empezar tiene que entrar sin barra. Abajo a la derecha va la tilde; abajo a la izquierda queda lugar para la medalla. */
+#niveles button { position: relative; height: var(--fila); padding: 0; border-width: 6px 6px 12px; line-height: 21px; }
 #niveles [aria-pressed=true] { border-width: 12px 6px 6px; }
-#niveles .mini { display: block; width: 100%; height: 63px; object-fit: cover; image-rendering: auto; }
-#niveles .cerrado { display: flex; align-items: center; justify-content: center; height: 63px; background: var(--cielo); }
+#niveles .mini { display: block; width: 100%; height: calc(var(--fila) - 42px); object-fit: cover; object-position: bottom; image-rendering: auto; }
+#niveles .cerrado { display: flex; align-items: center; justify-content: center; height: calc(var(--fila) - 42px); background: var(--cielo); }
 #niveles button:disabled { opacity: 1; color: var(--suave); cursor: not-allowed; }
 #niveles .tilde { position: absolute; right: 3px; bottom: 3px; }
 #sala #elegido { margin: 0; font-size: 24px; line-height: 28px; }

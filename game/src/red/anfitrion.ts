@@ -1,5 +1,5 @@
 // Lado del host: admite gente, reparte la lista y las fotos, y recibe teclas. Sin saber cómo viajan los mensajes.
-import type { Foto } from '../sim/mundo';
+import { Foto, TECLAS } from '../sim/mundo';
 import { Cambios, comparar } from './cambios';
 import type { Paquete } from './host';
 import { MAX, MAX_CAMBIOS, Persona, SIN_NOMBRE, Sala, entero, esColor, esObjeto, limpiarNombre } from './validacion';
@@ -119,8 +119,8 @@ export class Anfitrion {
   /** `b` es lo que tiene apretado o, con el número `s` del último, la lista de sus cambios: los que ya se aplicaron no cuentan. */
   private teclear(i: Invitado, { s, b }: Record<string, any>): void {
     if (!i.persona) return;
-    if (Number.isInteger(b)) { this.alTeclear(i.persona.id, b & 15); return; }
-    if (!entero(s, 0, Number.MAX_SAFE_INTEGER) || !Array.isArray(b) || b.length > MAX_CAMBIOS || !b.every((x) => entero(x, 0, 15))) return;
+    if (Number.isInteger(b)) { this.alTeclear(i.persona.id, b & TECLAS); return; }
+    if (!entero(s, 0, Number.MAX_SAFE_INTEGER) || !Array.isArray(b) || b.length > MAX_CAMBIOS || !b.every((x) => entero(x, 0, TECLAS))) return;
     const primero = s - b.length + 1;
     // Falta alguno de antes: viene por el confiable, más demorado. Este mensaje se va a repetir.
     if (primero > i.tecla + 1) return;

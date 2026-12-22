@@ -1,5 +1,5 @@
 // Planes de bots del mundo "En equipo".
-import { DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
 import { avanzar, cazar, empujaSolo, Etapa, fin, hacia, ir, lugar, Planes, pulso } from '../bots';
 
 /** Regla `mano`: el de más a la derecha de este lado lanza a los demás; uno del otro lado lo trae. */
@@ -9,16 +9,16 @@ const lanzar = (orilla: number, otra: number): Etapa => ({
     if (j.x > otra * T - 12) {
       const falta = m.jugadores.filter((q) => q.x < otra * T - 12 || q.en);
       const primero = [...m.jugadores].filter((q) => q.x > otra * T - 12 && !q.en).sort((a, b) => a.x - b.x)[0];
-      if (falta.length === 1 && j === primero && !falta[0].en && falta[0].piso) return j.x > otra * T + 6 ? IZQ : j.dir > 0 ? IZQ : pulso(m, ENTRAR);
+      if (falta.length === 1 && j === primero && !falta[0].en && falta[0].piso) return j.x > otra * T + 6 ? IZQ : j.dir > 0 ? IZQ : pulso(m, ACCION);
       return j.x < (otra + 3) * T + j.id * 13 ? DER : 0;
     }
     const aca = m.jugadores.filter((q) => q.x < otra * T - 12 && q.piso && !q.en).sort((a, b) => b.x - a.x);
     if (j !== aca[0]) return aca[0] && j.x < aca[0].x - 16 ? DER : 0;
     if (j.x < orilla * T - (j.dir < 0 ? 40 : 24)) return DER;
     const lleva = m.jugadores.some((q) => q.en === j.id);
-    if (lleva) return j.dir < 0 ? DER : m.jugadores.some((q) => q.x > orilla * T && q.x < (otra + 2) * T) ? 0 : pulso(m, ENTRAR);
+    if (lleva) return j.dir < 0 ? DER : m.jugadores.some((q) => q.x > orilla * T && q.x < (otra + 2) * T) ? 0 : pulso(m, ACCION);
     if (aca.length < 2 && !m.jugadores.some((q) => !q.piso && q.x < otra * T)) return j.dir < 0 ? DER : 0;
-    return j.dir > 0 ? IZQ : pulso(m, ENTRAR);
+    return j.dir > 0 ? IZQ : pulso(m, ACCION);
   }, hasta: (m) => m.jugadores.every((j) => !j.en && j.piso && j.x > otra * T - 12) });
 
 const planes: Planes = {

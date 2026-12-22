@@ -1,6 +1,6 @@
 // Gravedad invertida.
 import assert from 'assert';
-import { DER, ENTRAR, Mundo, Nivel, SALTAR, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, ENTRAR, Mundo, Nivel, SALTAR, T } from '../../game/src/sim/mundo';
 import { hacia, nada, pulso } from '../bots';
 import { aire, mini, pon, techo } from '../escenas';
 import { correr, prueba, validar, viaja } from '../marco';
@@ -40,10 +40,10 @@ prueba('dan vuelta la gravedad una zona con botón, un marcador, un objeto y la 
   for (const girar of ['propia', 'todos'] as const) {
     const m = new Mundo(cuarto('P...................LG..', {}, { girar }), [1, 2]);
     assert.deepStrictEqual(validar(m.nivel), []);
-    correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR)); correr(m, 50, nada);
+    correr(m, 1, (_m, _j, i) => (i ? 0 : ACCION)); correr(m, 50, nada);
     assert.deepStrictEqual(m.jugadores.map((j) => j.s), girar === 'todos' ? [-1, -1] : [-1, 1]);
     // En el aire no se puede.
-    correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR)); correr(m, 5, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR)); correr(m, 50, nada);
+    correr(m, 1, (_m, _j, i) => (i ? 0 : ACCION)); correr(m, 5, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : ACCION)); correr(m, 50, nada);
     assert.deepStrictEqual(m.jugadores.map((j) => j.s), [1, 1]);
   }
 });

@@ -91,12 +91,13 @@ const NUMEROS: Record<string, string[]> = {
 };
 export const COLOR_NUMERO = { blanco: '#ffffff', ocre: '#ffd76a', rojo: '#ff8fa6' };
 export type ColorNumero = keyof typeof COLOR_NUMERO;
-/** Flechas y portal: lo que hace cada tecla. Van dentro de una tecla dibujada. */
+/** Flechas, portal y destello: lo que hace cada tecla. Van dentro de una tecla dibujada. */
 export const SIGNOS: Record<string, string[]> = {
   izquierda: ['...n...', '..nn...', '.nnnnnn', 'nnnnnnn', '.nnnnnn', '..nn...', '...n...'],
   derecha: ['...n...', '...nn..', 'nnnnnn.', 'nnnnnnn', 'nnnnnn.', '...nn..', '...n...'],
   saltar: ['...n...', '..nnn..', '.nnnnn.', 'nnnnnnn', '..nnn..', '..nnn..', '..nnn..'],
   entrar: ['nnnnnnn', 'nooooon', 'nooooon', 'nooooon', 'noooOon', 'nooooon', 'nooooon'],
+  accion: ['...n...', '...n...', '..nnn..', 'nnnnnnn', '..nnn..', '...n...', '...n...'],
 };
 export { SUELTOS };
 
