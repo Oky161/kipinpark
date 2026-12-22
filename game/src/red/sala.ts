@@ -1,6 +1,6 @@
 // Reglas de la sala, sin saber cómo viajan los mensajes. Todo lo que llega de afuera se valida acá.
 import { CUANTAS_FORMAS, columnas } from '../sim/encastre';
-import { PINTABLES } from '../sim/mundo';
+import { PINTABLES, PODERES } from '../sim/mundo';
 import type { Paquete } from './host';
 import { OTRA_VERSION, VERSION } from './version';
 
@@ -120,6 +120,9 @@ const esEncastre = (e: unknown) => esObjeto(e) && num(e.x, e.y, e.faltan) && ent
   && typeof e.fijas === 'string' && e.fijas.length === e.w * e.h && /^[0-8]*$/.test(e.fijas)
   && lista(e.piezas, MAX, (p) => entero(p.id, 1, MAX) && entero(p.forma, 0, CUANTAS_FORMAS - 1) && entero(p.giro, 0, 3) && entero(p.x, -4, 40) && entero(p.y, -20, 20));
 
+const esVehiculo = (v: unknown) => esObjeto(v) && num(v.x, v.y, v.w, v.h, v.vx) && entero(v.faltan, 0, MAX)
+  && Array.isArray(v.partes) && v.partes.length === 3 && v.partes.every((e) => entero(e, 0, 2));
+
 /** Lado del invitado: por qué no se puede entrar, o null si el mensaje no lo impide. */
 export function rechazo(m: Record<string, any>): string | null {
   // Un host de antes de este control no manda versión.
@@ -161,6 +164,9 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && lista(f.vientos, 50, (o) => num(o.x, o.y, o.w, o.h) && ['arriba', 'izq', 'der'].includes(o.dir))
     && lista(f.gravedades, 50, (o) => num(o.x, o.y, o.w, o.h, o.fuerza))
     && lista(f.impulsores, 50, (o) => num(o.x, o.y, o.w, o.h, o.dir))
+    && lista(f.poderes, 50, (o) => num(o.x, o.y, o.de) && PODERES.includes(o.da))
+    && lista(f.grietas, 300, (o) => num(o.x, o.y))
+    && (f.vehiculo === null || esVehiculo(f.vehiculo))
     && lista(f.rayos, 50, (o) => num(o.x, o.y, o.w, o.h, o.e))
     && lista(f.tamanos, 50, (o) => num(o.x, o.y, o.w, o.h) && ['chico', 'normal', 'grande'].includes(o.a))
     && lista(f.escudos, 20, (o) => num(o.x, o.y, o.de))

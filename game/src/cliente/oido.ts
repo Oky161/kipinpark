@@ -18,6 +18,8 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
     if (j.muerto && !p.muerto) s.add('caida');
     if (!j.muerto && p.muerto) s.add('cielo');
     if (j.dentro !== p.dentro) s.add(j.dentro ? 'entra' : 'sale');
+    if (j.auto !== p.auto) s.add(j.auto ? 'entra' : 'sale');
+    if (j.planea && !p.planea) s.add('aleteo');
     if (j.en !== p.en) s.add(j.en ? 'atrae' : 'lanza');
     if (j.w !== p.w) s.add('tamano');
     if (j.posta > p.posta) s.add('posta');
@@ -27,10 +29,10 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
     // Un tirón hacia arriba es un salto si venía del suelo y un rebote si venía por el aire.
     const vy = j.y - p.y, antes = subia.get(j.id) ?? 0;
     subia.set(j.id, vy);
-    const fuera = j.muerto || p.muerto || j.dentro || p.dentro || j.en || p.en;
+    const fuera = j.muerto || p.muerto || j.dentro || p.dentro || j.en || p.en || j.auto !== p.auto;
     if (!fuera && j.piso && !p.piso && (bajaba.get(j.id) ?? 0) > 2) s.add('aterriza');
     bajaba.set(j.id, fuera || j.piso ? 0 : Math.max(bajaba.get(j.id) ?? 0, vy));
-    if (vy < -2 && antes > -1 && !j.muerto && !p.muerto && !j.dentro && !p.dentro && !j.en && !p.en && j.w === p.w) s.add(j.lanzado ? 'impulso' : vuelo ? 'aleteo' : p.piso && vy > -7 ? 'salto' : 'rebote');
+    if (vy < -2 && antes > -1 && !fuera && j.w === p.w) s.add(j.lanzado ? 'impulso' : vuelo ? 'aleteo' : p.piso && vy > -7 ? 'salto' : 'rebote');
   }
   if (b.farol.de !== a.farol.de && b.farol.de > 0) s.add(a.farol.de > 0 ? 'pase' : 'lampara');
   if (b.abierto && !a.abierto) s.add('portal');
@@ -58,6 +60,14 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   if (b.pelotas.length === a.pelotas.length && b.pelotas.some((q, i) => q.toques > a.pelotas[i].toques && visible(q.x))) s.add('patea');
   const golpes = (f: Foto) => f.ladrillos.reduce((t, l) => t + l.golpes, 0);
   if (golpes(b) < golpes(a)) s.add('rompe');
+  if (b.grietas.length < a.grietas.length) s.add('rompe');
+  b.poderes.forEach((q, i) => { const p = a.poderes[i]; if (p && p.de !== q.de) s.add(q.de ? 'agarra' : 'deja'); });
+  if (a.vehiculo && b.vehiculo && !b.vehiculo.muerto) {
+    const antes = Math.abs(a.vehiculo.vx), va = Math.abs(b.vehiculo.vx);
+    if (antes > 1 && !va) s.add('choca');
+    // Cuanto más rápido va, más seguido suena.
+    else if (va > 0.2 && Math.floor(b.tick / (va > 2 ? 7 : va > 1 ? 10 : 15)) !== Math.floor(a.tick / (va > 2 ? 7 : va > 1 ? 10 : 15))) s.add('rueda');
+  }
   if (b.pintadas.length !== a.pintadas.length || b.pintadas.some((q, i) => q.de !== a.pintadas[i].de)) s.add('pinta');
   if (a.encastre && b.encastre && a.encastre.fijas !== b.encastre.fijas) {
     const llenas = (e: string) => [...e].filter((c) => c !== '0').length;

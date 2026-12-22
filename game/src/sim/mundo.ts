@@ -38,6 +38,14 @@ const DISPARO = 4;
 const ROMPE = 1.2;
 /** Casillas que sube un impulsor si el nivel no dice otra cosa. */
 const ARCO = 3;
+/** Habilidades: velocidad del salto alto, caída máxima planeando y pasos entre un golpe y otro. */
+const SALTO_ALTO = 7.6;
+const PLANEO = 0.6;
+const GOLPE = 12;
+export const PODERES = ['salto', 'fuerza', 'romper', 'planear'] as const;
+export type Da = typeof PODERES[number];
+/** Vehículo: lo que mide, en casillas, y cómo acelera, se deja ir, frena y retrocede. */
+const CARRO = { w: 3, h: 2, vel: 3, acelera: 0.04, roce: 0.015, freno: 0.12, atras: 0.8 };
 /** Alto del hueco entre columnas al empezar, en casillas. */
 const HUECO = 4.5;
 /** Lo que mide cada tamaño de personaje. */
@@ -66,7 +74,10 @@ export type Objeto =
   | { tipo: 'ladrillo'; golpes?: number; canal?: string }
   | { tipo: 'semilla'; dueno: number }
   | { tipo: 'gravedad'; fuerza: number; canal?: string }
-  | { tipo: 'impulsor'; dir: 'izq' | 'der'; largo: number; alto?: number };
+  | { tipo: 'impulsor'; dir: 'izq' | 'der'; largo: number; alto?: number }
+  | { tipo: 'poder'; da: Da; cuantos?: Cantidad }
+  | { tipo: 'grieta' }
+  | { tipo: 'vehiculo' };
 
 /** Modificadores que valen para todo el nivel. */
 export interface Reglas {
@@ -143,7 +154,18 @@ export interface Jugador extends Caja {
   envion: number;
   /** Pasos que le quedan a su reloj (regla `relojes`). */
   queda: number;
+  /** Va arriba del vehículo; -1 si se bajó y todavía lo está tocando. */
+  auto: number;
+  /** Cae despacio, con la habilidad de planear. */
+  planea: boolean;
+  /** Pasos hasta que puede volver a romper. */
+  golpe: number;
 }
+/** Una habilidad del mapa. `de`: quién la lleva; `dejo`: quién la soltó y todavía la está tocando. */
+interface Poder extends Caja { da: Da; de: number; dejo: number; x0: number; y0: number; vy: number }
+interface Vehiculo extends Caja { x0: number; y0: number; vx: number; vy: number; restoX: number; restoY: number; coyote: number; buffer: number; previo: boolean; quieto: number; posta: number; muerto: number;
+  /** Avanzar, frenar y saltar: 0 nadie aprieta, 1 no alcanzan, 2 funciona. */
+  partes: number[] }
 interface Bloque extends Caja { tipo: 'bloque'; de: number; vy: number; restoY: number; pide: number; hay: number }
 interface Ascensor extends Caja { tipo: 'ascensor'; base: number; tope: number; pide: number; hay: number; traba: boolean; trabado: boolean; cede: number }
 interface Boton extends Caja { canal: string; caja: boolean; pide: number; hay: number; fijo: boolean; activo: boolean; dura: number; queda: number }
@@ -177,6 +199,8 @@ export interface Foto {
   js: { id: number; x: number; y: number; dir: number; piso: boolean; andando: boolean; dentro: boolean; muerto: boolean; posta: number; w: number; h: number; en: number; activo: boolean;
     /** Vuela por un impulsor. */
     lanzado: boolean;
+    /** Va arriba del vehículo. */
+    auto: boolean; planea: boolean;
     /** Segundos de su propio reloj; -1 si el nivel no los usa. */
     queda: number }[];
   farol: { x: number; y: number; de: number; oculto: boolean };
@@ -197,6 +221,10 @@ export interface Foto {
   vientos: { x: number; y: number; w: number; h: number; dir: string; activo: boolean }[];
   gravedades: { x: number; y: number; w: number; h: number; fuerza: number; activo: boolean }[];
   impulsores: { x: number; y: number; w: number; h: number; dir: number }[];
+  poderes: { x: number; y: number; da: string; de: number }[];
+  grietas: { x: number; y: number }[];
+  /** `faltan`: cuántos no subieron. */
+  vehiculo: { x: number; y: number; w: number; h: number; vx: number; faltan: number; muerto: boolean; partes: number[] } | null;
   /** `e`: 0 apagado, 1 por prenderse, 2 prendido. */
   rayos: { x: number; y: number; w: number; h: number; e: number }[];
   tamanos: { x: number; y: number; w: number; h: number; a: string }[];
@@ -247,6 +275,13 @@ export function mando(i: number, n: number): number {
   return [IZQ, DER, SALTAR, ENTRAR][i % 4];
 }
 
+/** Teclas del vehículo que maneja el jugador `i` de `n`: derecha avanza, izquierda frena, saltar salta. */
+export function parte(i: number, n: number): number {
+  if (n === 1) return DER | IZQ | SALTAR;
+  if (n === 2) return i ? IZQ | SALTAR : DER;
+  return [DER, IZQ, SALTAR][i % 3];
+}
+
 const toca = (a: Caja, b: Caja) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const peso = (m: { tipo: string; h: number }) => (m.tipo === 'jugador' && m.h > ALTO ? 2 : 1);
 const cx = (c: Caja) => c.x + c.w / 2;
@@ -276,6 +311,10 @@ export class Mundo {
   vientos: Viento[] = [];
   gravedades: Zona[] = [];
   impulsores: Impulsor[] = [];
+  poderes: Poder[] = [];
+  /** Bloques que solo rompe quien tiene la habilidad. */
+  grietas: Caja[] = [];
+  vehiculo: Vehiculo | null = null;
   rayos: Rayo[] = [];
   tamanos: (Caja & { a: Tamano })[] = [];
   escudos: (Caja & { de: number })[] = [];
@@ -379,6 +418,15 @@ export class Mundo {
         const vy = GRAVEDAD / 2 + Math.sqrt(2 * GRAVEDAD * (o.alto ?? ARCO) * T), pasos = 2 * vy / GRAVEDAD - 1;
         this.impulsores.push({ x: z.x, y: z.y + T - 5, w: z.w, h: 5, vx: (o.dir === 'izq' ? -1 : 1) * o.largo * T / pasos, vy });
       }
+      if (o.tipo === 'poder') {
+        const c = o.cuantos === undefined ? Math.ceil(n / 4) : escalar(o.cuantos, n);
+        for (let i = 0; i < c; i++) {
+          const x = Math.round(z.x + (i + 0.5) * z.w / c - 5), y = z.y + z.h - 10;
+          this.poderes.push({ x, y, w: 10, h: 10, x0: x, y0: y, da: o.da, de: 0, dejo: 0, vy: 0 });
+        }
+      }
+      if (o.tipo === 'grieta') for (let y = z.y; y < z.y + z.h; y += T) for (let x = z.x; x < z.x + z.w; x += T) this.grietas.push({ x, y, w: T, h: T });
+      if (o.tipo === 'vehiculo') this.vehiculo = { ...z, x0: z.x, y0: z.y, vx: 0, vy: 0, restoX: 0, restoY: 0, coyote: 0, buffer: 0, previo: false, quieto: 0, posta: -1, muerto: 0, partes: [0, 0, 0] };
       if (o.tipo === 'rayo') this.rayos.push({ ...z, prendido: Math.round((o.prendido ?? 1) * 60), apagado: Math.round((o.apagado ?? 0) * 60), canal: o.canal ?? '', e: 0 });
       if (o.tipo === 'tamano') this.tamanos.push({ ...z, a: o.a });
       if (o.tipo === 'diana') this.dianas.push({ ...z, canal: o.canal, activo: false, faltan: escalar(o.pide ?? 1, n) });
@@ -396,7 +444,7 @@ export class Mundo {
     // Salen en fila desde P hacia la derecha; el mapa deja 8 lugares libres.
     ids.forEach((id, i) => this.jugadores.push({
       tipo: 'jugador', id, x: this.inicio.x + i * (ANCHO + 1), y: this.inicio.y + T - ALTO, w: ANCHO, h: ALTO,
-      vy: 0, restoX: 0, restoY: 0, dir: 1, piso: true, coyote: 0, buffer: 0, previo: 0, andando: false, dentro: false, cuelga: false, muerto: 0, posta: -1, en: 0, tiro: 0, envion: 0, queda: (this.reglas.relojes ?? 0) * 60,
+      vy: 0, restoX: 0, restoY: 0, dir: 1, piso: true, coyote: 0, buffer: 0, previo: 0, andando: false, dentro: false, cuelga: false, muerto: 0, posta: -1, en: 0, tiro: 0, envion: 0, queda: (this.reglas.relojes ?? 0) * 60, auto: 0, planea: false, golpe: 0,
     }));
     if (this.reglas.encastre) {
       // Una fila menos de las que entran: arriba va el cartel.
@@ -412,12 +460,18 @@ export class Mundo {
     return (this.azar >>> 8) / 0x1000000;
   }
 
-  /** Los que están en juego: ni en el portal, ni guardados por otro, ni esperando reaparecer. */
-  presentes(): Jugador[] { return this.jugadores.filter((j) => !j.dentro && !j.muerto && !j.en); }
+  /** Los que están en juego: ni en el portal, ni guardados por otro, ni en el vehículo, ni esperando reaparecer. */
+  presentes(): Jugador[] { return this.jugadores.filter((j) => !j.dentro && !j.muerto && !j.en && j.auto <= 0); }
+
+  /** La habilidad que lleva. */
+  poder(j: Jugador): Da | undefined { return this.poderes.find((p) => p.de === j.id)?.da; }
 
   private moviles(): Movil[] {
     return [...this.presentes(), ...this.bloques, ...this.ascensores, ...this.plataformas];
   }
+
+  /** Todo lo que ocupa lugar, con el vehículo. */
+  private cuerpos(): Caja[] { return this.vehiculo && !this.vehiculo.muerto ? [...this.moviles(), this.vehiculo] : this.moviles(); }
 
   private solido(f: number, k: number): boolean {
     const c = this.nivel.mapa[f]?.[k];
@@ -444,6 +498,7 @@ export class Mundo {
     return this.compuertas.some((d) => !d.abierta && toca(c, d))
       || this.medios.some((m) => toca(c, m))
       || this.ladrillos.some((l) => toca(c, l))
+      || this.grietas.some((l) => toca(c, l))
       || this.puentes.some((p) => p.firme && toca(c, p))
       || this.canones.some((k) => toca(c, k))
       || this.pisos.some((p) => p.t < PISO_AVISO && toca(c, p));
@@ -463,7 +518,10 @@ export class Mundo {
   private libre(m: Movil, dx: number, dy: number, sin: Movil[] = [m]): boolean {
     // Los ascensores y las plataformas los atraviesan; lo que llevan encima se queda apoyado.
     if ((m.tipo === 'jugador' || m.tipo === 'bloque') && this.apoya(m, dy)) return false;
-    return !this.ocupado({ x: m.x + dx, y: m.y + dy, w: m.w, h: m.h }, sin);
+    const c = { x: m.x + dx, y: m.y + dy, w: m.w, h: m.h };
+    // Las cajas chocan con el vehículo; los jugadores se suben.
+    if (m.tipo === 'bloque' && this.vehiculo && !this.vehiculo.muerto && toca(c, this.vehiculo)) return false;
+    return !this.ocupado(c, sin);
   }
 
   /** Móviles apoyados en `m`; si alguien pisa dos cosas, cuenta la que más lo sostiene. */
@@ -578,7 +636,7 @@ export class Mundo {
   }
 
   private caer(m: Jugador | Bloque): void {
-    m.vy = Math.min(m.vy + GRAVEDAD * (this.reglas.gravedad ?? 1) * this.fuerza(m), CAIDA_MAX);
+    m.vy = Math.min(m.vy + GRAVEDAD * (this.reglas.gravedad ?? 1) * this.fuerza(m), m.tipo === 'jugador' && m.planea ? PLANEO : CAIDA_MAX);
     if (m.tipo === 'jugador') m.cuelga = false;
     m.restoY += m.vy;
     let pasos = Math.trunc(m.restoY);
@@ -623,12 +681,12 @@ export class Mundo {
       const abre = this.activo(d.canal);
       // No se cierra encima de nadie.
       if (abre) d.abierta = true;
-      else if (d.abierta && !this.moviles().some((m) => toca(m, d))) d.abierta = false;
+      else if (d.abierta && !this.cuerpos().some((m) => toca(m, d))) d.abierta = false;
     }
     for (const p of this.puentes) {
       // No aparece encima de nadie.
       if (!this.activo(p.canal)) p.firme = false;
-      else if (!p.firme && !this.moviles().some((m) => toca(m, p))) p.firme = true;
+      else if (!p.firme && !this.cuerpos().some((m) => toca(m, p))) p.firme = true;
     }
     for (const p of this.plataformas) this.viajar(p);
     for (const a of this.ascensores) {
@@ -642,8 +700,8 @@ export class Mundo {
     for (const p of this.pisos) {
       if (p.t > 0) {
         p.t++;
-        if (p.t > PISO_AVISO + PISO_AUSENTE) p.t = this.moviles().some((m) => toca(m, p)) ? p.t - 1 : 0;
-      } else if (this.moviles().some((m) => m.y + m.h === p.y && solapeX(m, p) > 0)) p.t = 1;
+        if (p.t > PISO_AVISO + PISO_AUSENTE) p.t = this.cuerpos().some((m) => toca(m, p)) ? p.t - 1 : 0;
+      } else if (this.cuerpos().some((m) => m.y + m.h === p.y && solapeX(m, p) > 0)) p.t = 1;
     }
   }
 
@@ -850,7 +908,7 @@ export class Mundo {
     const { semaforo, energia } = this.reglas;
     const activos = this.presentes();
     const caen = (js: Jugador[]) => { js.forEach((j) => { j.muerto = 1; }); return js.length > 0; };
-    if (this.reglas.tiempo && this.resta() <= 0) return caen(activos);
+    if (this.reglas.tiempo && this.resta() <= 0) return caen(this.jugadores.filter((j) => !j.dentro));
     if (energia && this.gasto >= energia * 60 * this.jugadores.length) return caen(activos);
     // También cuenta para quien va guardado por otro o espera reaparecer.
     if (this.reglas.relojes && caen(this.jugadores.filter((j) => !j.dentro && j.queda <= 0))) return true;
@@ -945,7 +1003,7 @@ export class Mundo {
       j.x = p.x; j.y = p.y; j.dir = p.dir;
       const y = p.y - j.h;
       if (nuevo & SALTAR && !this.ocupado({ x: p.x, y, w: j.w, h: j.h }, [j])) Object.assign(j, { en: 0, y, vy: -REBOTE, restoX: 0, restoY: 0 });
-    } else if (j.dentro && nuevo & ENTRAR) {
+    } else if (j.auto > 0) { if (nuevo & ENTRAR && !this.vehiculo!.muerto) this.bajar(j); } else if (j.dentro && nuevo & ENTRAR) {
       const y = this.portal.y + this.portal.h - j.h;
       // Si la puerta está ocupada, sale por encima de quien la tapa.
       for (let k = 0; k < 3; k++) {
@@ -966,10 +1024,125 @@ export class Mundo {
     }
   }
 
-  /** Los que van parados sobre alguien que vuela por un impulsor: sobre qué se apoyan y con qué envión van. */
+  /** Las habilidades sueltas caen hasta apoyarse; en el vacío o las espinas vuelven a su lugar. */
+  private soltarPoder(j: Jugador): void {
+    const p = this.poderes.find((q) => q.de === j.id);
+    if (p) Object.assign(p, { x: Math.round(cx(j)) - 5, y: j.y + j.h - 10, de: 0, dejo: j.id, vy: 0 });
+  }
+  private moverPoderes(): void {
+    for (const p of this.poderes) {
+      const j = this.jugadores.find((q) => q.id === p.de);
+      if (j) { p.x = j.x; p.y = j.y; continue; }
+      const choca = (dy: number) => { const c = { ...p, y: p.y + dy }; return this.paredEn(c) || [...this.bloques, ...this.ascensores, ...this.plataformas].some((o) => toca(c, o)); };
+      // Lo que sube por abajo la levanta.
+      for (let i = 0; i < 3 && choca(0); i++) p.y--;
+      p.vy = Math.min(p.vy + GRAVEDAD, CAIDA_MAX);
+      for (let i = Math.floor(p.vy) || 1; i > 0; i--) { if (choca(1) || this.apoya(p, 1)) { p.vy = 0; break; } p.y++; }
+      if (p.y > this.alto || this.espinas.some((q) => toca(p, q))) Object.assign(p, { x: p.x0, y: p.y0, vy: 0, dejo: 0 });
+      const cerca = this.presentes().filter((q) => toca(q, p));
+      // Quien la soltó tiene que separarse antes de volver a agarrarla.
+      if (!cerca.some((q) => q.id === p.dejo)) p.dejo = 0;
+      const toma = cerca.find((q) => q.id !== p.dejo && !this.poder(q));
+      if (toma) { p.de = toma.id; p.dejo = 0; }
+    }
+  }
+
+  /** Rompe los bloques agrietados que tocaría al moverse. */
+  private golpear(j: Jugador, dx: number, dy: number): void {
+    if (j.golpe || this.poder(j) !== 'romper') return;
+    const c = { x: j.x + dx, y: j.y + dy, w: j.w, h: j.h }, quedan = this.grietas.filter((g) => !toca(c, g));
+    if (quedan.length < this.grietas.length) { this.grietas = quedan; j.golpe = GOLPE; }
+  }
+
+  /** Dónde va sentado cada uno de los que subieron: hasta cuatro adelante y el resto atrás, un poco más arriba. */
+  private sentar(): void {
+    const v = this.vehiculo!, n = this.jugadores.length, cols = Math.min(n, 4);
+    this.jugadores.filter((j) => j.auto > 0).forEach((j, i) => {
+      Object.assign(j, { x: v.x + (v.w - cols * ANCHO) / 2 + (i % 4) * ANCHO, y: v.y + (i < 4 ? 6 : -4), restoX: v.restoX, restoY: v.restoY, vy: 0, dir: 1, piso: true, andando: false, cuelga: false, tiro: 0, envion: 0, planea: false });
+    });
+  }
+
+  /** Baja del vehículo al primer lugar libre, de adelante hacia los costados. */
+  private bajar(j: Jugador): void {
+    const v = this.vehiculo!, y = v.y + v.h - j.h;
+    if (v.vx || this.libreCarro(0, 1)) return;
+    for (const dx of [36, 24, 12, 0, 48, -12, 60, -24, 72, -36, 84, -48]) {
+      if (this.ocupado({ x: v.x + dx, y, w: j.w, h: j.h }, [j])) continue;
+      Object.assign(j, { x: v.x + dx, y, auto: -1, restoX: 0, restoY: 0, buffer: 0, coyote: 0 });
+      return;
+    }
+  }
+
+  private libreCarro(dx: number, dy: number): boolean {
+    const v = this.vehiculo!, c = { x: v.x + dx, y: v.y + dy, w: v.w, h: v.h };
+    return !this.paredEn(c) && !this.apoya(v, dy) && !this.bloques.some((b) => toca(c, b));
+  }
+
+  /** El vehículo anda solo con todos arriba; cada parte responde si la aprieta al menos la mitad de los que la manejan. */
+  private manejar(entradas: Map<number, number>): void {
+    const v = this.vehiculo;
+    if (!v) return;
+    if (v.muerto) {
+      if (--v.muerto) return;
+      const p = this.postas[v.posta];
+      Object.assign(v, { x: p ? p.x : v.x0, y: p ? p.y + T - v.h : v.y0, vx: 0, vy: 0, restoX: 0, restoY: 0, buffer: 0, coyote: 0 });
+    }
+    for (const j of this.presentes()) {
+      const cerca = toca(j, v);
+      if (!cerca) j.auto = 0; else if (!j.auto) j.auto = 1;
+    }
+    const n = this.jugadores.length, todos = this.jugadores.every((j) => j.auto > 0);
+    v.partes = [DER, IZQ, SALTAR].map((tecla) => {
+      const suyos = this.jugadores.filter((_, i) => parte(i, n) & tecla), aprietan = suyos.filter((j) => j.auto > 0 && (entradas.get(j.id) ?? 0) & tecla).length;
+      return !aprietan ? 0 : todos && aprietan * 2 >= suyos.length ? 2 : 1;
+    });
+    const [avanza, frena, salta] = v.partes.map((e) => e === 2);
+    v.quieto = frena && !v.vx ? v.quieto + 1 : 0;
+    if (frena && v.vx > 0) v.vx = Math.max(0, v.vx - CARRO.freno);
+    // Frenado del todo y siguiendo apretado, retrocede despacio: si no, no habría cómo tomar carrera otra vez.
+    else if (frena && (v.vx < 0 || v.quieto > 30)) v.vx = Math.max(-CARRO.atras, v.vx - CARRO.acelera);
+    else if (avanza) v.vx = Math.min(CARRO.vel, v.vx + CARRO.acelera);
+    else v.vx = Math.sign(v.vx) * Math.max(0, Math.abs(v.vx) - (v.vx < 0 ? CARRO.freno : CARRO.roce));
+    if (v.vx && !this.libreCarro(Math.sign(v.vx), 0)) v.vx = 0;
+    v.restoX = v.vx ? v.restoX + v.vx : 0;
+    for (const s = Math.sign(v.restoX); Math.abs(v.restoX) >= 1; v.restoX -= s) {
+      if (!this.libreCarro(s, 0)) { v.vx = 0; v.restoX = 0; break; }
+      v.x += s;
+    }
+    const piso = v.vy >= 0 && !this.libreCarro(0, 1);
+    v.coyote = piso ? COYOTE : Math.max(0, v.coyote - 1);
+    v.buffer = salta && !v.previo ? BUFFER : Math.max(0, v.buffer - 1);
+    v.previo = salta;
+    if (v.buffer && v.coyote) { v.vy = -SALTO; v.restoY = 0; v.buffer = 0; v.coyote = 0; }
+    v.vy = Math.min(v.vy + GRAVEDAD * (this.reglas.gravedad ?? 1) * this.fuerza(v), CAIDA_MAX);
+    v.restoY += v.vy;
+    for (const s = Math.sign(v.restoY); Math.abs(v.restoY) >= 1; v.restoY -= s) {
+      if (!this.libreCarro(0, s)) { v.vy = 0; v.restoY = 0; break; }
+      v.y += s;
+    }
+    this.sentar();
+    const arriba = this.jugadores.filter((j) => j.auto > 0);
+    if (!arriba.length) return;
+    // Lo que toca el vehículo lo tocan todos los que van arriba.
+    this.semillas = this.semillas.filter((x) => !(toca(v, x) && (!x.de || arriba.some((j) => j.id === x.de))));
+    this.extra += this.relojes.filter((x) => toca(v, x)).length * RELOJ_SUMA;
+    this.relojes = this.relojes.filter((x) => !toca(v, x));
+    if (this.farol.de < 0 && !this.oculto() && toca(v, { x: this.farol.x, y: this.farol.y, w: 10, h: 12 })) this.farol.de = arriba[0].id;
+    const posta = this.postas.findIndex((p) => toca(v, p));
+    if (posta >= 0) { v.posta = posta; for (const j of arriba) j.posta = posta; }
+    // Cayéndole encima, a un bicho común lo aplasta.
+    if (v.vy > 0) this.bichos = this.bichos.filter((b) => b.clase || !toca(v, b) || v.y + v.h - b.y > 7);
+    const vacio = v.y > this.alto;
+    if (!vacio && ![...this.espinas, ...this.tiros, ...this.prohibidos, ...this.fantasmas, ...this.rayos.filter((x) => x.e === 2).map(filo), ...this.bichos].some((p) => toca(v, p))) return;
+    if (vacio && this.reglas.reaparecer) { v.muerto = REAPARECE; return; }
+    for (const j of arriba) j.muerto = REAPARECE;
+    this.fase = 'derrota';
+  }
+
+  /** Los que van parados sobre alguien que vuela por un impulsor o que planea: sobre qué se apoyan y con qué envión van. */
   private montados(): Map<Jugador, { sobre: Movil; envion: number }> {
     const m = new Map<Jugador, { sobre: Movil; envion: number }>();
-    for (const v of this.presentes()) if (v.envion)
+    for (const v of this.presentes()) if (v.envion || (!v.piso && this.poder(v) === 'planear'))
       for (const sobre of this.pila(v)) for (const r of this.encima(sobre)) if (r.tipo === 'jugador') m.set(r, { sobre, envion: v.envion });
     return m;
   }
@@ -1027,7 +1200,7 @@ export class Mundo {
 
     for (const b of this.bloques) {
       const der = this.contacto(b, 1, entradas), izq = this.contacto(b, -1, entradas);
-      const hacen = (cs: Jugador[], tecla: number) => cs.filter((j) => (!b.de || b.de === j.id) && (entradas.get(j.id) ?? 0) & tecla).reduce((t, j) => t + peso(j), 0);
+      const hacen = (cs: Jugador[], tecla: number) => cs.filter((j) => (!b.de || b.de === j.id) && (entradas.get(j.id) ?? 0) & tecla).reduce((t, j) => t + peso(j) * (this.poder(j) === 'fuerza' ? 2 : 1), 0);
       const a = hacen(der, DER), c = hacen(izq, IZQ);
       // Las fuerzas opuestas se restan.
       b.hay = Math.abs(a - c);
@@ -1043,22 +1216,26 @@ export class Mundo {
       this.caer(b);
     }
 
+    this.manejar(entradas);
+    if (this.fase !== 'jugando') return;
     this.tironear();
     // Primero los de adelante, para que una fila avance sin abrir huecos.
     const orden = (j: Jugador) => { const e = entradas.get(j.id) ?? 0; return e & DER ? -j.x : e & IZQ ? j.x : 0; };
     const activos = this.presentes().sort((a, b) => b.y - a.y || orden(a) - orden(b) || a.id - b.id);
     const montados = this.montados();
     if (this.reglas.relojes) for (const j of this.jugadores) if (!j.dentro) j.queda--;
-    for (const j of this.jugadores) if (j.dentro || j.en) {
+    for (const j of this.jugadores) if (j.dentro || j.en || j.auto > 0) {
       const e = entradas.get(j.id) ?? 0, nuevo = e & ~j.previo;
       j.previo = e;
       this.salir(j, nuevo);
     }
     for (const j of activos) {
-      if (j.en) continue;
+      if (j.en || j.auto > 0) continue;
       const e = entradas.get(j.id) ?? 0;
       const nuevo = e & ~j.previo;
       j.previo = e;
+      const da = this.poder(j);
+      if (j.golpe) j.golpe--;
       // Colgado de la cuerda no hay de dónde agarrarse: depende de sus compañeros.
       // En el vuelo de un impulsor tampoco: ni él ni quien lleva encima.
       const monta = montados.get(j);
@@ -1073,7 +1250,7 @@ export class Mundo {
         j.dir = s;
         j.restoX += s * VEL;
         for (; Math.abs(j.restoX) >= 1; j.restoX -= s) {
-          if (Math.sign(j.restoX) !== s || !this.enCuadro(j, s) || !this.cuerdaDeja(j, s, 0) || !this.moverX(j, s)) { j.restoX = 0; break; }
+          if (Math.sign(j.restoX) !== s || !this.enCuadro(j, s) || !this.cuerdaDeja(j, s, 0) || !this.moverX(j, s)) { this.golpear(j, s, 0); j.restoX = 0; break; }
         }
       } else if (j.envion) {
         const d = Math.sign(j.envion);
@@ -1091,8 +1268,8 @@ export class Mundo {
       j.coyote = j.piso ? COYOTE : Math.max(0, j.coyote - 1);
       j.buffer = nuevo & SALTAR ? BUFFER : Math.max(0, j.buffer - 1);
       const cargado = this.encima(j).some((m) => m.tipo === 'jugador');
-      if (j.buffer && (j.coyote || this.reglas.vuelo) && (!cargado || this.reglas.vuelo)) {
-        j.vy = this.reglas.vuelo ? -ALETEO : -SALTO; j.restoY = 0; j.buffer = 0; j.coyote = 0; j.piso = false;
+      if (j.buffer && (j.coyote || this.reglas.vuelo) && (!cargado || this.reglas.vuelo || da === 'planear')) {
+        j.vy = this.reglas.vuelo ? -ALETEO : da === 'salto' ? -SALTO_ALTO : -SALTO; j.restoY = 0; j.buffer = 0; j.coyote = 0; j.piso = false;
         // Quien salta desde arriba de uno que vuela conserva el envión; un aleteo lo corta.
         j.envion = monta?.envion ?? 0;
         if (this.reglas.energia) this.gasto += SALTO_CUESTA;
@@ -1103,7 +1280,12 @@ export class Mundo {
         const d = Math.sign(j.tiro);
         j.tiro -= d; j.vy = 0;
         for (let i = 0; i < DISPARO; i++) if (!this.moverX(j, d)) { j.tiro = 0; break; }
-      } else this.caer(j);
+      } else {
+        const caia = j.vy;
+        j.planea = da === 'planear' && !j.piso && j.vy >= 0 && (e & SALTAR) > 0;
+        this.caer(j);
+        if (caia > 2 && !j.vy) this.golpear(j, 0, 1);
+      }
 
       const pisado = !j.piso && j.vy > 0 ? this.bichos.find((b) => toca(j, b) && j.y + j.h - b.y <= 7) : undefined;
       const rebota = pisado && pisado.clase < 2;
@@ -1141,13 +1323,15 @@ export class Mundo {
       if (this.farol.de < 0 && !this.oculto() && toca(j, { x: this.farol.x, y: this.farol.y, w: 10, h: 12 })) this.farol.de = j.id;
       if (toca(j, this.portal)) {
         if (this.farol.de === j.id && !this.semillas.length) this.abierto = true;
-        if (this.abierto && nuevo & ENTRAR && !this.jugadores.some((q) => q.en === j.id)) { j.dentro = true; j.envion = 0; continue; }
+        if (this.abierto && nuevo & ENTRAR && !this.jugadores.some((q) => q.en === j.id)) { this.soltarPoder(j); j.dentro = true; j.envion = 0; continue; }
       }
       if (this.reglas.mano && nuevo & ENTRAR) this.usarMano(j);
+      else if (nuevo & ENTRAR) this.soltarPoder(j);
     }
     // Una caja también aprieta los botones prohibidos.
     if (this.prohibidos.some((p) => this.bloques.some((b) => toca(p, b)))) { this.fase = 'derrota'; return; }
     this.pasarFarol();
+    this.moverPoderes();
     for (const x of this.escudos) {
       const j = this.jugadores.find((q) => q.id === x.de);
       if (j) Object.assign(x, { x: j.dir > 0 ? j.x + j.w : j.x - 4, y: j.y - 2, w: 4, h: j.h + 2 });
@@ -1166,8 +1350,8 @@ export class Mundo {
     return {
       tick: this.tick, fase: this.fase, abierto: this.abierto, farol: { ...this.farol, oculto: this.oculto() },
       // Con la fracción acumulada: la física va por píxeles enteros, el dibujo no.
-      js: this.jugadores.map(({ id, x, y, restoX, restoY, dir, piso, andando, dentro, muerto, posta, w, h, en, envion, queda }, i) => ({
-        id, x: x + restoX, y: piso ? y : y + Math.round(restoY * 100) / 100, dir, piso, andando, dentro, muerto: muerto > 0, posta, w, h, en, activo: this.leToca(this.jugadores[i]), lanzado: envion !== 0, queda: this.reglas.relojes ? Math.max(0, Math.ceil(queda / 60)) : -1,
+      js: this.jugadores.map(({ id, x, y, restoX, restoY, dir, piso, andando, dentro, muerto, posta, w, h, en, envion, queda, auto, planea }, i) => ({
+        id, x: x + restoX, y: piso ? y : y + Math.round(restoY * 100) / 100, dir, piso, andando, dentro, muerto: muerto > 0 || (auto > 0 && this.vehiculo!.muerto > 0), posta, w, h, en, activo: this.leToca(this.jugadores[i]), lanzado: envion !== 0, auto: auto > 0, planea, queda: this.reglas.relojes ? Math.max(0, Math.ceil(queda / 60)) : -1,
       })),
       bloques: this.bloques.map(({ x, y, w, h, pide, hay, de }) => ({ x, y, w, h, pide, hay, de })),
       ascensores: this.ascensores.map(({ x, y, w, h, pide, hay, traba, trabado }) => ({ x, y, w, h, pide, hay, traba, trabado })),
@@ -1183,6 +1367,9 @@ export class Mundo {
       vientos: this.vientos.map(({ x, y, w, h, dir, activo }) => ({ x, y, w, h, dir, activo })),
       gravedades: this.gravedades.map(({ x, y, w, h, fuerza, activo }) => ({ x, y, w, h, fuerza, activo })),
       impulsores: this.impulsores.map(({ x, y, w, h, vx }) => ({ x, y, w, h, dir: Math.sign(vx) })),
+      poderes: this.poderes.map(({ x, y, da, de }) => ({ x, y, da, de })),
+      grietas: this.grietas.map(({ x, y }) => ({ x, y })),
+      vehiculo: this.vehiculo && (({ x, y, w, h, vx, restoX, restoY, muerto, partes }) => ({ x: x + restoX, y: y + restoY, w, h, vx, muerto: muerto > 0, partes, faltan: this.jugadores.filter((j) => j.auto <= 0).length }))(this.vehiculo),
       rayos: this.rayos.map(({ x, y, w, h, e }) => ({ x, y, w, h, e })),
       tamanos: this.tamanos.map(({ x, y, w, h, a }) => ({ x, y, w, h, a })),
       escudos: this.escudos.map(({ x, y, de }) => ({ x, y, de })),
@@ -1200,7 +1387,9 @@ export class Mundo {
       semillas: this.semillas.map(({ x, y, de }) => ({ x, y, de })),
       total: this.total,
       resta: !tiempo ? -1 : duelo === 'reloj' && this.tick > 180 && this.fase !== 'fin' ? -2 : Math.max(0, Math.ceil(this.resta())),
-      senal: this.senal(), niebla: this.niebla(), camara: this.camara(), mandos: this.mandos,
+      senal: this.senal(), niebla: this.niebla(), camara: this.camara(),
+      // Arriba del vehículo, cada uno ve sus teclas.
+      mandos: this.vehiculo ? this.jugadores.flatMap((j, i) => (j.auto > 0 ? [{ id: j.id, b: parte(i, this.jugadores.length) }] : [])) : this.mandos,
     };
   }
 }
@@ -1242,6 +1431,8 @@ export function validar(n: Nivel): string[] {
       zonas.push({ x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs) + 1, h: Math.max(...ys) - Math.min(...ys) + 1 });
     }
     if (o.tipo === 'impulsor' && (!['izq', 'der'].includes(o.dir) || !(o.largo >= 2 && o.largo <= 12) || !((o.alto ?? ARCO) >= 1 && (o.alto ?? ARCO) <= 6) || new Set(ys).size !== 1)) e.push(`${letra} necesita dir, largo de 2 a 12, alto de 1 a 6 y una sola fila`);
+    if (o.tipo === 'poder' && (!PODERES.includes(o.da) || new Set(ys).size !== 1 || (o.cuantos !== undefined && !(CANTIDADES.includes(o.cuantos as string) || (o.cuantos as number) > 0)))) e.push(`${letra} necesita da (${PODERES.join(', ')}), una sola fila y cuantos válido`);
+    if (o.tipo === 'vehiculo' && (new Set(xs).size !== CARRO.w || new Set(ys).size !== CARRO.h)) e.push(`${letra} tiene que medir ${CARRO.w} por ${CARRO.h}`);
     if (o.tipo === 'ladrillo' && ![1, 2, 3].includes(o.golpes ?? 1)) e.push(`${letra} tiene que romperse con 1, 2 o 3 golpes`);
     if (!activa(o) && 'canal' in o && !Object.values(n.objetos).some((b) => activa(b) && 'canal' in b && b.canal === o.canal)) e.push(`${letra} no tiene botón en su canal`);
   }
@@ -1254,6 +1445,15 @@ export function validar(n: Nivel): string[] {
   if (typeof n.reglas?.camara === 'object' && n.reglas.oscuro) e.push('la cámara que avanza no se combina con oscuro');
   if (n.reglas?.oscuro && n.reglas.camara) e.push('a oscuras la cámara siempre es propia');
   if (n.reglas?.reaparecer && !n.mapa[n.mapa.length - 1].includes('.')) e.push('con reaparecer tiene que haber algún pozo sin fondo: es la única muerte que deja volver');
+  const de = (t: Objeto['tipo']) => Object.values(n.objetos).filter((o) => o.tipo === t);
+  if (de('poder').length && (n.modo || ['vuelo', 'mano', 'compartido'].some((r) => r in (n.reglas ?? {})))) e.push('las habilidades son para la campaña y no se combinan con vuelo, mano ni compartido');
+  if (de('grieta').length && !de('poder').some((o) => o.tipo === 'poder' && o.da === 'romper')) e.push('hay bloques agrietados pero nadie los puede romper');
+  if (de('vehiculo').length) {
+    if (de('vehiculo').length > 1) e.push('va un solo vehículo por nivel');
+    if (de('ascensor').length || de('plataforma').length) e.push('el vehículo no se combina con ascensores ni plataformas');
+    const sirven = ['tiempo', 'gravedad', 'reaparecer', 'oscuro', 'escondido', 'camara'];
+    if (n.modo || typeof n.reglas?.camara === 'object' || Object.keys(n.reglas ?? {}).some((r) => !sirven.includes(r))) e.push(`el vehículo es para la campaña y solo se combina con ${sirven.join(', ')}`);
+  }
   if (zonas.some((a, i) => zonas.slice(i + 1).some((b) => toca(a, b)))) e.push('las zonas de gravedad no se pueden encimar');
   const propias = Object.values(n.objetos).some((o) => o.tipo === 'semilla');
   if (propias && n.modo) e.push('las semillas de cada jugador son para la campaña');

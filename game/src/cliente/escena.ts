@@ -152,7 +152,7 @@ export class Escena extends Phaser.Scene {
     if (!t) this.nombres.set(j.id, t = this.add.image(0, 0, 'farol').setOrigin(0.5, 1).setDepth(5));
     const tapado = f.js.some((q) => q !== j && !q.dentro && !q.muerto && !q.en && Math.abs(q.y + q.h - j.y) < 3 && q.x < j.x + j.w && j.x < q.x + q.w);
     const lampara = f.farol.de === j.id && !f.abierto && !f.farol.oculto, guarda = f.js.some((q) => q.en === j.id);
-    t.setVisible(!j.dentro && !j.muerto && !j.en && !tapado && !!quien);
+    t.setVisible(!j.dentro && !j.muerto && !j.en && !tapado && !!quien && (!j.auto || j.id === this.yo));
     if (!t.visible) return;
     // En fila, los nombres se alternan en dos alturas para no taparse.
     const fila = f.js.filter((q) => !q.dentro && !q.muerto && !q.en && Math.abs(q.y - j.y) < 9).sort((p, q) => p.x - q.x || p.id - q.id);
@@ -160,7 +160,9 @@ export class Escena extends Phaser.Scene {
     let puesto = 0;
     for (let i = fila.indexOf(j); i > 0 && fila[i].x - fila[i - 1].x < 24; i--) puesto++;
     const apretado = puesto % 2 > 0;
-    const alto = y - 3 - (apretado ? 5 : 0) - (lampara ? 11 : guarda ? 9 : 0);
+    // En el vehículo, arriba de todos: solo se ve el propio.
+    if (j.auto) y = Math.min(y, ...f.js.filter((q) => q.auto).map((q) => q.y + y - j.y));
+    const alto = y - 3 - (apretado && !j.auto ? 5 : 0) - (lampara ? 11 : guarda ? 9 : 0);
     const clave = `nombre-${quien!.color}-${quien!.nombre}`, fino = 4;
     if (!this.textures.exists(clave)) this.textures.addCanvas(clave, lienzoTexto(quien!.nombre, colorNombre(quien!.color), '#1b1730', fino))!.setFilter(Phaser.Textures.FilterMode.LINEAR);
     // Si la cámara se aleja, crece un poco para que se siga leyendo.
@@ -190,6 +192,35 @@ export class Escena extends Phaser.Scene {
       const a = (i / 8) * Math.PI * 2, d = 46 * Math.min(t, 0.5), lado = Math.max(0, 3 - t * 5);
       if (lado) g.fillRect(c.x + Math.cos(a) * d - 1, c.y + 7 + Math.sin(a) * d + 60 * t * t, lado, lado);
     }
+  }
+
+  /** Lo que lleva puesto por su habilidad. */
+  private vestir(f: Foto, j: Foto['js'][number], x: number, y: number): void {
+    const da = f.poderes.find((p) => p.de === j.id)?.da;
+    if (!da || j.dentro || j.muerto || j.en) return;
+    // Con otro tamaño, todo crece o se achica con el cuerpo.
+    const k = j.w / ANCHO, atras = j.dir < 0;
+    const poner = (clave: string, dx: number, dy: number, ancho: number, espejo: boolean) => this.figura(clave, x + (espejo ? ANCHO - dx - ancho : dx) * k, y + dy * k, espejo).setScale(k).setDepth(2.5);
+    if (da === 'salto') poner('lleva-salto', 0, 10, 13, atras);
+    else if (da === 'fuerza') for (const dx of [-3, 10]) poner('lleva-fuerza', dx, j.andando && Math.floor(performance.now() / 110) % 2 ? 6 : 7, 5, atras);
+    else if (da === 'romper') poner('lleva-romper', 0, -2, 12, atras);
+    else for (const lado of [false, true]) { if (j.planea) poner('lleva-planear-abre', -10, 3 + (Math.floor(performance.now() / 150) % 2), 11, lado); else poner('lleva-planear', -4, 5, 5, lado); }
+  }
+
+  /** El carro: ruedas, cuántos faltan subir y qué parte se está apretando. */
+  private carro(a: Foto, f: Foto, mezcla: (p: number, q: number) => number): void {
+    const v = f.vehiculo;
+    if (!v || v.muerto) return;
+    const p = a.vehiculo ?? v, x = mezcla(p.x, v.x), y = mezcla(p.y, v.y);
+    this.pieza('carro', v.w, v.h, () => piezas.pintarCarro, x, y).setDepth(2.7);
+    for (const [dx, dy] of piezas.RUEDAS) this.figura('rueda', x + dx + 5, y + dy + 5).setOrigin(0.5).setAngle(Math.round(x * 11.5 / 15) * 15).setDepth(2.8);
+    const arriba = y - (f.js.length > 4 ? 20 : 12);
+    if (v.faltan) { this.numero(x + v.w / 2, arriba - 10, v.faltan); return; }
+    if (f.fase !== 'jugando') return;
+    ['izquierda', 'saltar', 'derecha'].forEach((signo, i) => {
+      const e = v.partes[[1, 2, 0][i]];
+      this.pieza(`parte-${signo}-${e}`, 11, 11, () => piezas.pintarParte(signo, e), x + v.w / 2 - 19.5 + i * 14, arriba - 22).setDepth(5);
+    });
   }
 
   /** Vientos, rayos, tamaños, fantasmas, pelotas y demás piezas. */
@@ -253,6 +284,9 @@ export class Escena extends Phaser.Scene {
       if (d.faltan > 1) this.numero(d.x + d.w / 2, d.y - 12, d.faltan);
     }
     for (const l of f.ladrillos) this.pieza(`ladrillo-${l.golpes}`, T, T, () => piezas.pintarLadrillo(l.golpes), l.x, l.y);
+    for (const q of f.grietas) this.pieza('grieta', T, T, () => piezas.pintarGrieta, q.x, q.y);
+    f.poderes.forEach((q, i) => { if (!q.de) this.figura(`poder-${q.da}`, q.x, q.y - 1 + Math.round(Math.sin(ahora / 260 + i))); });
+    this.carro(a, f, mezcla);
     f.fantasmas.forEach((q, i) => {
       const x = mezcla(a.fantasmas[i].x, q.x), y = mezcla(a.fantasmas[i].y, q.y), j = [...f.js].sort((p, r) => Math.abs(p.x - x) - Math.abs(r.x - x))[0];
       this.figura(q.quieto ? 'fantasma-quieto' : 'fantasma', x, y + (q.quieto ? 0 : Math.round(Math.sin(ahora / 250) * 2)), !!j && j.x < x).setDepth(4).setAlpha(q.quieto ? 0.8 : 1);
@@ -426,6 +460,7 @@ export class Escena extends Phaser.Scene {
       s.setScale(k, j.en ? k : j.h / ALTO).setPosition(j.en ? x + 2 : x, j.en ? y - 12 : y - 3 * j.h / ALTO).setAlpha(j.activo ? 1 : 0.75);
       if (j.muerto && !this.caidas.has(j.id)) this.caidas.set(j.id, { t: performance.now(), x: p.x + j.w / 2, y: Math.min(p.y, this.nivel!.mapa.length * T - 4), dir: j.dir });
       else if (!j.muerto) this.caidas.delete(j.id);
+      this.vestir(f, j, x, y);
       this.nombrar(f, j, x, y);
       this.contar(j, x, y);
     });
@@ -463,7 +498,8 @@ export class Escena extends Phaser.Scene {
       meta = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: ancho };
     }
     const v = this.vista;
-    const k = !v || avance >= 0 || propia ? 1 : 1 - Math.exp(-this.game.loop.delta / 160);
+    // Con el tiempo real: `delta` se recorta sin foco o con pocos cuadros, y la cámara perdía de vista al vehículo.
+    const k = !v || avance >= 0 || propia ? 1 : 1 - Math.exp(-this.game.loop.rawDelta / 160);
     const n = this.vista = v ? { x: v.x + (meta.x - v.x) * k, y: v.y + (meta.y - v.y) * k, w: v.w + (meta.w - v.w) * k } : meta;
     // Sin mostrar lo que hay fuera del nivel; si el nivel es más chico, centrado y apoyado abajo.
     const alto = n.w * VISTA.h / VISTA.w;

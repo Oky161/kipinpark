@@ -109,6 +109,18 @@ Se usan en el mundo A saltos: Cada uno la suya, Liviano y pesado, Un reloj cada 
 |---|---|---|
 | `relojes` | segundos por jugador | cada uno tiene su cuenta sobre la cabeza; si una llega a cero, pierden todos. El `@` suma 10 s solo a quien lo toca y desaparece. En el portal se frena y al salir sigue; corre también esperando reaparecer o guardado por otro. Solo campaña; no se combina con `tiempo` |
 
+## Implementadas (tanda 7)
+
+Se usan en el mundo Cada uno lo suyo: Botas y guantes, Con casco, Todos al carro, Con alas, Cada uno lo suyo y Frenen a tiempo. Se reinician con el nivel; si alguien se desconecta, el nivel arranca de nuevo adaptado a los que quedan. Solo para la campaña.
+
+| Mecánica | En el mapa | Parámetros |
+|---|---|---|
+| Habilidad | letra + `poder`, en una sola fila | `da`: `salto` (botas, salta el doble de alto), `fuerza` (guantes, empuja por dos), `romper` (casco, rompe bloques agrietados) o `planear` (alas, manteniendo saltar cae despacio). `cuantos` opcional; si no se pone, hay una cada cuatro jugadores, repartidas a lo ancho de la letra. Se agarra al tocarla y cada uno lleva una sola. Con la tecla de entrar se deja en el piso; quien la dejó tiene que separarse para volver a agarrarla. Al entrar al portal queda afuera. Si cae al vacío o a las espinas, vuelve a su lugar. No se combina con `vuelo`, `mano` ni `compartido` |
+| Bloque agrietado | letra + `grieta` | Ocupa como el suelo. Lo rompe solo quien lleva el casco, al empujarlo de costado o caerle encima, de a un golpe. Pide que haya una habilidad de `romper` en el nivel |
+| Vehículo | letra + `vehiculo`, de 3 por 2 casillas; uno por nivel | Se sube tocándolo y anda solo con todos arriba. Derecha avanza, izquierda frena (y, si se sigue apretando, retrocede despacio) y saltar salta. Con 2, uno avanza y el otro frena y salta; con más, las tres partes se reparten en orden y se repiten, y cada una responde si la aprieta al menos la mitad de los que la tienen. Se baja con la tecla de entrar, solo quieto. Una pared lo frena; el vacío, las espinas y los enemigos reinician el nivel, y con `reaparecer` el vacío lo devuelve al último banderín con todos arriba. Junta semillas, relojes y la lámpara. No se combina con ascensores ni plataformas, y solo admite las reglas `tiempo`, `gravedad`, `reaparecer`, `oscuro`, `escondido` y `camara` compartida o propia |
+
+Quien planea puede saltar con alguien encima, y lo lleva.
+
 ## Modos
 
 - Campaña: los niveles sin `modo`.
@@ -120,9 +132,7 @@ Todo vuelve al inicio al reiniciar el nivel, también cuando alguien entra o se 
 # Pendientes
 
 - Rampas y bucles.
-- Habilidad distinta por jugador: volar llevando a otro, romper.
 - Gravedad invertida.
-- Vehículos.
 
 ## Relevamiento del género (2026-12-21)
 

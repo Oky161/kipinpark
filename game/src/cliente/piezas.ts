@@ -2,7 +2,7 @@
 // Línea minimalista: una silueta clara y hasta tres tonos por pieza (base, luz arriba, sombra abajo). Sin texturas ni contornos.
 import { Mundo, Nivel, SOLIDOS, T, acostado } from '../sim/mundo';
 import { FotoEncastre, LADO, celdas } from '../sim/encastre';
-import { COLORES, SUELTOS, hex, mezclar, pintarEn, tinte } from './sprites';
+import { COLORES, SIGNOS, SUELTOS, hex, mezclar, pintarEn, tinte } from './sprites';
 
 type G = CanvasRenderingContext2D;
 export type Pintor = (g: G, w: number, h: number) => void;
@@ -207,6 +207,28 @@ export const pintarLadrillo = (golpes: number): Pintor => (g, w, h) => {
   for (let i = 1; i < golpes; i++) r(g, '#f0a48f', 3, i * 5 - 1, w - 7, 2);
 };
 
+/** Bloque agrietado: solo lo rompe quien tiene el casco. */
+export const pintarGrieta: Pintor = (g, w, h) => {
+  bloque(g, 0, 0, w - 1, h - 1, ['#a9b7b4', '#cfdad7', '#7f908d'], 3);
+  for (const [x, y, a, b] of [[7, 1, 1, 3], [6, 4, 1, 2], [5, 6, 1, 1], [7, 5, 3, 1], [10, 6, 1, 3], [4, 7, 1, 3], [11, 9, 2, 1], [9, 9, 1, 2]]) r(g, '#4f6360', x, y, a, b);
+};
+
+/** Carro de madera, sin las ruedas. Mide lo mismo que la pieza: 48x32; los de arriba asoman por el borde. */
+export const pintarCarro: Pintor = (g, w) => {
+  r(g, METAL[2], 5, 25, w - 10, 2);
+  bloque(g, 1, 16, w - 2, 10, MADERA, 3);
+  r(g, MADERA[2], 6, 19, w - 16, 1);
+  // El farolito marca el frente.
+  r(g, '#ffd76a', w - 5, 18, 3, 4); r(g, '#fff3c4', w - 4, 18, 2, 2);
+};
+/** Dónde van las ruedas del carro, de 10x10. */
+export const RUEDAS = [[5, 22], [33, 22]];
+/** Una de las partes del carro: gris si nadie la aprieta, amarilla si faltan, verde si funciona. */
+export const pintarParte = (signo: string, estado: number): Pintor => (g) => { // 11x11
+  bloque(g, 0, 0, 11, 11, ([['#ffffff', '#ffffff', '#9fb0c8'], ['#ffd76a', '#ffe9a8', '#d99a36'], ['#6fcf6a', '#a4e59f', '#3d8f56']] as Tonos[])[estado]);
+  pintarEn(g, SIGNOS[signo], 2, 2);
+};
+
 /** Casilla de suelo del color de quien la pintó. */
 export const pintarManchada = (color: number): Pintor => (g, w, h) => bloque(g, 1, 1, w - 2, h - 2, tonos(COLORES[color]), 3);
 
@@ -299,6 +321,13 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   for (const q of f.botones) en(pintarBoton(false, q.fijo), q.x - 1, q.y - 4, q.w + 2, 8);
   for (const q of f.bichos) if (q.clase) suelto(q.clase === 1 ? 'gomoso' : 'erizo', q.x, q.y); else en(pintarBicho(0), q.x, q.y, 12, 10, true);
   for (const q of f.ladrillos) en(pintarLadrillo(q.golpes), q.x, q.y, T, T);
+  for (const q of f.grietas) en(pintarGrieta, q.x, q.y, T, T);
+  for (const q of f.poderes) suelto(`poder-${q.da}`, q.x, q.y);
+  if (f.vehiculo) {
+    const v = f.vehiculo;
+    en(pintarCarro, v.x, v.y, v.w, v.h);
+    for (const [x, y] of RUEDAS) suelto('rueda', v.x + x, v.y + y);
+  }
   if (f.encastre) {
     const e = f.encastre;
     en(pintarTablero, e.x - 4, e.y, e.w * LADO + 8, e.h * LADO + 4);

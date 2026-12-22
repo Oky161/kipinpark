@@ -8,7 +8,7 @@ Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `m
 
 Todo nivel de campaña va también en `levels/orden.json`, que define los mundos y, dentro de cada uno, el orden de más fácil a más difícil. Si falta o sobra uno, no compila. El número del nombre de archivo no define el orden. No cambiar el nombre de un archivo publicado: con él se guarda el progreso.
 
-Medidas: un salto sube 2 casillas y cruza un pozo de 2 o una espina de 1; con `gravedad` 0.5 sube 4 y cruza 4; desde los hombros de otro sube 3; el resorte sube 5; el rebote en un gomoso, 3. Una patada cruza un pozo de 2; de un cabezazo la pelota sube unas 3 casillas sobre la cabeza. Un impulsor cae a `largo` casillas de donde se lo pisa, media más o media menos. Dejar lugar para 8 después del portal.
+Medidas: un salto sube 2 casillas y cruza un pozo de 2 o una espina de 1; con `gravedad` 0.5 sube 4 y cruza 4; desde los hombros de otro sube 3; el resorte sube 5; el rebote en un gomoso, 3. Una patada cruza un pozo de 2; de un cabezazo la pelota sube unas 3 casillas sobre la cabeza. Un impulsor cae a `largo` casillas de donde se lo pisa, media más o media menos. Con las botas se suben 4 casillas y se cruza un pozo de 4; planeando, uno de 7. El vehículo, con 7 casillas de carrera, cruza un pozo de hasta 8, pero ahí el salto tiene que ser exacto: en los niveles, hasta 6. No llega a pasar dos espinas. Dejar lugar para 8 después del portal.
 
 Al diseñar:
 - Si una pelota puede caer a un pozo, ponerlo cerca de donde empieza: vuelve al principio y hay que ir a buscarla.
@@ -18,4 +18,8 @@ Al diseñar:
 - Si caer deja a alguien encerrado, poner un pozo sin fondo con `reaparecer` o una salida.
 - Con `relojes`, poner suficientes `@` para 8: cada uno sirve a uno solo.
 - Donde cae un impulsor, dejar lugar: si cae sobre alguien, queda parado encima.
+- Hay pocas habilidades de cada una: si todos tienen que pasar por donde hace falta, dejar cómo devolverla o que quien la tiene abra el paso para los demás.
+- Una habilidad en el piso se puede saltar sin querer: ponerla donde se camina.
+- Donde se empuja una caja entre todos, dejar 7 casillas libres antes de ella: si no, los que no entran la saltan.
+- Antes de un pozo para el vehículo, dejar lugar para tomar carrera; al final, una pared o un tramo largo para frenar y bajar.
 - Con `cuerda`, los pozos tienen que ser más hondos que la cuerda, con lugar para retroceder y subir al que cae.

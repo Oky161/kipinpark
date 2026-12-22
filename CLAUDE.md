@@ -7,7 +7,8 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 - No asumir: si falta una decisión, revisar `docs/decisiones.md`; si no está, preguntar con opciones y recomendación.
 - Registrar cada decisión del usuario en `docs/decisiones.md`.
 - Estilo minimalista en menús y sprites: silueta clara, hasta tres tonos por pieza, sin texturas ni contornos.
-- Versión 1.x.y en `game/package.json` y `package-lock.json`: x sube con contenido nuevo, y con arreglos o cambios chicos. Subirla antes de publicar.
+- Versión 1.x.y en `game/package.json` y `package-lock.json`: x sube con contenido nuevo, y con arreglos o cambios chicos. Se sube una sola vez, al hacer el commit que se publica, y es la que sigue a la última publicada (`git log origin/main`): sin saltear números. Mientras se trabaja no se toca.
+- El commit que se publica empieza con `Versión 1.x.y: ` y un resumen corto: es el título que muestra GitHub en cada deploy.
 - Es un juego original: nombre, personajes, arte, música, textos y niveles propios. No extraer ni copiar código, assets o niveles de otros juegos.
 - Las mecánicas se describen con palabras y valores propios, ajustados jugando.
 - Los niveles son datos en `levels/`, nunca código del juego.

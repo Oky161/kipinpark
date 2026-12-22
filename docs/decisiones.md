@@ -47,7 +47,7 @@ Tomadas por el usuario el 2026-12-21.
 | Quién sos | En la sala, una flechita sobre tu personaje en vez de "vos" |
 | Selector de niveles | Separado por contenido y ordenado por dificultad |
 | Desbloqueo | Los niveles arrancan cerrados y se abren de a uno. Manda el progreso del host; ganar en la sala de otro también cuenta para uno |
-| Versión | 1.x.y: x para contenido nuevo, y para arreglos o cambios chicos |
+| Versión | 1.x.y: x para contenido nuevo, y para arreglos o cambios chicos. El número sube recién al publicar, para que no queden huecos. Lo que completa un paquete de contenido ya empezado también suma y: los niveles de la tanda B son la 1.6.2 |
 | Sonido | Efectos simples acordes a los sprites, para todo lo que pasa; sin música por ahora. El volumen se ajusta en Configuración |
 | Igualdad | Todos ven exactamente el mismo cuadro, sin ventajas por el monitor. Lo que sobra de la ventana es un marco liso, y el dibujo usa la resolución de cada pantalla |
 | Cámara | Compartida: todos ven lo mismo. Puede haber niveles con otras, incluso en movimiento: esa empuja al que se atrasa, no lo mata ni reinicia |
@@ -62,6 +62,11 @@ Tomadas por el usuario el 2026-12-21.
 | Zonas de gravedad | Baja y alta, con botón opcional. Afectan a jugadores, cajas y pelotas |
 | Impulsores | Lanzan en arco hacia un costado; en el aire no se frena ni se dobla |
 | Niveles de la tanda A | Cinco: uno por mecánica y uno que las combina, en un mundo nuevo, A saltos, antes de Bajo presión |
+| Habilidades por jugador | Salto alto, empujar por dos, romper y planear llevando a otro. Salen de un objeto del mapa, una por jugador, y se sueltan con la tecla de entrar para que las agarre otro. Hay una de cada tipo cada cuatro jugadores; el nivel puede cambiarlo |
+| Romper | Rompe un bloque nuevo, agrietado; los ladrillos siguen siendo solo de la pelota |
+| Planear | Cae despacio manteniendo saltar, con un compañero encima |
+| Vehículo | Suben todos y cada uno maneja una parte: avanzar, frenar o saltar. Si falta alguien, no anda. Las partes repetidas necesitan que apriete al menos la mitad. Con 2, uno avanza y el otro frena y salta. Se baja solo quieto. La pared frena; el pozo reinicia o vuelve al punto de control |
+| Niveles de la tanda B | Seis: botas y guantes, casco, alas, uno con las cuatro habilidades y dos de vehículo, en un mundo nuevo, Cada uno lo suyo, entre A saltos y Bajo presión |
 
 ## Derivadas (elegidas por Claude, revisables)
 
@@ -86,13 +91,13 @@ Tomadas por el usuario el 2026-12-21.
 - Las semillas son compartidas y obligatorias para abrir el portal.
 - Con control compartido, si varios tienen la misma tecla alcanza con que uno la apriete.
 - Con `reaparecer`, cada uno vuelve a su propio punto de control: si fuera del equipo, morir serviría para saltear partes.
-- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 39, 42 y 43. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
+- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 39, 42, 43 y del 46 al 49. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
 - La cámara compartida se aleja en vez de frenar a los jugadores en el borde, porque hay niveles donde el grupo se separa.
 - La pared vuelve al soltar el botón en los niveles 1 y 4.
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
 - Estilo minimalista: hasta tres tonos por pieza (base, luz arriba, sombra abajo), sin texturas ni contornos negros; fondo de lomas lisas. Los contornos quedan solo en números y nombres dentro del nivel, para leerlos.
 - La letra es propia, dibujada en código. Si a un nombre le falta una letra, sale con la del sistema.
-- Los mundos son ocho, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, A saltos, y Bajo presión. Hasta seis niveles por mundo, para que el botón Empezar entre en pantallas chicas. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
+- Los mundos son nueve, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, A saltos, Cada uno lo suyo, y Bajo presión. Hasta seis niveles por mundo, para que el botón Empezar entre en pantallas chicas. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
 - La apertura es una sola fila de principio a fin: el último nivel de un mundo abre el primero del siguiente. Sin fin y duelos están siempre abiertos.
 - El progreso se guarda en cada navegador: borrar sus datos lo reinicia.
 - El primer número con el formato nuevo es 1.1.0. Para no mezclar versiones se sigue comparando una huella interna que no se muestra.
@@ -111,3 +116,8 @@ Tomadas por el usuario el 2026-12-21.
 - Al cambiar el nombre, lo guardado en cada navegador pasa solo al nuevo: `guardado.ts` es lo único del código que todavía nombra al anterior, y no hay que sacarlo.
 - Los relojes del mapa no cambian con la cantidad: con pocos jugadores sobran y el nivel es más fácil. En Un reloj cada uno son 30 segundos y en Semillas en el aire 50; hay que ajustarlos jugando.
 - En Por el aire, el que lleva a otro cae al vacío y reaparece: hace falta ese salto para prender el puente.
+- La habilidad se ve puesta: botas, guantes, casco o alas. Por eso no va en el cartel de arriba.
+- El vehículo retrocede despacio si se sigue frenando ya detenido: sin eso, no se podría volver a tomar carrera.
+- Sobre el vehículo se ven las tres teclas: blanca si nadie la aprieta, amarilla si faltan, verde si funciona. Antes de arrancar, un número dice cuántos faltan subir. En el cartel, cada uno ve las suyas.
+- En el vehículo solo se muestra el nombre propio: con ocho sentados se taparían.
+- La cámara sigue al grupo con el tiempo real: con pocos cuadros por segundo perdía de vista al vehículo.

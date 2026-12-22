@@ -45,6 +45,18 @@ const SUELTOS: Record<string, string[]> = {
   calavera: contorno('G', ['.nnnnnnn.', 'nbbbbbbbn', 'nbnnbnnbn', 'nbnnbnnbn', 'nbbbnbbbn', '.nbbbbbn.', '.nbnbnbn.', '..nnnnn..']),
   diana: contorno('R', ['..nnnnnn..', '.nrrrrrrn.', 'nrrbbbbrrn', 'nrbbbbbbrn', 'nrbbrrbbrn', 'nrbbrrbbrn', 'nrbbbbbbrn', 'nrrbbbbrrn', '.nrrrrrrn.', '..nnnnnn..']),
   rodillo: contorno('m', ['..nnnnnn..', '.nmmmmmmn.', 'nmmoooommn', 'nmoommoomn', 'nmommmmomn', 'nmommmmomn', 'nmoommoomn', 'nmmoooommn', '.nmmmmmmn.', '..nnnnnn..']),
+  // Habilidades sueltas en el mapa: bota, guante, casco y alas.
+  'poder-salto': ['..vvvv....', '..vvvv....', '..vvvv....', '..vvvvvv..', '..vvvvvvv.', '..VVVVVVV.', '...g..g...', '..g..g....', '...g..g...', '..g..g....'],
+  'poder-fuerza': ['..rr.rr...', '.rrrrrrrr.', '.rrrrrrrr.', 'rrrrrrrrr.', 'rrrrrrrrr.', '.rrrrrrrr.', '..RRRRRR..', '..bbbbbb..', '..bbbbbb..', '..gggggg..'],
+  'poder-romper': ['....oo....', '....oo....', '..oooooo..', '.oooooooo.', '.oobooooo.', 'oobooooooo', 'oooooooooo', 'OOOOOOOOOO', 'OO......OO', '..........'],
+  'poder-planear': ['bb......bb', 'bbb....bbb', 'bbbb..bbbb', 'abbb..bbba', 'abbbbbbbba', '.abbbbbba.', '.aabbbbaa.', '..aa..aa..', '..........', '..........'],
+  // Lo mismo, puesto.
+  'lleva-salto': ['bbbbb.bbbbb..', 'vvvvv.vvvvv..', 'vvvvvvvvvvvv.', 'VVVVVVVVVVVV.'],
+  'lleva-fuerza': ['.rrr.', 'rrrrr', 'rrrrr', '.RRR.'],
+  'lleva-romper': ['.....oo.....', '...oooooo...', '.oobooooooo.', 'ooboooooooo.', 'OOOOOOOOOOOO'],
+  'lleva-planear': ['bb...', 'bbbb.', 'abbbb', '.abbb', '..aab'],
+  'lleva-planear-abre': ['bbb........', 'bbbbbbbb...', 'abbbbbbbbbb', '.aabbbbbbbb', '...aa.aa.aa'],
+  rueda: ['...GGGG...', '.GGGGGGGG.', '.GGggggGG.', 'GGgGGGGgGG', 'GGgGbbGgGG', 'GGgGbbGgGG', 'GGgGGGGgGG', '.GGggggGG.', '.GGGGGGGG.', '...GGGG...'].map((f, y) => (y === 2 ? '.GGggGGGG.' : f)),
   // Cara del tragón, en dos poses.
   'tragon-0': ['.....pppppppp.........', '...ppbbbbbbbbpp.......', '..ppbbbbbbbbbbpp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..ppbbbbbbbbbbpp......', '...ppbbbbbbbbpp.......', '.....pppppppp.........', '......................', '..qqqqqqqqqqqqqqqqqq..', '.qqbbqbbqbbqbbqbbqqqq.', '.qqbqqbqqbqqbqqbqqqqq.', '.qrrrrrrrrrrrrrrrrqqq.', '.qqrrrrrrrrrrrrrrqqqq.', '.qqqbqqbqqbqqbqqbqqqq.', '.qqbbqbbqbbqbbqbbqqqq.', '..qqqqqqqqqqqqqqqqqq..'],
   'tragon-1': ['.....pppppppp.........', '...ppbbbbbbbbpp.......', '..ppbbbbbbbbbbpp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..ppbbbbbbbbbbpp......', '...ppbbbbbbbbpp.......', '.....pppppppp.........', '......................', '......................', '......................', '..qqqqqqqqqqqqqqqqqq..', '.qqbbqbbqbbqbbqbbqqqq.', '.qqqbbqbbqbbqbbqbqqqq.', '..qqqqqqqqqqqqqqqqqq..', '......................', '......................'],
