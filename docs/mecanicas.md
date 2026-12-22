@@ -124,7 +124,7 @@ Se usan en el mundo Cada uno lo suyo: Botas y guantes, Con casco, Todos al carro
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
 | Habilidad | letra + `poder`, en una sola fila | `da`: `salto` (botas, salta el doble de alto), `fuerza` (guantes, empuja por dos), `romper` (casco, rompe bloques agrietados) o `planear` (alas, manteniendo saltar cae despacio). `cuantos` opcional; si no se pone, hay una cada cuatro jugadores, repartidas a lo ancho de la letra. Se agarra al tocarla y cada uno lleva una sola. Con la tecla de interactuar se deja en el piso; quien la dejó tiene que separarse para volver a agarrarla. Al entrar al portal queda afuera. Si cae al vacío o a las espinas, vuelve a su lugar. No se combina con `vuelo` ni `compartido` |
-| Bloque agrietado | letra + `grieta` | Ocupa como el suelo. Lo rompe solo quien lleva el casco, al empujarlo de costado o caerle encima, de a un golpe. Pide que haya una habilidad de `romper` en el nivel |
+| Bloque agrietado | letra + `grieta` | Ocupa como el suelo. `cuantos` opcional: cuántos hay según los jugadores, de izquierda a derecha y de abajo hacia arriba (con jefe, primero los que tiene más adelante). Lo rompe solo quien lleva el casco, al empujarlo de costado o caerle encima, de a un golpe. Pide que haya una habilidad de `romper` en el nivel |
 | Vehículo | letra + `vehiculo`, de 3 por 2 casillas; uno por nivel | Se sube tocándolo y anda solo con todos arriba. Derecha avanza, izquierda frena (y, si se sigue apretando, retrocede despacio) y saltar salta. Con 2, uno avanza y el otro frena y salta; con más, las tres partes se reparten en orden y se repiten, y cada una responde si la aprieta al menos la mitad de los que la tienen. Se baja con la tecla de interactuar, solo quieto. Una pared lo frena; el vacío, las espinas y los enemigos reinician el nivel, y con `reaparecer` el vacío lo devuelve al último banderín con todos arriba. Junta semillas, relojes y la lámpara. No se combina con ascensores ni plataformas, y solo admite las reglas `tiempo`, `gravedad`, `reaparecer`, `oscuro`, `escondido` y `camara` compartida o propia |
 
 Quien planea puede saltar con alguien encima, y lo lleva.
@@ -167,25 +167,27 @@ Cae hacia arriba quien esté en una zona invertida, haya tocado un marcador, lle
 ## Implementadas (tanda 9)
 
 ### Jefes
-Objeto `jefe`, uno por nivel y solo en campaña. Se combina con las reglas `pelotas`, `gravedad`, `girar` y `mano`. Lo usan El Rodador y El Muro.
+Objeto `jefe`, uno por nivel y solo en campaña. Se combina con las reglas `pelotas`, `gravedad`, `girar` y `mano`. Lo usan El Rodador, El Muro, Doble Cara y El Tragón.
 
 | Parámetro | Valor |
 |---|---|
-| `aspecto` | cómo se dibuja: `rodador` o `muro` |
+| `aspecto` | cómo se dibuja: `rodador`, `muro`, `doble` (con `caras`) o `tragon` (con `boca`) |
 | `canal` | se activa al vencerlo; tiene que abrir una compuerta |
 | `calma` | opcional: canal activo mientras no avisa ni ataca. Un rayo con ese canal se prende solo cuando ataca, y avisa con él |
-| `muerte` | `todo`: se vuelve al principio. `fase`: a la fase en la que se estaba. En los dos casos, si cambia la gente o se reinicia desde la pausa, al principio |
+| `muerte` | `todo`: se vuelve al principio. `fase`: a la fase en la que se estaba. `{"vidas": 4, "mas": "mitad"}`: vidas de todo el equipo, `vidas` más `mas` según cuántos juegan; quien muere gasta una y vuelve del cielo, y sin vidas se empieza de cero. Las que quedan pasan de una fase a la otra y se ven arriba como corazones. Vencido el jefe ya no se gastan. Siempre que cambia la gente o se reinicia desde la pausa, al principio |
 | `puas` | `true`: mata al tocarlo, salvo mareado. Sin púas es una pared |
+| `filos` | `true`: matan los costados; arriba y abajo no |
 | `mira` | `izq` (si no se pone) o `der` |
 | `fases` | lista, en orden; cada una con lo que sigue |
 
 | De cada fase | Valor |
 |---|---|
 | `golpes` | cuántos aguanta, de 1 a 5 |
-| `debil` | `pisar`: caerle en la panza cuando quedó tirado. `pelota`: un pelotazo en los ojos |
-| `pide` | cantidad de jugadores distintos: que lo pisen en el mismo mareo, o que toquen la pelota antes de que sirva. Se ve el número sobre el jefe o sobre la pelota |
+| `debil` | `pisar`: caerle en la panza cuando quedó tirado. `pelota`: un pelotazo en los ojos o, si tiene boca, adentro mientras aspira. `caras`: caerle por arriba y por abajo con menos de 1 s entre el primero y el último; pide la regla `girar: "propia"`. `caja`: que se trague una caja mientras aspira. `grieta`: romperle todos los dientes, que son bloques agrietados |
+| `pide` | cantidad de jugadores distintos: que lo pisen en el mismo mareo, que le caigan entre las dos caras (al menos uno por lado) o que toquen la pelota antes de que sirva. No va con `caja` ni con `grieta`. Se ve el número sobre el jefe o sobre la pelota |
 | `ritmo` | segundos entre un ataque y otro |
-| `patron` | lista de ataques, que se repite |
+| `patron` | lista de ataques, que se repite. Con `caras` puede ir vacía: se queda quieto |
+| `boca` | `alto` (casillas del piso a su borde de abajo) y `mide`. Mientras aspira está abierta y mata a quien la toca |
 | `ojos` | con `pelota`: `altos` (lista, casillas del piso al medio de cada ojo), `mide`, `mueve` (cuánto sube y baja) y `dura` (segundos que queda cerrado; hay que tenerlos cerrados a todos a la vez) |
 
 | Ataque | Parámetros, además de `aviso` (0,8 s o más) |
@@ -193,13 +195,20 @@ Objeto `jefe`, uno por nivel y solo en campaña. Se combina con las reglas `pelo
 | `embiste` | `desde` (`izq` o `der`), `vel` (píxeles por paso) y `mareo` (segundos). Cruza rodando; la caja que alguien sostiene en contra lo frena y lo deja tirado mientras la sigan sosteniendo. La que nadie sostiene sale volando y vuelve a su lugar |
 | `dispara` | `alturas` (casillas desde el piso, 1 es al ras), `veces`, `cada` y `vel`. Un escudo contra la boca no lo deja salir |
 | `suelta` | `en`: columnas donde cae un bicho. No suelta más si quedan |
+| `flota` | `dura` (segundos), `mueve` (casillas que se aparta de su lugar, 0 a 12), `vel` y `canal`. Va y viene; al terminar sigue desde donde quedó |
+| `aspira` | `dura`, `vel` (0,25 a 1,25; se camina a 1,5) y `canal`. Tira de todos hacia la boca, y un poco de las pelotas que van por el aire. Pide `boca` |
+| `lengua` | `dura` y `canal`, el de una `plataforma`: la saca mientras dura, y también cuando pierde un diente o queda vencido, para que vuelva quien estaba ahí |
+
+El `canal` de `flota`, `aspira` y `lengua` está activo mientras dura el ataque. Un rayo con ese canal avisa junto con él.
+
+La caja que toca la boca cerrada, o que queda contra la pared de enfrente, vuelve a su lugar. Los dientes salen todos de nuevo después de cada golpe, cuando no hay nadie en su lugar; los tiros pasan entre ellos.
 
 Entre fases hay 2 segundos sin peligro: las piezas vuelven a su lugar y todos caen en el inicio. La cuenta de pasos no se corta al volver a una fase.
 
 Lo que cambia con las fases, solo en niveles con jefe:
 - `fases` en cualquier otro objeto: en cuáles existe, contando desde 1.
 - Una lista en cualquier parámetro es un valor por fase: `"golpes": [1, 2, 1]`.
-- Objeto `simbolo`: pone en su lugar un símbolo del mapa (`es`), para que también pueda depender de la fase; `cuantos` limita la cantidad, de izquierda a derecha. Sirve también para `P`.
+- Objeto `simbolo`: pone en su lugar un símbolo del mapa (`es`), para que también pueda depender de la fase; `cuantos` limita la cantidad, de izquierda a derecha. Sin `cuantos` van todos. Sirve también para `P`.
 - `vuelve` en un `ladrillo`: segundos hasta que aparece de nuevo. No aparece encima de nadie. Sirve también sin jefe.
 
 ## Modos

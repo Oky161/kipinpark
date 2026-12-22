@@ -1,4 +1,5 @@
 // Pone en el mundo lo que dice el mapa del nivel.
+import { jefeDe } from './fases';
 import { ALTO, ANCHO, ARCO, GRAVEDAD, T } from './constantes';
 import { Encastre, LADO } from './encastre';
 import { nacer } from './sistemas/jefe';
@@ -117,7 +118,14 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
       }
       break;
     }
-    case 'grieta': for (const { x, y } of casillas(z)) w.grietas.push({ x, y, w: T, h: T }); break;
+    case 'grieta': {
+      const cs = casillas(z);
+      // Quedan primero los de adelante del jefe, y de abajo para arriba.
+      const s = jefeDe(w.nivel)?.mira === 'der' ? -1 : 1;
+      if (o.cuantos !== undefined) cs.sort((a, b) => (a.x - b.x) * s || b.y - a.y).splice(escalar(o.cuantos, n));
+      for (const { x, y } of cs) w.grietas.push({ x, y, w: T, h: T });
+      break;
+    }
     case 'vehiculo':
       w.vehiculo = { ...z, x0: z.x, y0: z.y, vx: 0, vy: 0, restoX: 0, restoY: 0, coyote: 0, buffer: 0,
         previo: false, quieto: 0, posta: -1, muerto: 0, partes: [0, 0, 0] };

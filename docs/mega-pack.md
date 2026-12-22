@@ -177,10 +177,10 @@ Un solo objeto nuevo, `jefe`, y un campo para las piezas que ya existen. Cada je
 | Pieza | Qué hace |
 |---|---|
 | `jefe` (letra + rectángulo) | `aspecto`, `canal`, `muerte` y `fases`. Al vencerlo se activa su `canal`, que abre la compuerta de la lámpara. Uno por nivel, solo en campaña |
-| `muerte` | `"todo"`, `"fase"` o `{ "vidas": n, "mas": cantidad }` |
+| `muerte` | `"todo"`, `"fase"` o `{ "vidas": n, "mas": cantidad }` (4 y `mitad` en El Tragón) |
 | Cada fase | `golpes` que aguanta, `debil` (cómo se lo daña), `pide` (cuántos hacen falta), `patron` (lista de ataques que se repite) y `ritmo` |
-| Ataques | `embiste` (cruza la arena), `dispara` (tiros como los del cañón), `flota` (va y viene), `aspira` (viento hacia él), `suelta` (bichos). Todos con `aviso` en segundos |
-| Puntos débiles | `pisar`, `pelota`, `caja` y `grieta` (romper bloques agrietados pegados a él) |
+| Ataques | `embiste` (cruza la arena), `dispara` (tiros como los del cañón), `flota` (va y viene), `aspira` (viento hacia él), `suelta` (bichos), `lengua` (saca una plataforma). Todos con `aviso` en segundos |
+| Puntos débiles | `pisar`, `caras` (pisarlo por las dos a la vez), `pelota`, `caja` y `grieta` (romper bloques agrietados pegados a él) |
 | Campo `fases` en cualquier objeto | lista de fases en las que esa pieza existe: así aparecen rayos, cajas, pelotas o pisos sin inventar nada |
 | En la foto | `jefe`: lugar, dirección, fase, golpes que faltan, estado (`normal`, `avisa`, `ataca`, `mareado`), vidas y cuántos faltan; `null` si no hay |
 
@@ -237,6 +237,8 @@ Un solo objeto nuevo, `jefe`, y un campo para las piezas que ya existen. Cada je
 | Duración | 2 a 3 minutos | 3 minutos |
 | Código nuevo | `flota`, `pisar` por las dos caras a la vez y rebote al revés. Los rayos usan el campo `fases` | `caja` como punto débil desde abajo |
 
+**Cómo quedó (plan 14):** en la fase 2 los rayos alternan con tramos libres de 5 s, que es cuando se le pega. En la 3, los rayos cruzados cambian de lado con cada ataque, cada 8 s y con 1,4 s de aviso, y no con cada golpe. El bot tarda menos de 1 minuto.
+
 **Por qué A:** es el único que obliga a estar repartidos entre piso y techo, que es lo propio del mundo. `pide` cuenta el total entre las dos caras y no "la mitad" de cada lado, porque con 3 o con 5 no alcanzaría la gente.
 
 ### El último tramo: `117-el-tragon`
@@ -252,6 +254,8 @@ Un solo objeto nuevo, `jefe`, y un campo para las piezas que ya existen. Cada je
 | Muerte | **Vidas comunes**: 4 más la mitad del equipo (5 con 2, 8 con 8). Quien muere pierde una y vuelve del cielo; sin vidas, se empieza de cero. Es muy complicado: reiniciar por cada error lo haría eterno | Vidas comunes |
 | Duración | 4 a 5 minutos | 4 minutos |
 | Código nuevo | `aspira`, `caja` y `grieta` como puntos débiles, y las vidas del equipo | Barrido de brazos y cerraduras, casi todo aparte |
+
+**Cómo quedó (plan 14):** la fase 1 suma dos bichos que caen entre una aspirada y otra. La 3 son 2 golpes: hay que romper todos los dientes, le vuelven a salir y hay que romperlos otra vez. Los lanzamientos salen de una tarima, y el casco espera atrás. La lengua es una plataforma que sale y se guarda; quien queda en ella puede romper más de un diente. En la fase 3 también escupe, a la altura de la boca. El bot tarda menos de 2 minutos.
 
 **Por qué A:** ya persigue a los jugadores en "Se viene la niebla", en el 97, el 99 y el 112: enfrentarlo cierra la campaña. Cada fase repite una mecánica conocida con un uso nuevo.
 

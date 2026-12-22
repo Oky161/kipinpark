@@ -1,8 +1,10 @@
 // Los ataques del jefe. Cada uno es una función que da un paso y devuelve si terminó; el turno y los avisos los lleva `jefe.ts`.
 import { JEFE, T } from '../constantes';
 import { toca } from '../geometria';
+import { aspirar } from './boca';
 import { contacto } from './bloques';
 import { paredEn } from './choques';
+import { faseDe } from './cuerpo';
 import { moverX } from './movimiento';
 import type { Mundo } from '../mundo';
 import type { Ataque, Bloque, Jefe } from '../tipos';
@@ -10,22 +12,39 @@ import type { Ataque, Bloque, Jefe } from '../tipos';
 export const pasos = (s: number): number => Math.round(s * 60);
 
 /** Lo que dura cada ataque, en pasos. El que embiste sigue hasta chocar. */
-export const dura = (a: Ataque): number => (a.tipo === 'dispara' ? pasos(a.veces * a.cada) : a.tipo === 'suelta' ? JEFE.salto : Infinity);
+export const dura = (a: Ataque): number => (a.tipo === 'dispara' ? pasos(a.veces * a.cada) : a.tipo === 'suelta' ? JEFE.salto : a.tipo === 'embiste' ? Infinity : pasos(a.dura));
 
 /** Un paso del ataque `a`. `van`: pasos desde que empezó. Devuelve si terminó antes de tiempo. */
 export function atacar(w: Mundo, j: Jefe, a: Ataque, van: number): boolean {
   if (a.tipo === 'embiste') return embestir(w, j, a);
+  if (a.tipo === 'flota') { flotar(j, a.mueve * T, a.vel); return false; }
+  if (a.tipo === 'aspira') { aspirar(w, j, a.vel); return false; }
+  if (a.tipo === 'lengua') return false;
   if (a.tipo === 'dispara') {
     const cada = pasos(a.cada), alto = a.alturas[Math.floor(van / cada) % a.alturas.length];
     if (van % cada) return false;
     const tiro = { id: w.tirados++, dir: j.dir, vel: a.vel, x: j.dir > 0 ? j.x + j.w : j.x - 8, y: j.base - alto * T + 5, w: 8, h: 6 };
+    // Sale por entre los dientes.
+    while (w.grietas.some((g) => toca(g, tiro))) tiro.x += tiro.dir;
     // Con el escudo contra la boca no llega a salir.
-    if (!w.escudos.some((e) => e.de && toca(e, tiro))) w.tiros.push(tiro);
+    // Aspirando pega a todos a la pared, y ahí el escudo queda un poco adentro de él.
+    const sale = { ...tiro, x: tiro.x - (faseDe(j).boca ? 4 * j.dir : 0) };
+    if (!w.escudos.some((e) => e.de && (toca(e, tiro) || toca(e, sale)))) w.tiros.push(tiro);
   } else if (!van) a.en.slice(w.bichos.length).forEach((k, i) => {
     const x0 = Math.round(j.x + j.w / 2 - 6), y0 = j.y + 8;
     w.bichos.push({ id: w.tick + i, x: x0, y: y0, w: 12, h: 10, dir: i % 2 ? 1 : -1, clase: 0, vuelo: { x0, y0, x1: k * T + 2, y1: j.base - 10, t: 0 } });
   });
   return false;
+}
+
+/** Va y viene alrededor de su lugar; entre un ataque y otro sigue para donde iba. */
+function flotar(j: Jefe, lejos: number, vel: number): void {
+  if (!lejos) return;
+  j.resto += j.rumbo * vel;
+  for (; Math.abs(j.resto) >= 1; j.resto -= j.rumbo) {
+    j.x += j.rumbo;
+    if (Math.abs(j.x - j.cero) >= lejos) { j.rumbo = Math.sign(j.cero - j.x); j.resto = 0; return; }
+  }
 }
 
 /** Rueda de una pared a la otra. La caja que alguien sostiene lo frena; la que no, sale volando. */

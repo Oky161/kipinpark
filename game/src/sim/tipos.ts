@@ -31,7 +31,8 @@ type Pieza =
   | { tipo: 'rampa'; dir: 'izq' | 'der'; resbala?: boolean }
   | { tipo: 'impulsor'; dir: 'izq' | 'der'; largo: number; alto?: number }
   | { tipo: 'poder'; da: Da; cuantos?: Cantidad }
-  | { tipo: 'grieta' }
+  /** `cuantos`: las que hay, de izquierda a derecha y de abajo hacia arriba; si no se pone, todas. */
+  | { tipo: 'grieta'; cuantos?: Cantidad }
   | { tipo: 'vehiculo' }
   /** Vale por un símbolo del mapa (`(`, `)`, `%`...): para que también esos puedan aparecer solo en algunas fases. */
   | { tipo: 'simbolo'; es: string; cuantos?: Cantidad };
@@ -43,24 +44,36 @@ export type Ataque =
   /** Tiros como los del cañón, alternando `alturas`, en casillas desde el piso (1 es al ras). */
   | { tipo: 'dispara'; aviso: number; alturas: number[]; veces: number; cada: number; vel: number }
   /** Un bicho en cada columna de `en`, si no quedan de antes. */
-  | { tipo: 'suelta'; aviso: number; en: number[] };
+  | { tipo: 'suelta'; aviso: number; en: number[] }
+  /** Va y viene hasta `mueve` casillas de su lugar, a `vel` píxeles por paso; con 0 se queda. */
+  | { tipo: 'flota'; aviso: number; dura: number; mueve: number; vel: number; canal?: string }
+  /** Abre la boca y tira de todos hacia ella: `vel`, píxeles por paso. */
+  | { tipo: 'aspira'; aviso: number; dura: number; vel: number; canal?: string }
+  /** No hace nada más que tener activo su canal: la plataforma que lo usa es la lengua. */
+  | { tipo: 'lengua'; aviso: number; dura: number; canal: string };
 export interface FaseJefe {
-  golpes: number; debil: 'pisar' | 'pelota'; pide: Cantidad; patron: Ataque[];
+  golpes: number; debil: 'pisar' | 'caras' | 'pelota' | 'caja' | 'grieta'; patron: Ataque[];
+  /** Cuántos distintos hacen falta. Con `caja` y `grieta` no va: eso lo dicen la caja y los dientes. */
+  pide?: Cantidad;
   /** Segundos entre un ataque y otro. */
   ritmo: number;
   /** Solo con `pelota`. `altos`: a cuántas casillas del piso va el medio de cada ojo; `mide` y `mueve`, en casillas; `dura`, segundos que queda tocado. */
   ojos?: { altos: number[]; mide: number; mueve?: number; dura?: number };
+  /** Casillas del piso al borde de abajo de la boca, y cuánto mide de alto. */
+  boca?: { alto: number; mide: number };
 }
 export interface ObjetoJefe {
-  tipo: 'jefe'; aspecto: 'rodador' | 'muro';
+  tipo: 'jefe'; aspecto: 'rodador' | 'muro' | 'doble' | 'tragon';
   /** Se activa al vencerlo. */
   canal: string;
   /** Está activo mientras no avisa ni ataca. */
   calma?: string;
-  /** Desde dónde se sigue al morir: el principio o la fase en la que se estaba. Acá va también la de vidas comunes, cuando exista. */
-  muerte: 'todo' | 'fase';
+  /** Desde dónde se sigue al morir: el principio o la fase en la que se estaba. Con `vidas`, las del equipo: `vidas` más `mas`. */
+  muerte: 'todo' | 'fase' | { vidas: number; mas?: Cantidad };
   /** Mata al tocarlo, salvo mareado. Sin púas es una pared. */
   puas?: boolean;
+  /** Mata a quien lo toca de costado; arriba y abajo, no. */
+  filos?: boolean;
   mira?: 'izq' | 'der';
   fases: FaseJefe[];
 }
@@ -231,6 +244,14 @@ export interface Jefe extends Caja {
   pelotas: Map<Pelota, { de: Set<number>; quieta: number }>;
   /** Dónde empieza cada caja. */
   cajas: Map<Bloque, { x: number; y: number }>;
+  /** Vidas que le quedan al equipo; -1 si no se cuentan. */
+  vidas: number;
+  /** Al flotar: de dónde se aparta, hacia dónde va y la fracción de píxel que lleva. */
+  cero: number; rumbo: number; resto: number;
+  /** Quién le cayó encima, de qué lado y en qué paso, hasta que vuelve a hacer pie. */
+  caras: Map<number, { arriba: boolean; t: number }>;
+  /** Los bloques agrietados con los que empieza la fase, y cuántos le quedaban en el paso anterior. */
+  dientes: Caja[]; enteros: number;
 }
 export interface Roca extends Caja { id: number; vx: number; resto: number; cuenta: boolean }
 export interface Piso extends Caja { t: number }
@@ -300,7 +321,9 @@ export interface Foto {
     vidas: number;
     ojos: { y: number; h: number; cerrado: boolean }[];
     /** Por cada pelota, cuántos más la tienen que tocar para que lo lastime. */
-    pases: number[] } | null;
+    pases: number[];
+    /** Con boca, el ataque que avisa o hace. */
+    hace: Ataque['tipo'] | null } | null;
   relojes: { x: number; y: number }[];
   rocas: { id: number; x: number; y: number; w: number; h: number }[];
   /** De 0 a 1; -1 si no hay. */

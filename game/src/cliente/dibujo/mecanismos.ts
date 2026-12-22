@@ -1,5 +1,6 @@
 // Mecanismos: cintas, puentes, plataformas, compuertas, botones, cajas, ascensores, pisos frágiles y marcos de tamaño.
-import { T } from '../../sim/mundo';
+import { jefeDe, T } from '../../sim/mundo';
+import { pintarLengua } from './piezas/jefes-finales';
 import { Cuadro, hastaElCielo } from './cuadro';
 import { pintarAscensor, pintarBoton, pintarCajon, pintarCinta, pintarCompuerta, pintarMarco, pintarPiso,
   pintarPlataforma, pintarPuente } from './piezas/mecanismos';
@@ -21,8 +22,15 @@ export function puentes({ f, im, camara }: Cuadro): void {
   }
 }
 
-export function plataformas({ a, f, mezcla, im }: Cuadro): void {
+export function plataformas({ a, f, mezcla, im, nivel }: Cuadro): void {
+  const q = f.jefe, tragon = q && jefeDe(nivel)?.aspecto === 'tragon';
   f.plataformas.forEach((p, i) => {
+    // La única que tiene El Tragón es su lengua, que le sale de la boca.
+    if (tragon && q) {
+      const x = mezcla(a.plataformas[i].x, p.x), izq = q.dir < 0, desde = izq ? x : q.x + q.w - 8, hasta = izq ? q.x + 8 : x + p.w;
+      if (!q.vencido || q.va < 1) im.pieza('lengua', Math.round(hasta - desde), p.h, () => pintarLengua, desde, p.y, izq);
+      return;
+    }
     im.pieza('plataforma', p.w, p.h, () => pintarPlataforma, mezcla(a.plataformas[i].x, p.x), mezcla(a.plataformas[i].y, p.y));
   });
 }

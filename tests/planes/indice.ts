@@ -11,6 +11,7 @@ import patasParaArriba from './patas-para-arriba';
 import sinAyuda from './sin-ayuda';
 import bajoPresion from './bajo-presion';
 import jefes from './jefes';
+import jefesFinales from './jefes-finales';
 
 export const planes = { ...primerosPasos, ...caminos, ...peligros, ...enEquipo, ...poderes, ...pelotasYPiezas,
-  ...aSaltos, ...cadaUnoLoSuyo, ...patasParaArriba, ...sinAyuda, ...bajoPresion, ...jefes };
+  ...aSaltos, ...cadaUnoLoSuyo, ...patasParaArriba, ...sinAyuda, ...bajoPresion, ...jefes, ...jefesFinales };

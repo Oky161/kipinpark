@@ -234,12 +234,12 @@ prueba('validar rechaza jefes y fases mal armados', () => {
   };
   for (const id of [RODADOR, MURO]) assert.deepStrictEqual(mal(id, () => undefined), []);
   const casos: [string, (n: any, j: any) => void, RegExp][] = [
-    [RODADOR, (_n, j) => { j.fases[0].patron[0].tipo = 'aspira'; }, /no existe el ataque aspira/],
+    [RODADOR, (_n, j) => { j.fases[0].patron[0].tipo = 'baila'; }, /no existe el ataque baila/],
     [RODADOR, (_n, j) => { j.fases[0].patron[0].aviso = 0.5; }, /aviso/],
     [RODADOR, (_n, j) => { j.fases[0].patron[0].desde = 'arriba'; }, /embiste necesita/],
     [RODADOR, (_n, j) => { j.fases[1].patron[0].en = [99]; }, /suelta necesita/],
     [MURO, (_n, j) => { j.fases[0].patron[0].alturas = []; }, /dispara necesita/],
-    [RODADOR, (_n, j) => { j.fases[0].debil = 'caja'; }, /debil/],
+    [RODADOR, (_n, j) => { j.fases[0].debil = 'codo'; }, /debil/],
     [RODADOR, (_n, j) => { j.muerte = 'vidas'; }, /muerte/],
     [RODADOR, (_n, j) => { j.aspecto = 'dragon'; }, /aspecto/],
     [RODADOR, (_n, j) => { j.canal = 'z'; }, /compuerta/],

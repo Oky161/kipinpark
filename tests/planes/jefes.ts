@@ -3,10 +3,10 @@ import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
 import { Bot, fin, hacia, ir, pasar, patear, Planes, pulso } from '../bots';
 
 /** Va hasta el bicho y le cae encima. */
-const aplastar = (m: Mundo, j: Jugador, b: { x: number }): number =>
+export const aplastar = (m: Mundo, j: Jugador, b: { x: number }): number =>
   (!j.piso || Math.abs(b.x - j.x) < 30 ? hacia(j, b.x) | pulso(m, SALTAR) : ir(m, j, b.x > j.x ? 1 : -1));
 /** Dónde van a caer los bichos que está por soltar, o que ya vienen en el aire. */
-const caen = (m: Mundo): number[] => {
+export const caen = (m: Mundo): number[] => {
   const q = m.jefe!, { patron } = q.datos.fases[q.fase - 1], a = patron[q.turno % patron.length];
   return [...m.bichos.flatMap((b) => (b.vuelo ? [b.vuelo.x1] : [])), ...(a.tipo === 'suelta' && q.estado === 'avisa' ? a.en.map((k) => k * T) : [])];
 };
@@ -70,7 +70,7 @@ const reparto = (m: Mundo): Map<number, number> => {
   return van;
 };
 /** Si un compañero le corta el paso, lo salta. */
-const esquivar = (m: Mundo, j: Jugador, e: number): number => {
+export const esquivar = (m: Mundo, j: Jugador, e: number): number => {
   const s = e & DER ? 1 : e & IZQ ? -1 : 0;
   return m.jugadores.some((q) => q !== j && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 17 && Math.abs(q.y - j.y) < 12) ? e | pulso(m, SALTAR) : e;
 };

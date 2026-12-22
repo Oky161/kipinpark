@@ -1,0 +1,43 @@
+{
+  "nombre": "El Tragón",
+  "pista": "Traga con la boca abierta: la caja entre todos, la pelota si la tocaron dos. Con la tecla Acción, lancen a los dientes a quien lleva el casco.",
+  "reglas": {"mano": 9},
+  "mapa": [
+    "JJJJ......................D............",
+    "JJJJ......................D............",
+    "JJJJ......................D............",
+    "JJJJ......................D............",
+    "JJJJ......................D............",
+    "JJJJ......................D............",
+    "JJJJdd....................D............",
+    "JJJJdd....................D............",
+    "JJJJllll.......aaaa.......D............",
+    "JJJJ......................D............",
+    "JJJJ.........BB....ooo....D............",
+    "JJJJ..pppp.eeBB.P.....cc..D....L....G..",
+    "####fffffff############################",
+    "####.......############################"
+  ],
+  "objetos": {
+    "J": {"tipo": "jefe", "aspecto": "tragon", "canal": "a", "muerte": {"vidas": 4, "mas": "mitad"}, "mira": "der", "fases": [
+      {"golpes": 2, "debil": "caja", "ritmo": 2.5, "boca": {"alto": 0, "mide": 4}, "patron": [
+        {"tipo": "aspira", "aviso": 1.4, "dura": 5, "vel": 1},
+        {"tipo": "suelta", "aviso": 1, "en": [17,22]}]},
+      {"golpes": 3, "debil": "pelota", "pide": 2, "ritmo": 1.2, "boca": {"alto": 2.5, "mide": 4}, "patron": [
+        {"tipo": "dispara", "aviso": 1, "alturas": [1,2], "veces": 3, "cada": 1.4, "vel": 1.25},
+        {"tipo": "aspira", "aviso": 1.2, "dura": 6, "vel": 0.75}]},
+      {"golpes": 2, "debil": "grieta", "ritmo": 3, "boca": {"alto": 4, "mide": 2}, "patron": [
+        {"tipo": "dispara", "aviso": 1.4, "alturas": [5], "veces": 2, "cada": 1.6, "vel": 1.25},
+        {"tipo": "lengua", "aviso": 0.8, "dura": 3, "canal": "l"}]}]},
+    "B": {"tipo": "bloque", "empuje": "todos", "fases": [1]},
+    "p": {"tipo": "simbolo", "es": "(", "cuantos": "mitad", "fases": [2]},
+    "e": {"tipo": "simbolo", "es": ")", "cuantos": "cuarto", "fases": [2]},
+    "f": {"tipo": "simbolo", "es": "=", "fases": [1,2]},
+    "a": {"tipo": "simbolo", "es": "-", "fases": [3]},
+    "o": {"tipo": "simbolo", "es": "-", "fases": [3]},
+    "l": {"tipo": "plataforma", "dx": 2, "canal": "l", "fases": [3]},
+    "d": {"tipo": "grieta", "cuantos": "mitad", "fases": [3]},
+    "c": {"tipo": "poder", "da": "romper", "cuantos": "cuarto", "fases": [3]},
+    "D": {"tipo": "compuerta", "canal": "a"}
+  }
+}

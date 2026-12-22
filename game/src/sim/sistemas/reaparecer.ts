@@ -13,6 +13,8 @@ export function morir(w: Mundo, j: Jugador, vacio: boolean): boolean {
   if (w.jefe?.pausa) { j.muerto = REAPARECE; return true; }
   if (w.reglas.duelo === 'ultimo') { j.muerto = Infinity; return true; }
   j.muerto = REAPARECE;
+  // Con vidas del equipo se vuelve siempre, hasta que se acaban. Vencido el jefe, ya no se pierden.
+  if (w.jefe && w.jefe.vidas > 0 && (w.jefe.vencido || --w.jefe.vidas)) return true;
   if (vacio && w.reglas.reaparecer) return true;
   w.fase = w.nivel.modo ? 'fin' : 'derrota';
   return false;

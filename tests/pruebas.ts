@@ -18,6 +18,7 @@ import './reglas/vehiculo';
 import './reglas/gravedad';
 import './reglas/rampas';
 import './reglas/jefes';
+import './reglas/jefes-finales';
 import './reglas/pelotas';
 import './reglas/modos';
 import './reglas/individuales';

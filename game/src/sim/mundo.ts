@@ -185,9 +185,9 @@ export class Mundo {
 
   /** Arma todo de nuevo en otra fase del jefe, sin cortar la partida. */
   pasarFase(fase: number): void {
-    const { jugadores, entradas } = this;
+    const { jugadores, entradas } = this, { vidas } = this.jefe!;
     Object.assign(this, new Mundo(this.entero, jugadores.map((j) => j.id), this.azar, { fase, tick: this.tick }), { entradas });
-    empezarFase(this, jugadores);
+    empezarFase(this, jugadores, vidas);
   }
 
   foto(): Foto { return sacarFoto(this); }

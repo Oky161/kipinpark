@@ -1,6 +1,7 @@
 // Pelotas y lo que hacen: dianas, ladrillos, casillas pintadas. También el bloque que rompe el casco.
-import { T } from '../../sim/mundo';
+import { jefeDe, T } from '../../sim/mundo';
 import type { Cuadro } from './cuadro';
+import { dientes } from './jefe';
 import { pintarGrieta, pintarLadrillo, pintarManchada } from './piezas/pelotas';
 
 /** Suelo del color de quien lo pintó. */
@@ -19,8 +20,9 @@ export function dianas({ f, im }: Cuadro): void {
   }
 }
 
-export function rompibles({ f, im }: Cuadro): void {
+export function rompibles({ f, im, nivel }: Cuadro): void {
   for (const l of f.ladrillos) im.pieza(`ladrillo-${l.golpes}`, T, T, () => pintarLadrillo(l.golpes), l.x, l.y);
+  if (f.jefe && jefeDe(nivel)?.aspecto === 'tragon') { dientes(im, f.jefe, f.grietas); return; }
   for (const q of f.grietas) im.pieza('grieta', T, T, () => pintarGrieta, q.x, q.y);
 }
 

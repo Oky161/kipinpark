@@ -64,7 +64,7 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, yo: number, color: (id:
   const juntadas = f.total - f.semillas.length, k = Math.ceil(f.energia * 70) / 70;
   // Las que faltan de cada uno van al final, juntas por dueño.
   const faltan0 = f.semillas.map((s) => (s.de ? color(s.de) : -1)).sort((a, b) => a - b), mias = f.semillas.filter((s) => s.de === yo).length;
-  const nueva = [faltan0.join('.'), f.senal, f.resta, f.total, juntadas, k, mio, f.puntos, f.encastre?.faltan].join();
+  const nueva = [faltan0.join('.'), f.senal, f.resta, f.total, juntadas, k, mio, f.puntos, f.encastre?.faltan, f.jefe?.vidas].join();
   if (nueva === clave) return;
   clave = nueva;
   if (f.senal !== senalAntes) document.body.dataset.senal = String(senalAntes = f.senal);
@@ -84,6 +84,8 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, yo: number, color: (id:
     if (f.total > 10 && mias) grupos.push([propia(color(yo)), numero(String(mias))]);
     dice.push(`${juntadas} de ${f.total} semillas`);
   }
+  const vidas = f.jefe?.vidas ?? -1;
+  if (vidas >= 0) { grupos.push(Array.from({ length: vidas }, () => icono('vida', 9, 5))); dice.push(vidas === 1 ? 'queda 1 vida' : `quedan ${vidas} vidas`); }
   if (f.energia >= 0) { grupos.push([barra(k)]); dice.push(`energía ${Math.round(k * 100)} %`); }
   const faltan = f.encastre?.faltan ?? -1;
   if (faltan >= 0) { grupos.push([fila, numero(String(faltan))]); dice.push(`faltan ${faltan} filas`); }

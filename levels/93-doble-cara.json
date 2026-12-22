@@ -1,0 +1,38 @@
+{
+  "nombre": "Doble Cara",
+  "pista": "Cáiganle todos a la vez: unos en su cara de arriba y otros en la de abajo, con la tecla Acción. Los costados matan.",
+  "reglas": {"girar": "propia"},
+  "mapa": [
+    "####################################",
+    "CCCCCCCCCCCCEEEEEEEEEEEED...........",
+    "........................D...........",
+    "........................D...........",
+    "........................D...........",
+    ".........JJJJJJ.........D...........",
+    ".........JJJJJJ.........D...........",
+    ".........JJJJJJ.........D...........",
+    "........................D...........",
+    "........................D...........",
+    ".P......................D...........",
+    "AAAAAAAAAAAABBBBBBBBBBBBD....L....G.",
+    "####################################",
+    "####################################"
+  ],
+  "objetos": {
+    "J": {"tipo": "jefe", "aspecto": "doble", "canal": "a", "muerte": "fase", "filos": true, "fases": [
+      {"golpes": 2, "debil": "caras", "pide": "todos", "ritmo": 1, "patron": []},
+      {"golpes": 2, "debil": "caras", "pide": "todos", "ritmo": 0.8, "patron": [
+        {"tipo": "flota", "aviso": 0.8, "dura": 5, "mueve": 4, "vel": 0.75},
+        {"tipo": "flota", "aviso": 1.4, "dura": 3, "mueve": 4, "vel": 0.75, "canal": "p"},
+        {"tipo": "flota", "aviso": 0.8, "dura": 5, "mueve": 4, "vel": 0.75},
+        {"tipo": "flota", "aviso": 1.4, "dura": 3, "mueve": 4, "vel": 0.75, "canal": "t"}]},
+      {"golpes": 3, "debil": "caras", "pide": "todos", "ritmo": 0.5, "patron": [
+        {"tipo": "flota", "aviso": 1.4, "dura": 8, "mueve": 0, "vel": 0, "canal": "z"},
+        {"tipo": "flota", "aviso": 1.4, "dura": 8, "mueve": 0, "vel": 0, "canal": "x"}]}]},
+    "A": {"tipo": "rayo", "canal": ["", "p", "x"], "fases": [2,3]},
+    "B": {"tipo": "rayo", "canal": ["", "p", "z"], "fases": [2,3]},
+    "C": {"tipo": "rayo", "canal": ["", "t", "z"], "fases": [2,3]},
+    "E": {"tipo": "rayo", "canal": ["", "t", "x"], "fases": [2,3]},
+    "D": {"tipo": "compuerta", "canal": "a"}
+  }
+}

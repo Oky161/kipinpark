@@ -187,3 +187,9 @@ Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de a
 - La pelota lastima a El Muro solo si antes la tocaron dos jugadores distintos; el número sobre la pelota dice cuántos faltan.
 - En las marcas del jefe se ven los golpes de todas sus fases juntas.
 - Contra un jefe la cámara muestra la arena entera y queda quieta.
+- A Doble Cara le tienen que caer todos, al menos uno por cara, con menos de 1 segundo entre el primero y el último. Los ojos de una cara se cierran cuando ya recibió. Los costados matan siempre, salvo mientras le duele un golpe.
+- En la fase 2 de Doble Cara, entre un rayo y otro hay un tramo libre de 5 segundos para pegarle; en la 3, los rayos cruzados cambian de lado y siempre avisan 1,4 segundos antes.
+- Las vidas del equipo se ven arriba como corazones, uno por vida y sin texto. Vencido El Tragón ya no se gastan.
+- El Tragón aguanta 2 golpes en la última fase: una ronda completa de dientes cada uno. Después del primero le vuelven a salir.
+- En la fase 3 de El Tragón, la lengua sale después de cada diente roto y se queda afuera al vencerlo: quien rompe siempre tiene cómo volver. Si cae al pozo, gasta una vida y reaparece, y el casco vuelve a su lugar.
+- La caja de El Tragón vuelve sola a su lugar si toca la boca cerrada o queda contra la pared de enfrente.
