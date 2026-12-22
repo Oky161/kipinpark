@@ -1,6 +1,6 @@
 {
   "nombre": "Vuelo rasante",
-  "pista": "Cada toque de saltar es un aleteo, también en el aire. Si uno toca una espina o un rayo, pierden todos.",
+  "pista": "Cada toque de saltar es un aleteo. Si uno toca una espina o un rayo, pierden todos.",
   "reglas": {"vuelo":true,"gravedad":0.45,"camara":"propia"},
   "mapa": [
     "########################################################################################################",

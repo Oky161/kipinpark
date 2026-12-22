@@ -1,6 +1,6 @@
 {
   "nombre": "Correr cuesta",
-  "pista": "Caminar y saltar gasta la barra de todos. Las cintas llevan gratis, y quien va encima de otro tampoco gasta.",
+  "pista": "Caminar y saltar gasta la barra de todos. No gastan las cintas ni quien va encima de otro.",
   "reglas": {"niebla":2.6,"energia":11.7},
   "mapa": [
     "................................................................................................................................",

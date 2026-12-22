@@ -1,6 +1,6 @@
 {
   "nombre": "Alas y viento",
-  "pista": "Los botones prenden el viento: primero hacia arriba y después hacia adelante. Los que cruzan ayudan a los demás.",
+  "pista": "Los botones prenden el viento, hacia arriba o hacia adelante. Los que cruzan ayudan a los demás.",
   "reglas": {"reaparecer":true},
   "mapa": [
     ".....................................................................................................",

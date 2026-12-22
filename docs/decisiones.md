@@ -135,6 +135,7 @@ Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de a
 - Con control compartido, si varios tienen la misma tecla alcanza con que uno la apriete.
 - Con `reaparecer`, cada uno vuelve a su propio punto de control: si fuera del equipo, morir serviría para saltear partes.
 - Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 36, 39, 42, 43, del 46 al 49 y del 52 al 55. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
+- También se reaparece del 88 al 91 y en el 98.
 - La cámara compartida se aleja en vez de frenar a los jugadores en el borde, porque hay niveles donde el grupo se separa.
 - La pared vuelve al soltar el botón en los niveles 1 y 4.
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
@@ -177,6 +178,7 @@ Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de a
 - La gravedad invertida no se combina con cuerda, vuelo, vehículo, sin fin ni duelos: el nivel se rechaza.
 - Si uno derecho y uno al revés se encuentran pie con pie en el aire, quedan trabados hasta que uno se corra.
 - Sin ayuda tiene seis niveles: Rayos seguidos, Piso que se va, Rebotes, Con cuidado, Quietos y calaveras, y Al derecho y al revés. Van de más a menos margen, medido con bots que aprietan tarde al azar; hay que ajustarlo jugando.
+- A Sin ayuda se suman Vuelo rasante, Sin frenar y Elegir antes del rojo, ordenados con la misma medida. Con las teclas hasta 6 pasos tarde, el bot termina el 75 %, el 39 % y el 100 % de las veces; Con cuidado, el 67 %. Vuelo rasante y Elegir antes del rojo llevan cámara propia: con la del grupo se ve todo muy chico.
 - En esos niveles nada escala con la cantidad ni se reaparece: con más jugadores es más difícil porque hay más gente que puede fallar.
 - La física va en píxeles enteros, pero cada cosa se dibuja con su fracción y la de aquello que la lleva: si no, plataformas, cintas, bichos y quien va encima avanzan a tirones.
 - Un toque de tecla nunca se pierde, aunque apretar y soltar lleguen juntos por la red: lo segundo espera al paso siguiente.

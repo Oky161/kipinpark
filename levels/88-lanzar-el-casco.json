@@ -1,6 +1,6 @@
 {
   "nombre": "Lanzar el casco",
-  "pista": "Acción atrae y lanza; Interactuar deja el casco. Rompe solo quien lo lleva puesto.",
+  "pista": "La tecla Acción atrae y lanza. Rompe quien lleva el casco, e Interactuar lo deja para otro.",
   "reglas": {"mano":8,"reaparecer":true},
   "mapa": [
     "...........................##.........................##.........................#######..............",

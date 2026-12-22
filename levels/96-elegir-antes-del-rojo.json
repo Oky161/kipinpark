@@ -1,6 +1,6 @@
 {
   "nombre": "Elegir antes del rojo",
-  "pista": "En rojo las cintas siguen llevando y no se puede caminar, saltar ni girar. Miren qué espinas vienen y elijan: piso o techo.",
+  "pista": "En rojo las cintas siguen llevando. Elijan antes, con la tecla Acción, el lado sin espinas.",
   "reglas": {"girar":"propia","semaforo":{"verde":4,"rojo":3},"camara":"propia"},
   "mapa": [
     "###############################################################################################################",

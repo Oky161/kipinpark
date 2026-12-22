@@ -82,31 +82,31 @@ const planes: Planes = {
       const n = m.jugadores.length;
       if (i === n - 1) return j.s < 0 ? (j.x > 99 * T - 2 || m.botones[0].activo ? IZQ : DER) : pasar(m, j, 103 * T);
       return j.s < 0 ? hacia(j, 80 * T + 1, 2) | (Math.abs(j.x - 80 * T - 1) < 8 ? pulso(m, SALTAR) : 0) : m.botones[0].activo && j.x > 100 * T ? DER : m.poder(m.jugadores[n - 1]) ? pasar(m, j, 108 * T - i * 13) : hacia(j, 86 * T - i * 13);
-    }, hasta: (m) => m.botones[0].activo && m.jugadores.slice(0, -1).every((j) => j.x > 117 * T) },
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? IZQ : j.x < 122 * T ? DER : 0), hasta: (m) => m.botones[2].activo },
-    { bot: (m, j, i) => (i < m.jugadores.length - 1 ? j.x < 124 * T ? DER : 0 : !m.poder(j) ? DER : j.x > 104 * T ? pulso(m, ENTRAR) : DER),
-      hasta: (m) => m.jugadores.every((j) => j.x > 118 * T) }, fin],
-  '92-romper-el-techo': ((): Etapa[] => {
-    // Con el casco empieza el último; el primero se queda arriba y aprieta los botones, y después lo recibe abajo.
-    const casco = (m: Mundo) => m.jugadores[m.jugadores.length - 1], hueco = 15.5 * T + 2;
-    return [
-      { bot: (m, j) => (j !== casco(m) ? 0 : m.poder(j) ? gira(m, j, hueco, -1) : pasar(m, j, 9 * T)), hasta: (m) => casco(m).s < 0 && casco(m).piso && casco(m).y < 2 * T },
-      { bot: (m, j, i) => (j === casco(m) ? j.s < 0 ? gira(m, j, hueco, 1) : j.piso ? pasar(m, j, 24 * T) : 0
-        : i || casco(m).s < 0 || casco(m).x < 18 * T ? 0 : j.s > 0 ? gira(m, j, hueco, -1) : j.y < 2 * T ? hacia(j, 22 * T + 8) : 0), hasta: (m) => m.botones[0].activo },
-      { bot: (m, j, i) => (i ? pasar(m, j, 38 * T - i * 13) : 0), hasta: (m) => m.botones[2].activo && m.jugadores.slice(1).every((j) => j.x > 27 * T) },
-      { bot: (m, j, i) => (!i ? gira(m, j, 37 * T, 1) || (j.x < 43 * T && j.piso ? pasar(m, j, 43.5 * T) : 0) : j === casco(m) ? gira(m, j, 46.5 * T + 2, -1) : pasar(m, j, 54 * T - i * 13)),
-        hasta: (m) => casco(m).s < 0 && casco(m).y < 2 * T && casco(m).piso && m.jugadores[0].x > 42 * T },
-      { bot: (m, j, i) => (j === casco(m) ? hacia(j, 52 * T + 8) : m.botones[1].activo ? pasar(m, j, i ? 62 * T - i * 13 : 67 * T) : 0),
-        hasta: (m) => m.jugadores.slice(0, -1).every((j) => j.x > 56 * T) },
-      { bot: (m, j, i) => (j === casco(m) ? !m.poder(j) ? 0 : Math.abs(j.x - 63.5 * T - 2) > 1 ? hacia(j, 63.5 * T + 2) : pulso(m, ENTRAR) : i ? 0 : casco(m).x > 63 * T ? pasar(m, j, 64 * T) : 0),
-        hasta: (m) => m.poder(m.jugadores[0]) === 'romper' },
-      { bot: (_m, _j, i) => (i ? 0 : DER), hasta: (m) => m.botones[3].activo },
-      { bot: (m, j, i) => (!i ? gira(m, j, 78 * T, -1) || (j.x < 79 * T ? 0 : hacia(j, 86.5 * T + 2)) : 0), hasta: (m) => m.jugadores[0].s < 0 },
-      { bot: (m, j, i) => (i ? 0 : hacia(j, 86.5 * T + 2)), hasta: (m) => Math.abs(m.jugadores[0].x - 86.5 * T - 2) < 2 },
-      { bot: (m, j, i) => (i ? 0 : j.s < 0 ? gira(m, j, 86.5 * T + 2, 1) : j.y > 11 * T && j.piso ? DER : 0), hasta: (m) => m.farol.de >= 0 },
-      { bot: (m, j, i) => (i ? 0 : gira(m, j, 86.5 * T + 2, -1)), hasta: (m) => m.jugadores[0].s < 0 && m.jugadores[0].y < 5 * T },
-      { bot: (m, j, i) => (j.x > 92 * T ? (j.s < 0 ? pulso(m, ACCION) | DER : pasar(m, j, 102 * T + i * 13)) : j.s < 0 ? DER : gira(m, j, 78 * T, -1)),
-        hasta: (m) => m.jugadores.every((j) => j.s > 0 && j.piso && j.x > 92 * T) }, fin];
-  })(),
+    }, hasta: (m) => m.botones[0].activo && m.jugadores.slice(0, -1).every((j) => j.x > 120 * T) },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? IZQ : j.x < 125 * T ? DER : 0), hasta: (m) => m.botones[2].activo },
+    { bot: (m, j, i) => (i < m.jugadores.length - 1 ? j.x < 127 * T ? DER : 0 : !m.poder(j) ? DER : j.x > 104 * T ? pulso(m, ENTRAR) : DER),
+      hasta: (m) => m.jugadores.every((j) => j.x > 121 * T) }, fin],
+  '92-romper-el-techo': ((): Etapa[] => {
+    // Con el casco empieza el último; el primero se queda arriba y aprieta los botones, y después lo recibe abajo.
+    const casco = (m: Mundo) => m.jugadores[m.jugadores.length - 1], hueco = 15.5 * T + 2;
+    return [
+      { bot: (m, j) => (j !== casco(m) ? 0 : m.poder(j) ? gira(m, j, hueco, -1) : pasar(m, j, 9 * T)), hasta: (m) => casco(m).s < 0 && casco(m).piso && casco(m).y < 2 * T },
+      { bot: (m, j, i) => (j === casco(m) ? j.s < 0 ? gira(m, j, hueco, 1) : j.piso ? pasar(m, j, 24 * T) : 0
+        : i || casco(m).s < 0 || casco(m).x < 18 * T ? 0 : j.s > 0 ? gira(m, j, hueco, -1) : j.y < 2 * T ? hacia(j, 22 * T + 8) : 0), hasta: (m) => m.botones[0].activo },
+      { bot: (m, j, i) => (i ? pasar(m, j, 38 * T - i * 13) : 0), hasta: (m) => m.botones[2].activo && m.jugadores.slice(1).every((j) => j.x > 27 * T) },
+      { bot: (m, j, i) => (!i ? gira(m, j, 37 * T, 1) || (j.x < 43 * T && j.piso ? pasar(m, j, 43.5 * T) : 0) : j === casco(m) ? gira(m, j, 46.5 * T + 2, -1) : pasar(m, j, 54 * T - i * 13)),
+        hasta: (m) => casco(m).s < 0 && casco(m).y < 2 * T && casco(m).piso && m.jugadores[0].x > 42 * T },
+      { bot: (m, j, i) => (j === casco(m) ? hacia(j, 52 * T + 8) : m.botones[1].activo ? pasar(m, j, i ? 62 * T - i * 13 : 67 * T) : 0),
+        hasta: (m) => m.jugadores.slice(0, -1).every((j) => j.x > 56 * T) },
+      { bot: (m, j, i) => (j === casco(m) ? !m.poder(j) ? 0 : Math.abs(j.x - 63.5 * T - 2) > 1 ? hacia(j, 63.5 * T + 2) : pulso(m, ENTRAR) : i ? 0 : casco(m).x > 63 * T ? pasar(m, j, 64 * T) : 0),
+        hasta: (m) => m.poder(m.jugadores[0]) === 'romper' },
+      { bot: (_m, _j, i) => (i ? 0 : DER), hasta: (m) => m.botones[3].activo },
+      { bot: (m, j, i) => (!i ? gira(m, j, 78 * T, -1) || (j.x < 79 * T ? 0 : hacia(j, 86.5 * T + 2)) : 0), hasta: (m) => m.jugadores[0].s < 0 },
+      { bot: (m, j, i) => (i ? 0 : hacia(j, 86.5 * T + 2)), hasta: (m) => Math.abs(m.jugadores[0].x - 86.5 * T - 2) < 2 },
+      { bot: (m, j, i) => (i ? 0 : j.s < 0 ? gira(m, j, 86.5 * T + 2, 1) : j.y > 11 * T && j.piso ? DER : 0), hasta: (m) => m.farol.de >= 0 },
+      { bot: (m, j, i) => (i ? 0 : gira(m, j, 86.5 * T + 2, -1)), hasta: (m) => m.jugadores[0].s < 0 && m.jugadores[0].y < 5 * T },
+      { bot: (m, j, i) => (j.x > 92 * T ? (j.s < 0 ? pulso(m, ACCION) | DER : pasar(m, j, 102 * T + i * 13)) : j.s < 0 ? DER : gira(m, j, 78 * T, -1)),
+        hasta: (m) => m.jugadores.every((j) => j.s > 0 && j.piso && j.x > 92 * T) }, fin];
+  })(),
 };
 export default planes;

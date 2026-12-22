@@ -1,6 +1,6 @@
 {
   "nombre": "Que no quede nadie",
-  "pista": "En las cintas el tragón gana terreno. Acción atrae al que quedó atrás y lo lanza adelante: después le toca a otro.",
+  "pista": "La tecla Acción atrae y lanza. En las cintas el tragón gana terreno: no dejen atrás a nadie.",
   "reglas": {"niebla":3.2,"mano":8},
   "mapa": [
     "..............##############.....#########.....##################......########################.....................",

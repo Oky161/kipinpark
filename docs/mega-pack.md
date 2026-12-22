@@ -93,15 +93,15 @@ Los 11 actuales suman 38 nuevos y los dos mundos nuevos, 18.
 ### 8. Cada uno lo suyo
 | Archivo | Nombre | Usa | Idea central | Dif. |
 |---|---|---|---|---|
-| `88-lanzar-el-casco` | Lanzar el casco * | `mano`, habilidad `romper`, bloque agrietado, puente, `reaparecer` | Del otro lado del pozo hay un muro agrietado. Lanzan a quien lleva el casco; rompe, arma el puente y deja el casco para el que tiene que romper más adelante. | 3 |
-| `89-carro-a-oscuras` | Carro a oscuras | vehículo, `oscuro`, `escondido`, semillas, `reaparecer` | Desde el carro se ve poco: hay que ir despacio y bajar a mirar antes de cada salto. La lámpara aparece con todas las semillas, y algunas solo se alcanzan desde el techo del carro. | 4 |
-| `90-alas-y-viento` | Alas y viento | habilidad `planear`, ventiladores con botón, `reaparecer` | El viento lleva lejos a quien planea con otro encima. Los que esperan cambian la dirección con dos botones para que esquive los pozos, y después les toca a ellos. | 4 |
+| `88-lanzar-el-casco` | Lanzar el casco * | `mano`, habilidad `romper`, bloque agrietado, puente, `reaparecer` | Del otro lado del pozo hay un muro agrietado. Lanzan a quien lleva el casco; rompe, arma el puente y deja el casco para el que tiene que romper más adelante. También sirve que otro lo reemplace en el botón y seguir con el casco puesto. | 3 |
+| `89-carro-a-oscuras` | Carro a oscuras | vehículo, `oscuro`, `escondido`, semillas, `reaparecer` | Desde el carro se ve poco: hay que ir despacio y bajar a mirar antes de cada salto. La lámpara aparece con todas las semillas, y algunas solo se alcanzan saltando con el carro: a su techo no se puede subir, porque tocarlo es subirse. | 4 |
+| `90-alas-y-viento` | Alas y viento | habilidad `planear`, ventiladores con botón, `reaparecer` | El viento lleva lejos a quien planea con otro encima. Los que esperan cambian la dirección con dos botones para que esquive los pozos, y después les toca a ellos. El viento desarma la pila: con otro encima se planea desde una torre, y el viento sirve de ascensor para subir. | 4 |
 
 ### 9. Patas para arriba
 | Archivo | Nombre | Usa | Idea central | Dif. |
 |---|---|---|---|---|
 | `91-mudanza-por-el-techo` | Mudanza por el techo | marcadores, bloque, imán, botón de caja, `reaparecer` | La caja cambia de piso a techo cada vez que toca una flecha. Los que empujan tienen que cambiar con ella, y quien lleva el imán la frena antes de que se pase. | 4 |
-| `92-romper-el-techo` | Romper el techo * | `girar: "propia"`, habilidad `romper`, bloque agrietado | Quien lleva el casco se da vuelta y cae contra el techo agrietado. Eso abre el paso de los demás, que desde arriba liberan el suyo. El casco se deja con Interactuar para romper el piso del otro lado. | 4 |
+| `92-romper-el-techo` | Romper el techo * | `girar: "propia"`, habilidad `romper`, bloque agrietado | Quien lleva el casco se da vuelta y cae contra el techo agrietado. Eso abre el paso de los demás, que desde arriba liberan el suyo. El casco se deja con Interactuar para romper el piso del otro lado: baja por un hueco con un rayo, por donde nadie pasa. | 4 |
 | `93-doble-cara` | Doble Cara * | **jefe**; `girar: "propia"`, rayos acostados | Ver sección 3. | 5 |
 
 ### 10. Sin ayuda
@@ -109,15 +109,15 @@ Pruebas individuales: nada escala, nadie ayuda y no se reaparece. El peligro se 
 
 | Archivo | Nombre | Usa | Idea central | Dif. |
 |---|---|---|---|---|
-| `94-sin-frenar` | Sin frenar | `camara` con avance, pisos frágiles, botón prohibido | La cámara no deja quedarse a pensar. Las calaveras van a la distancia justa y los pisos frágiles castigan al que se apura. Cada uno mantiene su propio ritmo. | 4 |
-| `95-vuelo-rasante` | Vuelo rasante | `vuelo`, `gravedad`, rayos, espinas | Cada uno cruza aleteando un pasillo que sube y baja, con espinas arriba y abajo. Los rayos obligan a quedarse en el aire en el lugar. | 4 |
-| `96-elegir-antes-del-rojo` | Elegir antes del rojo * | `girar: "propia"`, `semaforo`, cintas, espinas | En rojo las cintas siguen llevando y no se puede caminar, saltar ni girar. En verde cada uno mira qué espinas vienen y decide si espera el rojo en el piso o en el techo. | 5 |
+| `94-sin-frenar` | Sin frenar | `camara` con avance, pisos frágiles, botón prohibido | La cámara no deja quedarse a pensar. Las calaveras van a la distancia justa y los pisos frágiles castigan al que se apura. Cada uno mantiene su propio ritmo. Los pisos se cruzan de a dos, y el borde derecho de la cámara también frena. | 4 |
+| `95-vuelo-rasante` | Vuelo rasante | `vuelo`, `gravedad`, rayos, espinas | Cada uno cruza aleteando un pasillo que sube y baja, con espinas abajo y rayos acostados en el techo: las espinas solo cuelgan con gravedad invertida, que no se combina con `vuelo`. Los otros rayos obligan a quedarse en el aire en el lugar. | 4 |
+| `96-elegir-antes-del-rojo` | Elegir antes del rojo * | `girar: "propia"`, `semaforo`, cintas, espinas | En rojo las cintas siguen llevando y no se puede caminar, saltar ni girar. En verde cada uno mira qué espinas vienen y decide si espera el rojo en el piso o en el techo. Cámara propia, para verlas con tiempo. | 5 |
 
 ### 11. Bajo presión
 | Archivo | Nombre | Usa | Idea central | Dif. |
 |---|---|---|---|---|
-| `97-que-no-quede-nadie` | Que no quede nadie * | `niebla`, `mano`, cintas en contra | El tragón gana terreno en las cintas. Los de adelante atraen a los de atrás y los lanzan al tramo siguiente, en cadena. | 4 |
-| `98-la-camara-no-frena` | La cámara no frena | `semaforo`, `camara` con avance, `reaparecer` | En rojo no se puede caminar, pero la cámara empuja igual. Antes de cada rojo hay que pararse lejos del borde y dejar lugar para todos: el último empuja a la fila. | 4 |
+| `97-que-no-quede-nadie` | Que no quede nadie * | `niebla`, `mano`, cintas en contra | El tragón gana terreno en las cintas. Los de adelante atraen a los de atrás y los lanzan al tramo siguiente, en cadena. Van por túneles de una casilla: saltando, las cintas no frenan. | 4 |
+| `98-la-camara-no-frena` | La cámara no frena | `semaforo`, `camara` con avance, `reaparecer` | En rojo no se puede caminar, pero la cámara empuja igual. Antes de cada rojo hay que pararse lejos del borde y dejar lugar para todos: el último empuja a la fila. Solo hay pozos, sin espinas: el que cae vuelve. | 4 |
 | `99-correr-cuesta` | Correr cuesta | `niebla`, `energia`, cintas | Hay que escapar, pero correr gasta la barra de todos. Las cintas van apenas más rápido que el tragón, y quien va encima de otro no gasta. | 5 |
 
 ### 12. Mezclas
