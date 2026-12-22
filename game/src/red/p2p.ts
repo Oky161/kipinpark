@@ -1,10 +1,14 @@
 // Conexión directa entre navegadores. PeerJS solo presenta a los jugadores; la partida no pasa por él.
 import { Peer, DataConnection } from 'peerjs';
 import { COLA_MAX, Conexion, ESPERA, Eventos, SILENCIO } from './conexion';
-import { Anfitrion, Canal, LARGO_CODIGO, LETRAS, Lector, leerSala, limpiarCodigo, rechazo } from './sala';
+import { abrirRapido } from './rapido';
+import { Anfitrion, Canal, CanalRapido, LARGO_CODIGO, LETRAS, leerSala, limpiarCodigo, rechazo } from './sala';
 import { VERSION } from './version';
+import { REPETIR, Visitante } from './visitante';
 
 const PREFIJO = 'tukipark-v1-';
+/** Largo máximo de un mensaje del canal rápido: lo que manda un invitado y lo que manda el host. */
+const TOPE_INVITADO = 512, TOPE_HOST = 64 * 1024;
 
 const nuevoCodigo = () => {
   // 31 letras: se descartan los bytes que harían a unas más probables que otras.
@@ -46,7 +50,10 @@ export function crear(nombre: string, ev: Eventos, intento = 0): Conexion {
   peer.on('open', () => { if (!abierta) { abierta = true; clearTimeout(limite); anfitrion.anunciar(); } });
   peer.on('connection', (c) => {
     const canal = canalDe(c);
-    c.on('open', () => anfitrion.abrir(canal, performance.now()));
+    c.on('open', () => {
+      canal.rapido = abrirRapido(c, TOPE_INVITADO, (m) => anfitrion.recibirRapido(canal, m, performance.now()));
+      anfitrion.abrir(canal, performance.now());
+    });
     c.on('data', (m) => anfitrion.recibir(canal, m, performance.now()));
     c.on('close', () => anfitrion.cerrar(canal));
     c.on('error', () => anfitrion.cerrar(canal));
@@ -58,7 +65,14 @@ export function crear(nombre: string, ev: Eventos, intento = 0): Conexion {
     clearTimeout(limite);
     if (e.type === 'unavailable-id' && intento < 3) { cerrar(); otra = crear(nombre, ev, intento + 1); } else fallar(motivoDe(e.type));
   });
-  return { teclas() {}, color: (c) => (otra ? otra.color(c) : anfitrion.color(c)), pausa: () => (otra ? otra.pausa() : anfitrion.pausa()), elegir: (n) => (otra ? otra.elegir(n) : anfitrion.elegir(n)), publicar: (p) => (otra ? otra.publicar(p) : anfitrion.publicar(p)), cerrar };
+  return {
+    teclas() {},
+    color: (c) => (otra ?? anfitrion).color(c),
+    pausa: () => (otra ?? anfitrion).pausa(),
+    elegir: (n) => (otra ?? anfitrion).elegir(n),
+    publicar: (p) => (otra ? otra.publicar(p) : anfitrion.publicar(p, performance.now())),
+    cerrar,
+  };
 }
 
 export function entrar(entrada: string, nombre: string, niveles: number, ev: Eventos): Conexion {
@@ -67,30 +81,48 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
   let cerrada = false;
   let dentro = false;
   let visto = performance.now();
-  const lector = new Lector(niveles, () => { if (con?.open) con.send({ t: 'entera' }); });
+  let rapido: CanalRapido | null = null;
+  const mandar = (m: unknown) => { if (con?.open) con.send(m); };
+  const visitante = new Visitante(niveles, mandar, { abierto: () => !!rapido?.abierto(), enviar: (m) => !!rapido?.enviar(m) });
+  const repeticion = setInterval(() => visitante.repetir(), REPETIR);
   const latido = setInterval(() => {
-    if (con?.open) con.send({ t: 'vivo' });
+    mandar({ t: 'vivo' });
+    visitante.latido();
     if (dentro && performance.now() - visto > SILENCIO) fallar('Se cortó la conexión con el host.');
   }, 1000);
   const limite = setTimeout(() => { if (!dentro) fallar('No se pudo conectar directo con el host. Puede que una de las dos redes lo bloquee.'); }, ESPERA);
-  const cerrar = () => { cerrada = true; clearInterval(latido); clearTimeout(limite); peer.destroy(); };
+  const cerrar = () => { cerrada = true; clearInterval(latido); clearInterval(repeticion); clearTimeout(limite); peer.destroy(); };
   const fallar = (motivo: string) => { if (!cerrada) { cerrar(); ev.fin(motivo); } };
 
   peer.on('open', () => {
     if (con) return;
     const c = con = peer.connect(PREFIJO + limpiarCodigo(entrada), { reliable: true, serialization: 'json' });
-    c.on('open', () => c.send({ t: 'hola', nombre, v: VERSION }));
+    const partida = (d: unknown) => { const p = visitante.leer(d); if (p) ev.paquete(p); };
+    c.on('open', () => {
+      c.send({ t: 'hola', nombre, v: VERSION });
+      rapido = abrirRapido(c, TOPE_HOST, (m: any) => {
+        if (cerrada || !m || typeof m !== 'object') return;
+        visto = performance.now();
+        visitante.llegoRapido(visto);
+        if (m.t === 'host' && dentro) partida(m.d);
+      }, () => visitante.latido());
+    });
     c.on('data', (m: any) => {
       if (cerrada || !m || typeof m !== 'object') return;
       visto = performance.now();
       const no = rechazo(m);
       if (no) fallar(no);
       else if (m.t === 'sala') { const s = leerSala(m.s); if (s) { dentro = true; ev.sala(s); } }
-      else if (m.t === 'host' && dentro) { const p = lector.leer(m.d); if (p) ev.paquete(p); }
+      else if (m.t === 'host' && dentro) partida(m.d);
     });
     c.on('close', () => fallar('El host cerró la sala.'));
     c.on('error', () => fallar('Se cortó la conexión con el host.'));
   });
   peer.on('error', (e) => { if (!dentro) fallar(motivoDe(e.type)); });
-  return { teclas: (b) => { if (con?.open) con.send({ t: 'teclas', b }); }, color: (c) => { if (con?.open) con.send({ t: 'color', c }); }, pausa: () => { if (con?.open) con.send({ t: 'pausa' }); }, elegir() {}, publicar() {}, cerrar };
+  return {
+    teclas: (b) => { if (con?.open) visitante.teclas(b, performance.now()); },
+    color: (c) => mandar({ t: 'color', c }),
+    pausa: () => mandar({ t: 'pausa' }),
+    elegir() {}, publicar() {}, cerrar,
+  };
 }
