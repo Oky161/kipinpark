@@ -10,10 +10,10 @@ export function canones({ a, f, mezcla, im }: Cuadro): void {
 
 export function bichos({ a, f, mezcla, im, ahora }: Cuadro): void {
   for (const b of f.bichos) {
-    const x = mezcla(a.bichos.find((q) => q.id === b.id)?.x ?? b.x, b.x);
+    const p = a.bichos.find((q) => q.id === b.id) ?? b, x = mezcla(p.x, b.x);
     if (!b.clase) {
       const pata = Math.floor(ahora / 140) % 2;
-      im.pieza(`bicho-${pata}`, 12, 10, () => pintarBicho(pata), x, b.y, b.dir < 0);
+      im.pieza(`bicho-${pata}`, 12, 10, () => pintarBicho(pata), x, mezcla(p.y, b.y), b.dir < 0);
       continue;
     }
     // El gomoso se aplasta un poco al avanzar; el erizo camina a pasitos.

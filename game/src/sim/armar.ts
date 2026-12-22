@@ -1,6 +1,7 @@
 // Pone en el mundo lo que dice el mapa del nivel.
 import { ALTO, ANCHO, ARCO, GRAVEDAD, T } from './constantes';
 import { Encastre, LADO } from './encastre';
+import { nacer } from './sistemas/jefe';
 import { cuelga, escalar, mando, zonasDe } from './nivel';
 import type { Mundo } from './mundo';
 import type { Caja, Objeto } from './tipos';
@@ -85,7 +86,7 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
     }
     case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: false }); break;
     case 'bloque':
-      w.bloques.push({ ...z, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, pide: escalar(o.empuje, n), hay: 0, de: o.dueno ? dueno(o.dueno) : 0 });
+      w.bloques.push({ ...z, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, pide: escalar(o.empuje, n), hay: 0, lado: 0, de: o.dueno ? dueno(o.dueno) : 0 });
       break;
     case 'ascensor':
       w.ascensores.push({ ...z, h: 8, tipo: 'ascensor', base: z.y, tope: z.y - o.sube * T,
@@ -123,9 +124,10 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
       break;
     case 'rayo': w.rayos.push({ ...z, prendido: segundos(o.prendido ?? 1), apagado: segundos(o.apagado ?? 0), canal: o.canal ?? '', e: 0 }); break;
     case 'tamano': w.tamanos.push({ ...z, a: o.a }); break;
+    case 'jefe': w.jefe = nacer(o, z, w.desde.fase, n); break;
     case 'diana': w.dianas.push({ ...z, canal: o.canal, activo: false, faltan: escalar(o.pide ?? 1, n) }); break;
     case 'ladrillo':
-      for (const { x, y } of casillas(z)) w.ladrillos.push({ x, y, w: T, h: T, golpes: o.golpes ?? 1, grupo: letra });
+      for (const { x, y } of casillas(z)) w.ladrillos.push({ x, y, w: T, h: T, golpes: o.golpes ?? 1, grupo: letra, entero: o.golpes ?? 1, vuelve: segundos(o.vuelve ?? 0) });
       if (o.canal) w.muros.push({ grupo: letra, canal: o.canal });
   }
 }

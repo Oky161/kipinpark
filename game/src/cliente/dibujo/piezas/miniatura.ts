@@ -1,5 +1,5 @@
 // El nivel en chiquito, para elegirlo en la sala.
-import { Mundo, Nivel, T, acostado, cuelga, rampasDe } from '../../../sim/mundo';
+import { Mundo, Nivel, T, acostado, cuelga, jefeDe, rampasDe } from '../../../sim/mundo';
 import { LADO } from '../../../sim/encastre';
 import { SUELTOS, hex, pintarEn, tinte } from '../sprites';
 import { G, Pintor, r } from './comun';
@@ -9,6 +9,7 @@ import { TONO_GRAVEDAD, flechasGravedad, pintarGiro, pintarGravedad, pintarImpul
 import { pintarAscensor, pintarBoton, pintarCajon, pintarCinta, pintarCompuerta, pintarHongo, pintarLosa, pintarMarco,
   pintarPasable, pintarPiso, pintarPlataforma, pintarPuente } from './mecanismos';
 import { pintarBicho, pintarCanon, pintarEmisor, pintarProhibido, zigzag } from './peligros';
+import { pintarMuro, pintarOjo, pintarRodador } from './jefe';
 import { pintarGrieta, pintarLadrillo } from './pelotas';
 import { RUEDAS, pintarCarro } from './vehiculo';
 
@@ -84,6 +85,11 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   for (const q of f.pisos) en(pintarPiso(false), q.x, q.y, T, 6);
   for (const q of f.canones) en(pintarCanon(false), q.x, q.y, T, T, q.dir < 0);
   for (const q of f.botones) en(pintarBoton(false, q.fijo), q.x - 1, q.techo ? q.y : q.y - 4, q.w + 2, 8, false, q.techo);
+  if (f.jefe) {
+    const q = f.jefe;
+    en(jefeDe(n)!.aspecto === 'muro' ? pintarMuro('calmo') : pintarRodador('calmo'), q.x, q.y, q.w, q.h, q.dir > 0);
+    for (const o of q.ojos) en(pintarOjo(false), q.x + 1, o.y, 22, o.h);
+  }
   for (const q of f.bichos) if (q.clase) suelto(q.clase === 1 ? 'gomoso' : 'erizo', q.x, q.y); else en(pintarBicho(0), q.x, q.y, 12, 10, true);
   for (const q of f.ladrillos) en(pintarLadrillo(q.golpes), q.x, q.y, T, T);
   for (const q of f.grietas) en(pintarGrieta, q.x, q.y, T, T);

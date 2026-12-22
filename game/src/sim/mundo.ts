@@ -5,6 +5,7 @@ import { Encastre } from './encastre';
 import { PASE, T } from './constantes';
 import { invertible, rampasDe } from './nivel';
 import { armar } from './armar';
+import { enFase } from './fases';
 import { sacarFoto } from './foto';
 import { moverJugadores } from './jugador';
 import { empujarBloques } from './sistemas/bloques';
@@ -15,28 +16,36 @@ import { tironear } from './sistemas/cuerda';
 import { orientar } from './sistemas/gravedad';
 import { llevarEscudos, moverPoderes } from './sistemas/habilidades';
 import { llevarFarol, pasarFarol } from './sistemas/farol';
+import { contarPisadas, empezarFase, moverJefe } from './sistemas/jefe';
 import { mecanismos } from './sistemas/mecanismos';
 import { peligros } from './sistemas/peligros';
 import { encastrar, niebla, prohibidoApretado, repartir, senal, terminar } from './sistemas/reglas';
 import { revivir } from './sistemas/reaparecer';
 import { manejar } from './sistemas/vehiculo';
 import type {
-  Ascensor, Bicho, Bloque, Boton, Caja, Canon, Compuerta, Da, Diana, Fantasma, Fase, Foto, Impulsor, Jugador, Ladrillo, Nivel, Pelota, Piso,
+  Ascensor, Bicho, Bloque, Boton, Caja, Canon, Compuerta, Da, Diana, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Nivel, Pelota, Piso,
   Plataforma, Poder, Puente, Rampa, Rayo, Reglas, Roca, Tamano, Tiro, Vehiculo, Viento, Zona,
 } from './tipos';
 
 export { DER, ENTRAR, IZQ, SALTAR } from './teclas';
 export { ALTO, ANCHO, ANCHO_VISTA, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 export { acostado } from './geometria';
+export { enFase, jefeDe } from './fases';
 export { cuelga, escalar, invertible, mando, parte, rampasDe } from './nivel';
 export { validar } from './validar';
-export type { Caja, Cantidad, Da, Fase, Foto, Jugador, Nivel, Objeto, Rampa, Reglas, Tamano } from './tipos';
+export type { Caja, Cantidad, Da, Fase, Foto, Jugador, Nivel, Objeto, ObjetoJefe, Rampa, Reglas, Tamano } from './tipos';
+
+/** Desde dónde se arma un nivel con jefe: en qué fase y cuántos pasos van desde que empezó. */
+export interface Desde { fase: number; tick: number }
 
 export class Mundo {
   readonly ancho: number;
   readonly alto: number;
   readonly reglas: Reglas;
+  /** Con jefe, solo lo que hay en esta fase. */
+  readonly nivel: Nivel;
   fase: Fase = 'jugando';
+  /** Pasos desde que empezó el nivel, contando los intentos anteriores si se volvió a una fase. */
   tick = 0;
   /** Las teclas de cada uno en este paso, ya repartidas. */
   entradas = new Map<number, number>();
@@ -71,6 +80,7 @@ export class Mundo {
   fantasmas: Fantasma[] = [];
   rayos: Rayo[] = [];
   rocas: Roca[] = [];
+  jefe: Jefe | null = null;
   /** Paso en el que sale el próximo obstáculo de la oleada. */
   lanzadas = 0;
 
@@ -99,6 +109,8 @@ export class Mundo {
   pelotas: Pelota[] = [];
   dianas: Diana[] = [];
   ladrillos: Ladrillo[] = [];
+  /** Los que se rompieron y van a volver, y en cuántos pasos. */
+  rotos: { l: Ladrillo; t: number }[] = [];
   /** Grupos de ladrillos que activan un canal al romperse todos. */
   muros: { grupo: string; canal: string }[] = [];
   pintadas = new Map<number, number>();
@@ -131,7 +143,9 @@ export class Mundo {
   /** Lo que se mueve un píxel cada tantos pasos avanza a tirones: cuánto correr el dibujo en este paso para que se vea parejo. */
   corrido = new Map<Caja, { x: number; y: number }>();
 
-  constructor(readonly nivel: Nivel, ids: number[], private azar = 1) {
+  constructor(private entero: Nivel, ids: number[], private azar = 1, readonly desde: Desde = { fase: 1, tick: 0 }) {
+    const nivel = this.nivel = enFase(entero, desde.fase, ids.length);
+    this.tick = desde.tick;
     this.ancho = nivel.mapa[0].length * T;
     this.alto = nivel.mapa.length * T;
     this.reglas = nivel.reglas ?? {};
@@ -164,6 +178,16 @@ export class Mundo {
   /** Borde izquierdo de la cámara que avanza sola; -1 si no es de esas. */
   camara(): number { return typeof this.reglas.camara === 'object' ? this.encuadre : -1; }
 
+  /** Al morir, desde dónde se sigue; nada si es desde el principio. */
+  vuelta(): Desde | undefined { return this.jefe?.datos.muerte === 'fase' ? { fase: this.jefe.fase, tick: this.tick } : undefined; }
+
+  /** Arma todo de nuevo en otra fase del jefe, sin cortar la partida. */
+  pasarFase(fase: number): void {
+    const { jugadores, entradas } = this;
+    Object.assign(this, new Mundo(this.entero, jugadores.map((j) => j.id), this.azar, { fase, tick: this.tick }), { entradas });
+    empezarFase(this, jugadores);
+  }
+
   foto(): Foto { return sacarFoto(this); }
 
   /** Un paso de 1/60 de segundo. El orden de las etapas define la física: cambiarlo cambia el juego. */
@@ -180,10 +204,12 @@ export class Mundo {
     orientar(this);
     peligros(this);
     const firmes = empujarBloques(this);
+    moverJefe(this);
     manejar(this);
     if (this.fase !== 'jugando') return;
     tironear(this);
     if (!moverJugadores(this, firmes)) return;
+    contarPisadas(this);
     if (prohibidoApretado(this)) { this.fase = 'derrota'; return; }
     pasarFarol(this);
     moverPoderes(this);

@@ -55,5 +55,10 @@ export const HUECO = 4.5;
 export const TAMANOS = { chico: { w: 7, h: 8 }, normal: { w: ANCHO, h: ALTO }, grande: { w: 20, h: 26 } };
 /** Símbolos del mapa que son pared: suelo y cintas. */
 export const SOLIDOS = '#<>';
+/** Jefes, en pasos: descanso entre fases, salto a su lugar y lo que tarda en sacar las púas, cuánto aguanta mareado si sueltan la caja, golpe de pelota, caída final y pelota trabada.
+ * `frena`: píxeles que rueda, como mínimo, antes de que lo paren. */
+export const JEFE = { descanso: 120, salto: 50, aterriza: 25, suelta: 30, aturdido: 90, cae: 90, trabada: 90, frena: 96 };
+/** Lo que baja, en píxeles, cuando queda panza arriba. */
+export const PANZA = 20;
 /** Tope de casillas que puede haber para pintar. */
 export const PINTABLES = 400;

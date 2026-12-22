@@ -157,6 +157,44 @@ Cae hacia arriba quien esté en una zona invertida, haya tocado un marcador, lle
 - La caja sube con los empujadores de siempre. En la firme se queda; en la resbalosa baja si nadie la sostiene. La pelota siempre rueda para abajo.
 - El vehículo sube solo las suaves, más lento, y las baja más rápido. Una empinada lo frena como una pared. No resbala.
 
+## Implementadas (tanda 9)
+
+### Jefes
+Objeto `jefe`, uno por nivel y solo en campaña. Se combina con las reglas `pelotas`, `gravedad`, `girar` y `mano`. Lo usan El Rodador y El Muro.
+
+| Parámetro | Valor |
+|---|---|
+| `aspecto` | cómo se dibuja: `rodador` o `muro` |
+| `canal` | se activa al vencerlo; tiene que abrir una compuerta |
+| `calma` | opcional: canal activo mientras no avisa ni ataca. Un rayo con ese canal se prende solo cuando ataca, y avisa con él |
+| `muerte` | `todo`: se vuelve al principio. `fase`: a la fase en la que se estaba. En los dos casos, si cambia la gente o se reinicia desde la pausa, al principio |
+| `puas` | `true`: mata al tocarlo, salvo mareado. Sin púas es una pared |
+| `mira` | `izq` (si no se pone) o `der` |
+| `fases` | lista, en orden; cada una con lo que sigue |
+
+| De cada fase | Valor |
+|---|---|
+| `golpes` | cuántos aguanta, de 1 a 5 |
+| `debil` | `pisar`: caerle en la panza cuando quedó tirado. `pelota`: un pelotazo en los ojos |
+| `pide` | cantidad de jugadores distintos: que lo pisen en el mismo mareo, o que toquen la pelota antes de que sirva. Se ve el número sobre el jefe o sobre la pelota |
+| `ritmo` | segundos entre un ataque y otro |
+| `patron` | lista de ataques, que se repite |
+| `ojos` | con `pelota`: `altos` (lista, casillas del piso al medio de cada ojo), `mide`, `mueve` (cuánto sube y baja) y `dura` (segundos que queda cerrado; hay que tenerlos cerrados a todos a la vez) |
+
+| Ataque | Parámetros, además de `aviso` (0,8 s o más) |
+|---|---|
+| `embiste` | `desde` (`izq` o `der`), `vel` (píxeles por paso) y `mareo` (segundos). Cruza rodando; la caja que alguien sostiene en contra lo frena y lo deja tirado mientras la sigan sosteniendo. La que nadie sostiene sale volando y vuelve a su lugar |
+| `dispara` | `alturas` (casillas desde el piso, 1 es al ras), `veces`, `cada` y `vel`. Un escudo contra la boca no lo deja salir |
+| `suelta` | `en`: columnas donde cae un bicho. No suelta más si quedan |
+
+Entre fases hay 2 segundos sin peligro: las piezas vuelven a su lugar y todos caen en el inicio. La cuenta de pasos no se corta al volver a una fase.
+
+Lo que cambia con las fases, solo en niveles con jefe:
+- `fases` en cualquier otro objeto: en cuáles existe, contando desde 1.
+- Una lista en cualquier parámetro es un valor por fase: `"golpes": [1, 2, 1]`.
+- Objeto `simbolo`: pone en su lugar un símbolo del mapa (`es`), para que también pueda depender de la fase; `cuantos` limita la cantidad, de izquierda a derecha. Sirve también para `P`.
+- `vuelve` en un `ladrillo`: segundos hasta que aparece de nuevo. No aparece encima de nadie. Sirve también sin jefe.
+
 ## Modos
 
 - Campaña: los niveles sin `modo`.

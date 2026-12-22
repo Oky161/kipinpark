@@ -9,6 +9,7 @@ import { cuerdaDeja } from './sistemas/cuerda';
 import { alcanzaFarol } from './sistemas/farol';
 import { caer } from './sistemas/gravedad';
 import { agrandar, girar, golpear, soltarPoder, usarMano } from './sistemas/habilidades';
+import { hiere, pisarJefe } from './sistemas/jefe';
 import { encima, moverX, pila, subir } from './sistemas/movimiento';
 import { mortales } from './sistemas/peligros';
 import { resbalon } from './sistemas/rampas';
@@ -89,10 +90,11 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
     if (caia * j.s > 2 && !j.vy) golpear(w, j, 0, j.s);
   }
   const pisado = pisarBicho(w, j);
+  if (w.jefe) pisarJefe(w.jefe, j);
   juntar(w, j, nuevo);
   despegar(w, j);
   const vacio = afuera(w, j, j.s);
-  if (vacio || [...mortales(w), ...w.rocas, ...w.bichos.filter((b) => b !== pisado)].some((p) => toca(j, p))) return morir(w, j, vacio);
+  if (vacio || [...mortales(w), ...w.rocas, ...w.bichos.filter((b) => b !== pisado && !b.vuelo)].some((p) => toca(j, p)) || (w.jefe && hiere(w.jefe, j))) return morir(w, j, vacio);
   const posta = w.postas.findIndex((p) => toca(j, p));
   if (posta >= 0) j.posta = posta;
   if (alcanzaFarol(w, j)) w.farol.de = j.id;

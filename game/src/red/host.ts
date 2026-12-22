@@ -1,5 +1,5 @@
 // Corre solo en el navegador del host: simula y publica fotos del mundo.
-import { Mundo, Nivel, Foto } from '../sim/mundo';
+import { Desde, Mundo, Nivel, Foto } from '../sim/mundo';
 import { ColaTeclas } from './cola';
 
 export type Paquete = { k: 'nivel'; n: number } | { k: 'foto'; f: Foto } | { k: 'espera' } | { k: 'pausa'; de: number };
@@ -50,10 +50,11 @@ export class Host {
     if (ids.length < 2) this.esperar(); else this.empezar(this.n);
   }
 
-  empezar(n: number): void {
+  /** `desde`: la fase del jefe a la que se vuelve; si falta, desde el principio. */
+  empezar(n: number, desde?: Desde): void {
     if (this.ids.length < 2 || !this.niveles[n]) return;
     this.n = n;
-    this.mundo = new Mundo(this.niveles[n], [...this.ids].sort((a, b) => a - b), Math.floor(Math.random() * 2 ** 31));
+    this.mundo = new Mundo(this.niveles[n], [...this.ids].sort((a, b) => a - b), Math.floor(Math.random() * 2 ** 31), desde);
     this.finEn = 0;
     this.pausa = 0;
     this.publicar({ k: 'nivel', n });
@@ -77,7 +78,7 @@ export class Host {
     if (m.fase === 'jugando') { if (publicar) this.publicar({ k: 'foto', f: m.foto() }); return; }
     if (!this.finEn) { this.finEn = ahora + (m.fase === 'fin' ? PAUSA_PUNTAJE : PAUSA_FIN); this.publicar({ k: 'foto', f: m.foto() }); }
     else if (ahora >= this.finEn) {
-      if (m.fase !== 'victoria') this.empezar(this.n);
+      if (m.fase !== 'victoria') this.empezar(this.n, m.vuelta());
       else if (this.niveles[this.n + 1] && !this.niveles[this.n + 1].modo) this.empezar(this.n + 1);
       else this.esperar();
     }

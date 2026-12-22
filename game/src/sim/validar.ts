@@ -1,7 +1,9 @@
 // Revisa el formato de un nivel. Cada función mira una familia y anota los problemas que encuentra.
 import { ANCHO_VISTA, ARCO, CARRO, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
+import { enFase, jefeDe } from './fases';
 import { toca } from './geometria';
 import { escalar, invertible } from './nivel';
+import { revisarJefe } from './validar-jefe';
 import type { Caja, Nivel, Objeto } from './tipos';
 
 /** Símbolos con significado propio: no se pueden usar como letra de un objeto. */
@@ -9,11 +11,11 @@ const FIJOS = `${SOLIDOS}.PLG^S~*%!$&?)(@_=-`;
 const REGLAS = ['cuerda', 'tiempo', 'relojes', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia',
   'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar'];
 const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar'];
-const CANTIDADES = ['todos', 'mitad', 'doble'];
+const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto'];
 const esCantidad = (c: unknown) => CANTIDADES.includes(c as string) || (c as number) > 0;
 
 /** Lo que activa un canal. */
-const activa = (o: Objeto) => o.tipo === 'boton' || o.tipo === 'diana' || o.tipo === 'ladrillo';
+const activa = (o: Objeto) => o.tipo === 'boton' || o.tipo === 'diana' || o.tipo === 'ladrillo' || o.tipo === 'jefe';
 
 /** Lo que comparten todas las revisiones. */
 interface Revision {
@@ -30,6 +32,15 @@ interface Revision {
 
 /** Devuelve los problemas de un archivo de nivel; vacío si está bien. */
 export function validar(n: Nivel): string[] {
+  const jefe = revisarJefe(n, esCantidad), fases = jefeDe(n)?.fases;
+  if (!Array.isArray(fases)) return [...revisar(n), ...jefe];
+  // Con jefe, cada fase es un mapa distinto: tienen que estar bien todas, con pocos y con muchos.
+  const e = new Set(jefe);
+  fases.forEach((_, i) => { for (const k of [2, 8]) revisar(enFase(n, i + 1, k)).forEach((p) => e.add(p)); });
+  return [...e];
+}
+
+function revisar(n: Nivel): string[] {
   const objetos = Object.values(n.objetos);
   const r: Revision = { n, e: [], texto: n.mapa.join(''), objetos, de: (t) => objetos.filter((o) => o.tipo === t), zonas: [], invertidas: [], rampas: [] };
   for (const revisar of [revisarMapa, revisarObjetos, revisarReglas, revisarCamara, revisarHabilidades, revisarVehiculo, revisarGravedad,
@@ -62,7 +73,7 @@ function revisarObjetos(r: Revision): void {
       const problema = revisarPieza(r, o, { x, y, w: new Set(xs).size, h: new Set(ys).size }, [...new Set(xs)], z.w * z.h);
       for (const p of problema) e.push(`${letra} ${p}`);
     }
-    if (!activa(o) && 'canal' in o && !r.objetos.some((b) => activa(b) && 'canal' in b && b.canal === o.canal)) e.push(`${letra} no tiene botón en su canal`);
+    if (!activa(o) && 'canal' in o && !r.objetos.some((b) => activa(b) && (('canal' in b && b.canal === o.canal) || (b.tipo === 'jefe' && b.calma === o.canal)))) e.push(`${letra} no tiene botón en su canal`);
   }
 }
 
@@ -173,7 +184,8 @@ function revisarSemillas({ n, e, texto, de }: Revision): void {
 function revisarPelotas({ n, e, texto, objetos }: Revision): void {
   const { pelotas: cuantas, duelo, tiempo } = n.reglas ?? {}, hay = texto.split('(').length - 1;
   const sirve = duelo === 'territorio' || objetos.some((o) => o.tipo === 'diana' || o.tipo === 'ladrillo');
-  if (hay > 0 !== sirve) e.push('las pelotas van con dianas, ladrillos o el duelo de territorio');
+  // Las del jefe se revisan con él.
+  if (hay > 0 !== sirve && !objetos.some((o) => o.tipo === 'jefe')) e.push('las pelotas van con dianas, ladrillos o el duelo de territorio');
   if (cuantas !== undefined && !(hay && esCantidad(cuantas))) e.push('regla inválida: pelotas');
   if (duelo === 'territorio' && (!tiempo || [...texto].filter((c) => SOLIDOS.includes(c)).length > PINTABLES))
     e.push(`el duelo de territorio pide la regla tiempo y hasta ${PINTABLES} casillas de suelo`);

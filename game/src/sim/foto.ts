@@ -5,6 +5,7 @@ import { parte } from './nivel';
 import { Fino, fraccion, posado, quieta } from './sistemas/dibujo';
 import { quedan } from './sistemas/mecanismos';
 import { leToca, oculto, resta } from './sistemas/reglas';
+import { fotoJefe } from './sistemas/jefe';
 import type { Mundo } from './mundo';
 import type { Caja, Foto, Jugador, Vehiculo } from './tipos';
 
@@ -54,6 +55,7 @@ export function sacarFoto(m: Mundo): Foto {
     ladrillos: m.ladrillos.map(({ x, y, golpes }) => ({ x, y, golpes })),
     pintadas: [...m.pintadas].map(([c, de]) => ({ c, de })),
     encastre: m.encastre && m.encastre.foto(m.ancho, m.alto - T, m.reglas.encastre!.meta ?? 0),
+    jefe: m.jefe && fotoJefe(m, m.jefe),
     relojes: m.relojes.map(({ x, y }) => ({ x, y })),
     rocas: m.rocas.map(({ id, x, y, w, h }) => ({ id, x, y, w, h })),
     energia: energia ? Math.max(0, 1 - m.gasto / (energia * 60 * m.jugadores.length)) : -1,

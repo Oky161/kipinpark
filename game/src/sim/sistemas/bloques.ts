@@ -15,7 +15,7 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
     const der = contacto(w, b, 1), izq = contacto(w, b, -1);
     const a = fuerzaDe(w, b, der, DER), c = fuerzaDe(w, b, izq, IZQ);
     // Las fuerzas opuestas se restan.
-    b.hay = Math.abs(a - c);
+    b.hay = Math.abs(a - c); b.lado = Math.sign(a - c);
     const cae = resbalon(w, b);
     // Con margen: al avanzar en fila quedan huecos de un píxel o dos, y ahí no tienen que resbalarse.
     if (w.rampas.some((q) => q.resbala)) for (const s of [1, -1])
@@ -40,7 +40,7 @@ function fuerzaDe(w: Mundo, b: Bloque, fila: Jugador[], tecla: number): number {
 }
 
 /** Fila de jugadores pegados a `b`, o a menos de `margen`, del lado que lo empujaría hacia `s`, del más cercano al más lejano. */
-function contacto(w: Mundo, b: Bloque, s: number, margen = 0): Jugador[] {
+export function contacto(w: Mundo, b: Bloque, s: number, margen = 0): Jugador[] {
   const contra = s > 0 ? IZQ : DER;
   const fila: Jugador[] = [];
   const cajas: Caja[] = [b];

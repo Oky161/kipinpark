@@ -1,6 +1,6 @@
 // Coordina el dibujo: solo muestra las fotos que publica el host. Cada familia de piezas se dibuja en su archivo.
 import Phaser from 'phaser';
-import { Foto, Nivel, T } from '../../sim/mundo';
+import { enFase, Foto, Nivel, T } from '../../sim/mundo';
 import { escuchar } from '../sonido/oido';
 import { sonar } from '../sonido/sonidos';
 import { Camara } from './camara';
@@ -9,6 +9,7 @@ import { encastrar } from './encastrar';
 import { Fondo } from './fondo';
 import { giros, impulsores, vientos, zonas } from './gravedad';
 import { Imagenes } from './imagenes';
+import { jefe, pases } from './jefe';
 import { ascensores, botones, cajas, cintas, cintasDe, compuertas, pisos, plataformas, puentes, tamanos } from './mecanismos';
 import { banderines, escudos, poderes, portal, postasDe, relojes, semillas } from './objetos';
 import { Niebla, Oscuridad } from './oscuridad';
@@ -21,6 +22,9 @@ import { vehiculo } from './vehiculo';
 
 export class Escena extends Phaser.Scene {
   private nivel: Nivel | null = null;
+  /** El nivel en la fase del jefe que se está jugando; sin jefe, el mismo. */
+  private visto!: Nivel;
+  private fase = 1;
   private yo = 0;
   private gente: ReadonlyMap<number, Quien> = new Map();
   private fotos = new Reproductor();
@@ -76,10 +80,17 @@ export class Escena extends Phaser.Scene {
 
   private armar(n: Nivel): void {
     this.personajes.limpiar();
-    this.fondo.armar(n);
-    this.cintas = cintasDe(n.mapa);
-    this.postas = postasDe(n.mapa);
+    this.armarFase(n, 1, 2);
     this.camara.soltar();
+  }
+
+  /** `cuantos`: los que juegan. */
+  private armarFase(n: Nivel, fase: number, cuantos: number): void {
+    this.fase = fase;
+    this.visto = enFase(n, fase, cuantos);
+    this.fondo.armar(this.visto);
+    this.cintas = cintasDe(this.visto.mapa);
+    this.postas = postasDe(this.visto.mapa);
   }
 
   /** Lo que muestra F3. */
@@ -95,9 +106,12 @@ export class Escena extends Phaser.Scene {
     if (this.cuadros.length > 240) this.cuadros.shift();
     const ahora = performance.now(), v = this.fotos.mirar(ahora);
     if (!v || !this.nivel) return;
-    const { a, b: f, k } = v;
+    const { b: f, k } = v;
+    // Entre una fase del jefe y otra cambian las piezas: no hay de dónde venir.
+    const a = v.a.jefe?.fase === f.jefe?.fase ? v.a : f;
+    if (f.jefe && f.jefe.fase !== this.fase) this.armarFase(this.nivel, f.jefe.fase, f.js.length);
     const c: Cuadro = {
-      a, f, ahora, nivel: this.nivel, yo: this.yo, im: this.im, camara: this.cameras.main,
+      a, f, ahora, nivel: this.visto, yo: this.yo, im: this.im, camara: this.cameras.main,
       mezcla: (p, q) => (Math.abs(q - p) > 48 ? q : p + (q - p) * k),
       foco: f.js.find((j) => j.id === this.yo) ?? f.js[0],
       g: this.movil.clear(), detras: this.detras.clear(), frente: this.frente.clear(),
@@ -117,6 +131,7 @@ export class Escena extends Phaser.Scene {
     cintas(c, this.cintas);
     puentes(c);
     plataformas(c);
+    jefe(c);
     canones(c);
     bichos(c);
     zonas(c);
@@ -131,6 +146,7 @@ export class Escena extends Phaser.Scene {
     vehiculo(c);
     fantasmas(c);
     pelotas(c);
+    pases(c);
     relojes(c);
     escudos(c);
     rocas(c);

@@ -1,6 +1,6 @@
 // Decide qué muestra la cámara, según la regla `camara` del nivel.
 import type Phaser from 'phaser';
-import { ALTO, ANCHO, T } from '../../sim/mundo';
+import { ALTO, ANCHO, jefeDe, T } from '../../sim/mundo';
 import { Cuadro, VISTA } from './cuadro';
 
 /** Centro y ancho visible, en píxeles del juego. */
@@ -33,6 +33,9 @@ export class Camara {
       const ancho = Math.max(VISTA.w, x2 - x1 + 7 * T, (y2 - y1 + 5 * T) * VISTA.w / VISTA.h);
       meta = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: ancho };
     }
+    // Contra un jefe se ve la arena entera, hasta la compuerta que abre al vencerlo.
+    const canal = f.jefe && !f.jefe.vencido && jefeDe(nivel)?.canal, letra = canal && Object.keys(nivel.objetos).find((q) => { const o = nivel.objetos[q]; return o.tipo === 'compuerta' && o.canal === canal; });
+    if (letra) { const fin = (Math.max(...mapa.map((q) => q.lastIndexOf(letra))) + 1) * T, ancho = Math.max(VISTA.w, fin); meta = { x: ancho / 2, y: h / 2, w: ancho }; }
     const v = this.vista;
     // Con el tiempo real: el `delta` de Phaser se recorta sin foco o con pocos cuadros, y la cámara perdía de vista al vehículo.
     const k = !v || avance >= 0 || propia ? 1 : 1 - Math.exp(-delta / 160);
