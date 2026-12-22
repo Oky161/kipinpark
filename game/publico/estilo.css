@@ -96,18 +96,15 @@ input { font: inherit; color: var(--tinta); }
 
 /* Jugadores parados en el suelo */
 #gente { position: fixed; inset: auto 0 var(--suelo); margin: 0; padding: 0 8px; display: flex; justify-content: center; gap: clamp(4px, 2vw, 28px); list-style: none; pointer-events: none; }
-#gente li { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 48px; line-height: 20px; animation: brinco 1.6s infinite; }
-#gente li:nth-child(3n + 2) { animation-delay: .3s; }
-#gente li:nth-child(3n) { animation-delay: .7s; }
+#gente li { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 48px; line-height: 20px; }
 /* Hasta cinco entran con el nombre más grande. */
 #gente li:first-child:nth-last-child(-n + 5), #gente li:first-child:nth-last-child(-n + 5) ~ li { font-size: 24px; line-height: 28px; }
 #gente .flecha { margin-bottom: 2px; }
 #gente .tuki { margin-top: 6px; }
 #gente .tuki { width: 48px; }
 #gente .flecha { animation: asoma .8s steps(2) infinite; }
-@keyframes brinco { 0%, 70%, 100% { transform: none; } 85% { transform: translateY(-12px); } }
 @keyframes asoma { 50% { transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { #gente li, #gente .flecha { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #gente .flecha { animation: none; } }
 
 /* Durante el nivel */
 #barra { display: none; position: fixed; inset: 0 0 auto; height: 48px; padding: 0 102px 0 15px; gap: 15px; align-items: center; color: #fff; white-space: nowrap; }

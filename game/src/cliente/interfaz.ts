@@ -16,6 +16,25 @@ const lienzo = (w: number, h: number, pintar: (g: G) => void) => {
 const agrandar = (c: HTMLCanvasElement, k: number) => lienzo(c.width * k, c.height * k, (g) => { g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, c.width * k, c.height * k); });
 const r = (g: G, c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 
+/** Cuántos saltan juntos, de 1 a `max`: el 1 pesa `max`, el siguiente uno menos, y así hasta el último, que pesa 1. */
+function cuantosSaltan(max: number): number {
+  let tiro = Math.random() * max * (max + 1) / 2, n = 1;
+  while (n < max && (tiro -= max + 1 - n) >= 0) n++;
+  return n;
+}
+/** Una vez por segundo saltan algunos de la fila, al azar; al siguiente puede volver a tocarles. */
+export function brincar(fila: HTMLElement): void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setInterval(() => {
+    const quedan = Array.from(fila.children);
+    if (!quedan.length || document.body.dataset.pantalla === 'juego') return;
+    for (let n = cuantosSaltan(quedan.length); n > 0; n--) {
+      const [quien] = quedan.splice(Math.floor(Math.random() * quedan.length), 1);
+      quien.animate({ transform: ['none', 'translateY(-12px)', 'none'], easing: 'ease' }, 480);
+    }
+  }, 1000);
+}
+
 /** Bloque liso sin las esquinas, 16x16; `pie` es la franja oscura de abajo. */
 const liso = (color: string, pie: string, alto: number, baja = 0) => lienzo(16, 16, (g) => {
   r(g, pie, 1, baja, 14, 16 - baja); r(g, pie, 0, baja + 1, 16, 14 - baja);

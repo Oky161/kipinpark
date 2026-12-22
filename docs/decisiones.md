@@ -44,6 +44,7 @@ Tomadas por el usuario el 2026-12-21.
 | Tamaño de los menús | Relativo a la ventana, para que no queden chicos en monitores grandes, pero con aire alrededor |
 | Ícono de la pestaña | El tuki naranja |
 | Inicio | Simétrico: todo centrado sobre un mismo eje |
+| Saltitos del menú | Una vez por segundo saltan entre 1 y 8 tukis, con el 1 como lo más probable y el 8 lo menos. Quiénes, al azar; a uno le puede tocar varias veces seguidas |
 | Quién sos | En la sala, una flechita sobre tu personaje en vez de "vos" |
 | Selector de niveles | Separado por contenido y ordenado por dificultad |
 | Desbloqueo | Los niveles arrancan cerrados y se abren de a uno. Manda el progreso del host; ganar en la sala de otro también cuenta para uno |
@@ -74,6 +75,7 @@ Tomadas por el usuario el 2026-12-21.
 - `game/servidor/` queda para probar en local y para el modo túnel, que pidió el usuario para pruebas.
 - Códigos de sala de 6 caracteres; host e invitados validan todo lo que reciben.
 - El código se escribe en un solo campo, no en seis casillas. Al lado tiene Pegar, que acepta el código con espacios, en minúscula o el link entero. Si lo pegado no es un código de 6, dice Código inválido y no completa nada; con Ctrl+V es igual. Entrar se habilita al completarlo.
+- En los saltitos del menú el 1 pesa 8, el 2 pesa 7, y así hasta el 8, que pesa 1. Los elegidos saltan a la vez. En la sala, el máximo es la cantidad de jugadores.
 - Al tocar Volver o Menú se borra el código. Si falla la conexión queda, para poder corregirlo.
 - En la sala, Copiar código y Copiar link van en una misma fila y confirman en el propio botón, sin mover nada. Un clic en el código lo selecciona entero.
 - Si se va el host, se cierra la sala. Si queda un solo jugador, se vuelve a la sala de espera.
