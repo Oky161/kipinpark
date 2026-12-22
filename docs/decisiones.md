@@ -87,7 +87,7 @@ Tomadas por el usuario el 2026-12-21.
 | Niveles troll | Son pruebas individuales: todos van al mismo lugar, pero cada uno pasa por su cuenta y nadie puede ayudar. Si uno falla, pierden todos. No es que alguien moleste a propósito (2026-12-22) |
 | Movimiento | Lo más fluido posible |
 
-Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de arriba, valen estas.
+Tomadas el 2026-12-22 para el mega-pack (de la 1.7.2 a la 1.10.0). Donde contradicen a una de arriba, valen estas.
 
 | Tema | Decisión |
 |---|---|
@@ -103,7 +103,6 @@ Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de a
 | Logros | 40, con título, descripción breve y barra de progreso. Se abren desde el inicio y desde la sala. Más adelante darán recompensas, cosméticas u otras: se define después |
 | Medallas | Bronce, plata y oro por tiempo en cada nivel de campaña. Exigencia media: oro hasta 1,4 veces el tiempo del bot, plata hasta 2 y bronce hasta 3 |
 | Reloj | El tiempo del intento se ve arriba, chico, sin destacar como el de los niveles con límite |
-| Publicación del plan | Por etapas y automática, si pasan todas las pruebas |
 | Fuera por ahora | Reconexión, mando, celular e idiomas |
 
 Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde contradicen a una de arriba, valen estas.
@@ -158,7 +157,7 @@ Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde co
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
 - Estilo minimalista: hasta tres tonos por pieza (base, luz arriba, sombra abajo), sin texturas ni contornos negros; fondo de lomas lisas. Los contornos quedan solo en números y nombres dentro del nivel, para leerlos.
 - La letra es propia, dibujada en código. Si a un nombre le falta una letra, sale con la del sistema.
-- Los mundos son once, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, A saltos, Cada uno lo suyo, Patas para arriba, Sin ayuda (nombre provisorio, para las pruebas individuales) y Bajo presión. Hasta nueve niveles por mundo, en una grilla de 3 x 3: las miniaturas se achican según el alto de la ventana para que el botón Empezar entre. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
+- Los mundos son trece, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, A saltos, Cada uno lo suyo, Patas para arriba, Sin ayuda (nombre provisorio, para las pruebas individuales), Bajo presión, Mezclas y El último tramo. Hasta nueve niveles por mundo, en una grilla de 3 x 3: las miniaturas se achican según el alto de la ventana para que el botón Empezar entre. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
 - El primer nivel de cada mundo está siempre abierto y los demás se abren al ganar el anterior. Sin fin y duelos están siempre abiertos.
 - Al volver a la sala después de ganar, se marca el primero sin ganar de ahí en adelante; si no queda ninguno, el primero sin ganar de la campaña.
 - Si alguien ya usaba la E para otra cosa, Acción toma la primera libre entre Q, F, R, C y X.
@@ -194,7 +193,7 @@ Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde co
 - El vehículo no resbala.
 - La gravedad invertida no se combina con cuerda, vuelo, vehículo, sin fin ni duelos: el nivel se rechaza.
 - Si uno derecho y uno al revés se encuentran pie con pie en el aire, quedan trabados hasta que uno se corra.
-- Sin ayuda tiene seis niveles: Rayos seguidos, Piso que se va, Rebotes, Con cuidado, Quietos y calaveras, y Al derecho y al revés. Van de más a menos margen, medido con bots que aprietan tarde al azar; hay que ajustarlo jugando.
+- Los primeros seis niveles de Sin ayuda son Rayos seguidos, Piso que se va, Rebotes, Con cuidado, Quietos y calaveras, y Al derecho y al revés. Van de más a menos margen, medido con bots que aprietan tarde al azar; hay que ajustarlo jugando.
 - A Sin ayuda se suman Vuelo rasante, Sin frenar y Elegir antes del rojo. Los dos primeros van ordenados con la misma medida; el tercero cierra el mundo porque junta lo que enseñan Quietos y calaveras y Al derecho y al revés, aunque da más margen para apretar. Con las teclas hasta 6 pasos tarde, el bot termina el 75 %, el 39 % y el 100 % de las veces; Con cuidado, el 67 %. Vuelo rasante y Elegir antes del rojo llevan cámara propia: con la del grupo se ve todo muy chico.
 - En esos niveles nada escala con la cantidad ni se reaparece: con más jugadores es más difícil porque hay más gente que puede fallar.
 - Al revisar juntos los 35 niveles del primer tramo del mega-pack se buscó si uno solo, con otro quieto, puede abrir el portal. Por eso en Entre dos fuegos la salida de cada túnel abre con todos y en Patear bajo tiros la diana se abre mientras alguien cubre. Todos de cabeza quedó antes de Mudanza por el techo y Romper el techo, que son más largos.

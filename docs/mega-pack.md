@@ -1,11 +1,18 @@
 # Mega-pack: niveles, jefes, logros y medallas
 
-Diseño aprobado por el usuario el 2026-12-22. Las decisiones están en `decisiones.md`; las mecánicas, en `mecanicas.md`. Los números (tiempos, golpes, metas) son de partida y se ajustan jugando. Si un nivel no funciona al armarlo, se cambia lo mínimo, se conserva la idea y se anota acá.
+Registro de lo que se hizo: diseño aprobado por el usuario el 2026-12-22 y publicado entero entre la 1.8.0 y la 1.10.0. Las decisiones están en `decisiones.md`; las mecánicas, en `mecanicas.md`; logros y medallas, como quedaron, en `logros.md`. Si algo de acá no coincide con esos archivos, valen ellos.
+
+**Cambios respecto del diseño**
+- Los de cada nivel están en su fila, en "Al armarlo" o al final de la idea. En los jefes, en "Cómo quedó".
+- Los jefes salieron más cortos de lo pensado: los bots tardan unos 45 segundos con Doble Cara y menos de 2 minutos con El Tragón.
+- "Cuerda con cámara que avanza", "guardado por alguien dormido" y "vista a oscuras desde el carro", que nunca se habían probado, funcionaron.
+- Medallas: "El Muro" y "Patear bajo tiros" llevan tiempos puestos a mano, porque el bot tuvo suerte con algunas cantidades.
+- Las opciones B de los jefes no se hicieron.
 
 **Escala de dificultad:** 1 se entiende solo · 2 fácil · 3 media · 4 difícil · 5 muy difícil. Un jefe siempre es 4 o 5.
 
 ## 1. Mundos
-| # | Mundo | Hoy | Nuevos | Archivos | Jefe |
+| # | Mundo | Antes | Nuevos | Archivos | Jefe |
 |---|---|---|---|---|---|
 | 1 | Primeros pasos | 6 | 3 | 62 a 64 | |
 | 2 | Caminos | 6 | 3 | 65 a 67 | |
@@ -162,12 +169,11 @@ Pruebas individuales: nada escala, nadie ayuda y no se reaparece. El peligro se 
 | Oscuro | 78, 89, 100, 111 | Niebla | 97, 99, 112 |
 | Compartido | 73, 79, 107 | | |
 
-- **Combinaciones que habilita Acción:** `mano` + habilidades (88, 117), `girar` + habilidades (92) y `mano` + `girar` (109). `validar()` hoy las rechaza: hay que cambiarlo junto con la tecla. El resto respeta lo que ya está prohibido.
+- **Combinaciones que habilita Acción:** `mano` + habilidades (88, 117), `girar` + habilidades (92) y `mano` + `girar` (109). `validar()` las acepta desde la 1.8.0. El resto respeta lo que ya está prohibido.
 - **`mano` + `girar`** (solo el 109): Acción lanza si se lleva a alguien, atrae si hay alguien enfrente al alcance y, si no, gira.
 - **Acción en rojo** hace perder si mueve a alguien: girar, atraer o lanzar. Quien ya venía por el aire desde el verde no pierde, igual que con el salto.
 - **`compartido`** tiene que repartir también Acción: con 2 y con 3, la lleva quien tiene Interactuar; con 4 o más, el cuarto (y el octavo).
-- **A probar antes de armar el nivel**, porque la física nunca se usó así: `cuerda` con `camara` que avanza (114), el que queda guardado por alguien dormido (102) y la vista a oscuras desde el carro (89). Si no anda, se cambia la regla y se conserva la idea.
-- Los nuevos con `reaparecer` se suman a la lista de `decisiones.md` cuando se publiquen.
+- **Se probó antes de armar el nivel**, porque la física nunca se había usado así: `cuerda` con `camara` que avanza (114), el que queda guardado por alguien dormido (102) y la vista a oscuras desde el carro (89).
 
 ## 3. Jefes
 
@@ -237,7 +243,7 @@ Un solo objeto nuevo, `jefe`, y un campo para las piezas que ya existen. Cada je
 | Duración | 2 a 3 minutos | 3 minutos |
 | Código nuevo | `flota`, `pisar` por las dos caras a la vez y rebote al revés. Los rayos usan el campo `fases` | `caja` como punto débil desde abajo |
 
-**Cómo quedó (plan 14):** en la fase 2 los rayos alternan con tramos libres de 5 s, que es cuando se le pega. En la 3, los rayos cruzados cambian de lado con cada ataque, cada 8 s y con 1,4 s de aviso, y no con cada golpe. El bot tarda menos de 1 minuto.
+**Cómo quedó:** en la fase 2 los rayos alternan con tramos libres de 5 s, que es cuando se le pega. En la 3, los rayos cruzados cambian de lado con cada ataque, cada 8 s y con 1,4 s de aviso, y no con cada golpe. El bot tarda menos de 1 minuto.
 
 **Por qué A:** es el único que obliga a estar repartidos entre piso y techo, que es lo propio del mundo. `pide` cuenta el total entre las dos caras y no "la mitad" de cada lado, porque con 3 o con 5 no alcanzaría la gente.
 
@@ -255,7 +261,7 @@ Un solo objeto nuevo, `jefe`, y un campo para las piezas que ya existen. Cada je
 | Duración | 4 a 5 minutos | 4 minutos |
 | Código nuevo | `aspira`, `caja` y `grieta` como puntos débiles, y las vidas del equipo | Barrido de brazos y cerraduras, casi todo aparte |
 
-**Cómo quedó (plan 14):** la fase 1 suma dos bichos que caen entre una aspirada y otra. La 3 son 2 golpes: hay que romper todos los dientes, le vuelven a salir y hay que romperlos otra vez. Los lanzamientos salen de una tarima, y el casco espera atrás. La lengua es una plataforma que sale y se guarda; quien queda en ella puede romper más de un diente. En la fase 3 también escupe, a la altura de la boca. El bot tarda menos de 2 minutos.
+**Cómo quedó:** la fase 1 suma dos bichos que caen entre una aspirada y otra. La 3 son 2 golpes: hay que romper todos los dientes, le vuelven a salir y hay que romperlos otra vez. Los lanzamientos salen de una tarima, y el casco espera atrás. La lengua es una plataforma que sale y se guarda; quien queda en ella puede romper más de un diente. En la fase 3 también escupe, a la altura de la boca. El bot tarda menos de 2 minutos.
 
 **Por qué A:** ya persigue a los jugadores en "Se viene la niebla", en el 97, el 99 y el 112: enfrentarlo cierra la campaña. Cada fase repite una mecánica conocida con un uso nuevo.
 

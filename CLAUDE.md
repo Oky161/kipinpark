@@ -27,15 +27,18 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 - `src/red/p2p.ts` (directo, PeerJS) y `src/red/tunel.ts` (relevo) cumplen la misma interfaz, en `conexion.ts`; `modo.json` decide cuál se usa.
 - En directo hay dos canales. Fotos y teclas van por el rápido (`rapido.ts`), sin orden ni reenvíos: cada foto se arma contra la última confirmada y las teclas se repiten hasta que el host las confirma (`visitante.ts`). Lo que no puede faltar (sala, nivel, pausa y la última foto) va por el confiable, y todo vuelve ahí si el rápido falla.
 - `src/cliente/`: `main.ts` solo arranca y conecta; `partida.ts` tiene el estado compartido (sala, host, conexión, nivel y pausa), que se lee y se cambia con sus funciones. Sueltos: progreso, teclas, changelog (`novedades.ts`) y `guardado.ts`, que se importa primero.
-  - `pantallas/`: inicio, sala, selector de niveles, juego y pausa, configuración y changelog, una por archivo; `interfaz.ts`, los marcos, el título y el paisaje.
+  - `pantallas/`: inicio, sala, selector de niveles, juego y pausa, configuración, logros y changelog, una por archivo; `premio.ts`, el reloj, la medalla al ganar y el aviso de logros; `interfaz.ts`, los marcos, el título y el paisaje.
+  - `logros/`: los 40 logros como datos (`lista.ts`), la cuenta que mira las fotos y las medallas, sin pantalla ni red; `guardado.ts` es lo único que toca el navegador. Cómo agregar uno: `docs/logros.md`. Los ids no se cambian nunca.
   - `dibujo/`: `escena.ts` coordina y su `dibujar()` es la lista de etapas en orden: lo de después tapa a lo de antes. Cada familia va en su archivo, con funciones que reciben el `Cuadro` (`cuadro.ts`); las imágenes se piden a `imagenes.ts`. También sprites, letra propia (`fuente.ts`) y cartel de arriba (`hud.ts`).
   - `dibujo/piezas/`: pintores de tamaño variable, sin Phaser, por las mismas familias; `miniatura.ts`, el nivel en chiquito.
   - `sonido/`: sonidos sintetizados (`sonidos.ts`); `oido.ts` decide cuándo.
+- Jefes: `sistemas/jefe.ts` lleva fases, golpes y vidas; `ataques.ts`, lo que hacen; `cuerpo.ts`, `caras.ts` y `boca.ts`, cómo se los lastima; `validar-jefe.ts`, su revisión. Cada jefe es un nivel, sin código propio.
 - `servidor/`: archivos para probar en local y `relevo.ts`, el relevo con límites del modo túnel.
 - `.github/workflows/pages.yml`: prueba, compila y publica en GitHub Pages con cada push.
 - `tests/` (`pruebas.ts` es la entrada): `reglas/`, mecánicas y red; `planes/`, los bots de cada nivel, un archivo por mundo; `campana.ts`, lo que se le pide a cada nivel; `bots.ts` y `escenas.ts`, ayudas.
 - `tests/huellas.json`: resumen de cada paso de cada nivel. Si una huella cambia sin querer, se rompió algo. Solo se rehace la de un nivel que cambia a propósito: se borra su entrada y `npm test -- --anotar` agrega las que faltan.
 - Comandos, desde `game/`: `npm start` (puerto 8080), `npm test`, `npm run check`. `npm test -- 44-botas` corre lo que tenga ese texto; `--parte=1/4`, una de cuatro partes, para correrlas a la vez.
+- `node tools/tiempos.js`, desde la raíz: corre los bots y escribe `levels/tiempos.json`, de donde salen las medallas.
 - `node tools/medir.js`, desde la raíz: milisegundos por paso y por foto de cada nivel.
 - `node tools/capturas.js`, desde la raíz: compara lo que se ve y se oye entre dos copias del proyecto, píxel por píxel, con Chrome sin ventana; `--medir`, milisegundos por cuadro de dibujo. Cómo se usa, en su encabezado.
 - Node 14: no subir esbuild, typescript ni phaser sin revisar compatibilidad.
@@ -43,4 +46,4 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 ## Niveles
 - Formato en `docs/niveles.md`. `levels/orden.json` agrupa los de campaña en mundos, por dificultad.
 - Con `modo` (`sinfin` o `duelo`) quedan fuera de la campaña; se prueban aparte.
-- Cada nivel nuevo de campaña necesita su plan de bots en `tests/planes/<mundo>.ts` (sin plan, la prueba falla) y completarse con 2, 3, 5 y 8 jugadores.
+- Cada nivel nuevo de campaña necesita su plan de bots en `tests/planes/<mundo>.ts`, completarse con 2, 3, 5 y 8 jugadores y su tiempo de medalla (`node tools/tiempos.js`). Sin plan o sin tiempo, la prueba falla.

@@ -1,16 +1,17 @@
 # Roadmap
 
-Al 2026-12-22, con la 1.9.0 publicada. Lo hecho es un hecho; **lo que sigue** está decidido y repartido en prompts, salvo la sección "Después". Las decisiones están en `docs/decisiones.md`. El detalle de cada mecánica está en `docs/mecanicas.md`.
+Al 2026-12-22, con la 1.10.0 publicada. Las decisiones están en `docs/decisiones.md`, el detalle de cada mecánica en `docs/mecanicas.md` y el registro del último contenido en `docs/mega-pack.md`.
 
 ## Dónde estamos
 
 | | |
 |---|---|
-| Campaña | 98 niveles en 11 mundos, con 2 jefes; el primero de cada mundo está abierto y los demás se abren de a uno |
+| Campaña | 117 niveles en 13 mundos, con 4 jefes; el primero de cada mundo está abierto y los demás se abren de a uno |
 | Aparte | 4 modos sin fin y 5 duelos |
+| Premios | 40 logros y medallas de bronce, plata y oro por tiempo, guardados en cada navegador |
 | Jugadores | 2 a 8, online, directo entre navegadores y sin servidor propio |
 | Mecánicas | todas las del catálogo; no queda ninguna pendiente |
-| Pruebas | 897, todas bien, en menos de un minuto. Los bots completan la campaña con 2, 3, 5 y 8 |
+| Pruebas | 1.078, todas bien, en menos de un minuto. Los bots completan la campaña con 2, 3, 5 y 8 |
 | Publicación | automática con cada push a `main`, si pasan las pruebas |
 
 **En una frase:** el juego está completo en mecánicas y sólido por dentro. Lo que falta saber es si es divertido y si la dificultad está bien, y eso solo se aprende jugando con gente.
@@ -22,8 +23,9 @@ Al 2026-12-22, con la 1.9.0 publicada. Lo hecho es un hecho; **lo que sigue** es
 
 ### Lo que está flojo
 - **Dificultad estimada.** El orden de los mundos, los relojes y los márgenes de "Sin ayuda" se ajustaron con bots, no con gente.
-- **Niveles nuevos sin probar con gente.** Los 35 de la 1.9.0 los completan los bots, pero nadie midió si se entienden ni si la dificultad está bien.
-- **El progreso vive en un navegador.** Si se borran los datos o se cambia de PC, se pierde.
+- **Niveles nuevos sin probar con gente.** Los 56 de la 1.8.0 a la 1.10.0 los completan los bots, pero nadie midió si se entienden ni si la dificultad está bien. Lo más dudoso: la última fase de "El Tragón".
+- **Medallas y logros estimados.** Los límites salen de los bots, y las metas de los récords, de una cuenta. Hay que compararlos con partidas reales.
+- **El progreso vive en un navegador.** Si se borran los datos o se cambia de PC, se pierde, ahora también con logros y medallas.
 - **Los cortes cuestan caro.** Al que se le corta vuelve al inicio y tiene que entrar de nuevo; si se va el host, se cierra la sala.
 - **Dependencia de PeerJS.** Presenta a los jugadores y, si dos redes no se ven, queda su relevo público, sin garantías.
 
@@ -40,39 +42,16 @@ Al 2026-12-22, con la 1.9.0 publicada. Lo hecho es un hecho; **lo que sigue** es
 | 1.7.2 | 22/12 | Refactorización de simulación, cliente y pruebas en archivos chicos; canal rápido para fotos y teclas |
 | 1.8 | 22/12 | Tecla Acción, primer nivel de cada mundo abierto, selector para 9 niveles y los jefes "El Rodador" y "El Muro" |
 | 1.9 | 22/12 | 35 niveles nuevos en los once mundos: 98 en total |
+| 1.10 | 22/12 | Mundos "Mezclas" y "El último tramo", jefes "Doble Cara" y "El Tragón", 40 logros, medallas por tiempo y reloj chico: 117 niveles |
 
 ## Lo que sigue
 
-El paso a paso está en [docs/plan/README.md](docs/plan/README.md) y el diseño del contenido, en [docs/mega-pack.md](docs/mega-pack.md). Versiones esperadas.
+En este orden, salvo que el usuario diga otra cosa. Solo los bots en la sala están decididos.
 
-### 1. Refactorización (1.7.2, publicada)
-- [x] Simulación y pruebas en archivos chicos, con huellas que aseguran que nada cambió.
-- [x] Cliente en archivos chicos, comparado con capturas.
-- [x] Canal rápido: menos tirones con mala conexión.
-
-### 2. Controles, mundos y primeros jefes (1.8.0, publicada)
-- [x] Tecla Acción (E), aparte de Interactuar.
-- [x] Primer nivel de cada mundo abierto y selector para 9 niveles.
-- [x] Base de jefes, con "El Rodador" y "El Muro".
-
-### 3. Mega-pack, primera tanda (1.9.0, publicada)
-- [x] 35 niveles nuevos en los 11 mundos actuales.
-
-### 4. Mundos nuevos, jefes finales y logros (1.10.0)
-- [ ] Mundos "Mezclas" y "El último tramo".
-- [ ] "Doble Cara" y "El Tragón", con el cierre de la campaña.
-- [ ] 40 logros, medallas por tiempo y reloj chico.
-
-Al terminar: 117 niveles en 13 mundos, 4 jefes, 4 modos sin fin y 5 duelos.
-
-## Después
-
-Sin decidir.
-
-- **Jugar con gente y ajustar.** Dificultad, medallas y metas de los logros salen de bots: es lo primero después del pack.
+- **Jugar con gente y ajustar.** Dificultad, medallas y metas de los logros salen de bots: es lo primero.
 - **Bots en la sala:** decidido, con una prueba chica primero. Todo definido en `docs/decisiones.md`.
 - **Recompensas de los logros**, cosméticas u otras.
-- **Reconexión:** quien se cae vuelve solo a la sala. Postergada.
+- **Reconexión:** quien se cae vuelve solo a la sala. Postergada. En una prueba de los jefes, a un invitado con la pestaña de fondo se le cortó la conexión una vez; no se investigó.
 - **Copiar el progreso a otro navegador** con un código. Con logros y medallas, perderlo va a doler más.
 - **Fiesta:** partidas de duelos a varias rondas o por equipos.
 
