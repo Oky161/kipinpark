@@ -4,12 +4,16 @@ import { Host, Paquete } from '../red/host';
 import type { Conexion, Eventos, Transporte } from '../red/conexion';
 import * as directo from '../red/p2p';
 import * as tunel from '../red/tunel';
-import { Sala, limpiarCodigo } from '../red/sala';
-import { VERSION } from '../red/version';
-import { Escena, ESCALA, VISTA } from './escena';
+import { LARGO_CODIGO, Sala, limpiarCodigo } from '../red/sala';
+import { VERSION, VERSION_PUBLICA } from '../red/version';
+import { Escena, medidas } from './escena';
+import { cargarFuente } from './fuente';
 import { limpiarHud, pintarHud } from './hud';
+import { escala, lienzoCandado, lienzoCorona, lienzoFlecha, lienzoTilde, paisaje, pintarTitulo, vestir } from './interfaz';
+import { pintarMiniatura } from './piezas';
+import { abierto, ganados, ganar, siguiente } from './progreso';
 import { alternarSonido, haySonido, sonar } from './sonidos';
-import { lienzoKipin } from './sprites';
+import { colorTexto, lienzoKipin } from './sprites';
 import { ACCIONES, escuchar, nombreTecla, reasignar } from './teclas';
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -23,12 +27,24 @@ let pausado = 0;
 let transporte: Transporte = directo;
 
 const escena = new Escena();
-new Phaser.Game({
-  type: Phaser.AUTO, parent: 'lienzo', width: VISTA.w * ESCALA, height: VISTA.h * ESCALA, scene: escena, banner: false,
+const caja = $('lienzo');
+const juego = new Phaser.Game({
+  type: Phaser.AUTO, parent: 'lienzo', ...(({ w, h }) => ({ width: w, height: h }))(medidas(caja.clientWidth, caja.clientHeight)), scene: escena, banner: false,
   // Píxeles nítidos pero con movimiento fino: `pixelArt: true` obligaría a redondear posiciones.
   antialias: false, roundPixels: false, powerPreference: 'high-performance',
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, audio: { noAudio: true }, input: { keyboard: false },
+  scale: { mode: Phaser.Scale.NONE }, audio: { noAudio: true }, input: { keyboard: false },
 });
+// Un píxel del lienzo por píxel real de la pantalla: si lo estirara el navegador, se vería desparejo.
+function encajar(): void {
+  const { w, h } = medidas(caja.clientWidth, caja.clientHeight);
+  if (juego.scale.width !== w || juego.scale.height !== h) juego.scale.resize(w, h);
+  juego.canvas.style.width = `${w / devicePixelRatio}px`;
+  juego.canvas.style.height = `${h / devicePixelRatio}px`;
+  // Centrado en un píxel entero: a medio píxel se desenfoca.
+  juego.canvas.style.marginLeft = `${Math.max(0, Math.floor((caja.clientWidth * devicePixelRatio - w) / 2)) / devicePixelRatio}px`;
+}
+juego.events.once(Phaser.Core.Events.READY, () => { encajar(); new ResizeObserver(encajar).observe(caja); });
+addEventListener('resize', encajar);
 
 const mostrar = (p: 'inicio' | 'sala' | 'juego') => { document.body.dataset.pantalla = p; };
 const avisar = (s: string) => { $('aviso').textContent = s; };
@@ -63,35 +79,49 @@ function resultado(f: Foto): string {
 }
 
 function aplicar(p: Paquete): void {
-  if (p.k === 'espera') { nivelActual = -1; pintarPausa(0); mostrar('sala'); }
+  if (p.k === 'espera') {
+    // Vuelve al mismo nivel o, si se ganó, al que sigue.
+    if (nivelActual >= 0) { const n = niveles[nivelActual]; elegir(!n.modo && ganados().has(n.id) ? siguiente(niveles, ganados()) : nivelActual); }
+    nivelActual = -1; pintarPausa(0); mostrar('sala');
+  }
   else if (p.k === 'pausa') { if (nivelActual >= 0) { sonar('pausa'); pintarPausa(p.de); } }
   else if (p.k === 'nivel') {
     nivelActual = p.n;
     pintarPausa(0);
     const n = niveles[p.n];
     escena.ponerNivel(n, sala!.yo);
-    $('titulo').textContent = n.modo ? n.nombre : `${p.n + 1}. ${n.nombre}`;
+    $('titulo').textContent = rotulo(p.n);
     limpiarHud(hud);
     $('cartel').textContent = '';
     mostrar('juego');
   } else if (nivelActual >= 0) {
     escena.ponerFoto(p.f);
     pintarHud(hud, p.f, sala!.yo);
+    if (p.f.fase === 'victoria') ganar(niveles[nivelActual].id);
     const ultimo = !niveles[nivelActual + 1] || !!niveles[nivelActual + 1].modo;
     $('cartel').textContent = p.f.fase === 'victoria' ? (ultimo ? 'Fin de la campaña' : 'Nivel completado') : p.f.fase === 'fin' ? resultado(p.f) : '';
   }
 }
 
-function figura(i: number, nombre = '', nota = ''): HTMLLIElement {
+function figura(i: number, nombre = '', soyYo = false, esHost = false): HTMLLIElement {
   const li = document.createElement('li');
-  const texto = document.createElement('span');
-  texto.textContent = nombre;
-  const chico = document.createElement('small');
-  chico.textContent = nota;
-  li.append(chico, texto, lienzoKipin(i));
+  const kipin = lienzoKipin(i);
+  kipin.className = 'kipin';
+  if (nombre) {
+    const texto = document.createElement('span');
+    texto.textContent = nombre;
+    texto.style.color = colorTexto(i);
+    li.setAttribute('aria-label', `${nombre}${soyYo ? ', vos' : ''}${esHost ? ', host' : ''}`);
+    if (soyYo) { const f = lienzoFlecha(colorTexto(i)); f.className = 'flecha'; li.append(f); }
+    if (esHost) texto.prepend(lienzoCorona(), ' ');
+    li.append(texto);
+  }
+  li.append(kipin);
   return li;
 }
 const pintarPortada = () => $('gente').replaceChildren(...Array.from({ length: 8 }, (_, i) => figura(i)));
+
+const casilla = (letra: string) => { const s = document.createElement('span'); s.textContent = letra; return s; };
 
 const NOMBRES_COLOR = ['naranja', 'turquesa', 'amarillo', 'violeta', 'celeste', 'rosa', 'verde', 'gris'];
 function pintarColores(): void {
@@ -114,12 +144,13 @@ function pintarSala(): void {
   if (!sala) return;
   pintarColores();
   escena.ponerGente(new Map(sala.gente.map((g) => [g.id, g])));
-  $('codigo').textContent = sala.codigo;
+  $('codigo').setAttribute('aria-label', sala.codigo);
+  $('codigo').replaceChildren(...[...sala.codigo].map(casilla));
   $('gente').replaceChildren(...sala.gente.map((g) => {
-    return figura(g.color, g.nombre, g.id === sala!.yo ? 'vos' : g.id === sala!.host ? 'host' : '');
+    return figura(g.color, g.nombre, g.id === sala!.yo, g.id === sala!.host);
   }));
   document.body.classList.toggle('host', soyHost());
-  $<HTMLButtonElement>('empezar').disabled = sala.gente.length < 2;
+  pintarEmpezar();
   $('espera').textContent = sala.gente.length < 2 ? 'Hace falta al menos otro jugador.' : soyHost() ? '' : 'Esperando a que el host empiece…';
 }
 
@@ -143,7 +174,7 @@ function conectar(abrir: (ev: Eventos) => Conexion): void {
     sala(s) {
       const nueva = !sala;
       sala = s;
-      if (nueva) { avisar(''); $('link').textContent = ''; mostrar('sala'); }
+      if (nueva) { elegir(siguiente(niveles, ganados())); avisar(''); $('link').textContent = ''; mostrar('sala'); }
       if (soyHost()) {
         host ??= new Host(niveles, (p) => { aplicar(p); conexion?.publicar(p); });
         host.gente(s.gente.map((g) => g.id));
@@ -174,12 +205,15 @@ escuchar((b) => {
 });
 
 function pintarTeclas(): void {
-  $('teclas').replaceChildren(...ACCIONES.map((a) => {
+  $('teclas').replaceChildren(...ACCIONES.flatMap((a) => {
     const b = document.createElement('button');
+    const texto = document.createElement('span');
+    texto.textContent = a.nombre[0].toUpperCase() + a.nombre.slice(1);
     b.type = 'button';
-    b.textContent = `${a.nombre}: ${nombreTecla(a.id)}`;
-    b.onclick = () => { b.textContent = `${a.nombre}: apretá una tecla`; b.blur(); reasignar(a.id, pintarTeclas); };
-    return b;
+    b.textContent = nombreTecla(a.id);
+    b.setAttribute('aria-label', `${a.nombre}: ${b.textContent}`);
+    b.onclick = () => { b.textContent = 'Apretá una'; b.setAttribute('aria-pressed', 'true'); b.blur(); reasignar(a.id, pintarTeclas); };
+    return [texto, b];
   }));
 }
 
@@ -187,6 +221,22 @@ const nombre = $<HTMLInputElement>('nombre');
 const codigo = $<HTMLInputElement>('entrada');
 nombre.value = localStorage.getItem('kipinpark.nombre') ?? '';
 codigo.value = new URLSearchParams(location.search).get('sala') ?? '';
+function pintarCasillas(): void {
+  const c = limpiarCodigo(codigo.value);
+  $('casillas').replaceChildren(...Array.from({ length: LARGO_CODIGO }, (_, i) => {
+    const s = casilla(c[i] ?? '');
+    if (i === Math.min(c.length, LARGO_CODIGO - 1)) s.className = 'sigue';
+    return s;
+  }));
+}
+codigo.oninput = pintarCasillas;
+/** Pantallas del inicio: la principal, la del código y la de las teclas. */
+function ver(vista: string): void {
+  $('inicio').dataset.vista = vista;
+  avisar('');
+  if (vista === 'codigo') codigo.focus();
+}
+document.querySelectorAll<HTMLElement>('[data-ir]').forEach((b) => { b.onclick = () => ver(b.dataset.ir!); });
 const yo = () => { localStorage.setItem('kipinpark.nombre', nombre.value); return nombre.value; };
 /** Si hay una versión más nueva publicada, recarga la página con ella. Devuelve si está recargando. */
 async function actualizar(): Promise<boolean> {
@@ -218,7 +268,56 @@ $('unirse').onsubmit = (e) => {
   const c = limpiarCodigo(codigo.value), n = yo();
   if (c) void alDia((ev) => transporte.entrar(c, n, niveles.length, ev));
 };
-$('empezar').onclick = (e) => { (e.target as HTMLElement).blur(); host?.empezar(Number($<HTMLSelectElement>('nivel').value)); };
+/** Nombres de los mundos en orden y, de cada nivel, su número dentro del suyo: "2-4". */
+const mundos = () => [...new Set(niveles.map((n) => n.mundo!))];
+const numero = (i: number) => `${mundos().indexOf(niveles[i].mundo!) + 1}-${niveles.slice(0, i + 1).filter((n) => n.mundo === niveles[i].mundo).length}`;
+const rotulo = (i: number) => (niveles[i].modo ? niveles[i].nombre : `${numero(i)} ${niveles[i].nombre}`);
+const minis = new Map<number, HTMLCanvasElement>();
+function mini(i: number): HTMLCanvasElement {
+  let c = minis.get(i);
+  if (!c) {
+    minis.set(i, c = document.createElement('canvas'));
+    c.width = 288; c.height = 126; c.className = 'mini';
+    pintarMiniatura(c.getContext('2d')!, niveles[i], c.width, c.height);
+  }
+  return c;
+}
+
+let elegido = 0;
+/** Muestra un mundo; si el nivel elegido no es de ahí, pasa al que toca jugar o, si está cerrado, a ninguno. */
+function verMundo(m: number): void {
+  const g = ganados(), nombres = mundos();
+  const suyos = niveles.flatMap((n, i) => (n.mundo === nombres[m] ? [i] : [])), libres = suyos.filter((i) => abierto(niveles, i, g));
+  if (!suyos.includes(elegido) || !libres.includes(elegido)) elegido = libres.find((i) => !g.has(niveles[i].id)) ?? libres[0] ?? -1;
+  const campaña = !niveles[suyos[0]].modo;
+  $('mundo').textContent = nombres[m];
+  $('cuenta').textContent = campaña ? `${suyos.filter((i) => g.has(niveles[i].id)).length} de ${suyos.length}` : 'Aparte de la campaña';
+  for (const [id, paso] of [['antes', -1], ['despues', 1]] as const) {
+    const b = $<HTMLButtonElement>(id);
+    b.disabled = !nombres[m + paso];
+    b.onclick = () => verMundo(m + paso);
+  }
+  $('niveles').replaceChildren(...suyos.map((i) => {
+    const b = document.createElement('button'), libre = libres.includes(i), texto = document.createElement('span');
+    b.type = 'button';
+    b.disabled = !libre;
+    b.title = libre ? niveles[i].nombre : 'Se abre al ganar el anterior';
+    b.setAttribute('aria-label', `${rotulo(i)}${libre ? g.has(niveles[i].id) ? ', ganado' : '' : ', cerrado'}`);
+    b.setAttribute('aria-pressed', String(i === elegido));
+    texto.textContent = campaña ? numero(i) : niveles[i].nombre;
+    if (libre) b.append(mini(i), texto);
+    else { const c = document.createElement('span'); c.className = 'cerrado'; c.append(lienzoCandado()); b.append(c, texto); }
+    if (campaña && g.has(niveles[i].id)) { const t = lienzoTilde(); t.classList.add('tilde'); b.append(t); }
+    b.onclick = () => { elegido = i; verMundo(m); };
+    return b;
+  }));
+  $('elegido').textContent = elegido < 0 ? 'Mundo cerrado' : rotulo(elegido);
+  $('pista').textContent = elegido < 0 ? 'Se abre al ganar el último nivel del mundo anterior.' : niveles[elegido].pista;
+  pintarEmpezar();
+}
+const elegir = (i: number) => { elegido = i; verMundo(mundos().indexOf(niveles[i].mundo!)); };
+const pintarEmpezar = () => { $<HTMLButtonElement>('empezar').disabled = !sala || sala.gente.length < 2 || elegido < 0; };
+$('empezar').onclick = (e) => { (e.target as HTMLElement).blur(); if (elegido >= 0) host?.empezar(elegido); };
 $('reiniciar').onclick = (e) => { (e.target as HTMLElement).blur(); host?.reiniciar(); };
 $('volver').onclick = () => host?.esperar();
 $('salir').onclick = () => cerrar('');
@@ -229,6 +328,18 @@ $('copiar').onclick = async () => {
 };
 
 addEventListener('pagehide', () => conexion?.cerrar());
+void cargarFuente();
+vestir();
+paisaje($<HTMLCanvasElement>('paisaje'));
+const logo = $<HTMLCanvasElement>('logo');
+pintarTitulo(logo);
+const medirTitulo = () => {
+  const ancho = innerWidth / escala(), alto = innerHeight / escala();
+  logo.style.width = `${logo.width * Math.max(3, Math.min(7, Math.floor(ancho * 0.9 / logo.width), Math.floor(alto * 0.18 / logo.height)))}px`; };
+addEventListener('resize', medirTitulo);
+medirTitulo();
+pintarCasillas();
+if (codigo.value) ver('codigo');
 pintarTeclas();
 pintarSonido();
 pintarPortada();
@@ -237,18 +348,8 @@ const traer = (f: string) => fetch(`${f}?v=${VERSION}`).then((r) => { if (!r.ok)
 void actualizar();
 Promise.all([traer('niveles.json'), traer('modo.json')]).then(([n, m]: [Nivel[], { modo: string }]) => {
   if (m.modo === 'tunel') transporte = tunel;
-  $('modo').textContent = `Versión ${VERSION}${m.modo === 'tunel' ? ' · modo túnel (pruebas)' : ''}`;
+  $('modo').textContent = `Versión ${VERSION_PUBLICA}${m.modo === 'tunel' ? ' · modo túnel (pruebas)' : ''}`;
   niveles = n;
-  const grupo = (nombre: string, modo?: string) => {
-    const g = document.createElement('optgroup');
-    g.label = nombre;
-    n.forEach((x, i) => { if (x.modo === modo) g.append(new Option(modo ? x.nombre : `${i + 1}. ${x.nombre}`, String(i))); });
-    return g;
-  };
-  const elegido = $<HTMLSelectElement>('nivel');
-  elegido.replaceChildren(grupo('Campaña'), grupo('Sin fin, por puntaje', 'sinfin'), grupo('Duelos', 'duelo'));
-  elegido.onchange = () => { $('pista').textContent = n[Number(elegido.value)].pista; };
-  elegido.selectedIndex = 0;
-  $('pista').textContent = n[0].pista;
+  elegir(siguiente(n, ganados()));
   $<HTMLButtonElement>('crear').disabled = $<HTMLButtonElement>('entrar').disabled = false;
 }).catch(() => avisar('No se pudo cargar el juego.'));

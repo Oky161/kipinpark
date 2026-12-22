@@ -1,0 +1,115 @@
+// Lo que hace que los menús sean parte del juego: marcos, título y paisaje pintados con las mismas piezas.
+import { FONDO, NUBE, pintarLomas, pintarNube, pintarTerreno } from './piezas';
+import { mezclar } from './sprites';
+
+type G = CanvasRenderingContext2D;
+const TINTA = '#1b1730';
+/** Píxeles de pantalla por píxel dibujado: marcos y paisaje. */
+const MARCO = 3, PAISAJE = 4;
+
+const lienzo = (w: number, h: number, pintar: (g: G) => void) => {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  pintar(c.getContext('2d')!);
+  return c;
+};
+const agrandar = (c: HTMLCanvasElement, k: number) => lienzo(c.width * k, c.height * k, (g) => { g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, c.width * k, c.height * k); });
+const r = (g: G, c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+
+/** Bloque liso sin las esquinas, 16x16; `pie` es la franja oscura de abajo. */
+const liso = (color: string, pie: string, alto: number, baja = 0) => lienzo(16, 16, (g) => {
+  r(g, pie, 1, baja, 14, 16 - baja); r(g, pie, 0, baja + 1, 16, 14 - baja);
+  r(g, color, 1, baja, 14, 16 - baja - alto); r(g, color, 0, baja + 1, 16, 14 - baja - alto);
+});
+const boton = (color: string, apretado: boolean) => (apretado ? liso(color, color, 0, 2) : liso(color, mezclar(color, '#21484c', 0.35), 2));
+
+/** Deja los marcos listos para la hoja de estilos, como variables. */
+export function vestir(): void {
+  const poner = (n: string, c: HTMLCanvasElement) => document.documentElement.style.setProperty(`--${n}`, `url(${agrandar(c, MARCO).toDataURL()})`);
+  for (const [n, c] of [['coral', '#ff8a5c'], ['claro', '#ffffff'], ['menta', '#63c98a']]) { poner(`boton-${n}`, boton(c, false)); poner(`boton-${n}-abajo`, boton(c, true)); }
+  // El campo va hundido, con la sombra arriba, para no confundirse con un botón.
+  poner('hueco', lienzo(16, 16, (g) => { g.drawImage(liso('#ffffff', '#ffffff', 0), 0, 0); r(g, '#b9dccb', 1, 0, 14); r(g, '#b9dccb', 0, 1, 16); })); poner('hueco-activo', lienzo(16, 16, (g) => { g.drawImage(liso('#63c98a', '#63c98a', 0), 0, 0); r(g, '#ffffff', 1, 1, 14, 14); })); poner('panel', liso('#f4fbf7', '#b9dccb', 2));
+}
+
+// ---------- Título ----------
+
+const OJO5 = ['#####', '##nn#', '##nn#', '#####'].map((f) => f.replace(/#/g, 'b'));
+const TITULO: { filas: string[]; y: number }[] = [
+  { y: 0, filas: ['xxx....xxx', 'xxx...xxxx', 'xxx..xxxx.', 'xxx.xxxx..', 'xxxxxxx...', 'xxxxxx....', 'xxxxxx....', 'xxxxxxx...', 'xxx.xxxx..', 'xxx..xxxx.', 'xxx...xxxx', 'xxx....xxx', 'xxx....xxx'] },
+  { y: 1, filas: ['vv.vv', '.vVv.', '..V..', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.'] },
+  { y: 4, filas: ['xxxxxxxx.', 'xxxxxxxxx', ...Array(4).fill('xxx...xxx'), 'xxxxxxxxx', 'xxxxxxxxx', 'xxxxxxxx.', 'xxx......', 'xxx......', 'xxx......'] },
+  { y: 1, filas: ['vv.vv', '.vVv.', '..V..', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.'] },
+  { y: 4, filas: ['xxxxxxx..', 'xxxxxxxx.', 'xxxxxxxxx', 'xxx...xxx', 'xxx...xxx', 'xxx...xxx', 'xxx...xxx', 'xxx...xxx', 'xxx...xxx'] },
+  { y: 0, filas: ['xxxxxxxxxx.', 'xxxxxxxxxxx', 'xxxxxxxxxxx', ...OJO5.map((o) => `xxx${o}xxx`), 'xxxxxxxxxxx', 'xxxxxxxxxxx', 'xxxxxxxxxx.', 'xxx........', 'xxx........', 'xxx........'] },
+  { y: 4, filas: ['.xxxxxxxx', 'xxxxxxxxx', ...Array(4).fill('xxx...xxx'), 'xxxxxxxxx', 'xxxxxxxxx', '.xxxx.xxx'] },
+  { y: 4, filas: ['xxx.xxx', 'xxxxxxx', 'xxxxxxx', 'xxxx...', 'xxx....', 'xxx....', 'xxx....', 'xxx....', 'xxx....'] },
+  { y: 0, filas: ['xxx......', 'xxx......', 'xxx......', 'xxx...xxx', 'xxx..xxxx', 'xxx.xxxx.', 'xxxxxxx..', 'xxxxxx...', 'xxxxxx...', 'xxxxxxx..', 'xxx.xxxx.', 'xxx..xxxx', 'xxx...xxx'] },
+];
+/** El nombre del juego, liso: solo los brotes y los ojos llevan otro color. */
+export function pintarTitulo(c: HTMLCanvasElement): void {
+  c.width = TITULO.reduce((t, { filas }) => t + filas[0].length + (filas[0].length === 5 ? 0 : 1), 0); c.height = 16;
+  const g = c.getContext('2d')!, color: Record<string, string> = { x: '#21484c', b: '#ffffff', n: TINTA, v: '#63c98a', V: '#3d8f6d' };
+  let x = 0;
+  for (const { filas, y } of TITULO) {
+    filas.forEach((f, b) => [...f].forEach((q, a) => { if (q !== '.') r(g, color[q], x + a, y + b); }));
+    x += filas[0].length + (filas[0].length === 5 ? 0 : 1);
+  }
+}
+
+// ---------- Paisaje ----------
+
+/** Alto del suelo del menú, en píxeles dibujados. */
+const SUELO = 18;
+/** Lo que ocupa la interfaz sin agrandar, contando los jugadores parados abajo. */
+const DISENO = { w: 1000, h: 630 };
+/** Cuánto agrandar los menús en esta ventana. De a medios: así los píxeles quedan parejos. */
+export const escala = () => Math.max(1, Math.floor(Math.min(innerWidth / DISENO.w, innerHeight / DISENO.h) * 2) / 2);
+function escalar(): void {
+  const raiz = document.documentElement;
+  raiz.style.setProperty('--k', String(escala()));
+  raiz.classList.toggle('baja', innerHeight / escala() < 740);
+}
+
+/** Lomas, nubes que pasan y suelo detrás de los menús. */
+export function paisaje(c: HTMLCanvasElement): void {
+  const g = c.getContext('2d')!, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const capas = [false, true].map((cerca) => lienzo(FONDO.w, FONDO.h, (l) => pintarLomas(l, cerca)));
+  const nube = lienzo(NUBE.w, NUBE.h, (l) => pintarNube(l, NUBE.w, NUBE.h));
+  let suelo = nube;
+  const medir = () => {
+    escalar();
+    const p = PAISAJE * escala();
+    c.width = Math.ceil(innerWidth / p); c.height = Math.ceil(innerHeight / p);
+    c.style.width = `${c.width * p}px`;
+    const cols = Math.ceil(c.width / 16);
+    suelo = lienzo(cols * 16, 56, (l) => pintarTerreno(l, ['.', '#', '#', '#'].map((q) => q.repeat(cols))));
+    pintar(performance.now());
+  };
+  const pintar = (t: number) => {
+    const { width: w, height: h } = c;
+    r(g, '#dff3ea', 0, 0, w, h);
+    for (let i = 0; i < 4; i++) {
+      const vuelta = w + NUBE.w, x = (i * 97 + (quieto ? 0 : t / (230 + (i % 3) * 110))) % vuelta;
+      g.drawImage(nube, Math.round(x - NUBE.w), 6 + (i * 37) % Math.max(20, Math.round(h * 0.42)));
+    }
+    capas.forEach((l) => { for (let x = 0; x < w; x += FONDO.w) g.drawImage(l, x, h - SUELO - FONDO.h + 16); });
+    g.drawImage(suelo, 0, h - SUELO - 16);
+  };
+  addEventListener('resize', medir);
+  medir();
+  if (!quieto) setInterval(() => { if (document.body.dataset.pantalla !== 'juego') pintar(performance.now()); }, 80);
+}
+
+const CORONA = ['o..o..o', 'oo.o.oo', 'ooooooo', 'ooooooo'];
+const TILDE = ['.....x', '....xx', 'x..xx.', 'xxxx..', '.xx...'];
+const CANDADO = ['.oooo.', '.o..o.', '.o..o.', 'oooooo', 'oooooo', 'oooooo', 'oooooo'];
+const FLECHA = ['xxxxxxx', '.xxxxx.', '..xxx..', '...x...'];
+const icono = (filas: string[], colores: Record<string, string>) => {
+  const c = lienzo(filas[0].length, filas.length, (g) => filas.forEach((f, y) => [...f].forEach((q, x) => { if (q !== '.') r(g, colores[q], x, y); })));
+  c.style.width = `${c.width * 3}px`;
+  return c;
+};
+export const lienzoCorona = () => icono(CORONA, { o: '#eebb1f' });
+export const lienzoTilde = () => icono(TILDE, { x: '#3d8f6d' });
+export const lienzoCandado = () => icono(CANDADO, { o: '#a9c4be' });
+export const lienzoFlecha = (color: string) => icono(FLECHA, { x: color });

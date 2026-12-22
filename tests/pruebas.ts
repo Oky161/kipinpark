@@ -5,13 +5,14 @@ import path from 'path';
 import http from 'http';
 import { LIMITES, WebSocket, montarRelevo } from '../game/servidor/relevo';
 import { escuchar } from '../game/src/cliente/oido';
+import { abierto, siguiente } from '../game/src/cliente/progreso';
 import { Reproductor } from '../game/src/cliente/reproductor';
 import { Anfitrion, Canal, Sala, leerPaquete, leerSala, rechazo } from '../game/src/red/sala';
 import { OTRA_VERSION, VERSION } from '../game/src/red/version';
 import { Mundo, Nivel, Jugador, validar, escalar, mando, SOLIDOS, T, IZQ, DER, SALTAR, ENTRAR } from '../game/src/sim/mundo';
 
 const dir = path.join(__dirname, '../../levels');
-const niveles: Nivel[] = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()
+const niveles: Nivel[] = fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'orden.json').sort()
   .map((f) => ({ id: f, ...JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) }));
 
 type Bot = (m: Mundo, j: Jugador, i: number) => number;
@@ -313,6 +314,23 @@ const correr = (m: Mundo, ticks: number, bot: Bot) => {
 
 prueba('cantidades relativas', () => {
   assert.deepStrictEqual([escalar('todos', 5), escalar('mitad', 5), escalar(4, 2)], [5, 3, 2]);
+});
+const { leerNiveles } = require('../game/niveles');
+prueba('los mundos tienen cada nivel una sola vez y los modos van al final', () => {
+  const lista: Nivel[] = leerNiveles(dir);
+  assert.deepStrictEqual(lista.map((n) => `${n.id}.json`).sort(), niveles.map((n) => n.id).sort());
+  assert(lista.every((n) => n.mundo));
+  assert(!lista.slice(lista.findIndex((n) => n.modo)).some((n) => !n.modo));
+});
+prueba('los niveles se abren de a uno', () => {
+  const lista = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'x', modo: 'duelo' as const }];
+  const abiertos = (...g: string[]) => lista.filter((_, i) => abierto(lista, i, new Set(g))).map((n) => n.id).join('');
+  assert.strictEqual(abiertos(), 'ax');
+  assert.strictEqual(abiertos('a'), 'abx');
+  // Ganado como invitado en la sala de otro: se abre ese y el que sigue.
+  assert.strictEqual(abiertos('c'), 'acdx');
+  assert.strictEqual(siguiente(lista, new Set(['a'])), 1);
+  assert.strictEqual(siguiente(lista, new Set(['a', 'b', 'c', 'd'])), 0);
 });
 prueba('la compuerta no se salta sin ayuda', () => {
   const m = new Mundo(niveles[0], [1, 2]);

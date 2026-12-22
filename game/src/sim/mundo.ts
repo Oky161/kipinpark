@@ -106,6 +106,8 @@ export interface Nivel {
   reglas?: Reglas;
   /** Sin este campo es un nivel de la campaña. */
   modo?: 'sinfin' | 'duelo';
+  /** Grupo del selector; lo pone `niveles.js` según `orden.json`. */
+  mundo?: string;
 }
 
 export interface Caja { x: number; y: number; w: number; h: number }

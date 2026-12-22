@@ -1,0 +1,220 @@
+// Pintores del mundo: terreno, fondo y piezas de cualquier tamaño. Sin Phaser: los usan el nivel, el menú y las miniaturas.
+// Línea minimalista: una silueta clara y hasta tres tonos por pieza (base, luz arriba, sombra abajo). Sin texturas ni contornos.
+import { Mundo, Nivel, SOLIDOS, T } from '../sim/mundo';
+import { COLORES, SUELTOS, hex, mezclar, pintarEn } from './sprites';
+
+type G = CanvasRenderingContext2D;
+export type Pintor = (g: G, w: number, h: number) => void;
+const TINTA = '#1b1730';
+
+const r = (g: G, c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const disco = (g: G, c: string, x: number, y: number, rx: number, ry = rx) => {
+  for (let b = -ry; b <= ry; b++) { const a = Math.round(rx * Math.sqrt(Math.max(0, 1 - (b * b) / ((ry + 0.4) * (ry + 0.4))))); r(g, c, x - a, y + b, a * 2, 1); }
+};
+type Tonos = [base: string, luz: string, sombra: string];
+/** La forma de casi todo: bloque sin las esquinas, con luz arriba y sombra abajo. */
+const bloque = (g: G, x: number, y: number, w: number, h: number, [base, luz, sombra]: Tonos, pie = 2) => {
+  r(g, base, x, y + 1, w, h - 2);
+  r(g, luz, x + 1, y, w - 2); r(g, sombra, x + 1, y + h - 1, w - 2);
+  r(g, sombra, x, y + h - pie, w, pie - 1);
+};
+const tonos = (c: number): Tonos => [hex(c), mezclar(hex(c), '#ffffff', 0.35), mezclar(hex(c), TINTA, 0.28)];
+const MADERA: Tonos = ['#b98a60', '#d3a87c', '#8d6249'], METAL: Tonos = ['#5a6b8c', '#8496b5', '#414e6b'];
+
+// ---------- Terreno ----------
+
+const TIERRA = '#2f5d62', PASTO = '#63c98a', PASTO_SOMBRA = '#3d8f6d';
+
+/** Pinta el suelo. `arriba`: filas que se prolongan por encima del mapa las paredes que llegan al borde. */
+export function pintarTerreno(g: G, mapa: string[], arriba = 0): void {
+  const es = (f: number, c: number) => SOLIDOS.includes(mapa[Math.max(0, f)]?.[c] || '#');
+  for (let f = -arriba; f < mapa.length; f++) for (let c = 0; c < mapa[0].length; c++) {
+    if (!es(f, c)) continue;
+    const x = c * T, y = f * T, izq = !es(f, c - 1), der = !es(f, c + 1);
+    r(g, TIERRA, x, y, T, T);
+    if (!es(f + 1, c)) r(g, '#264d53', x, y + T - 2, T, 2);
+    if (f <= 0 || es(f - 1, c) || '<>'.includes(mapa[f][c])) continue;
+    r(g, PASTO, x, y, T, 4); r(g, PASTO_SOMBRA, x, y + 4, T, 2);
+    // Las puntas que dan al aire, redondeadas.
+    if (izq) g.clearRect(x, y, 1, 1);
+    if (der) g.clearRect(x + T - 1, y, 1, 1);
+  }
+}
+
+// ---------- Fondo ----------
+
+export const FONDO = { w: 512, h: 256 };
+/** Una loma lisa que se repite de costado. */
+export function pintarLomas(g: G, cerca: boolean): void {
+  const { w, h } = FONDO, k = (Math.PI * 2) / w;
+  for (let x = 0; x < w; x++) {
+    const y = Math.round(cerca ? h - 52 + 12 * Math.sin(k * 2 * x + 1) + 5 * Math.sin(k * 3 * x) : h - 86 + 18 * Math.sin(k * 2 * x + 3) + 6 * Math.sin(k * 3 * x + 1));
+    r(g, cerca ? '#c3e6d5' : '#d1ecdf', x, y, 1, h - y);
+  }
+}
+
+export const NUBE = { w: 36, h: 12 };
+export const pintarNube: Pintor = (g) => { for (const [x, y, w] of [[0, 6, 36], [5, 3, 24], [10, 0, 12]]) r(g, '#f0f9f5', x, y, w, y ? 6 : 3); };
+
+// ---------- Piezas ----------
+
+export const pintarCompuerta: Pintor = (g, w, h) => {
+  bloque(g, 3, 0, w - 6, h, ['#a07bf0', '#c3abfa', '#7a56c9']);
+  for (let y = h - 9; y > 0; y -= 16) r(g, '#7a56c9', 6, y, w - 12, 2);
+};
+
+/** Mide 2 más que la zona y 8 de alto. */
+export const pintarBoton = (activo: boolean, fijo: boolean): Pintor => (g, w, h) => {
+  const alto = activo ? 3 : 6;
+  bloque(g, 3, h - alto, w - 6, alto + 1, activo ? ['#4cb87a', '#7fdb95', '#318a5d'] : ['#ff8a5c', '#ffb08f', '#d4653c']);
+  r(g, METAL[2], 1, h - 1, w - 2);
+  // Con dos topes a los costados, queda apretado para siempre.
+  if (fijo) for (const x of [0, w - 3]) r(g, activo ? '#ffd76a' : METAL[0], x, h - 6, 3, 6);
+};
+
+/** Cajón. Con `color`, es del único que lo empuja. */
+export const pintarCajon = (color = -1): Pintor => (g, w, h) => {
+  const t = color < 0 ? MADERA : tonos(COLORES[color]);
+  bloque(g, 0, 0, w, h, t, 3);
+  if (color < 0) for (const y of [Math.round(h / 3), Math.round((h * 2) / 3)]) r(g, t[2], 3, y, w - 6);
+  else r(g, '#ffffff66', 3, 3, w - 6, h - 8);
+};
+
+export const pintarAscensor = (traba: boolean, trabado: boolean): Pintor => (g, w, h) => {
+  bloque(g, 0, 0, w, h, ['#4cc4af', '#8fe6d6', '#2c8f86'], 3);
+  // Con dos trabas a los costados, se queda arriba al llegar.
+  if (traba) for (const x of [3, w - 7]) r(g, trabado ? '#ffd76a' : '#1d625c', x, 2, 4, 3);
+};
+
+export const pintarPuente = (firme: boolean): Pintor => (g, w, h) => {
+  if (firme) { bloque(g, 0, 0, w, h, ['#7cc6ff', '#b5dfff', '#4f98dc']); for (let x = 16; x < w; x += 16) r(g, '#4f98dc', x, 1, 1, h - 2); }
+  else for (let x = 2; x < w; x += 8) r(g, '#4f98dc', x, 0, 4, 2);
+};
+
+export const pintarPlataforma: Pintor = (g, w, h) => bloque(g, 0, 0, w, h, ['#ffd76a', '#ffe9a8', '#d99a36'], 3);
+
+export const pintarPiso = (aviso: boolean): Pintor => (g, w, h) => {
+  bloque(g, 0, 0, w - 1, h, aviso ? ['#ff9f43', '#ffc58a', '#d4702c'] : ['#dfc091', '#f0dab4', '#b8926a']);
+  r(g, aviso ? '#d4702c' : '#b8926a', 7, 1, 1, 3);
+};
+
+/** Mira a la derecha; para el otro lado se espeja. */
+export const pintarCanon = (apagado: boolean): Pintor => (g) => {
+  bloque(g, 0, 1, 11, 15, apagado ? METAL : ['#e5486d', '#f27f9a', '#a82c52']);
+  bloque(g, 7, 4, 9, 9, METAL); r(g, TINTA, 14, 6, 2, 5);
+};
+
+export const pintarTiro: Pintor = (g) => bloque(g, 0, 0, 8, 6, ['#ff9f43', '#ffd76a', '#d4702c']);
+
+export const pintarHongo: Pintor = (g) => { // 16x10
+  r(g, '#fff7e6', 5, 5, 6, 5); r(g, '#e0cba8', 9, 5, 2, 5);
+  bloque(g, 1, 1, 14, 5, ['#ff7fb0', '#ffb3d1', '#d9528a']);
+};
+
+export const pintarProhibido: Pintor = (g) => { bloque(g, 1, 0, 14, 5, ['#e5486d', '#f27f9a', '#a82c52']); r(g, TINTA, 0, 5, 16); }; // 16x6
+
+export const pintarLosa: Pintor = (g, w, h) => { r(g, TIERRA, 0, 0, w, h); r(g, '#264d53', 0, h - 2, w, 2); };
+
+export const pintarCinta = (paso: number): Pintor => (g, w) => { // hacia la derecha
+  r(g, METAL[0], 0, 0, w, 6); r(g, METAL[2], 0, 5, w, 2);
+  for (let i = 0; i < 2; i++) r(g, '#ffd76a', (i * 8 + paso) % 16, 2, 2, 2);
+};
+
+export const pintarBandera = (prendida: boolean, onda: number): Pintor => (g) => { // 16x22
+  const [base, , sombra]: Tonos = prendida ? tonos(COLORES[0]) : ['#a9c4be', '', '#86a49f'];
+  r(g, MADERA[2], 3, 0, 2, 22);
+  r(g, base, 5, 1, 5, 7); r(g, base, 10, 1 + onda, 4, 7); r(g, sombra, 5, 7, 5); r(g, sombra, 10, 7 + onda, 4);
+};
+
+/** Dónde va el árbol del portal respecto de la casilla del portal. */
+export const ARBOL = { x: -12, y: -16, w: 40, h: 48 };
+export const pintarArbol = (abierto: boolean): Pintor => (g) => {
+  r(g, '#7d5748', 6, 14, 28, 34); r(g, '#63443f', 30, 14, 4, 34);
+  const hueco = (c: string, m: number) => { disco(g, c, 20, 30, 10 - m, 8 - m); r(g, c, 10 + m, 30, 20 - m * 2, 18); };
+  hueco(abierto ? '#ffd76a' : TINTA, 0);
+  if (abierto) hueco('#fff3c4', 4);
+  bloque(g, 0, 4, 40, 14, [PASTO, '#8fe0a6', PASTO_SOMBRA], 4); bloque(g, 8, 0, 24, 8, [PASTO, '#8fe0a6', PASTO]);
+};
+
+export const pintarBicho = (paso: number): Pintor => (g) => { // 12x10, mira a la derecha
+  bloque(g, 0, 0, 11, 8, ['#e5486d', '#f27f9a', '#a82c52']);
+  r(g, '#ffffff', 7, 2, 3, 3); r(g, TINTA, 9, 3, 1, 2);
+  r(g, TINTA, 2 + paso, 8, 2, 2); r(g, TINTA, 7 - paso, 8, 2, 2);
+};
+
+/** Base del ventilador que sopla hacia arriba; de costado se gira. */
+export const pintarVentilador = (activo: boolean, giro: number): Pintor => (g, w) => {
+  bloque(g, 0, 3, w, 5, METAL);
+  for (let m = 8; m < w; m += 16) { const a = [6, 4, 2][giro]; r(g, activo ? '#7cc6ff' : METAL[1], m - a, 1, a * 2, 2); }
+};
+
+/** Emisor de arriba; el de abajo es el mismo dado vuelta. */
+export const pintarEmisor = (prendido: boolean): Pintor => (g) => { bloque(g, 2, 0, 12, 5, METAL); r(g, prendido ? '#ff4d6d' : METAL[2], 5, 5, 6, 2); }; // 16x7
+
+export const pintarMarco = (a: string): Pintor => (g, w, h) => {
+  const [base] = tonos(a === 'grande' ? 0xff8a5c : a === 'chico' ? 0x7cc6ff : 0x8ccb3f);
+  g.globalAlpha = 0.25; r(g, base, 2, 2, w - 4, h - 2); g.globalAlpha = 1;
+  r(g, base, 0, 1, 2, h - 1); r(g, base, w - 2, 1, 2, h - 1); r(g, base, 1, 0, w - 2, 2);
+};
+
+export const pintarTronco: Pintor = (g, w, h) => { // 22 de ancho, con el corte arriba
+  r(g, '#7d5748', 2, 0, w - 4, h); r(g, '#63443f', w - 6, 0, 4, h);
+  bloque(g, 0, 0, w, 6, [PASTO, '#8fe0a6', PASTO_SOMBRA]);
+};
+
+let fondoMini: HTMLCanvasElement | null = null;
+/** Una parte del nivel, quieta, para elegirlo en la sala. */
+export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
+  const { mapa } = n, cols = Math.ceil(w / T), f0 = mapa.length * T - h;
+  // El tramo con más piezas distintas y, a igualdad, el que las tiene más al medio.
+  let mejor = 0, puntos = -99;
+  for (let c = 0; c + cols <= mapa[0].length; c++) {
+    const cosas = mapa.flatMap((f) => [...f.slice(c, c + cols)].flatMap((q, i) => ('.#'.includes(q) ? [] : [{ q, i }])));
+    const medio = cosas.reduce((t, q) => t + q.i, 0) / (cosas.length || 1);
+    const s = new Set(cosas.map((q) => q.q)).size * 10 - Math.abs(medio - cols / 2);
+    if (s > puntos) { puntos = s; mejor = c; }
+  }
+  if (!fondoMini) {
+    fondoMini = document.createElement('canvas');
+    fondoMini.width = FONDO.w; fondoMini.height = FONDO.h;
+    const l = fondoMini.getContext('2d')!;
+    pintarLomas(l, false); pintarLomas(l, true);
+  }
+  r(g, '#dff3ea', 0, 0, w, h);
+  g.drawImage(fondoMini, -((mejor * 40) % 200), h - FONDO.h + 16);
+  g.save(); g.translate(-mejor * T, -f0);
+  const en = (p: Pintor, x: number, y: number, a: number, b: number, espejo = false) => { g.save(); g.translate(x + (espejo ? a : 0), y); if (espejo) g.scale(-1, 1); p(g, a, b); g.restore(); };
+  const suelto = (clave: string, x: number, y: number) => pintarEn(g, SUELTOS[clave], x, y);
+  const f = new Mundo(n, [1, 2]).foto();
+  mapa.forEach((fila, a) => { const b = fila.indexOf('G'); if (b >= 0) en(pintarArbol(false), b * T + ARBOL.x, (a - 1) * T + ARBOL.y, ARBOL.w, ARBOL.h); });
+  pintarTerreno(g, mapa);
+  mapa.forEach((fila, a) => [...fila].forEach((c, b) => {
+    const x = b * T, y = a * T;
+    if (c === '<' || c === '>') en(pintarCinta(0), x, y, T, 7);
+    else if (c === '^') suelto('espina', x, y + 8);
+    else if (c === 'S') en(pintarHongo, x, y + 6, T, 10);
+    else if (c === '_') { en(pintarProhibido, x, y + 10, T, 6); suelto('calavera', x + 3, y); }
+    else if (c === '=') en(pintarLosa, x, y, T, 8);
+    else if (c === '!') en(pintarBandera(false, 0), x, y - 6, T, 22);
+  }));
+  for (const v of f.vientos) if (v.dir === 'arriba') en(pintarVentilador(true, 0), v.x, v.y + v.h - 8, v.w, 8);
+  for (const q of f.rayos) { en(pintarEmisor(true), q.x, q.y + q.h - 7, 16, 7); r(g, '#ff4d6d', q.x + 5, q.y, 6, q.h - 7); r(g, '#ffffff', q.x + 7, q.y, 2, q.h - 7); }
+  for (const q of f.tamanos) en(pintarMarco(q.a), q.x, q.y, q.w, q.h);
+  for (const q of f.puentes) en(pintarPuente(true), q.x, q.y, q.w, q.h);
+  for (const q of f.plataformas) en(pintarPlataforma, q.x, q.y, q.w, q.h);
+  for (const q of f.ascensores) en(pintarAscensor(q.traba, false), q.x, q.y, q.w, q.h);
+  for (const q of f.compuertas) en(pintarCompuerta, q.x, q.y, q.w, q.h);
+  for (const q of f.bloques) en(pintarCajon(q.de ? q.de - 1 : -1), q.x, q.y, q.w, q.h);
+  for (const q of f.pisos) en(pintarPiso(false), q.x, q.y, T, 6);
+  for (const q of f.canones) en(pintarCanon(false), q.x, q.y, T, T, q.dir < 0);
+  for (const q of f.botones) en(pintarBoton(false, q.fijo), q.x - 1, q.y - 4, q.w + 2, 8);
+  for (const q of f.bichos) if (q.clase) suelto(q.clase === 1 ? 'gomoso' : 'erizo', q.x, q.y); else en(pintarBicho(0), q.x, q.y, 12, 10, true);
+  for (const q of f.dianas) { g.save(); g.translate(q.x, q.y); g.scale(q.w / 10, q.h / 10); suelto('diana', 0, 0); g.restore(); }
+  for (const q of f.semillas) suelto('semilla', q.x, q.y);
+  for (const q of f.relojes) suelto('reloj', q.x, q.y);
+  for (const q of f.fantasmas) suelto('fantasma', q.x, q.y);
+  for (const q of f.pelotas) suelto('pelota', q.x, q.y);
+  for (const q of f.escudos) suelto('escudo', q.x, q.y);
+  if (!f.farol.oculto) suelto('farol', f.farol.x, f.farol.y);
+  g.restore();
+}

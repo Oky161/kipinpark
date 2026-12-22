@@ -24,21 +24,25 @@ const PIES = {
   aire: ['.cccccccccc.', '..dddddddd..', '....dddd....'],
 };
 const FAROL = ['...mm...', '..mmmm..', '.moooom.', '.oobboo.', '.oobboo.', '.oOooOo.', '.moooom.', '..mmmm..'];
-const ESPINA = ['...r.......r....', '...r...r...r....', '..rrr..r..rrr...', '..rRr.rrr.rRr..r', '.rrRr.rRr.rRrr.r', '.rRRrrrRrrrRRrrr', 'rrRRRrRRRrRRRrRr', 'RRRRRRRRRRRRRRRR'];
+const ESPINA = ['...rR...', '...rR...', '..rrRR..', '..rrRR..', '.rrrRRR.', '.rrrRRR.', 'rrrrRRRR', 'rrrrRRRR'].map((f) => f + f);
+/** Cambia el contorno oscuro por un color de la pieza. */
+const contorno = (c: string, filas: string[]) => filas.map((f, y) => [...f].map((q, x) =>
+  (q === 'n' && [f[x - 1], f[x + 1], filas[y - 1]?.[x], filas[y + 1]?.[x]].some((v) => !v || v === '.') ? c : q)).join(''));
 
 const SUELTOS: Record<string, string[]> = {
+  farol: FAROL, espina: ESPINA,
   gomoso: ['....aaaa....', '..aaaaaaaa..', '.aabaaaaaaa.', '.abbaaaaaaa.', 'aaaannaannaa', 'aaaannaannaa', 'aaaaaaaaaaaa', 'aaaaannnaaaa', 'AaaaaaaaaaaA', '.AAAAAAAAAA.'],
-  erizo: ['.n...nn...n.', '.nn.nggn.nn.', 'nggnggggnggn', '.ngrrggrrgn.', 'nggrnggnrggn', 'nggggggggggn', '.ngnbnbnbgn.', 'nggggggggggn', '.nGGnGGnGGn.', '.nn.nnnn.nn.'],
+  erizo: ['..G..GG..G..', '.GG.GGGG.GG.', '.GGGGGGGGGG.', 'GGGGGGGGGGGG', '.GbbGGGGbbG.', 'GGbnGGGGnbGG', '.GGGGGGGGGG.', 'GGGGGGGGGGGG', '.GGGGGGGGGG.', '.nn.nnnn.nn.'],
   fantasma: ['....bbbbbb....', '..bbbbbbbbbb..', '.bbbbbbbbbbbb.', '.bbnnbbbbnnbb.', 'bbbnnbbbbnnbbb', 'bbbnnbbbbnnbbb', 'bbbbbbbbbbbbbb', 'bbbrnnnnnnrbbb', 'bbbbnrrrrnbbbb', 'bbbbbnnnnbbbbb', 'gbbbbbbbbbbbbg', 'gbbbbbbbbbbbbg', 'gbbg.gbbg.gbbg', '.gg...gg...gg.'],
   'fantasma-quieto': ['....gggggg....', '..gggggggggg..', '.gggggggggggg.', '.ggbbbggbbbgg.', 'gggbbbggbbbggg', 'ggbbbbggbbbbgg', 'ggbbbbggbbbbgg', 'ggggggggggggGg', 'gggggnnnnggggg', 'gggggggggggggg', 'GggggggggggggG', 'GggggggggggggG', 'GggG.GggG.GggG', '.GG...GG...GG.'],
-  pelota: ['...nnnn...', '.nnbbrrnn.', '.nbbbrrrn.', 'nbbbbrrrrn', 'nbbbbrrrrn', 'nrrrrbbbbn', 'nrrrrbbbbn', '.nrrrbbbn.', '.nnrrbbnn.', '...nnnn...'],
-  reloj: ['..rr..rr..', '..nnnnnn..', '.nbbnbbbn.', 'nbbbnbbbbn', 'nbbbnbbbbn', 'nbbbnnnbbn', 'nbbbbbbbbn', '.nbbbbbbn.', '..nnnnnn..', '.n......n.'],
+  pelota: contorno('R', ['...nnnn...', '.nnbbrrnn.', '.nbbbrrrn.', 'nbbbbrrrrn', 'nbbbbrrrrn', 'nrrrrbbbbn', 'nrrrrbbbbn', '.nrrrbbbn.', '.nnrrbbnn.', '...nnnn...']),
+  reloj: contorno('r', ['..rr..rr..', '..nnnnnn..', '.nbbnbbbn.', 'nbbbnbbbbn', 'nbbbnbbbbn', 'nbbbnnnbbn', 'nbbbbbbbbn', '.nbbbbbbn.', '..nnnnnn..', '.n......n.']),
   semilla: ['...VV...', '..vV....', '..OOOO..', '.OooOOO.', '.OooOOO.', '.OOOOOO.', '.OOOOOO.', '..OOOO..'],
   'semilla-falta': ['...GG...', '..GG....', '..GGGG..', '.G....G.', '.G....G.', '.G....G.', '.G....G.', '..GGGG..'],
-  escudo: ['nnnn.', 'naan.', 'naaan', 'naaan', 'nabbn', 'nabbn', 'nbbbn', 'nbbbn', 'nbbbn', 'nabbn', 'nabbn', 'naaan', 'naaan', 'naaan', 'naan.', 'nnnn.'],
-  calavera: ['.nnnnnnn.', 'nbbbbbbbn', 'nbnnbnnbn', 'nbnnbnnbn', 'nbbbnbbbn', '.nbbbbbn.', '.nbnbnbn.', '..nnnnn..'],
-  diana: ['..nnnnnn..', '.nrrrrrrn.', 'nrrbbbbrrn', 'nrbbbbbbrn', 'nrbbrrbbrn', 'nrbbrrbbrn', 'nrbbbbbbrn', 'nrrbbbbrrn', '.nrrrrrrn.', '..nnnnnn..'],
-  rodillo: ['..nnnnnn..', '.nmmmmmmn.', 'nmmoooommn', 'nmoommoomn', 'nmommmmomn', 'nmommmmomn', 'nmoommoomn', 'nmmoooommn', '.nmmmmmmn.', '..nnnnnn..'],
+  escudo: contorno('A', ['nnnn.', 'naan.', 'naaan', 'naaan', 'nabbn', 'nabbn', 'nbbbn', 'nbbbn', 'nbbbn', 'nabbn', 'nabbn', 'naaan', 'naaan', 'naaan', 'naan.', 'nnnn.']),
+  calavera: contorno('G', ['.nnnnnnn.', 'nbbbbbbbn', 'nbnnbnnbn', 'nbnnbnnbn', 'nbbbnbbbn', '.nbbbbbn.', '.nbnbnbn.', '..nnnnn..']),
+  diana: contorno('R', ['..nnnnnn..', '.nrrrrrrn.', 'nrrbbbbrrn', 'nrbbbbbbrn', 'nrbbrrbbrn', 'nrbbrrbbrn', 'nrbbbbbbrn', 'nrrbbbbrrn', '.nrrrrrrn.', '..nnnnnn..']),
+  rodillo: contorno('m', ['..nnnnnn..', '.nmmmmmmn.', 'nmmoooommn', 'nmoommoomn', 'nmommmmomn', 'nmommmmomn', 'nmoommoomn', 'nmmoooommn', '.nmmmmmmn.', '..nnnnnn..']),
   // Cara del tragón, en dos poses.
   'tragon-0': ['.....pppppppp.........', '...ppbbbbbbbbpp.......', '..ppbbbbbbbbbbpp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..ppbbbbbbbbbbpp......', '...ppbbbbbbbbpp.......', '.....pppppppp.........', '......................', '..qqqqqqqqqqqqqqqqqq..', '.qqbbqbbqbbqbbqbbqqqq.', '.qqbqqbqqbqqbqqbqqqqq.', '.qrrrrrrrrrrrrrrrrqqq.', '.qqrrrrrrrrrrrrrrqqqq.', '.qqqbqqbqqbqqbqqbqqqq.', '.qqbbqbbqbbqbbqbbqqqq.', '..qqqqqqqqqqqqqqqqqq..'],
   'tragon-1': ['.....pppppppp.........', '...ppbbbbbbbbpp.......', '..ppbbbbbbbbbbpp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..pbbbbbbnnnbbbp......', '..ppbbbbbbbbbbpp......', '...ppbbbbbbbbpp.......', '.....pppppppp.........', '......................', '......................', '......................', '..qqqqqqqqqqqqqqqqqq..', '.qqbbqbbqbbqbbqbbqqqq.', '.qqqbbqbbqbbqbbqbqqqq.', '..qqqqqqqqqqqqqqqqqq..', '......................', '......................'],
@@ -92,13 +96,23 @@ function dibujar(s: Phaser.Scene, clave: string, filas: string[], extra: Record<
   t.refresh();
 }
 
-const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
-const oscuro = (c: number) => ((c >> 1) & 0x7f7f7f) + ((c >> 2) & 0x3f3f3f);
+export const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+/** Color a `k` de camino entre dos. */
+export const mezclar = (a: string, b: string, k: number) => {
+  const p = (s: string, i: number) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, '0')).join('')}`;
+};
 
 const filasKipin = (pies: string[], cuerpo = CUERPO) => [...BROTE, ...cuerpo, ...pies];
 /** El color de cada uno, aclarado si hace falta para leer un nombre. */
 export const colorNombre = (i: number) => (i === 7 ? '#b9c6dc' : i === 3 ? '#c9b0ff' : hex(COLORES[i % COLORES.length]));
-const tinte = (i: number) => { const c = COLORES[i % COLORES.length]; return { c: hex(c), d: hex(oscuro(c)) }; };
+const tinte = (i: number) => {
+  const c = hex(COLORES[i % COLORES.length]);
+  return { c, d: mezclar(c, FIJOS.n, 0.28) };
+};
+
+/** El mismo color, oscurecido para leerse sobre fondo claro. */
+export const colorTexto = (i: number) => mezclar(hex(COLORES[i % COLORES.length]), '#21484c', [0.25, 0.45, 0.4, 0.15, 0.4, 0.25, 0.45, 0][i % 8]);
 
 /** Un kipin suelto para los menús. */
 export function lienzoKipin(i: number): HTMLCanvasElement {
@@ -116,8 +130,6 @@ export function crearSprites(s: Phaser.Scene): void {
     dibujar(s, `kipin${i}-dormido`, filasKipin(PIES.quieto, CUERPO_DORMIDO), tinte(i));
   });
   for (const [clave, filas] of Object.entries(SUELTOS)) dibujar(s, clave, filas);
-  dibujar(s, 'farol', FAROL);
-  dibujar(s, 'espina', ESPINA);
   if (s.textures.exists('luz')) return;
   for (const color of Object.keys(COLOR_NUMERO) as ColorNumero[]) for (const c of Object.keys(NUMEROS)) {
     const t = s.textures.createCanvas(`n${c}-${color}`, 7, 9)!;

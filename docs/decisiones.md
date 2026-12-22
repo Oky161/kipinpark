@@ -37,8 +37,16 @@ Tomadas por el usuario el 2026-12-21.
 | Cuerda | Un jugador apenas puede arrastrar a otro; colgado no se camina ni se trepa por las paredes |
 | Textos en el nivel | Los menos posibles: números, semáforo, semillas y teclas son sprites. Sin descripción durante el nivel |
 | Contador del puente | Se ve en el puente, no en el botón |
-| Nombres | Chicos, sobre cada personaje y de su color; cortos para que nadie abuse |
+| Estilo | Minimalista en todo (menús, sala y sprites): ni un rectángulo de un solo color ni algo muy detallado. Los menús tienen que parecer de un juego, no un formulario |
+| Nombres | Chicos, sobre cada personaje y de su color; cortos para que nadie abuse. No tienen que tapar el juego |
+| Tamaño de los menús | Relativo a la ventana, para que no queden chicos en monitores grandes |
+| Inicio | Simétrico: todo centrado sobre un mismo eje |
+| Quién sos | En la sala, una flechita sobre tu personaje en vez de "vos" |
+| Selector de niveles | Separado por contenido y ordenado por dificultad |
+| Desbloqueo | Los niveles arrancan cerrados y se abren de a uno. Manda el progreso del host; ganar en la sala de otro también cuenta para uno |
+| Versión | 1.x.y: x para contenido nuevo, y para arreglos o cambios chicos |
 | Sonido | Efectos simples acordes a los sprites; sin música por ahora |
+| Igualdad | Todos ven exactamente el mismo cuadro, sin ventajas por el monitor. Lo que sobra de la ventana es un marco liso, y el dibujo usa la resolución de cada pantalla |
 | Cámara | Compartida: todos ven lo mismo. Puede haber niveles con otras, incluso en movimiento: esa empuja al que se atrasa, no lo mata ni reinicia |
 
 ## Derivadas (elegidas por Claude, revisables)
@@ -65,3 +73,9 @@ Tomadas por el usuario el 2026-12-21.
 - La cámara compartida se aleja en vez de frenar a los jugadores en el borde, porque hay niveles donde el grupo se separa.
 - La pared vuelve al soltar el botón en los niveles 1 y 4.
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
+- Estilo minimalista: hasta tres tonos por pieza (base, luz arriba, sombra abajo), sin texturas ni contornos negros; fondo de lomas lisas. Los contornos quedan solo en números y nombres dentro del nivel, para leerlos.
+- La letra es propia, dibujada en código. Si a un nombre le falta una letra, sale con la del sistema.
+- Los mundos son seis, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes y Bajo presión. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
+- La apertura es una sola fila de principio a fin: el último nivel de un mundo abre el primero del siguiente. Sin fin y duelos están siempre abiertos.
+- El progreso se guarda en cada navegador: borrar sus datos lo reinicia.
+- El primer número con el formato nuevo es 1.1.0. Para no mezclar versiones se sigue comparando una huella interna que no se muestra.

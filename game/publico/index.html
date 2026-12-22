@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Plataformas cooperativo online, de 2 a 8 jugadores.">
 <meta name="color-scheme" content="only light">
 <meta name="darkreader-lock">
 <title>KipinPark</title>
@@ -10,34 +11,54 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body data-pantalla="inicio">
+<canvas id="paisaje" aria-hidden="true"></canvas>
 <div id="lienzo"></div>
 
-<main id="inicio" class="panel">
-  <h1>KipinPark</h1>
-  <p>Plataformas cooperativo online, de 2 a 8 jugadores.</p>
-  <label>Tu nombre <input id="nombre" maxlength="8" autocomplete="off"></label>
-  <button id="crear" disabled>Crear sala</button>
-  <form id="unirse">
-    <label>Código <input id="entrada" maxlength="6" autocomplete="off" spellcheck="false"></label>
-    <button id="entrar" disabled>Entrar</button>
-  </form>
-  <p id="aviso" role="status"></p>
-  <small id="modo"></small>
-  <details><summary>Cambiar teclas</summary><div id="teclas"></div></details>
-</main>
-
-<main id="sala" class="panel">
-  <p>Código de la sala</p>
-  <h1 id="codigo"></h1>
-  <button id="copiar">Copiar link</button> <span id="link"></span>
-  <p>Tu color</p>
-  <div id="colores" role="group" aria-label="Tu color"></div>
-  <div class="solo-host">
-    <label>Nivel <select id="nivel"></select></label>
-    <p id="pista"></p>
-    <button id="empezar">Empezar</button>
+<main id="inicio" data-vista="principal">
+  <h1 aria-label="KipinPark"><canvas id="logo"></canvas></h1>
+  <label id="apodo">Nickname <input id="nombre" maxlength="8" autocomplete="off" spellcheck="false"></label>
+  <div class="vista" data-de="principal">
+    <button id="crear" class="grande coral" disabled>Crear sala</button>
+    <button data-ir="codigo" class="grande menta">Unirse</button>
+    <button data-ir="teclas" class="chico">Teclas</button>
   </div>
-  <p id="espera" role="status"></p>
+  <form id="unirse" class="vista" data-de="codigo">
+    <label id="ranuras">Código de la sala
+      <span id="casillas" aria-hidden="true"></span>
+      <input id="entrada" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    </label>
+    <button id="entrar" class="grande coral" disabled>Entrar</button>
+    <button type="button" data-ir="principal" class="chico">Volver</button>
+  </form>
+  <div class="vista" data-de="teclas">
+    <div id="teclas"></div>
+    <button data-ir="principal" class="chico">Volver</button>
+  </div>
+  <p id="aviso" role="status"></p>
+</main>
+<small id="modo"></small>
+
+<main id="sala">
+  <section class="isla">
+    <h2>Sala</h2>
+    <div id="codigo"></div>
+    <button id="copiar">Copiar link</button>
+    <p id="link" role="status"></p>
+    <h2>Tu color</h2>
+    <div id="colores" role="group" aria-label="Tu color"></div>
+    <p id="espera" role="status"></p>
+  </section>
+  <section class="isla solo-host">
+    <div id="mundos">
+      <button id="antes" aria-label="Mundo anterior">←</button>
+      <div><h2 id="mundo"></h2><p id="cuenta"></p></div>
+      <button id="despues" aria-label="Mundo siguiente">→</button>
+    </div>
+    <div id="niveles" role="group" aria-label="Nivel"></div>
+    <h2 id="elegido"></h2>
+    <p id="pista"></p>
+    <button id="empezar" class="grande coral">Empezar</button>
+  </section>
 </main>
 
 <ul id="gente" aria-label="Jugadores"></ul>
@@ -48,11 +69,13 @@
   <span class="solo-host"><button id="reiniciar">Reiniciar</button> <button id="volver">Sala</button></span>
 </header>
 <canvas id="estado" role="img" hidden></canvas>
-<button id="salir">Salir</button>
+<button id="salir">Menú</button>
 <div id="pausa" role="dialog" aria-labelledby="pausado" hidden>
-  <h1 id="pausado">Pausa</h1>
-  <p id="pausador"></p>
-  <button id="seguir">Seguir</button>
+  <div class="isla">
+    <h2 id="pausado">Pausa</h2>
+    <p id="pausador"></p>
+    <button id="seguir" class="grande coral">Seguir</button>
+  </div>
 </div>
 <pre id="medidor" hidden></pre>
 <div id="cartel" role="status"></div>
