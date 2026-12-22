@@ -7,7 +7,7 @@ const FIJOS: Record<string, string> = {
   a: '#7cc6ff', A: '#3f7fc0', g: '#9fb0c8', G: '#5a6b8c', p: '#a56be0', P: '#6b3fa0', q: '#3a1f63',
 };
 
-// Kipin: gelatina de un solo ojo con un brote. 12x17 (el brote sobresale de la caja de choque).
+// Tuki: gelatina de un solo ojo con un brote. 12x17 (el brote sobresale de la caja de choque).
 const BROTE = ['...vv..vv...', '....vVVv....', '.....V......'];
 const CUERPO = [
   '....cccc....', '..cccccccc..', '.cccccccccc.', '.ccccbbbbcc.', 'ccccbbbbbbcc', 'ccccbbbnnbcc',
@@ -38,6 +38,8 @@ const SUELTOS: Record<string, string[]> = {
   pelota: contorno('R', ['...nnnn...', '.nnbbrrnn.', '.nbbbrrrn.', 'nbbbbrrrrn', 'nbbbbrrrrn', 'nrrrrbbbbn', 'nrrrrbbbbn', '.nrrrbbbn.', '.nnrrbbnn.', '...nnnn...']),
   reloj: contorno('r', ['..rr..rr..', '..nnnnnn..', '.nbbnbbbn.', 'nbbbnbbbbn', 'nbbbnbbbbn', 'nbbbnnnbbn', 'nbbbbbbbbn', '.nbbbbbbn.', '..nnnnnn..', '.n......n.']),
   semilla: ['...VV...', '..vV....', '..OOOO..', '.OooOOO.', '.OooOOO.', '.OOOOOO.', '.OOOOOO.', '..OOOO..'],
+  // La de un solo jugador: de su color y con el ojo del tuki.
+  'semilla-propia': ['...VV...', '..vV....', '..cccc..', '.ccbbcc.', '.cbbnbc.', '.cbbnbc.', '.ccbbcc.', '..dddd..'],
   'semilla-falta': ['...GG...', '..GG....', '..GGGG..', '.G....G.', '.G....G.', '.G....G.', '.G....G.', '..GGGG..'],
   escudo: contorno('A', ['nnnn.', 'naan.', 'naaan', 'naaan', 'nabbn', 'nabbn', 'nbbbn', 'nbbbn', 'nbbbn', 'nabbn', 'nabbn', 'naaan', 'naaan', 'naaan', 'naan.', 'nnnn.']),
   calavera: contorno('G', ['.nnnnnnn.', 'nbbbbbbbn', 'nbnnbnnbn', 'nbnnbnnbn', 'nbbbnbbbn', '.nbbbbbn.', '.nbnbnbn.', '..nnnnn..']),
@@ -78,8 +80,8 @@ export function pintarNumero(g: CanvasRenderingContext2D, texto: string, x: numb
   });
   return texto.length * 7;
 }
-export function pintarEn(g: CanvasRenderingContext2D, filas: string[], x: number, y: number): void {
-  g.save(); g.translate(x, y); pintar(g, filas); g.restore();
+export function pintarEn(g: CanvasRenderingContext2D, filas: string[], x: number, y: number, extra?: Record<string, string>): void {
+  g.save(); g.translate(x, y); pintar(g, filas, extra); g.restore();
 }
 
 function pintar(g: CanvasRenderingContext2D, filas: string[], extra: Record<string, string> = {}): void {
@@ -103,10 +105,10 @@ export const mezclar = (a: string, b: string, k: number) => {
   return `#${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, '0')).join('')}`;
 };
 
-const filasKipin = (pies: string[], cuerpo = CUERPO) => [...BROTE, ...cuerpo, ...pies];
+const filasTuki = (pies: string[], cuerpo = CUERPO) => [...BROTE, ...cuerpo, ...pies];
 /** El color de cada uno, aclarado si hace falta para leer un nombre. */
 export const colorNombre = (i: number) => (i === 7 ? '#b9c6dc' : i === 3 ? '#c9b0ff' : hex(COLORES[i % COLORES.length]));
-const tinte = (i: number) => {
+export const tinte = (i: number) => {
   const c = hex(COLORES[i % COLORES.length]);
   return { c, d: mezclar(c, FIJOS.n, 0.28) };
 };
@@ -114,21 +116,22 @@ const tinte = (i: number) => {
 /** El mismo color, oscurecido para leerse sobre fondo claro. */
 export const colorTexto = (i: number) => mezclar(hex(COLORES[i % COLORES.length]), '#21484c', [0.25, 0.45, 0.4, 0.15, 0.4, 0.25, 0.45, 0][i % 8]);
 
-/** Un kipin suelto para los menús. */
-export function lienzoKipin(i: number): HTMLCanvasElement {
+/** Un tuki suelto para los menús. */
+export function lienzoTuki(i: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = 12; c.height = 17;
-  pintar(c.getContext('2d')!, filasKipin(PIES.quieto), tinte(i));
+  pintar(c.getContext('2d')!, filasTuki(PIES.quieto), tinte(i));
   return c;
 }
 
 export function crearSprites(s: Phaser.Scene): void {
   COLORES.forEach((_, i) => {
     for (const [pose, pies] of Object.entries(PIES))
-      dibujar(s, `kipin${i}-${pose}`, filasKipin(pies), tinte(i));
-    dibujar(s, `kipin${i}-golpe`, filasKipin(PIES.aire, CUERPO_GOLPE), tinte(i));
+      dibujar(s, `tuki${i}-${pose}`, filasTuki(pies), tinte(i));
+    dibujar(s, `tuki${i}-golpe`, filasTuki(PIES.aire, CUERPO_GOLPE), tinte(i));
     dibujar(s, `pelota${i}`, SUELTOS.pelota, { r: tinte(i).c, R: tinte(i).d });
-    dibujar(s, `kipin${i}-dormido`, filasKipin(PIES.quieto, CUERPO_DORMIDO), tinte(i));
+    dibujar(s, `semilla${i}`, SUELTOS['semilla-propia'], tinte(i));
+    dibujar(s, `tuki${i}-dormido`, filasTuki(PIES.quieto, CUERPO_DORMIDO), tinte(i));
   });
   for (const [clave, filas] of Object.entries(SUELTOS)) dibujar(s, clave, filas);
   if (s.textures.exists('luz')) return;

@@ -1,9 +1,9 @@
 {
   "mundos": [
-    { "nombre": "Primeros pasos", "niveles": ["02-empujon", "01-un-hombro-amigo", "03-subida-completa", "06-puente-apurado", "05-todos-a-una"] },
+    { "nombre": "Primeros pasos", "niveles": ["02-empujon", "01-un-hombro-amigo", "03-subida-completa", "06-puente-apurado", "05-todos-a-una", "38-desde-abajo"] },
     { "nombre": "Caminos", "niveles": ["04-pisos-timidos", "17-puntos-de-control", "09-contra-la-corriente", "10-el-transbordador", "22-ventiladores", "18-cruce-largo"] },
     { "nombre": "Peligros", "niveles": ["07-la-ronda", "20-gomosos-y-erizos", "33-no-tocar", "08-detras-del-escudo", "24-rayos", "25-no-le-des-la-espalda"] },
-    { "nombre": "En equipo", "niveles": ["21-cajas-de-colores", "11-atados", "28-mano-larga", "30-por-turnos", "29-poca-energia", "15-un-solo-kipin"] },
+    { "nombre": "En equipo", "niveles": ["21-cajas-de-colores", "11-atados", "28-mano-larga", "30-por-turnos", "29-poca-energia", "15-un-solo-tuki"] },
     { "nombre": "Poderes", "niveles": ["16-paso-de-luna", "23-escudo", "26-chicos-y-grandes", "27-aleteo"] },
     { "nombre": "Pelotas y piezas", "niveles": ["32-pelota", "35-ladrillos", "36-una-para-cada-uno", "37-a-encastrar"] },
     { "nombre": "Bajo presión", "niveles": ["12-quietos", "19-camara-en-movimiento", "13-a-oscuras", "31-contra-reloj", "14-se-viene-la-niebla", "34-todo-junto"] }

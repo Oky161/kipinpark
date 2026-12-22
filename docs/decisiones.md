@@ -4,7 +4,7 @@ Tomadas por el usuario el 2026-12-21.
 
 | Tema | Decisión |
 |---|---|
-| Nombre | KipinPark |
+| Nombre | TukiPark (antes KipinPark); los personajes son tukis |
 | Plataforma y motor | Navegador; TypeScript + Phaser con física propia |
 | Multijugador | Solo online |
 | Red | Un jugador es host: su navegador simula la partida |
@@ -39,19 +39,28 @@ Tomadas por el usuario el 2026-12-21.
 | Contador del puente | Se ve en el puente, no en el botón |
 | Estilo | Minimalista en todo (menús, sala y sprites): ni un rectángulo de un solo color ni algo muy detallado. Los menús tienen que parecer de un juego, no un formulario |
 | Nombres | Chicos, sobre cada personaje y de su color; cortos para que nadie abuse. No tienen que tapar el juego |
+| Inicio, botones | Apenas más chicos que los de la sala, que está bien de tamaño |
+| Configuración | Reemplaza a Teclas en el inicio: volumen y teclas |
 | Tamaño de los menús | Relativo a la ventana, para que no queden chicos en monitores grandes, pero con aire alrededor |
-| Ícono de la pestaña | El kipin naranja |
+| Ícono de la pestaña | El tuki naranja |
 | Inicio | Simétrico: todo centrado sobre un mismo eje |
 | Quién sos | En la sala, una flechita sobre tu personaje en vez de "vos" |
 | Selector de niveles | Separado por contenido y ordenado por dificultad |
 | Desbloqueo | Los niveles arrancan cerrados y se abren de a uno. Manda el progreso del host; ganar en la sala de otro también cuenta para uno |
 | Versión | 1.x.y: x para contenido nuevo, y para arreglos o cambios chicos |
-| Sonido | Efectos simples acordes a los sprites; sin música por ahora |
+| Sonido | Efectos simples acordes a los sprites, para todo lo que pasa; sin música por ahora. El volumen se ajusta en Configuración |
 | Igualdad | Todos ven exactamente el mismo cuadro, sin ventajas por el monitor. Lo que sobra de la ventana es un marco liso, y el dibujo usa la resolución de cada pantalla |
 | Cámara | Compartida: todos ven lo mismo. Puede haber niveles con otras, incluso en movimiento: esa empuja al que se atrasa, no lo mata ni reinicia |
 | Orden de trabajo | Primero las mecánicas y después los niveles. Van las 5 que faltaban del relevamiento; las otras 6 ideas se ven después, a partir de estas |
 | Territorio | Todos contra todos: la pelota pinta donde pega con el color del último que la tocó |
 | Encastrar | Cada jugador es su pieza, todas en un tablero común que se ensancha con más jugadores; sin personajes caminando |
+| Piso traspasable | Se cruza desde abajo |
+| Rayo láser | En zigzag, como en la imagen que pasó el usuario |
+| Orden de las seis pendientes | En tres tandas, con su OK entre una y otra: A, semillas propias, reloj propio, zonas de gravedad e impulsores; B, habilidades por jugador y vehículo; C, gravedad invertida y rampas |
+| Semillas propias | Del color de cada jugador; solo las junta su dueño y el portal abre cuando están todas |
+| Reloj propio | Cada uno tiene su cuenta sobre la cabeza; si una llega a cero, pierden todos. Se frena al entrar al portal. El reloj del mapa suma solo a quien lo toca y desaparece |
+| Zonas de gravedad | Baja y alta, con botón opcional. Afectan a jugadores, cajas y pelotas |
+| Impulsores | Lanzan en arco hacia un costado; en el aire no se frena ni se dobla |
 
 ## Derivadas (elegidas por Claude, revisables)
 
@@ -85,6 +94,14 @@ Tomadas por el usuario el 2026-12-21.
 - El primer número con el formato nuevo es 1.1.0. Para no mezclar versiones se sigue comparando una huella interna que no se muestra.
 - Los ladrillos solo los rompe la pelota, nunca un personaje ni una caja.
 - Volando atados, si uno choca termina para todos, igual que en Entre columnas.
-- Las piezas de encastrar son un juego propio de ocho formas de tres y cuatro casillas, del color de cada jugador y con el ojo del kipin.
+- Las piezas de encastrar son un juego propio de ocho formas de tres y cuatro casillas, del color de cada jugador y con el ojo del tuki.
 - En encastrar no se muestra la pieza siguiente: con ocho jugadores llenaría la pantalla.
 - Pelotas y piezas reúne Pelota (antes en Poderes), Ladrillos, Una para cada uno y A encastrar, con meta de 4 filas.
+- El piso traspasable no se puede bajar: no hay tecla de abajo.
+- El rayo en zigzag es el mismo de antes, no otra pieza: ahora también va acostado. Sigue siendo rojo, para no confundirlo con el suelo, y tocarlo reinicia.
+- El nivel Desde abajo cierra Primeros pasos: era el mundo con lugar más acorde.
+- La semilla propia lleva el ojo del tuki, para no confundirla con la común, que es naranja como el primer color.
+- El reloj propio no va en el cartel de arriba, solo sobre cada uno. A quien tiene a alguien parado encima se le ve al costado. En los últimos cinco segundos de cualquiera, suena para todos.
+- El impulsor es rosa como el hongo: lo rosa lanza. Lleva también a los que van encima, que pueden saltar en pleno vuelo.
+- Las zonas livianas son lilas con flechas hacia arriba; las pesadas, grises con flechas hacia abajo. Apagadas muestran solo las esquinas.
+- Al cambiar el nombre, lo guardado en cada navegador pasa solo al nuevo: `guardado.ts` es lo único del código que todavía nombra al anterior, y no hay que sacarlo.

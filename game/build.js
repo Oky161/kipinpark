@@ -31,5 +31,5 @@ if (process.argv.includes('--test')) {
   esbuild.buildSync({ define, bundle: true, minify: true, target: 'es2020', logLevel: 'warning',
     entryPoints: [en('src/cliente/main.ts')], outfile: en('dist/publico/juego.js') });
   esbuild.buildSync({ ...nodo, entryPoints: [en('servidor/index.ts')], outfile: en('dist/servidor.js') });
-  console.log(`KipinPark ${publica} (${version}) compilado (${niveles.length} niveles).`);
+  console.log(`TukiPark ${publica} (${version}) compilado (${niveles.length} niveles).`);
 }

@@ -23,7 +23,7 @@ const esObjeto = (m: unknown): m is Record<string, any> => !!m && typeof m === '
 const esColor = (c: unknown): c is number => Number.isInteger(c) && (c as number) >= 0 && (c as number) < MAX;
 /** Corto y solo con letras, números y algunos signos: se dibuja arriba del personaje. */
 const limpiarNombre = (n: unknown) => [...(typeof n === 'string' ? n.slice(0, 200) : '').normalize('NFC').replace(/[^\p{L}\p{N} _.-]/gu, '').trim()]
-  .slice(0, MAX_NOMBRE).join('').trim() || 'Kipin';
+  .slice(0, MAX_NOMBRE).join('').trim() || 'Tuki';
 
 interface Invitado { canal: Canal; persona: Persona | null; visto: number; ventana: number; mensajes: number; pauso: number }
 
@@ -138,7 +138,7 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
   const f = p.f;
   if (p.k !== 'foto' || !esObjeto(f) || !num(f.tick) || !['jugando', 'derrota', 'victoria', 'fin'].includes(f.fase)) return null;
   const ok = esObjeto(f.farol) && num(f.farol.x, f.farol.y, f.farol.de)
-    && lista(f.js, MAX, (o) => num(o.id, o.x, o.y, o.dir, o.posta, o.w, o.h, o.en))
+    && lista(f.js, MAX, (o) => num(o.id, o.x, o.y, o.dir, o.posta, o.w, o.h, o.en, o.queda))
     && lista(f.bloques, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay, o.de))
     && lista(f.ascensores, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay))
     && lista(f.botones, 50, (o) => num(o.x, o.y, o.w, o.pide, o.hay))
@@ -151,6 +151,8 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && lista(f.bichos, 50, (o) => num(o.id, o.x, o.y, o.dir, o.clase))
     && lista(f.fantasmas, 20, (o) => num(o.x, o.y))
     && lista(f.vientos, 50, (o) => num(o.x, o.y, o.w, o.h) && ['arriba', 'izq', 'der'].includes(o.dir))
+    && lista(f.gravedades, 50, (o) => num(o.x, o.y, o.w, o.h, o.fuerza))
+    && lista(f.impulsores, 50, (o) => num(o.x, o.y, o.w, o.h, o.dir))
     && lista(f.rayos, 50, (o) => num(o.x, o.y, o.w, o.h, o.e))
     && lista(f.tamanos, 50, (o) => num(o.x, o.y, o.w, o.h) && ['chico', 'normal', 'grande'].includes(o.a))
     && lista(f.escudos, 20, (o) => num(o.x, o.y, o.de))
@@ -163,7 +165,7 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && lista(f.rocas, 50, (o) => num(o.id, o.x, o.y, o.w, o.h))
     && lista(f.marcador, MAX, (o) => num(o.id, o.p))
     && Array.isArray(f.ganan) && f.ganan.length <= MAX && num(...f.ganan)
-    && lista(f.semillas, 100, (o) => num(o.x, o.y))
+    && lista(f.semillas, 100, (o) => num(o.x, o.y, o.de))
     && lista(f.mandos, MAX, (o) => num(o.id, o.b))
     && num(f.total, f.resta, f.senal, f.niebla, f.camara, f.energia, f.puntos);
   return ok ? { k: 'foto', f: f as any } : null;

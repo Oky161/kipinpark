@@ -35,11 +35,10 @@ export function vestir(): void {
 
 const OJO5 = ['#####', '##nn#', '##nn#', '#####'].map((f) => f.replace(/#/g, 'b'));
 const TITULO: { filas: string[]; y: number }[] = [
-  { y: 0, filas: ['xxx....xxx', 'xxx...xxxx', 'xxx..xxxx.', 'xxx.xxxx..', 'xxxxxxx...', 'xxxxxx....', 'xxxxxx....', 'xxxxxxx...', 'xxx.xxxx..', 'xxx..xxxx.', 'xxx...xxxx', 'xxx....xxx', 'xxx....xxx'] },
+  { y: 0, filas: [...Array(3).fill('xxxxxxxxxxx'), ...Array(10).fill('....xxx....')] },
+  { y: 4, filas: [...Array(6).fill('xxx...xxx'), 'xxxxxxxxx', 'xxxxxxxxx', '.xxxx.xxx'] },
+  { y: 0, filas: ['xxx......', 'xxx......', 'xxx......', 'xxx...xxx', 'xxx..xxxx', 'xxx.xxxx.', 'xxxxxxx..', 'xxxxxx...', 'xxxxxx...', 'xxxxxxx..', 'xxx.xxxx.', 'xxx..xxxx', 'xxx...xxx'] },
   { y: 1, filas: ['vv.vv', '.vVv.', '..V..', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.'] },
-  { y: 4, filas: ['xxxxxxxx.', 'xxxxxxxxx', ...Array(4).fill('xxx...xxx'), 'xxxxxxxxx', 'xxxxxxxxx', 'xxxxxxxx.', 'xxx......', 'xxx......', 'xxx......'] },
-  { y: 1, filas: ['vv.vv', '.vVv.', '..V..', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.'] },
-  { y: 4, filas: ['xxxxxxx..', 'xxxxxxxx.', 'xxxxxxxxx', 'xxx...xxx', 'xxx...xxx', 'xxx...xxx', 'xxx...xxx', 'xxx...xxx', 'xxx...xxx'] },
   { y: 0, filas: ['xxxxxxxxxx.', 'xxxxxxxxxxx', 'xxxxxxxxxxx', ...OJO5.map((o) => `xxx${o}xxx`), 'xxxxxxxxxxx', 'xxxxxxxxxxx', 'xxxxxxxxxx.', 'xxx........', 'xxx........', 'xxx........'] },
   { y: 4, filas: ['.xxxxxxxx', 'xxxxxxxxx', ...Array(4).fill('xxx...xxx'), 'xxxxxxxxx', 'xxxxxxxxx', '.xxxx.xxx'] },
   { y: 4, filas: ['xxx.xxx', 'xxxxxxx', 'xxxxxxx', 'xxxx...', 'xxx....', 'xxx....', 'xxx....', 'xxx....', 'xxx....'] },
@@ -47,12 +46,12 @@ const TITULO: { filas: string[]; y: number }[] = [
 ];
 /** El nombre del juego, liso: solo los brotes y los ojos llevan otro color. */
 export function pintarTitulo(c: HTMLCanvasElement): void {
-  c.width = TITULO.reduce((t, { filas }) => t + filas[0].length + (filas[0].length === 5 ? 0 : 1), 0); c.height = 16;
+  c.width = TITULO.reduce((t, { filas }) => t + filas[0].length + 1, 0); c.height = 16;
   const g = c.getContext('2d')!, color: Record<string, string> = { x: '#21484c', b: '#ffffff', n: TINTA, v: '#63c98a', V: '#3d8f6d' };
   let x = 0;
   for (const { filas, y } of TITULO) {
     filas.forEach((f, b) => [...f].forEach((q, a) => { if (q !== '.') r(g, color[q], x + a, y + b); }));
-    x += filas[0].length + (filas[0].length === 5 ? 0 : 1);
+    x += filas[0].length + 1;
   }
 }
 

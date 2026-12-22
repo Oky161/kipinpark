@@ -1,3 +1,4 @@
+import './guardado';
 import Phaser from 'phaser';
 import { Foto, Nivel } from '../sim/mundo';
 import { Host, Paquete } from '../red/host';
@@ -12,8 +13,8 @@ import { limpiarHud, pintarHud } from './hud';
 import { escala, lienzoCandado, lienzoCorona, lienzoFlecha, lienzoTilde, paisaje, pintarTitulo, vestir } from './interfaz';
 import { pintarMiniatura } from './piezas';
 import { abierto, ganados, ganar, siguiente } from './progreso';
-import { alternarSonido, haySonido, sonar } from './sonidos';
-import { colorTexto, lienzoKipin } from './sprites';
+import { alternarSonido, haySonido, ponerVolumen, sonar, volumenActual } from './sonidos';
+import { colorTexto, lienzoTuki } from './sprites';
 import { ACCIONES, escuchar, nombreTecla, reasignar } from './teclas';
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -63,7 +64,7 @@ function pintarPausa(de: number): void {
 
 /** Récord de este navegador en un modo sin fin. */
 function record(id: string, puntos: number): number {
-  const clave = `kipinpark.record.${id}`;
+  const clave = `tukipark.record.${id}`;
   const mejor = Math.max(puntos, Number(localStorage.getItem(clave)) || 0);
   localStorage.setItem(clave, String(mejor));
   return mejor;
@@ -96,7 +97,7 @@ function aplicar(p: Paquete): void {
     mostrar('juego');
   } else if (nivelActual >= 0) {
     escena.ponerFoto(p.f);
-    pintarHud(hud, p.f, sala!.yo);
+    pintarHud(hud, p.f, sala!.yo, (id) => sala!.gente.find((g) => g.id === id)?.color ?? id - 1);
     if (p.f.fase === 'victoria') ganar(niveles[nivelActual].id);
     const ultimo = !niveles[nivelActual + 1] || !!niveles[nivelActual + 1].modo;
     $('cartel').textContent = p.f.fase === 'victoria' ? (ultimo ? 'Fin de la campaña' : 'Nivel completado') : p.f.fase === 'fin' ? resultado(p.f) : '';
@@ -105,8 +106,8 @@ function aplicar(p: Paquete): void {
 
 function figura(i: number, nombre = '', soyYo = false, esHost = false): HTMLLIElement {
   const li = document.createElement('li');
-  const kipin = lienzoKipin(i);
-  kipin.className = 'kipin';
+  const tuki = lienzoTuki(i);
+  tuki.className = 'tuki';
   if (nombre) {
     const texto = document.createElement('span');
     texto.textContent = nombre;
@@ -116,7 +117,7 @@ function figura(i: number, nombre = '', soyYo = false, esHost = false): HTMLLIEl
     if (esHost) texto.prepend(lienzoCorona(), ' ');
     li.append(texto);
   }
-  li.append(kipin);
+  li.append(tuki);
   return li;
 }
 const pintarPortada = () => $('gente').replaceChildren(...Array.from({ length: 8 }, (_, i) => figura(i)));
@@ -134,7 +135,7 @@ function pintarColores(): void {
     b.title = de && !mio ? `${n}: lo tiene ${de.nombre}` : n;
     b.setAttribute('aria-label', b.title);
     b.setAttribute('aria-pressed', String(mio));
-    b.append(lienzoKipin(i));
+    b.append(lienzoTuki(i));
     b.onclick = () => { b.blur(); if (!mio) conexion?.color(i); };
     return b;
   }));
@@ -172,7 +173,8 @@ function conectar(abrir: (ev: Eventos) => Conexion): void {
     teclas: (id, b) => host?.tecla(id, b),
     pausa: (id) => host?.pausar(id),
     sala(s) {
-      const nueva = !sala;
+      const nueva = !sala, eran = sala?.gente.length ?? 0;
+      if (eran && s.gente.length !== eran) sonar(s.gente.length > eran ? 'entra' : 'sale');
       sala = s;
       if (nueva) { elegir(siguiente(niveles, ganados())); avisar(''); $('link').textContent = ''; mostrar('sala'); }
       if (soyHost()) {
@@ -190,6 +192,12 @@ addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) pausa
 for (const id of ['pausar', 'seguir']) $(id).onclick = () => { $(id).blur(); pausar(); };
 const pintarSonido = () => { $('sonido').textContent = `Sonido: ${haySonido() ? 'sí' : 'no'}`; };
 $('sonido').onclick = () => { $('sonido').blur(); alternarSonido(); pintarSonido(); };
+const volumen = $<HTMLInputElement>('volumen');
+/** El tramo lleno de la barra lo pinta el estilo con --v. */
+const pintarVolumen = () => volumen.style.setProperty('--v', String(Number(volumen.value) / 100));
+volumen.value = String(volumenActual());
+volumen.oninput = () => { ponerVolumen(Number(volumen.value)); pintarVolumen(); pintarSonido(); sonar('semilla'); };
+document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) sonar('clic'); }, true);
 
 // F3: medidor de rendimiento.
 addEventListener('keydown', (e) => {
@@ -219,7 +227,7 @@ function pintarTeclas(): void {
 
 const nombre = $<HTMLInputElement>('nombre');
 const codigo = $<HTMLInputElement>('entrada');
-nombre.value = localStorage.getItem('kipinpark.nombre') ?? '';
+nombre.value = localStorage.getItem('tukipark.nombre') ?? '';
 codigo.value = new URLSearchParams(location.search).get('sala') ?? '';
 function pintarCasillas(): void {
   const c = limpiarCodigo(codigo.value);
@@ -230,14 +238,14 @@ function pintarCasillas(): void {
   }));
 }
 codigo.oninput = pintarCasillas;
-/** Pantallas del inicio: la principal, la del código y la de las teclas. */
+/** Pantallas del inicio: la principal, la del código y la configuración. */
 function ver(vista: string): void {
   $('inicio').dataset.vista = vista;
   avisar('');
   if (vista === 'codigo') codigo.focus();
 }
 document.querySelectorAll<HTMLElement>('[data-ir]').forEach((b) => { b.onclick = () => ver(b.dataset.ir!); });
-const yo = () => { localStorage.setItem('kipinpark.nombre', nombre.value); return nombre.value; };
+const yo = () => { localStorage.setItem('tukipark.nombre', nombre.value); return nombre.value; };
 /** Si hay una versión más nueva publicada, recarga la página con ella. Devuelve si está recargando. */
 async function actualizar(): Promise<boolean> {
   try {
@@ -342,6 +350,7 @@ pintarCasillas();
 if (codigo.value) ver('codigo');
 pintarTeclas();
 pintarSonido();
+pintarVolumen();
 pintarPortada();
 mostrar('inicio');
 const traer = (f: string) => fetch(`${f}?v=${VERSION}`).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });

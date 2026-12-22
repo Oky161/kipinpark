@@ -3,6 +3,8 @@ import type { Foto } from '../sim/mundo';
 import type { Nombre } from './sonidos';
 
 const subia = new Map<number, number>();
+/** Lo más rápido que cayó cada uno desde que dejó el suelo. */
+const bajaba = new Map<number, number>();
 /**
  * Qué cambió entre dos fotos. Se deduce acá, y no en el host, porque alguna foto puede perderse.
  * `visible` dice si algo está en pantalla: lo que pasa lejos no suena.
@@ -18,10 +20,17 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
     if (j.dentro !== p.dentro) s.add(j.dentro ? 'entra' : 'sale');
     if (j.en !== p.en) s.add(j.en ? 'atrae' : 'lanza');
     if (j.w !== p.w) s.add('tamano');
+    if (j.posta > p.posta) s.add('posta');
+    if (j.activo && !p.activo) s.add('turno');
+    // El reloj de cualquiera apura a todos: si se agota uno, pierden todos.
+    if (!j.dentro && j.queda >= 0 && j.queda <= 5 && j.queda < p.queda) s.add('tic');
     // Un tirón hacia arriba es un salto si venía del suelo y un rebote si venía por el aire.
     const vy = j.y - p.y, antes = subia.get(j.id) ?? 0;
     subia.set(j.id, vy);
-    if (vy < -2 && antes > -1 && !j.muerto && !p.muerto && !j.dentro && !p.dentro && !j.en && !p.en && j.w === p.w) s.add(vuelo ? 'aleteo' : p.piso && vy > -7 ? 'salto' : 'rebote');
+    const fuera = j.muerto || p.muerto || j.dentro || p.dentro || j.en || p.en;
+    if (!fuera && j.piso && !p.piso && (bajaba.get(j.id) ?? 0) > 2) s.add('aterriza');
+    bajaba.set(j.id, fuera || j.piso ? 0 : Math.max(bajaba.get(j.id) ?? 0, vy));
+    if (vy < -2 && antes > -1 && !j.muerto && !p.muerto && !j.dentro && !p.dentro && !j.en && !p.en && j.w === p.w) s.add(j.lanzado ? 'impulso' : vuelo ? 'aleteo' : p.piso && vy > -7 ? 'salto' : 'rebote');
   }
   if (b.farol.de !== a.farol.de && b.farol.de > 0) s.add(a.farol.de > 0 ? 'pase' : 'lampara');
   if (b.abierto && !a.abierto) s.add('portal');
@@ -29,6 +38,20 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   if (b.relojes.length < a.relojes.length) s.add('reloj');
   if (b.bichos.length < a.bichos.length) s.add('aplasta');
   b.botones.forEach((q, i) => { const p = a.botones[i]; if (p && p.activo !== q.activo) s.add(q.activo ? 'aprieta' : 'suelta'); });
+  b.compuertas.forEach((q, i) => { const p = a.compuertas[i]; if (p && p.abierta !== q.abierta) s.add(q.abierta ? 'abre' : 'cierra'); });
+  b.puentes.forEach((q, i) => { const p = a.puentes[i]; if (p && p.firme !== q.firme) s.add(q.firme ? 'abre' : 'cierra'); });
+  b.gravedades.forEach((q, i) => { const p = a.gravedades[i]; if (p && p.activo !== q.activo) s.add(q.activo === q.fuerza < 1 ? 'liviano' : 'pesado'); });
+  // Lo que se repite mientras algo se mueve va cada tantos pasos, aunque falte alguna foto.
+  const cada = (n: number) => Math.floor(b.tick / n) !== Math.floor(a.tick / n);
+  b.ascensores.forEach((q, i) => {
+    const p = a.ascensores[i];
+    if (!p) return;
+    if (q.trabado && !p.trabado) s.add('traba');
+    if (cada(10) && q.y !== p.y && visible(q.x)) s.add('sube');
+  });
+  b.escudos.forEach((q, i) => { if (q.de && !a.escudos[i]?.de) s.add('escudo'); });
+  // Un tiro que desaparece pegado a un escudo en uso lo frenó ese escudo.
+  if (a.tiros.some((t) => !b.tiros.some((q) => q.id === t.id) && b.escudos.some((e) => e.de && Math.abs(e.x - t.x) < 14 && t.y > e.y - 8 && t.y < e.y + 28))) s.add('frena');
   b.dianas.forEach((q, i) => { if (q.activo && !a.dianas[i]?.activo) s.add('portal'); });
   // Se nota cuando una diana recibe una pelota aunque todavía le falten.
   if (b.dianas.some((q, i) => !q.activo && q.faltan < (a.dianas[i]?.faltan ?? 0))) s.add('punto');
@@ -40,9 +63,9 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
     const llenas = (e: string) => [...e].filter((c) => c !== '0').length;
     s.add(llenas(b.encastre.fijas) < llenas(a.encastre.fijas) ? 'fila' : 'encastra');
   }
-  b.pisos.forEach((q, i) => { if (q.e === 1 && a.pisos[i]?.e === 0 && visible(q.x)) s.add('cruje'); });
-  if (b.tick % 9 === 0) b.bloques.forEach((q, i) => { if (a.bloques[i] && a.bloques[i].x !== q.x && visible(q.x)) s.add('arrastra'); });
-  b.rayos.forEach((q, i) => { if (q.e === 2 && a.rayos[i]?.e !== 2 && visible(q.x)) s.add('rayo'); });
+  b.pisos.forEach((q, i) => { if (q.e === 1 && a.pisos[i]?.e === 0 && visible(q.x)) s.add('cruje'); else if (q.e >= 2 && a.pisos[i]?.e < 2 && visible(q.x)) s.add('rompe'); });
+  if (cada(9)) b.bloques.forEach((q, i) => { if (a.bloques[i] && a.bloques[i].x !== q.x && visible(q.x)) s.add('arrastra'); });
+  b.rayos.forEach((q, i) => { if (q.e === 2 && a.rayos[i]?.e !== 2 && (visible(q.x) || visible(q.x + q.w))) s.add('rayo'); });
   if (b.tiros.some((t) => visible(t.x) && !a.tiros.some((q) => q.id === t.id))) s.add('tiro');
   if (b.puntos > a.puntos && !b.encastre) s.add('punto');
   if (b.resta !== a.resta && b.resta >= 0 && b.resta <= 5 && a.resta > b.resta) s.add('tic');

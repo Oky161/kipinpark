@@ -44,7 +44,7 @@ function abrirLink(): void {
 if (TUNEL) montarRelevo(servidor);
 servidor.on('error', (e) => { console.error(`No se pudo abrir el puerto ${PUERTO}: ${e.message}`); process.exit(1); });
 const listo = () => {
-  console.log(`KipinPark (modo ${TUNEL ? 'túnel' : 'directo'}) en http://localhost:${PUERTO}`);
+  console.log(`TukiPark (modo ${TUNEL ? 'túnel' : 'directo'}) en http://localhost:${PUERTO}`);
   if (TUNEL && !SIN_LINK) abrirLink();
 };
 // Con túnel solo se escucha en esta PC: de afuera se entra únicamente por el link.

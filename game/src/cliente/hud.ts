@@ -1,6 +1,6 @@
 // Cartel de arriba, todo con sprites: semáforo, tiempo, semillas, energía, puntaje y teclas repartidas.
 import type { Foto } from '../sim/mundo';
-import { SIGNOS, SUELTOS, pintarEn, pintarNumero } from './sprites';
+import { SIGNOS, SUELTOS, pintarEn, pintarNumero, tinte } from './sprites';
 import { ACCIONES } from './teclas';
 
 const ALTO = 18;
@@ -9,6 +9,9 @@ type Pieza = { w: number; dibujar(g: CanvasRenderingContext2D, x: number): void 
 
 const icono = (clave: string, w: number, y = 4): Pieza => ({ w, dibujar: (g, x) => pintarEn(g, SUELTOS[clave], x, y) });
 const numero = (n: string, color: 'blanco' | 'ocre' | 'rojo' = 'blanco'): Pieza => ({ w: n.length * 7, dibujar: (g, x) => { pintarNumero(g, n, x, 5, color); } });
+
+/** Semilla que falta, del color de su dueño. */
+const propia = (color: number): Pieza => ({ w: 8, dibujar: (g, x) => pintarEn(g, SUELTOS['semilla-propia'], x, 5, tinte(color)) });
 
 /** Tres luces en fila; solo brilla la que vale. */
 const semaforo = (senal: number): Pieza => ({
@@ -55,10 +58,12 @@ const fila: Pieza = {
 let clave = '';
 let senalAntes = 9;
 
-export function pintarHud(c: HTMLCanvasElement, f: Foto, yo: number): void {
+export function pintarHud(c: HTMLCanvasElement, f: Foto, yo: number, color: (id: number) => number): void {
   const mio = f.mandos.find((m) => m.id === yo)?.b ?? 0;
   const juntadas = f.total - f.semillas.length, k = Math.ceil(f.energia * 70) / 70;
-  const nueva = [f.senal, f.resta, f.total, juntadas, k, mio, f.puntos, f.encastre?.faltan].join();
+  // Las que faltan de cada uno van al final, juntas por dueño.
+  const faltan0 = f.semillas.map((s) => (s.de ? color(s.de) : -1)).sort((a, b) => a - b), mias = f.semillas.filter((s) => s.de === yo).length;
+  const nueva = [faltan0.join('.'), f.senal, f.resta, f.total, juntadas, k, mio, f.puntos, f.encastre?.faltan].join();
   if (nueva === clave) return;
   clave = nueva;
   if (f.senal !== senalAntes) document.body.dataset.senal = String(senalAntes = f.senal);
@@ -69,8 +74,9 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, yo: number): void {
   if (f.resta !== -1) { grupos.push([icono('reloj', 11), numero(f.resta < 0 ? '??' : String(f.resta), f.resta >= 0 && f.resta <= 5 ? 'rojo' : 'blanco')]); dice.push(`tiempo ${f.resta}`); }
   if (f.total) {
     grupos.push(f.total <= 10
-      ? Array.from({ length: f.total }, (_, i) => icono(i < juntadas ? 'semilla' : 'semilla-falta', 8, 5))
+      ? Array.from({ length: f.total }, (_, i) => (i >= juntadas && faltan0[i - juntadas] >= 0 ? propia(faltan0[i - juntadas]) : icono(i < juntadas ? 'semilla' : 'semilla-falta', 8, 5)))
       : [icono('semilla', 8, 5), numero(String(f.semillas.length))]);
+    if (f.total > 10 && mias) grupos.push([propia(color(yo)), numero(String(mias))]);
     dice.push(`${juntadas} de ${f.total} semillas`);
   }
   if (f.energia >= 0) { grupos.push([barra(k)]); dice.push(`energía ${Math.round(k * 100)} %`); }

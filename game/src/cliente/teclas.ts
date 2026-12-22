@@ -7,7 +7,7 @@ export const ACCIONES = [
   { id: 'entrar', nombre: 'entrar / salir', bit: ENTRAR, base: 'KeyW' },
 ] as const;
 
-const CLAVE = 'kipinpark.teclas';
+const CLAVE = 'tukipark.teclas';
 const mapa: Record<string, string> = Object.fromEntries(ACCIONES.map((a) => [a.id, a.base]));
 try { Object.assign(mapa, JSON.parse(localStorage.getItem(CLAVE) ?? '{}')); } catch { /* quedan las de fábrica */ }
 

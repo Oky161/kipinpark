@@ -1,7 +1,7 @@
 /* Los marcos (--panel, --hueco, --boton-*) los pinta src/cliente/interfaz.ts. La letra cae en la grilla a 16, 24, 32 px. */
 * { box-sizing: border-box; }
 :root { color-scheme: only light; --cielo: #dff3ea; --tinta: #21484c; --suave: #5d827f; --pasto: #63c98a; --suelo: 72px; --k: 1; }
-body { margin: 0; height: 100vh; background: var(--cielo); color: var(--tinta); font: 16px/24px Kipin, ui-monospace, Consolas, monospace; overflow: hidden; }
+body { margin: 0; height: 100vh; background: var(--cielo); color: var(--tinta); font: 16px/24px Tuki, ui-monospace, Consolas, monospace; overflow: hidden; }
 canvas { image-rendering: pixelated; }
 /* --k agranda la interfaz según la ventana; la calcula interfaz.ts. Las medidas en vh se dividen por --k porque zoom también las agranda. */
 #inicio, #sala, #gente, #modo, #salir, #barra, #estado, #pausa .isla, #medidor { zoom: var(--k); }
@@ -34,13 +34,15 @@ button.menta, button[aria-pressed=true] { --liso: var(--pasto); }
 .isla > button.coral { --liso: #ff8a5c; }
 
 /* Inicio */
-#inicio { display: none; width: min(360px, 92vw); max-height: calc(100vh / var(--k) - var(--suelo) - 76px); margin: 0 auto; padding-top: clamp(12px, 5vh, 56px); }
+#inicio { display: none; width: min(318px, 92vw); max-height: calc(100vh / var(--k) - var(--suelo) - 76px); margin: 0 auto; padding-top: clamp(12px, 5vh, 56px); }
 #inicio h1 { display: flex; justify-content: center; margin: 0 -200px clamp(12px, 3vh, 32px); }
 .vista { display: none; flex-direction: column; gap: 6px; }
 /* Lo secundario: más angosto, sobre el mismo eje. */
 .chico { align-self: center; width: 50%; margin-top: 6px; }
-#inicio[data-vista=principal] [data-de=principal], #inicio[data-vista=codigo] [data-de=codigo], #inicio[data-vista=teclas] [data-de=teclas] { display: flex; }
-#inicio[data-vista=teclas] #apodo { display: none; }
+#inicio .grande { min-height: 54px; }
+#inicio :is(.chico, #teclas button) { min-height: 45px; line-height: 18px; }
+#inicio[data-vista=principal] [data-de=principal], #inicio[data-vista=codigo] [data-de=codigo], #inicio[data-vista=config] [data-de=config] { display: flex; }
+#inicio[data-vista=config] #apodo { display: none; }
 #apodo { display: block; margin-bottom: 18px; text-align: center; }
 input { font: inherit; color: var(--tinta); }
 /* 60 de alto: con menos, el campo recorta las letras que cuelgan. */
@@ -53,6 +55,10 @@ input { font: inherit; color: var(--tinta); }
 #entrada { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 #teclas { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 12px; margin-bottom: 9px; color: var(--tinta); }
 #teclas button { min-width: 150px; }
+#fila-volumen { display: flex; justify-content: space-between; align-items: center; }
+#volumen { appearance: none; width: 150px; height: 45px; margin: 0; background: linear-gradient(90deg, var(--pasto) calc(var(--v) * 100%), #b7d9cb 0) center / 100% 9px no-repeat; cursor: pointer; }
+#volumen::-webkit-slider-thumb { appearance: none; width: 15px; height: 27px; background: linear-gradient(#ff8a5c 21px, #b86a50 0); }
+#volumen::-moz-range-thumb { width: 15px; height: 27px; border: 0; border-radius: 0; background: linear-gradient(#ff8a5c 21px, #b86a50 0); }
 #aviso { min-height: 24px; margin-top: 9px; text-align: center; color: var(--tinta); }
 #modo { position: fixed; right: 12px; bottom: 6px; color: #b5d3cf; display: none; }
 
@@ -92,8 +98,8 @@ input { font: inherit; color: var(--tinta); }
 /* Hasta cinco entran con el nombre más grande. */
 #gente li:first-child:nth-last-child(-n + 5), #gente li:first-child:nth-last-child(-n + 5) ~ li { font-size: 24px; line-height: 28px; }
 #gente .flecha { margin-bottom: 2px; }
-#gente .kipin { margin-top: 6px; }
-#gente .kipin { width: 48px; }
+#gente .tuki { margin-top: 6px; }
+#gente .tuki { width: 48px; }
 #gente .flecha { animation: asoma .8s steps(2) infinite; }
 @keyframes brinco { 0%, 70%, 100% { transform: none; } 85% { transform: translateY(-12px); } }
 @keyframes asoma { 50% { transform: translateY(-4px); } }

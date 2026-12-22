@@ -1,7 +1,7 @@
 // Niveles ganados en este navegador. Cada uno guarda los suyos, sea host o invitado.
 import type { Nivel } from '../sim/mundo';
 
-const CLAVE = 'kipinpark.ganados';
+const CLAVE = 'tukipark.ganados';
 function leer(): Set<string> {
   try {
     const v = JSON.parse(localStorage.getItem(CLAVE) ?? '[]');

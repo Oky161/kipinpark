@@ -1,8 +1,8 @@
-# KipinPark
+# TukiPark
 
 Juego cooperativo original de puzzles y plataformas, de 2 a 8 jugadores.
 
-**[Jugar](https://oky161.github.io/kipinpark/)**: creá una sala y pasales el link a tus amigos.
+**[Jugar](https://oky161.github.io/tukipark/)**: creá una sala y pasales el link a tus amigos.
 
 | Acción | Tecla |
 |---|---|
@@ -11,9 +11,9 @@ Juego cooperativo original de puzzles y plataformas, de 2 a 8 jugadores.
 | Entrar al portal y salir | W |
 | Pausa para todos | Escape |
 
-La lámpara cambia de manos al chocar con otro. Las teclas se pueden cambiar en el inicio.
+La lámpara cambia de manos al chocar con otro. Las teclas y el volumen se cambian en Configuración, en el inicio.
 
-Hay 37 niveles de campaña en 7 mundos, que se abren de a uno, 4 modos sin fin y 5 duelos. Ganar en la sala de otro también cuenta para tu progreso.
+Hay 38 niveles de campaña en 7 mundos, que se abren de a uno, 4 modos sin fin y 5 duelos. Ganar en la sala de otro también cuenta para tu progreso.
 
 ## Correrlo en tu PC
 

@@ -1,8 +1,8 @@
 // Pintores del mundo: terreno, fondo y piezas de cualquier tamaño. Sin Phaser: los usan el nivel, el menú y las miniaturas.
 // Línea minimalista: una silueta clara y hasta tres tonos por pieza (base, luz arriba, sombra abajo). Sin texturas ni contornos.
-import { Mundo, Nivel, SOLIDOS, T } from '../sim/mundo';
+import { Mundo, Nivel, SOLIDOS, T, acostado } from '../sim/mundo';
 import { FotoEncastre, LADO, celdas } from '../sim/encastre';
-import { COLORES, SUELTOS, hex, mezclar, pintarEn } from './sprites';
+import { COLORES, SUELTOS, hex, mezclar, pintarEn, tinte } from './sprites';
 
 type G = CanvasRenderingContext2D;
 export type Pintor = (g: G, w: number, h: number) => void;
@@ -149,8 +149,45 @@ export const pintarVentilador = (activo: boolean, giro: number): Pintor => (g, w
   for (let m = 8; m < w; m += 16) { const a = [6, 4, 2][giro]; r(g, activo ? '#7cc6ff' : METAL[1], m - a, 1, a * 2, 2); }
 };
 
+/** Zona de gravedad: teñida si está activa; apagada quedan solo las esquinas. Lila es liviana y gris azulada es pesada. */
+export const TONO_GRAVEDAD = (fuerza: number) => (fuerza < 1 ? 0xa07bf0 : 0x5a6b8c);
+export const pintarGravedad = (fuerza: number, activo: boolean): Pintor => (g, w, h) => {
+  const c = hex(TONO_GRAVEDAD(fuerza));
+  if (activo) { g.globalAlpha = 0.2; r(g, c, 0, 0, w, h); }
+  g.globalAlpha = 0.7;
+  for (const x of [0, w - 8]) for (const y of [0, h - 2]) r(g, c, x, y, 8, 2);
+  for (const x of [0, w - 2]) for (const y of [2, h - 8]) r(g, c, x, y, 2, 6);
+  g.globalAlpha = 1;
+};
+/** Flechas de la zona, hacia arriba o hacia abajo: llama a `punto` con cada trazo. `fase`: píxeles recorridos. */
+export function flechasGravedad(w: number, h: number, fuerza: number, fase: number, punto: (x: number, y: number, a: number) => void): void {
+  for (let i = 0, x = 12; x < w - 6; x += 24, i++) for (let y0 = (i % 2) * 20; y0 < h; y0 += 40) {
+    const largo = Math.ceil(h / 40) * 40, p = (y0 + fase) % largo, y = fuerza < 1 ? h - p : p;
+    if (y < 8 || y > h - 8) continue;
+    for (let k = 0; k < 3; k++) { const b = fuerza < 1 ? y + k : y - k; punto(x - k - 1, b, 1); punto(x + k, b, 1); }
+  }
+}
+
+/** Impulsor que lanza a la derecha: una tabla que sube hacia ese lado. 10 de alto. */
+export const pintarImpulsor: Pintor = (g, w, h) => {
+  bloque(g, 0, h - 3, w, 3, METAL);
+  for (let x = 1; x < w - 1; x++) { const y = h - 4 - Math.round((x / w) * 5); r(g, '#ffb3d1', x, y); r(g, '#ff7fb0', x, y + 1, 1, 2); }
+  r(g, '#d9528a', w - 4, h - 6, 2, 4);
+};
+
 /** Emisor de arriba; el de abajo es el mismo dado vuelta. */
 export const pintarEmisor = (prendido: boolean): Pintor => (g) => { bloque(g, 2, 0, 12, 5, METAL); r(g, prendido ? '#ff4d6d' : METAL[2], 5, 5, 6, 2); }; // 16x7
+
+/** Zigzag del rayo: llama a `punto` cada 2 px con la distancia recorrida y cuánto se corre del medio, de -4 a 4. */
+export function zigzag(largo: number, fase: number, punto: (i: number, d: number) => void): void {
+  for (let i = 0; i < largo; i += 2) { const p = (i + fase) % 16; punto(i, p < 8 ? p - 4 : 12 - p); }
+}
+
+/** Piso que se traspasa desde abajo: una franja de pasto fina, sin tierra, con flecos. */
+export const pintarPasable: Pintor = (g, w) => { // 16x8
+  r(g, PASTO, 0, 0, w, 4); r(g, PASTO_SOMBRA, 0, 4, w);
+  for (let x = 2; x < w; x += 8) r(g, PASTO_SOMBRA, x, 5, 4, 2);
+};
 
 export const pintarMarco = (a: string): Pintor => (g, w, h) => {
   const [base] = tonos(a === 'grande' ? 0xff8a5c : a === 'chico' ? 0x7cc6ff : 0x8ccb3f);
@@ -180,7 +217,7 @@ export const pintarTablero: Pintor = (g, w, h) => {
 };
 export const pintarCelda = (color: number): Pintor => (g, w, h) => bloque(g, 0, 0, w, h, tonos(COLORES[color]), 3);
 export const pintarSombra: Pintor = (g, w, h) => { g.globalAlpha = 0.28; r(g, '#ffffff', 1, 1, w - 2, h - 2); g.globalAlpha = 1; };
-/** El ojo del kipin, para reconocer a quién pertenece la pieza que cae. */
+/** El ojo del tuki, para reconocer a quién pertenece la pieza que cae. */
 export const pintarOjo: Pintor = (g) => { r(g, '#ffffff', 1, 0, 4, 6); r(g, '#ffffff', 0, 1, 6, 4); r(g, TINTA, 3, 2, 2, 2); }; // 6x6
 /** Casilla donde va el ojo: la que queda más al medio. */
 export function centro(forma: number, giro: number): [number, number] {
@@ -224,6 +261,10 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   if (n.reglas?.encastre) for (let i = 0; i < 1500; i++) mundo.paso(new Map([[1, i % 90 < 45 ? 0 : 1], [2, i % 70 < 40 ? 0 : 2]]));
   const f = mundo.foto();
   mapa.forEach((fila, a) => { const b = fila.indexOf('G'); if (b >= 0) en(pintarArbol(false), b * T + ARBOL.x, (a - 1) * T + ARBOL.y, ARBOL.w, ARBOL.h); });
+  for (const q of f.gravedades) {
+    en(pintarGravedad(q.fuerza, true), q.x, q.y, q.w, q.h);
+    g.globalAlpha = 0.6; flechasGravedad(q.w, q.h, q.fuerza, 12, (x, y) => r(g, hex(TONO_GRAVEDAD(q.fuerza)), q.x + x, q.y + y)); g.globalAlpha = 1;
+  }
   pintarTerreno(g, mapa);
   mapa.forEach((fila, a) => [...fila].forEach((c, b) => {
     const x = b * T, y = a * T;
@@ -232,10 +273,20 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
     else if (c === 'S') en(pintarHongo, x, y + 6, T, 10);
     else if (c === '_') { en(pintarProhibido, x, y + 10, T, 6); suelto('calavera', x + 3, y); }
     else if (c === '=') en(pintarLosa, x, y, T, 8);
+    else if (c === '-') en(pintarPasable, x, y, T, 8);
     else if (c === '!') en(pintarBandera(false, 0), x, y - 6, T, 22);
   }));
   for (const v of f.vientos) if (v.dir === 'arriba') en(pintarVentilador(true, 0), v.x, v.y + v.h - 8, v.w, 8);
-  for (const q of f.rayos) { en(pintarEmisor(true), q.x, q.y + q.h - 7, 16, 7); r(g, '#ff4d6d', q.x + 5, q.y, 6, q.h - 7); r(g, '#ffffff', q.x + 7, q.y, 2, q.h - 7); }
+  for (const q of f.rayos) {
+    const ac = acostado(q), largo = ac ? q.w : q.h;
+    // Se dibuja parado; el acostado es el mismo, girado.
+    g.save();
+    if (ac) { g.translate(q.x, q.y + T); g.rotate(-Math.PI / 2); } else g.translate(q.x, q.y);
+    zigzag(largo, 0, (i, d) => r(g, '#ff4d6d', 6 + d, i, 3, 2));
+    en(pintarEmisor(true), 0, 0, 16, 7);
+    g.translate(0, largo); g.scale(1, -1); en(pintarEmisor(true), 0, 0, 16, 7);
+    g.restore();
+  }
   for (const q of f.tamanos) en(pintarMarco(q.a), q.x, q.y, q.w, q.h);
   for (const q of f.puentes) en(pintarPuente(true), q.x, q.y, q.w, q.h);
   for (const q of f.plataformas) en(pintarPlataforma, q.x, q.y, q.w, q.h);
@@ -253,7 +304,8 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
     [...e.fijas].forEach((c, i) => { if (c !== '0') en(pintarCelda(Number(c) - 1), e.x + (i % e.w) * LADO, e.y + Math.floor(i / e.w) * LADO, LADO, LADO); });
   }
   for (const q of f.dianas) { g.save(); g.translate(q.x, q.y); g.scale(q.w / 10, q.h / 10); suelto('diana', 0, 0); g.restore(); }
-  for (const q of f.semillas) suelto('semilla', q.x, q.y);
+  for (const q of f.impulsores) en(pintarImpulsor, q.x, q.y - 5, q.w, 10, q.dir < 0);
+  for (const q of f.semillas) if (q.de) pintarEn(g, SUELTOS['semilla-propia'], q.x, q.y, tinte(q.de - 1)); else suelto('semilla', q.x, q.y);
   for (const q of f.relojes) suelto('reloj', q.x, q.y);
   for (const q of f.fantasmas) suelto('fantasma', q.x, q.y);
   for (const q of f.pelotas) suelto('pelota', q.x, q.y);

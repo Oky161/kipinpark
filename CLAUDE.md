@@ -1,4 +1,4 @@
-# KipinPark, juego cooperativo original
+# TukiPark, juego cooperativo original
 
 Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el objetivo es poder crear muchos niveles nuevos.
 

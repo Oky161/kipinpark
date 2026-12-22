@@ -6,7 +6,7 @@
 <meta name="description" content="Plataformas cooperativo online, de 2 a 8 jugadores.">
 <meta name="color-scheme" content="only light">
 <meta name="darkreader-lock">
-<title>KipinPark</title>
+<title>TukiPark</title>
 <link rel="icon" type="image/svg+xml" href="icono.svg">
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -15,12 +15,12 @@
 <div id="lienzo"></div>
 
 <main id="inicio" data-vista="principal">
-  <h1 aria-label="KipinPark"><canvas id="logo"></canvas></h1>
+  <h1 aria-label="TukiPark"><canvas id="logo"></canvas></h1>
   <label id="apodo">Nickname <input id="nombre" maxlength="8" autocomplete="off" spellcheck="false"></label>
   <div class="vista" data-de="principal">
     <button id="crear" class="grande coral" disabled>Crear sala</button>
     <button data-ir="codigo" class="grande menta">Unirse</button>
-    <button data-ir="teclas" class="chico">Teclas</button>
+    <button data-ir="config" class="chico">Configuración</button>
   </div>
   <form id="unirse" class="vista" data-de="codigo">
     <label id="ranuras">Código de la sala
@@ -30,7 +30,8 @@
     <button id="entrar" class="grande coral" disabled>Entrar</button>
     <button type="button" data-ir="principal" class="chico">Volver</button>
   </form>
-  <div class="vista" data-de="teclas">
+  <div class="vista" data-de="config">
+    <label id="fila-volumen">Volumen <input id="volumen" type="range" min="0" max="100" step="5"></label>
     <div id="teclas"></div>
     <button data-ir="principal" class="chico">Volver</button>
   </div>

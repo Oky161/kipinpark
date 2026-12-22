@@ -51,7 +51,7 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 | Fantasma | `?` | atraviesa todo hacia el más cercano; se queda quieto mientras alguien lo mire |
 | Caja de color | `bloque` con `dueno` | solo la empuja ese jugador (1 es el primero; si hay menos, se repiten) |
 | Ventilador | letra + `viento` | `dir`: `arriba`, `izq` o `der`; con `canal`, sopla solo si está activo |
-| Rayo | letra + `rayo` | `prendido` y `apagado` en segundos, avisa medio segundo antes; o `canal` que lo apaga |
+| Rayo | letra + `rayo` | `prendido` y `apagado` en segundos, avisa medio segundo antes; o `canal` que lo apaga. Va a lo largo de su zona: acostado si es más ancha que alta. El zigzag quema solo la franja del medio, de 8 px. Acostado y sin parámetros queda siempre prendido |
 | Escudo | `)` | lo lleva quien lo toca; frena los tiros del lado al que mira |
 | Cambio de tamaño | letra + `tamano` | `a`: `chico`, `normal` o `grande`. Chico pasa por los huecos `=`; grande pesa y empuja por dos |
 | Pelota y diana | `(` y letra + `diana` | se patea de costado o se cabecea; al tocar la diana activa su `canal`. En el vacío o las espinas vuelve al principio |
@@ -87,6 +87,28 @@ Se usan en Ladrillos, Una para cada uno, A encastrar, Encastrar, Volar atados y 
 
 En `encastre`, las piezas en el aire no se atraviesan: una sobre otra espera, sin fijarse. Cada uno ve la sombra de dónde cae la suya. Con más jugadores es más difícil, porque hay que coordinar más piezas a la vez: ajustar `cada` y `meta` jugando.
 
+## Implementadas (tanda 5)
+
+Se usa en Desde abajo, junto con el rayo acostado.
+
+| Mecánica | En el mapa | Parámetros |
+|---|---|---|
+| Piso traspasable | `-` | se cruza saltando desde abajo o de costado y sostiene a quien cae encima; no se puede bajar a través. También sostiene cajas, pelotas y bichos. Los tiros, ascensores y plataformas lo atraviesan. Uno a 2 casillas del suelo se alcanza de un salto. No cambia con la cantidad de jugadores ni al desconectarse alguien |
+
+## Implementadas (tanda 6)
+
+Todavía sin niveles. Se reinician con el nivel; si alguien se desconecta, el nivel arranca de nuevo adaptado a los que quedan.
+
+| Mecánica | En el mapa | Parámetros |
+|---|---|---|
+| Semilla propia | letra + `semilla` | `dueno`, de 1 a 8: del color de ese jugador, solo la junta él. Si hay menos jugadores, se reparten igual que las cajas de color; con semillas del 1 al 8, siempre le toca alguna a cada uno. Cuenta como las comunes: el portal abre con todas. En el cartel, las que faltan llevan el color de su dueño |
+| Zona de gravedad | letra + `gravedad` | `fuerza`, de 0.2 a 3 (menos de 1 es liviana), y `canal` opcional: con él, solo vale con el botón activo. Cambia la caída de jugadores, cajas y pelotas que tengan el centro adentro; no cambia cuánto pesan ni cuánto cuesta empujar. Se multiplica con la regla `gravedad` en jugadores y cajas. Si llega al borde de arriba del mapa, sigue hacia el cielo |
+| Impulsor | letra + `impulsor` | `dir` (`izq` o `der`), `largo` (2 a 12 casillas hasta donde cae, a la misma altura) y `alto` (1 a 6; 3 si no se pone). En el aire no se dobla ni se frena; una pared, un compañero, un resorte o un bicho cortan el vuelo. Quienes van parados encima viajan juntos y pueden saltar en el aire, conservando el envión. No lanza cajas ni pelotas. La gravedad del lugar cambia el arco. Con `vuelo`, un aleteo lo corta |
+
+| Regla | Valor | Efecto |
+|---|---|---|
+| `relojes` | segundos por jugador | cada uno tiene su cuenta sobre la cabeza; si una llega a cero, pierden todos. El `@` suma 10 s solo a quien lo toca y desaparece. En el portal se frena y al salir sigue; corre también esperando reaparecer o guardado por otro. Solo campaña; no se combina con `tiempo` |
+
 ## Modos
 
 - Campaña: los niveles sin `modo`.
@@ -97,12 +119,10 @@ Todo vuelve al inicio al reiniciar el nivel, también cuando alguien entra o se 
 
 # Pendientes
 
-- Rampas, bucles e impulsores de velocidad.
-- Coleccionables individuales.
+- Rampas y bucles.
 - Habilidad distinta por jugador: volar llevando a otro, romper.
-- Gravedad que cambia dentro de un nivel.
+- Gravedad invertida.
 - Vehículos.
-- Un reloj propio para cada jugador.
 
 ## Relevamiento del género (2026-12-21)
 

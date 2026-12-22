@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Foto, Nivel, T, ANCHO, ALTO, ANCHO_VISTA } from '../sim/mundo';
+import { Foto, Nivel, T, ANCHO, ALTO, ANCHO_VISTA, acostado } from '../sim/mundo';
 import { LADO, celdas } from '../sim/encastre';
 import { Reproductor } from './reproductor';
 import { escuchar } from './oido';
@@ -34,11 +34,13 @@ export class Escena extends Phaser.Scene {
   private lomas: Phaser.GameObjects.TileSprite[] = [];
   private nubes: Phaser.GameObjects.Image[] = [];
   private movil!: Phaser.GameObjects.Graphics;
+  /** Detrás del suelo. */
+  private detras!: Phaser.GameObjects.Graphics;
   private farol!: Phaser.GameObjects.Image;
   /** Piezas que no se mueven en todo el nivel. */
   private quietas: Phaser.GameObjects.Image[] = [];
   private cintas: { x: number; y: number; izq: boolean }[] = [];
-  private kipins = new Map<number, Phaser.GameObjects.Image>();
+  private tukis = new Map<number, Phaser.GameObjects.Image>();
   private nombres = new Map<number, Phaser.GameObjects.Image>();
   /** Imágenes sueltas que se reusan en cada cuadro. */
   private figuras: Phaser.GameObjects.Image[] = [];
@@ -67,6 +69,7 @@ export class Escena extends Phaser.Scene {
     this.lienzo('nube', piezas.NUBE.w, piezas.NUBE.h, piezas.pintarNube);
     for (let i = 0; i < 4; i++) this.nubes.push(this.add.image(0, 0, 'nube').setOrigin(0).setDepth(-4).setAlpha(0.8));
     this.movil = this.add.graphics();
+    this.detras = this.add.graphics().setDepth(-1.4);
     this.frente = this.add.graphics().setDepth(4);
     this.tragon = this.add.tileSprite(0, 0, 32, 64, 'tragon').setOrigin(0).setDepth(4).setVisible(false);
     this.farol = this.add.image(0, 0, 'farol').setOrigin(0).setDepth(3).setVisible(false);
@@ -90,7 +93,7 @@ export class Escena extends Phaser.Scene {
 
   private armar(): void {
     const { mapa } = this.nivel!;
-    this.kipins.forEach((k) => k.destroy()); this.kipins.clear();
+    this.tukis.forEach((k) => k.destroy()); this.tukis.clear();
     this.nombres.forEach((n) => n.destroy()); this.nombres.clear();
     this.quietas.forEach((q) => q.destroy()); this.quietas = [];
     this.suelo?.destroy();
@@ -105,6 +108,7 @@ export class Escena extends Phaser.Scene {
       const x = k * T, y = f * T;
       if (c === '<' || c === '>') this.cintas.push({ x, y, izq: c === '<' });
       else if (c === '=') poner(this.lienzo('losa', T, 8, piezas.pintarLosa), x, y);
+      else if (c === '-') poner(this.lienzo('pasable', T, 8, piezas.pintarPasable), x, y);
       else if (c === '_') { poner(this.lienzo('prohibido', T, 6, piezas.pintarProhibido), x, y + 10); poner('calavera', x + 3, y); }
       else if (c === '^') poner('espina', x, y + 8);
       else if (c === 'S') poner(this.lienzo('hongo', T, 10, piezas.pintarHongo), x, y + 6);
@@ -151,8 +155,11 @@ export class Escena extends Phaser.Scene {
     t.setVisible(!j.dentro && !j.muerto && !j.en && !tapado && !!quien);
     if (!t.visible) return;
     // En fila, los nombres se alternan en dos alturas para no taparse.
-    const cerca = f.js.filter((q) => !q.dentro && !q.muerto && !q.en && Math.abs(q.y - j.y) < 9 && Math.abs(q.x - j.x) < 48).sort((p, q) => p.x - q.x || p.id - q.id);
-    const apretado = cerca.some((q) => q !== j && Math.abs(q.x - j.x) < 24) && cerca.indexOf(j) % 2;
+    const fila = f.js.filter((q) => !q.dentro && !q.muerto && !q.en && Math.abs(q.y - j.y) < 9).sort((p, q) => p.x - q.x || p.id - q.id);
+    // Su puesto entre los que están pegados, contando desde la punta: así alterna aunque la fila sea larga.
+    let puesto = 0;
+    for (let i = fila.indexOf(j); i > 0 && fila[i].x - fila[i - 1].x < 24; i--) puesto++;
+    const apretado = puesto % 2 > 0;
     const alto = y - 3 - (apretado ? 5 : 0) - (lampara ? 11 : guarda ? 9 : 0);
     const clave = `nombre-${quien!.color}-${quien!.nombre}`, fino = 4;
     if (!this.textures.exists(clave)) this.textures.addCanvas(clave, lienzoTexto(quien!.nombre, colorNombre(quien!.color), '#1b1730', fino))!.setFilter(Phaser.Textures.FilterMode.LINEAR);
@@ -163,12 +170,20 @@ export class Escena extends Phaser.Scene {
     if (puntos && this.nivel!.reglas?.duelo !== 'reloj' && this.nivel!.reglas?.duelo !== 'ultimo') this.numero(x + j.w / 2, alto - 12, puntos.p, 'ocre', 1);
   }
 
+  /** Reloj propio sobre la cabeza; al lado, si tiene a alguien parado encima o va guardado. */
+  private contar(j: Foto['js'][number], x: number, y: number): void {
+    if (j.queda < 0 || j.dentro || j.muerto) return;
+    const color = j.queda <= 5 ? 'rojo' : 'blanco', t = this.nombres.get(j.id);
+    if (t?.visible) this.numero(t.x, t.y - t.displayHeight - 4, j.queda, color, 1);
+    else this.numero(j.en ? x + j.w + 8 : j.dir > 0 ? x - 8 : x + j.w + 8, j.en ? y - 6 : y + j.h / 2, j.queda, color, 1);
+  }
+
   /** Muerte: salta dando vueltas con el ojo en cruz y cae fuera de la pantalla, entre gotas de su color. */
   private caer(c: { t: number; x: number; y: number; dir: number }, color: number): void {
     const t = (performance.now() - c.t) / 1000;
     if (t * 1000 > CAIDA) return;
     const quieto = Math.max(0, t - 0.12);
-    this.figura(`kipin${color}-golpe`, c.x - c.dir * quieto * 30, c.y + 5 - 170 * quieto + 330 * quieto * quieto, c.dir < 0)
+    this.figura(`tuki${color}-golpe`, c.x - c.dir * quieto * 30, c.y + 5 - 170 * quieto + 330 * quieto * quieto, c.dir < 0)
       .setOrigin(0.5).setAngle(-c.dir * quieto * 420).setScale(t < 0.12 ? 1.25 : 1).setDepth(5);
     const g = this.movil.fillStyle(COLORES[color]);
     for (let i = 0; i < 8; i++) {
@@ -180,6 +195,25 @@ export class Escena extends Phaser.Scene {
   /** Vientos, rayos, tamaños, fantasmas, pelotas y demás piezas. */
   private nuevos(g: Phaser.GameObjects.Graphics, a: Foto, f: Foto, mezcla: (p: number, q: number) => number): void {
     const ahora = performance.now();
+    this.detras.clear();
+    for (const q of f.gravedades) {
+      const y = q.y || -CIELO, h = q.y + q.h - y, tono = piezas.TONO_GRAVEDAD(q.fuerza);
+      this.pieza(`gravedad-${q.fuerza < 1}-${q.activo}`, q.w, h, () => piezas.pintarGravedad(q.fuerza, q.activo), q.x, y).setDepth(-1.5);
+      if (!q.activo) continue;
+      this.detras.fillStyle(tono, 0.6);
+      // Livianas suben despacio; pesadas bajan rápido.
+      piezas.flechasGravedad(q.w, h, q.fuerza, ahora / (q.fuerza < 1 ? 90 : 25), (a1, b1) => this.detras.fillRect(q.x + a1, y + b1, 1, 1.5));
+    }
+    for (const q of f.impulsores) {
+      this.pieza('impulsor', q.w, 10, () => piezas.pintarImpulsor, q.x, q.y - 5, q.dir < 0);
+      // Dos puntas que marcan para dónde lanza.
+      const paso = Math.floor(ahora / 160) % 3;
+      for (let i = 0; i < 2; i++) {
+        g.fillStyle(0xd9528a, paso === i ? 1 : 0.35);
+        const m = q.x + q.w / 2 + q.dir * (i * 5 - 2);
+        for (let k = -2; k <= 2; k++) g.fillRect(m - q.dir * Math.abs(k), q.y - 12 - i * 3 + k, 1.5, 1);
+      }
+    }
     for (const v of f.vientos) {
       const sube = v.dir === 'arriba', largo = sube ? v.h : v.w, s = v.dir === 'izq' ? -1 : 1;
       // Ventilador al pie de la corriente.
@@ -195,16 +229,16 @@ export class Escena extends Phaser.Scene {
       }
     }
     for (const q of f.rayos) {
-      const r = q.y ? q : { ...q, y: -CIELO, h: q.h + CIELO };
-      const x = r.x + r.w / 2;
-      const on = r.e > 0;
-      this.pieza(`emisor-${on}`, T, 7, () => piezas.pintarEmisor(on), x - 8, r.y);
-      this.pieza(`emisor-${on}`, T, 7, () => piezas.pintarEmisor(on), x - 8, r.y + r.h - 7).setFlipY(true);
-      if (r.e === 1 && Math.floor(ahora / 60) % 2) for (let y = r.y + 6; y < r.y + r.h - 6; y += 6) g.fillStyle(0xff4d6d, 0.7).fillRect(x - 0.5, y, 1, 3);
-      if (r.e === 2) for (let y = r.y + 5; y < r.y + r.h - 5; y += 4) {
-        const d = Math.round(Math.sin(y * 1.7 + Math.floor(ahora / 45) * 2.1) * 2);
-        g.fillStyle(0xff4d6d).fillRect(x - 4 + d, y, 8, 4).fillStyle(0xffffff).fillRect(x - 1 + d, y, 3, 4);
+      const ac = acostado(q), r = q.y || ac ? q : { ...q, y: -CIELO, h: q.h + CIELO };
+      const on = r.e > 0, largo = ac ? r.w : r.h, medio = ac ? r.y + r.h / 2 : r.x + r.w / 2;
+      for (const punta of [0, 1]) {
+        const e = this.pieza(`emisor-${on}`, T, 7, () => piezas.pintarEmisor(on), 0, 0).setOrigin(0.5), d = punta ? largo - 3.5 : 3.5;
+        if (ac) e.setAngle(punta ? 90 : -90).setPosition(r.x + d, medio); else e.setAngle(punta ? 180 : 0).setPosition(medio, r.y + d);
       }
+      // Un tramo del rayo, a `i` de la punta y corrido `d` del medio.
+      const tramo = (i: number, d: number, l: number, ancho: number) => (ac ? g.fillRect(r.x + i, medio + d - ancho / 2, l, ancho) : g.fillRect(medio + d - ancho / 2, r.y + i, ancho, l));
+      if (r.e === 1 && Math.floor(ahora / 60) % 2) { g.fillStyle(0xff4d6d, 0.7); for (let i = 6; i < largo - 6; i += 6) tramo(i, 0, 3, 1); }
+      if (r.e === 2) { g.fillStyle(0xff4d6d); piezas.zigzag(largo - 10, Math.floor(ahora / 60) * 2, (i, d) => tramo(i + 5, d, 2, 3)); }
     }
     for (const t of f.tamanos) { // marco con flechas: hacia arriba agranda, hacia abajo achica
       const color = t.a === 'grande' ? 0xff8a5c : t.a === 'chico' ? 0x7cc6ff : 0x8ccb3f;
@@ -322,7 +356,7 @@ export class Escena extends Phaser.Scene {
       else this.figura('erizo', x, b.y - late, b.dir < 0);
     }
     this.nuevos(g, a, f, mezcla);
-    f.semillas.forEach((s, i) => this.figura('semilla', s.x, s.y + Math.round(Math.sin(performance.now() / 260 + i))));
+    f.semillas.forEach((s, i) => this.figura(s.de ? `semilla${this.color(s.de)}` : 'semilla', s.x, s.y + Math.round(Math.sin(performance.now() / 260 + i))));
     for (const q of f.compuertas) {
       const d = q.y ? q : { ...q, y: -CIELO, h: q.h + CIELO };
       this.pieza('compuerta', d.w, d.h, () => piezas.pintarCompuerta, d.x, d.y).setAlpha(d.abierta ? 0.18 : 1);
@@ -346,7 +380,7 @@ export class Escena extends Phaser.Scene {
       // La caja de color lleva el del único que la puede empujar.
       const color = b.de ? this.color(b.de) : -1;
       this.pieza(b.de ? `cajon-${color}` : 'cajon', b.w, b.h, () => piezas.pintarCajon(color), x, y);
-      if (b.de) this.figura(`kipin${this.color(b.de)}-quieto`, x + b.w / 2 - 6, y + b.h / 2 - 8);
+      if (b.de) this.figura(`tuki${this.color(b.de)}-quieto`, x + b.w / 2 - 6, y + b.h / 2 - 8);
       else if (b.hay < b.pide) this.numero(x + b.w / 2, y + b.h / 2, b.pide - b.hay);
     });
     f.ascensores.forEach((b, i) => {
@@ -381,18 +415,19 @@ export class Escena extends Phaser.Scene {
       });
     }
     f.js.forEach((j) => {
-      let s = this.kipins.get(j.id);
-      if (!s) this.kipins.set(j.id, s = this.add.image(0, 0, 'farol').setOrigin(0).setDepth(2));
+      let s = this.tukis.get(j.id);
+      if (!s) this.tukis.set(j.id, s = this.add.image(0, 0, 'farol').setOrigin(0).setDepth(2));
       const p = a.js.find((q) => q.id === j.id) ?? j;
       const dormido = !j.activo && j.piso, color = this.color(j.id);
       const pose = dormido ? 'dormido' : !j.piso ? 'aire' : j.andando && Math.floor(performance.now() / 110) % 2 ? 'paso' : 'quieto';
-      s.setTexture(`kipin${color}-${pose}`).setFlipX(j.dir < 0).setVisible(!j.dentro && !j.muerto);
+      s.setTexture(`tuki${color}-${pose}`).setFlipX(j.dir < 0).setVisible(!j.dentro && !j.muerto);
       // Quien va guardado por otro se ve chiquito arriba de su cabeza.
       const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), y = mezcla(p.y, j.y);
       s.setScale(k, j.en ? k : j.h / ALTO).setPosition(j.en ? x + 2 : x, j.en ? y - 12 : y - 3 * j.h / ALTO).setAlpha(j.activo ? 1 : 0.75);
       if (j.muerto && !this.caidas.has(j.id)) this.caidas.set(j.id, { t: performance.now(), x: p.x + j.w / 2, y: Math.min(p.y, this.nivel!.mapa.length * T - 4), dir: j.dir });
       else if (!j.muerto) this.caidas.delete(j.id);
       this.nombrar(f, j, x, y);
+      this.contar(j, x, y);
     });
     this.caidas.forEach((c, id) => this.caer(c, this.color(id)));
     this.enfocar(f, mezcla(a.camara, f.camara), foco?.id);
@@ -417,7 +452,7 @@ export class Escena extends Phaser.Scene {
     const { mapa, reglas } = this.nivel!;
     const w = mapa[0].length * T, h = mapa.length * T;
     const propia = reglas?.camara === 'propia' || !!reglas?.oscuro;
-    const visibles = f.js.filter((j) => (propia ? j.id === foco : !j.dentro && !j.muerto)).map((j) => this.kipins.get(j.id)!);
+    const visibles = f.js.filter((j) => (propia ? j.id === foco : !j.dentro && !j.muerto)).map((j) => this.tukis.get(j.id)!);
     let meta = this.vista ?? { x: w / 2, y: h / 2, w: VISTA.w };
     if (avance >= 0) meta = { x: avance + VISTA.w / 2, y: h / 2, w: VISTA.w };
     else if (visibles.length) {
@@ -467,7 +502,7 @@ export class Escena extends Phaser.Scene {
   /** Tapa todo menos lo que ilumina el jugador y, más grande, el farol. */
   private oscurecer(foco?: { id: number }): void {
     const radio = (this.nivel!.reglas?.oscuro ?? 0) * T;
-    const yo = foco && this.kipins.get(foco.id);
+    const yo = foco && this.tukis.get(foco.id);
     this.noche.setVisible(!!radio && !!yo);
     if (!radio || !yo) return;
     const c = this.cameras.main;

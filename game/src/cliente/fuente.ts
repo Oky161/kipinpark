@@ -120,7 +120,7 @@ function armarTtf(): ArrayBuffer {
   const cuerpo = [...u16(seg * 2, pot * 2, Math.log2(pot), (seg - pot) * 2), ...u16(...codigos, 0xffff), ...u16(0), ...u16(...codigos, 0xffff),
     ...u16(...codigos.map((c, i) => i + 1 - c), 1), ...u16(...codigos.map(() => 0), 0)];
   const cmap = [...u16(0, 1, 3, 1), ...u32(12), ...u16(4, cuerpo.length + 6, 0), ...cuerpo];
-  const nombre = [...'KipinPark'].flatMap((c) => u16(c.charCodeAt(0)));
+  const nombre = [...'TukiPark'].flatMap((c) => u16(c.charCodeAt(0)));
   const ids = [1, 2, 4, 6];
   const tablas: Record<string, number[]> = {
     'OS/2': [...u16(4, 5 * P, 400, 5, 0, 512, 512, 0, 128, 512, 512, 0, 400, 64, 256, 0), ...Array(10).fill(0), ...u32(1, 0, 0, 0), 75, 73, 80, 78,
@@ -148,5 +148,5 @@ function armarTtf(): ArrayBuffer {
 }
 
 export async function cargarFuente(): Promise<void> {
-  try { (document.fonts as unknown as Set<FontFace>).add(await new FontFace('Kipin', armarTtf(), { weight: '100 900' }).load()); } catch { /* queda la del sistema */ }
+  try { (document.fonts as unknown as Set<FontFace>).add(await new FontFace('Tuki', armarTtf(), { weight: '100 900' }).load()); } catch { /* queda la del sistema */ }
 }

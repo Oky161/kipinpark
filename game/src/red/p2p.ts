@@ -4,7 +4,7 @@ import { COLA_MAX, Conexion, ESPERA, Eventos, SILENCIO } from './conexion';
 import { Anfitrion, Canal, LARGO_CODIGO, LETRAS, leerPaquete, leerSala, limpiarCodigo, rechazo } from './sala';
 import { VERSION } from './version';
 
-const PREFIJO = 'kipinpark-v1-';
+const PREFIJO = 'tukipark-v1-';
 
 const nuevoCodigo = () => {
   // 31 letras: se descartan los bytes que harían a unas más probables que otras.
