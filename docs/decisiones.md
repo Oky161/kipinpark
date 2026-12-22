@@ -21,6 +21,13 @@ Tomadas por el usuario el 2026-12-21.
 | Git | Repositorio local |
 | Mecánicas | A largo plazo, todas las del catálogo |
 | REA | No se usa: el juego es original, no una copia |
+| Textos | Simples y directos; nada cursi |
+| Empuje | Cuenta a quien empuja detrás de otro quieto; fuerzas opuestas se anulan |
+| Ascensores | Dos versiones según el nivel: baja siempre o queda arriba |
+| Muerte | Hay niveles que reinician y niveles donde se reaparece |
+| Pisos frágiles | Muestran cuándo van a volver |
+| Farol | Desaparece al abrir el portal y se puede pasar entre jugadores |
+| Botón de caja | Tiene que quedar claro que es para la caja |
 
 ## Derivadas (elegidas por Claude, revisables)
 
@@ -30,3 +37,9 @@ Tomadas por el usuario el 2026-12-21.
 - Si se va el host, se cierra la sala. Si queda un solo jugador, se vuelve a la sala de espera.
 - Quien entra con la partida empezada también reinicia el nivel, para que se readapte.
 - Un personaje con otro encima no puede saltar.
+- Tocar un bicho o un tiro, moverse en rojo, quedar en la niebla o agotar el tiempo tiene el mismo efecto que las espinas; la niebla y el tiempo siempre reinician el nivel.
+- Las semillas son compartidas y obligatorias para abrir el portal.
+- Con control compartido, si varios tienen la misma tecla alcanza con que uno la apriete.
+- Con `reaparecer`, cada uno vuelve a su propio punto de control: si fuera del equipo, morir serviría para saltear partes.
+- Se reaparece en los niveles 5, 8, 10, 13, 17 y 18. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
+- El farol se pasa con la tecla de entrar, no por contacto, para que no cambie de manos sin querer.

@@ -1,10 +1,10 @@
 import { IZQ, DER, SALTAR, ENTRAR } from '../sim/mundo';
 
 export const ACCIONES = [
-  { id: 'izquierda', bit: IZQ, base: 'KeyA' },
-  { id: 'derecha', bit: DER, base: 'KeyD' },
-  { id: 'saltar', bit: SALTAR, base: 'Space' },
-  { id: 'entrar', bit: ENTRAR, base: 'KeyW' },
+  { id: 'izquierda', nombre: 'izquierda', bit: IZQ, base: 'KeyA' },
+  { id: 'derecha', nombre: 'derecha', bit: DER, base: 'KeyD' },
+  { id: 'saltar', nombre: 'saltar', bit: SALTAR, base: 'Space' },
+  { id: 'entrar', nombre: 'entrar / pasar lámpara', bit: ENTRAR, base: 'KeyW' },
 ] as const;
 
 const CLAVE = 'kipinpark.teclas';

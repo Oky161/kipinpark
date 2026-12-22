@@ -55,4 +55,11 @@ export function crearSprites(s: Phaser.Scene): void {
   });
   dibujar(s, 'farol', FAROL);
   dibujar(s, 'espina', ESPINA);
+  if (s.textures.exists('luz')) return;
+  // Círculo de luz con borde suave, para los niveles a oscuras.
+  const luz = s.textures.createCanvas('luz', 128, 128)!, g = luz.getContext();
+  const d = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  d.addColorStop(0, '#fff'); d.addColorStop(0.7, '#fff'); d.addColorStop(1, 'transparent');
+  g.fillStyle = d; g.fillRect(0, 0, 128, 128);
+  luz.refresh();
 }

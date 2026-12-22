@@ -1,6 +1,6 @@
 # KipinPark
 
-Juego cooperativo original de puzzles y plataformas, de 2 a 8 jugadores. Nadie llega si no llegan todos.
+Juego cooperativo original de puzzles y plataformas, de 2 a 8 jugadores.
 
 **[Jugar](https://oky161.github.io/kipinpark/)**: creá una sala y pasales el link a tus amigos.
 
@@ -8,7 +8,7 @@ Juego cooperativo original de puzzles y plataformas, de 2 a 8 jugadores. Nadie l
 |---|---|
 | Moverse | A y D |
 | Saltar | Espacio |
-| Entrar al portal | W |
+| Entrar al portal, pasar la lámpara | W |
 
 Las teclas se pueden cambiar en el inicio.
 

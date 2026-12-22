@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Foto, Nivel, T, ANCHO, ALTO } from '../sim/mundo';
+import { Foto, Nivel, T, ANCHO, ALTO, SOLIDOS } from '../sim/mundo';
 import { Reproductor } from './reproductor';
 import { COLORES, crearSprites } from './sprites';
 
@@ -20,6 +20,9 @@ export class Escena extends Phaser.Scene {
   private textos: Phaser.GameObjects.Text[] = [];
   private usados = 0;
   private cuadros: number[] = [];
+  private postas: { x: number; y: number }[] = [];
+  private noche!: Phaser.GameObjects.RenderTexture;
+  private foco!: Phaser.GameObjects.Image;
 
   constructor() { super('juego'); }
 
@@ -29,6 +32,8 @@ export class Escena extends Phaser.Scene {
     this.fijo = this.add.graphics();
     this.movil = this.add.graphics();
     this.farol = this.add.image(0, 0, 'farol').setOrigin(0).setDepth(3).setVisible(false);
+    this.noche = this.add.renderTexture(0, 0, VISTA.w + 2, VISTA.h + 2).setOrigin(0).setDepth(6).setVisible(false);
+    this.foco = this.make.image({ key: 'luz' }, false);
     if (this.nivel) this.armar();
   }
 
@@ -51,11 +56,13 @@ export class Escena extends Phaser.Scene {
       const x = i * 110 + 20, y = 20 + (i * 47) % 50;
       g.fillStyle(0xffffff, 0.8).fillRect(x, y, 30, 6).fillRect(x + 6, y - 4, 16, 4);
     }
-    const es = (f: number, c: number) => mapa[f]?.[c] === '#';
+    this.postas = mapa.flatMap((fila, f) => [...fila].flatMap((c, k) => (c === '!' ? [{ x: k * T, y: f * T }] : []))).sort((a, b) => a.x - b.x);
+    const es = (f: number, c: number) => SOLIDOS.includes(mapa[f]?.[c] || '.');
     mapa.forEach((fila, f) => [...fila].forEach((c, k) => {
       const x = k * T, y = f * T;
-      if (c === '#') {
+      if (SOLIDOS.includes(c)) {
         g.fillStyle(0x2f5d62).fillRect(x, y, T, T);
+        if (c !== '#') { g.fillStyle(0x1b1730).fillRect(x, y, T, 7); return; }
         if ((k * 7 + f * 5) % 4 === 0) g.fillStyle(0x3b7076).fillRect(x + (k * 5) % 11, y + 8, 3, 2);
         if (f > 0 && !es(f - 1, k)) {
           g.fillStyle(0x3d8f6d).fillRect(x, y, T, 5);
@@ -94,6 +101,38 @@ export class Escena extends Phaser.Scene {
     this.usados = 0;
 
     this.portal(g, f.abierto);
+    if (f.semillas.length) {
+      const { x, y } = this.lugarPortal();
+      this.texto(x + T / 2, y - 16, `${f.total - f.semillas.length}/${f.total}`, '#ffd76a');
+    }
+    this.cintas(g);
+    for (const p of f.puentes) {
+      g.fillStyle(0x7cc6ff, p.firme ? 1 : 0.25);
+      if (p.firme) g.fillRect(p.x, p.y, p.w, p.h).fillStyle(0x3f7fc0).fillRect(p.x, p.y + 6, p.w, 2);
+      for (let x = p.x; x < p.x + p.w; x += 8) g.fillRect(x, p.y, p.firme ? 1 : 4, p.firme ? p.h : 2);
+    }
+    f.plataformas.forEach((p, i) => {
+      const x = mezcla(a.plataformas[i].x, p.x), y = mezcla(a.plataformas[i].y, p.y);
+      g.fillStyle(0xc98a2b).fillRect(x, y, p.w, p.h).fillStyle(0xffd76a).fillRect(x, y, p.w, 3);
+      for (let d = 6; d < p.w - 4; d += 12) g.fillStyle(0x8a5a1a).fillRect(x + d, y + 5, 4, 1);
+    });
+    for (const c of f.canones) {
+      g.fillStyle(0x1b1730).fillRect(c.x, c.y, T, T).fillStyle(c.apagado ? 0x5a6b8c : 0xe5486d).fillRect(c.x + 2, c.y + 2, 12, 12);
+      g.fillStyle(0x1b1730).fillRect(c.dir > 0 ? c.x + 9 : c.x, c.y + 4, 7, 8);
+    }
+    for (const t of f.tiros) {
+      const x = mezcla(a.tiros.find((q) => q.id === t.id)?.x ?? t.x, t.x);
+      g.fillStyle(0x8f2747).fillRect(x, t.y, 8, 6).fillStyle(0xff9f43).fillRect(x + 1, t.y + 1, 6, 4);
+    }
+    for (const b of f.bichos) {
+      const x = mezcla(a.bichos.find((q) => q.id === b.id)?.x ?? b.x, b.x);
+      this.bicho(g, x, b.y, b.dir);
+    }
+    const brillo = Math.floor(performance.now() / 250) % 2;
+    for (const s of f.semillas) {
+      g.fillStyle(0x3d8f56).fillRect(s.x + 3, s.y - 2, 2, 3).fillStyle(0xff9f43).fillRect(s.x + 1, s.y + 1, 6, 6);
+      g.fillStyle(0xffd76a).fillRect(s.x + 2, s.y + 1 + brillo, 3, 4);
+    }
     for (const d of f.compuertas) {
       g.fillStyle(0xb48cff, d.abierta ? 0.15 : 1).fillRect(d.x + 3, d.y, d.w - 6, d.h);
       if (!d.abierta) for (let y = d.y; y < d.y + d.h; y += 8) g.fillStyle(0x7a56c9).fillRect(d.x + 3, y, d.w - 6, 2);
@@ -101,7 +140,16 @@ export class Escena extends Phaser.Scene {
     for (const b of f.botones) {
       const alto = b.activo ? 2 : 5;
       g.fillStyle(b.activo ? 0x3fae6a : 0xff8a3c).fillRect(b.x + 1, b.y + 4 - alto, b.w - 2, alto);
-      if (!b.activo && b.pide > 1) this.texto(b.x + b.w / 2, b.y - 26, `${b.hay}/${b.pide}`);
+      if (b.caja) {
+        if (!b.activo) { // solo sirve la caja: se dibuja su silueta
+          const x = b.x + b.w / 2 - 6, y = b.y - 30;
+          g.fillStyle(0x6d5b4f).fillRect(x, y, 12, 12).fillStyle(0x9a8473).fillRect(x + 1, y + 1, 10, 10);
+          g.fillStyle(0x6d5b4f).fillRect(x + 3, y + 3, 6, 1).fillRect(x + 3, y + 8, 6, 1);
+          g.fillRect(x + 5, y + 14, 2, 3);
+          for (let i = 0; i < 4; i++) g.fillRect(x + 2 + i, y + 17 + i, 8 - i * 2, 1);
+        }
+      } else if (b.queda && b.hay < b.pide) this.texto(b.x + b.w / 2, b.y - 26, `${b.queda}`, '#ffd76a');
+      else if (!b.activo && b.pide > 1) this.texto(b.x + b.w / 2, b.y - 26, `${b.hay}/${b.pide}`);
     }
     f.bloques.forEach((b, i) => {
       const x = mezcla(a.bloques[i].x, b.x), y = mezcla(a.bloques[i].y, b.y);
@@ -112,34 +160,113 @@ export class Escena extends Phaser.Scene {
     f.ascensores.forEach((b, i) => {
       const y = mezcla(a.ascensores[i].y, b.y);
       g.fillStyle(0x2c8f86).fillRect(b.x, y, b.w, b.h).fillStyle(0x5cd6c0).fillRect(b.x, y, b.w, 3);
+      // Con dos trabas a los costados, se queda arriba al llegar.
+      if (b.traba) g.fillStyle(b.trabado ? 0xffd76a : 0x1b1730).fillRect(b.x + 2, y + 4, 4, 3).fillRect(b.x + b.w - 6, y + 4, 4, 3);
       if (!b.trabado) this.texto(b.x + b.w / 2, y - 34, `${b.hay}/${b.pide}`);
     });
     for (const p of f.pisos) {
-      if (p.e === 2) continue;
+      if (p.e >= 2) { // contorno que se va llenando hasta que vuelve
+        const lleno = Math.round((T - 3) * (p.e - 2));
+        g.fillStyle(0x8a6a4f, 0.5).fillRect(p.x, p.y, T - 1, 1).fillRect(p.x, p.y + 5, T - 1, 1).fillRect(p.x, p.y, 1, 6).fillRect(p.x + T - 2, p.y, 1, 6);
+        g.fillStyle(0xd9b98a, 0.8).fillRect(p.x + 1, p.y + 1, lleno, 4);
+        continue;
+      }
       const tiembla = p.e === 1 ? Math.floor(performance.now() / 40) % 2 : 0;
       g.fillStyle(p.e ? 0xff9f43 : 0xd9b98a).fillRect(p.x + tiembla, p.y, T - 1, 6).fillStyle(0x8a6a4f).fillRect(p.x + tiembla, p.y + 4, T - 1, 2);
     }
 
+    const foco = f.js.find((j) => j.id === this.yo) ?? f.js[0];
+    this.postas.forEach((p, i) => { // banderín: encendido en el que te toca reaparecer
+      g.fillStyle(0x6b4a3a).fillRect(p.x + 3, p.y - 6, 2, T + 6);
+      g.fillStyle(foco?.posta === i ? 0xff8a3c : 0x9fb8b0).fillRect(p.x + 5, p.y - 6, 9, 3).fillRect(p.x + 5, p.y - 3, 6, 3);
+    });
+    if (this.nivel.reglas?.cuerda) {
+      const puntas = f.js.map((j) => {
+        const p = a.js.find((q) => q.id === j.id) ?? j;
+        return { id: j.id, fuera: j.dentro || j.muerto, x: mezcla(p.x, j.x) + ANCHO / 2, y: mezcla(p.y, j.y) + 9 };
+      }).filter((p) => !p.fuera);
+      puntas.slice(1).forEach((q, i) => {
+        const p = puntas[i];
+        if (f.js.findIndex((j) => j.id === q.id) - f.js.findIndex((j) => j.id === p.id) === 1) this.cuerda(g, p, q);
+      });
+    }
     f.js.forEach((j) => {
       let s = this.kipins.get(j.id);
       if (!s) this.kipins.set(j.id, s = this.add.image(0, 0, 'farol').setOrigin(0).setDepth(2));
       const p = a.js.find((q) => q.id === j.id) ?? j;
       const pose = !j.piso ? 'aire' : j.andando && Math.floor(performance.now() / 110) % 2 ? 'paso' : 'quieto';
-      s.setTexture(`kipin${(j.id - 1) % COLORES.length}-${pose}`).setFlipX(j.dir < 0).setVisible(!j.dentro)
+      s.setTexture(`kipin${(j.id - 1) % COLORES.length}-${pose}`).setFlipX(j.dir < 0).setVisible(!j.dentro && !j.muerto)
         .setPosition(mezcla(p.x, j.x), mezcla(p.y, j.y) - 3);
-      if (j.id === this.yo) this.cameras.main.centerOn(s.x + ANCHO / 2, s.y + ALTO / 2);
+      if (j === foco) this.cameras.main.centerOn(s.x + ANCHO / 2, s.y + ALTO / 2);
     });
     const flota = f.farol.de < 0 ? Math.sin(performance.now() / 300) * 2 : 0;
-    const llevado = f.js.find((j) => j.id === f.farol.de)?.dentro;
-    this.farol.setVisible(!llevado).setPosition(mezcla(a.farol.x, f.farol.x), mezcla(a.farol.y, f.farol.y) + flota);
+    // Desaparece al abrir el portal y mientras quien lo lleva espera reaparecer.
+    const oculto = f.abierto || f.js.find((j) => j.id === f.farol.de)?.muerto;
+    this.farol.setVisible(!oculto).setPosition(mezcla(a.farol.x, f.farol.x), mezcla(a.farol.y, f.farol.y) + flota);
+    if (f.niebla >= 0) this.niebla(g, mezcla(a.niebla, f.niebla));
+    this.oscurecer(foco);
     for (let i = this.usados; i < this.textos.length; i++) this.textos[i].setVisible(false);
+  }
+
+  private cintas(g: Phaser.GameObjects.Graphics): void {
+    const paso = Math.floor(performance.now() / 22) % 8;
+    this.nivel!.mapa.forEach((fila, f) => [...fila].forEach((c, k) => {
+      if (c !== '<' && c !== '>') return;
+      const x = k * T, y = f * T;
+      g.fillStyle(0x5a6b8c).fillRect(x, y, T, 5).fillStyle(0xffd76a);
+      for (let i = 0; i < 2; i++) g.fillRect(x + (c === '>' ? (i * 8 + paso) % 16 : 15 - ((i * 8 + paso) % 16)), y + 1, 1, 3);
+    }));
+  }
+
+  /** Bicho cascarudo que patrulla. */
+  private bicho(g: Phaser.GameObjects.Graphics, x: number, y: number, dir: number): void {
+    const pata = Math.floor(performance.now() / 140) % 2;
+    g.fillStyle(0x8f2747).fillRect(x + 1, y + 3, 10, 5).fillStyle(0xe5486d).fillRect(x + 2, y, 8, 5).fillStyle(0xffd76a).fillRect(x + 5, y + 1, 2, 3);
+    g.fillStyle(0xffffff).fillRect(dir > 0 ? x + 8 : x + 1, y + 4, 3, 3).fillStyle(0x1b1730).fillRect(dir > 0 ? x + 10 : x + 1, y + 5, 1, 2);
+    g.fillRect(x + 2 + pata, y + 8, 2, 2).fillRect(x + 8 - pata, y + 8, 2, 2);
+  }
+
+  private cuerda(g: Phaser.GameObjects.Graphics, p: { x: number; y: number }, q: { x: number; y: number }): void {
+    const largo = this.nivel!.reglas!.cuerda! * T;
+    const caida = Math.max(0, largo - Math.hypot(q.x - p.x, q.y - p.y)) * 0.12;
+    const punto = (t: number) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t + Math.sin(Math.PI * t) * caida });
+    g.lineStyle(2, 0x8a5a1a);
+    for (let i = 0; i < 8; i++) { const m = punto(i / 8), n = punto((i + 1) / 8); g.lineBetween(m.x, m.y, n.x, n.y); }
+  }
+
+  private niebla(g: Phaser.GameObjects.Graphics, x: number): void {
+    const alto = this.nivel!.mapa.length * T, t = performance.now() / 400;
+    g.fillStyle(0x7a56c9, 0.75).fillRect(-VISTA.w, -VISTA.h, x + VISTA.w - 6, alto + VISTA.h);
+    for (let y = 0; y < alto + 12; y += 12) g.fillCircle(x - 9 + Math.sin(t + y) * 3, y, 9);
+  }
+
+  /** Tapa todo menos lo que ilumina el jugador y, más grande, el farol. */
+  private oscurecer(foco?: { id: number }): void {
+    const radio = (this.nivel!.reglas?.oscuro ?? 0) * T;
+    const yo = foco && this.kipins.get(foco.id);
+    this.noche.setVisible(!!radio && !!yo);
+    if (!radio || !yo) return;
+    const c = this.cameras.main;
+    c.preRender();
+    const x = Math.floor(c.worldView.x), y = Math.floor(c.worldView.y);
+    this.noche.setPosition(x, y).clear().fill(0x14102a);
+    const luz = (cx: number, cy: number, r: number) => {
+      this.foco.setScale(r / 64);
+      this.noche.erase(this.foco, cx - x, cy - y);
+    };
+    luz(yo.x + ANCHO / 2, yo.y + ALTO / 2, radio);
+    if (this.farol.visible) luz(this.farol.x + 4, this.farol.y + 4, radio * 1.4);
+  }
+
+  private lugarPortal(): { x: number; y: number } {
+    const mapa = this.nivel!.mapa;
+    const f = mapa.findIndex((r) => r.includes('G'));
+    return { x: mapa[f].indexOf('G') * T, y: (f - 1) * T };
   }
 
   /** Tronco hueco: se ilumina cuando llega el farol. */
   private portal(g: Phaser.GameObjects.Graphics, abierto: boolean): void {
-    const mapa = this.nivel!.mapa;
-    const f = mapa.findIndex((r) => r.includes('G'));
-    const x = mapa[f].indexOf('G') * T, y = (f - 1) * T;
+    const { x, y } = this.lugarPortal();
     g.fillStyle(0x6b4a3a).fillRect(x - 5, y - 4, T + 10, T * 2 + 4).fillStyle(0x3d8f6d).fillRect(x - 8, y - 8, T + 16, 6);
     g.fillStyle(abierto ? 0xffd76a : 0x1b1730).fillEllipse(x + T / 2, y + T + 4, T + 2, T * 2 - 6).fillRect(x - 1, y + T + 4, T + 2, T - 4);
   }

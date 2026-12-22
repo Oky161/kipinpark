@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Nivel } from '../sim/mundo';
+import { Foto, Nivel } from '../sim/mundo';
 import { Host, Paquete } from '../red/host';
 import type { Conexion, Eventos, Transporte } from '../red/conexion';
 import * as directo from '../red/p2p';
@@ -30,6 +30,19 @@ const mostrar = (p: 'inicio' | 'sala' | 'juego') => { document.body.dataset.pant
 const avisar = (s: string) => { $('aviso').textContent = s; };
 const soyHost = () => !!sala && sala.host === sala.yo;
 
+/** Lo que el nivel necesita decir por escrito: tiempo, semillas, semáforo y teclas repartidas. */
+function pintarEstado(f: Foto): void {
+  const mio = f.mandos.find((m) => m.id === sala?.yo)?.b;
+  const partes = [
+    ['Verde', 'Amarillo', 'Rojo'][f.senal],
+    f.resta >= 0 && `Tiempo ${f.resta}`,
+    f.total > 0 && `Semillas ${f.total - f.semillas.length}/${f.total}`,
+    mio && `Tus teclas: ${ACCIONES.filter((a) => a.bit & mio).map((a) => a.nombre).join(' y ')}`,
+  ].filter(Boolean).join(' · ');
+  if ($('estado').textContent !== partes) $('estado').textContent = partes;
+  document.body.dataset.senal = String(f.senal);
+}
+
 function aplicar(p: Paquete): void {
   if (p.k === 'espera') { nivelActual = -1; mostrar('sala'); }
   else if (p.k === 'nivel') {
@@ -42,8 +55,9 @@ function aplicar(p: Paquete): void {
     mostrar('juego');
   } else if (nivelActual >= 0) {
     escena.ponerFoto(p.f);
+    pintarEstado(p.f);
     const ultimo = nivelActual === niveles.length - 1;
-    $('cartel').textContent = p.f.fase === 'victoria' ? (ultimo ? '¡Campaña completa!' : '¡Nivel superado!') : p.f.fase === 'derrota' ? '¡Ay! De nuevo…' : '';
+    $('cartel').textContent = p.f.fase === 'victoria' ? (ultimo ? 'Fin de la campaña' : 'Nivel completado') : p.f.fase === 'derrota' ? 'Reiniciando nivel' : '';
   }
 }
 
@@ -114,8 +128,8 @@ function pintarTeclas(): void {
   $('teclas').replaceChildren(...ACCIONES.map((a) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = `${a.id}: ${nombreTecla(a.id)}`;
-    b.onclick = () => { b.textContent = `${a.id}: apretá una tecla`; b.blur(); reasignar(a.id, pintarTeclas); };
+    b.textContent = `${a.nombre}: ${nombreTecla(a.id)}`;
+    b.onclick = () => { b.textContent = `${a.nombre}: apretá una tecla`; b.blur(); reasignar(a.id, pintarTeclas); };
     return b;
   }));
 }

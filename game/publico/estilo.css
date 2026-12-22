@@ -38,6 +38,12 @@ body[data-pantalla=inicio] #inicio, body[data-pantalla=sala] #sala { display: bl
 body[data-pantalla=juego] #barra { display: flex; }
 body[data-pantalla=juego] #gente { display: none; }
 body:not([data-pantalla=inicio]) #salir { display: block; }
-body:not([data-pantalla=juego]) :is(#lienzo, #cartel) { visibility: hidden; }
+#estado { position: fixed; inset: 52px 0 auto; margin: auto; width: fit-content; max-width: 90vw; padding: 4px 14px; background: #fff; border: 3px solid var(--tinta); pointer-events: none; }
+#estado:empty { display: none; }
+body[data-senal="0"] #estado { background: var(--pasto); }
+body[data-senal="1"] #estado { background: #ffd76a; }
+body[data-senal="2"] #estado { background: #b3263f; color: #fff; font-size: 24px; }
+body[data-pantalla=juego][data-senal="2"] #lienzo { outline: 8px solid #b3263f; outline-offset: -8px; }
+body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #estado) { visibility: hidden; }
 #medidor { position: fixed; left: 12px; top: 52px; margin: 0; padding: 6px 10px; background: #fff; border: 3px solid var(--tinta); font-size: 14px; }
 #medidor[hidden] { display: none; }

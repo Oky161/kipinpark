@@ -1,6 +1,6 @@
 {
-  "nombre": "Subida completa",
-  "pista": "El ascensor no sale hasta que estén todos.",
+  "nombre": "Ascensor",
+  "pista": "Sube con todos arriba y baja apenas alguien se va.",
   "mapa": [
     "..................................................",
     "..................................................",
@@ -20,6 +20,6 @@
     "##################################################"
   ],
   "objetos": {
-    "A": {"tipo": "ascensor", "carga": "todos", "sube": 6, "traba": true}
+    "A": {"tipo": "ascensor", "carga": "todos", "sube": 6}
   }
 }
