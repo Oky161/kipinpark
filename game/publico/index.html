@@ -16,17 +16,18 @@
 
 <main id="inicio" data-vista="principal">
   <h1 aria-label="TukiPark"><canvas id="logo"></canvas></h1>
-  <label id="apodo">Nickname <input id="nombre" maxlength="8" autocomplete="off" spellcheck="false"></label>
+  <label id="apodo">Nickname <input id="nombre" class="campo" maxlength="8" autocomplete="off" spellcheck="false"></label>
   <div class="vista" data-de="principal">
     <button id="crear" class="grande coral" disabled>Crear sala</button>
     <button data-ir="codigo" class="grande menta">Unirse</button>
     <button data-ir="config" class="chico">Configuración</button>
   </div>
   <form id="unirse" class="vista" data-de="codigo">
-    <label id="ranuras">Código de la sala
-      <span id="casillas" aria-hidden="true"></span>
-      <input id="entrada" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
-    </label>
+    <label for="entrada">Código de la sala</label>
+    <div id="ingreso">
+      <input id="entrada" class="campo" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button type="button" id="pegar" aria-label="Pegar código">Pegar</button>
+    </div>
     <button id="entrar" class="grande coral" disabled>Entrar</button>
     <button type="button" data-ir="principal" class="chico">Volver</button>
   </form>
@@ -43,8 +44,7 @@
   <section class="isla">
     <h2>Sala</h2>
     <div id="codigo"></div>
-    <button id="copiar">Copiar link</button>
-    <p id="link" role="status"></p>
+    <div id="copiar"><button id="copiar-codigo">Copiar código</button><button id="copiar-link">Copiar link</button></div>
     <h2>Tu color</h2>
     <div id="colores" role="group" aria-label="Tu color"></div>
     <p id="espera" role="status"></p>

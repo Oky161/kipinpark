@@ -7,7 +7,7 @@ import { LIMITES, WebSocket, montarRelevo } from '../game/servidor/relevo';
 import { escuchar } from '../game/src/cliente/oido';
 import { abierto, siguiente } from '../game/src/cliente/progreso';
 import { Reproductor } from '../game/src/cliente/reproductor';
-import { Anfitrion, Canal, Sala, leerPaquete, leerSala, rechazo } from '../game/src/red/sala';
+import { Anfitrion, Canal, Sala, leerPaquete, codigoPegado, leerSala, limpiarCodigo, rechazo } from '../game/src/red/sala';
 import { OTRA_VERSION, VERSION } from '../game/src/red/version';
 import { Pieza, celdas } from '../game/src/sim/encastre';
 import { Mundo, Nivel, Jugador, validar, escalar, mando, SOLIDOS, T, IZQ, DER, SALTAR, ENTRAR } from '../game/src/sim/mundo';
@@ -894,6 +894,16 @@ prueba('la sala admite 8, rechaza al noveno y reusa lugares', () => {
   s.sumar();
   assert.deepStrictEqual(s.gente().map((g) => g.id).sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
 });
+prueba('el código se entiende pegado de cualquier forma', () => {
+  for (const s of ['CAYCA2', 'cayca2', ' C A Y C A 2 ', 'C\nA\nY\nC\nA\n2', 'https://ejemplo.com/juego/?v=1&sala=CAYCA2#x', 'CAYhttps://ejemplo.com/?sala=cayca2']) {
+    assert.strictEqual(limpiarCodigo(s), 'CAYCA2', s);
+    assert.strictEqual(codigoPegado(s), 'CAYCA2', s);
+  }
+  for (const s of ['', 'CAY', 'CAYCA23', 'hola mundo', 'nos vemos', 'soy yo', 'CAY-A2', 'CAYCA0', 'https://ejemplo.com/', 'https://ejemplo.com/?sala=CAY']) {
+    assert.strictEqual(codigoPegado(s), null, s);
+  }
+});
+
 prueba('la sala frena abusos y datos inválidos', () => {
   const s = sala();
   const largo = s.sumar('x'.repeat(5000));

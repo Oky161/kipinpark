@@ -68,6 +68,9 @@ Tomadas por el usuario el 2026-12-21.
 - El servicio público de PeerJS solo presenta a los jugadores; la partida viaja directo entre navegadores.
 - `game/servidor/` queda para probar en local y para el modo túnel, que pidió el usuario para pruebas.
 - Códigos de sala de 6 caracteres; host e invitados validan todo lo que reciben.
+- El código se escribe en un solo campo, no en seis casillas. Al lado tiene Pegar, que acepta el código con espacios, en minúscula o el link entero. Si lo pegado no es un código de 6, dice Código inválido y no completa nada; con Ctrl+V es igual. Entrar se habilita al completarlo.
+- Al tocar Volver o Menú se borra el código. Si falla la conexión queda, para poder corregirlo.
+- En la sala, Copiar código y Copiar link van en una misma fila y confirman en el propio botón, sin mover nada. Un clic en el código lo selecciona entero.
 - Si se va el host, se cierra la sala. Si queda un solo jugador, se vuelve a la sala de espera.
 - Quien entra con la partida empezada también reinicia el nivel, para que se readapte.
 - Un personaje con otro encima no puede saltar.

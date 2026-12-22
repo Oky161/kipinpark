@@ -5,7 +5,7 @@ import { Host, Paquete } from '../red/host';
 import type { Conexion, Eventos, Transporte } from '../red/conexion';
 import * as directo from '../red/p2p';
 import * as tunel from '../red/tunel';
-import { LARGO_CODIGO, Sala, limpiarCodigo } from '../red/sala';
+import { LARGO_CODIGO, Sala, codigoPegado, limpiarCodigo } from '../red/sala';
 import { VERSION, VERSION_PUBLICA } from '../red/version';
 import { Escena, medidas } from './escena';
 import { cargarFuente } from './fuente';
@@ -122,8 +122,6 @@ function figura(i: number, nombre = '', soyYo = false, esHost = false): HTMLLIEl
 }
 const pintarPortada = () => $('gente').replaceChildren(...Array.from({ length: 8 }, (_, i) => figura(i)));
 
-const casilla = (letra: string) => { const s = document.createElement('span'); s.textContent = letra; return s; };
-
 const NOMBRES_COLOR = ['naranja', 'turquesa', 'amarillo', 'violeta', 'celeste', 'rosa', 'verde', 'gris'];
 function pintarColores(): void {
   $('colores').replaceChildren(...NOMBRES_COLOR.map((n, i) => {
@@ -145,8 +143,8 @@ function pintarSala(): void {
   if (!sala) return;
   pintarColores();
   escena.ponerGente(new Map(sala.gente.map((g) => [g.id, g])));
-  $('codigo').setAttribute('aria-label', sala.codigo);
-  $('codigo').replaceChildren(...[...sala.codigo].map(casilla));
+  // Solo si cambió: volver a escribirlo borraría lo seleccionado.
+  if ($('codigo').textContent !== sala.codigo) $('codigo').textContent = sala.codigo;
   $('gente').replaceChildren(...sala.gente.map((g) => {
     return figura(g.color, g.nombre, g.id === sala!.yo, g.id === sala!.host);
   }));
@@ -176,7 +174,7 @@ function conectar(abrir: (ev: Eventos) => Conexion): void {
       const nueva = !sala, eran = sala?.gente.length ?? 0;
       if (eran && s.gente.length !== eran) sonar(s.gente.length > eran ? 'entra' : 'sale');
       sala = s;
-      if (nueva) { elegir(siguiente(niveles, ganados())); avisar(''); $('link').textContent = ''; mostrar('sala'); }
+      if (nueva) { elegir(siguiente(niveles, ganados())); avisar(''); mostrar('sala'); }
       if (soyHost()) {
         host ??= new Host(niveles, (p) => { aplicar(p); conexion?.publicar(p); });
         host.gente(s.gente.map((g) => g.id));
@@ -229,20 +227,46 @@ const nombre = $<HTMLInputElement>('nombre');
 const codigo = $<HTMLInputElement>('entrada');
 nombre.value = localStorage.getItem('tukipark.nombre') ?? '';
 codigo.value = new URLSearchParams(location.search).get('sala') ?? '';
-function pintarCasillas(): void {
+/** Deja en el campo solo el código, sin mover el cursor, y habilita Entrar cuando está completo. */
+function revisarCodigo(): void {
   const c = limpiarCodigo(codigo.value);
-  $('casillas').replaceChildren(...Array.from({ length: LARGO_CODIGO }, (_, i) => {
-    const s = casilla(c[i] ?? '');
-    if (i === Math.min(c.length, LARGO_CODIGO - 1)) s.className = 'sigue';
-    return s;
-  }));
+  if (c !== codigo.value) {
+    const cursor = limpiarCodigo(codigo.value.slice(0, codigo.selectionStart ?? undefined)).length;
+    codigo.value = c;
+    codigo.setSelectionRange(cursor, cursor);
+  }
+  $<HTMLButtonElement>('entrar').disabled = !niveles.length || c.length < LARGO_CODIGO;
 }
-codigo.oninput = pintarCasillas;
+codigo.oninput = (e) => { avisar(''); if (!(e as InputEvent).isComposing) revisarCodigo(); };
+codigo.addEventListener('compositionend', revisarCodigo);
+/** Pegar reemplaza todo el código; si lo pegado no es uno, avisa y no toca el campo. */
+function pegar(texto: string): void {
+  const c = codigoPegado(texto);
+  avisar(c ? '' : 'Código inválido');
+  if (!c) return;
+  codigo.value = c;
+  revisarCodigo();
+}
+codigo.onpaste = (e) => { e.preventDefault(); pegar(e.clipboardData?.getData('text') ?? ''); };
+$('pegar').onclick = async () => {
+  let texto: string;
+  // Leer el portapapeles pide permiso, y no existe fuera de localhost o https.
+  try { texto = await navigator.clipboard.readText(); } catch { codigo.focus(); avisar('El navegador no deja leerlo: pegalo en el campo'); return; }
+  pegar(texto);
+};
+/** Olvida el código, también el que vino en el link, para que no reaparezca al recargar. */
+function borrarCodigo(): void {
+  codigo.value = '';
+  revisarCodigo();
+  const u = new URL(location.href);
+  u.searchParams.delete('sala');
+  history.replaceState(null, '', u.href);
+}
 /** Pantallas del inicio: la principal, la del código y la configuración. */
 function ver(vista: string): void {
   $('inicio').dataset.vista = vista;
   avisar('');
-  if (vista === 'codigo') codigo.focus();
+  if (vista === 'codigo') codigo.focus(); else borrarCodigo();
 }
 document.querySelectorAll<HTMLElement>('[data-ir]').forEach((b) => { b.onclick = () => ver(b.dataset.ir!); });
 const yo = () => { localStorage.setItem('tukipark.nombre', nombre.value); return nombre.value; };
@@ -274,7 +298,7 @@ $('crear').onclick = () => { const n = yo(); void alDia((ev) => transporte.crear
 $('unirse').onsubmit = (e) => {
   e.preventDefault();
   const c = limpiarCodigo(codigo.value), n = yo();
-  if (c) void alDia((ev) => transporte.entrar(c, n, niveles.length, ev));
+  if (c.length === LARGO_CODIGO) void alDia((ev) => transporte.entrar(c, n, niveles.length, ev));
 };
 /** Nombres de los mundos en orden y, de cada nivel, su número dentro del suyo: "2-4". */
 const mundos = () => [...new Set(niveles.map((n) => n.mundo!))];
@@ -328,12 +352,24 @@ const pintarEmpezar = () => { $<HTMLButtonElement>('empezar').disabled = !sala |
 $('empezar').onclick = (e) => { (e.target as HTMLElement).blur(); if (elegido >= 0) host?.empezar(elegido); };
 $('reiniciar').onclick = (e) => { (e.target as HTMLElement).blur(); host?.reiniciar(); };
 $('volver').onclick = () => host?.esperar();
-$('salir').onclick = () => cerrar('');
-$('copiar').onclick = async () => {
-  const link = new URL(`?sala=${sala?.codigo}`, location.href.split(/[?#]/)[0]).href;
-  // El portapapeles solo existe en localhost o https.
-  try { await navigator.clipboard.writeText(link); $('link').textContent = 'Link copiado'; } catch { $('link').textContent = link; }
-};
+$('salir').onclick = () => { cerrar(''); ver('principal'); };
+let descopiar = () => {};
+/** Copia y lo confirma en el mismo botón, así nada se mueve de lugar. Solo lo dice el último que se tocó. */
+function botonCopiar(id: string, texto: () => string): void {
+  const b = $(id), rotulo = b.textContent;
+  b.setAttribute('aria-live', 'polite');
+  b.onclick = async () => {
+    b.blur();
+    // El portapapeles solo existe en localhost o https: si falta, se muestra para copiarlo a mano.
+    try { await navigator.clipboard.writeText(texto()); } catch { prompt('Copialo desde acá:', texto()); return; }
+    descopiar();
+    b.textContent = 'Copiado';
+    const espera = setTimeout(() => descopiar(), 1500);
+    descopiar = () => { clearTimeout(espera); b.textContent = rotulo; descopiar = () => {}; };
+  };
+}
+botonCopiar('copiar-codigo', () => sala?.codigo ?? '');
+botonCopiar('copiar-link', () => new URL(`?sala=${sala?.codigo}`, location.href.split(/[?#]/)[0]).href);
 
 addEventListener('pagehide', () => conexion?.cerrar());
 void cargarFuente();
@@ -346,7 +382,7 @@ const medirTitulo = () => {
   logo.style.width = `${logo.width * Math.max(3, Math.min(7, Math.floor(ancho * 0.9 / logo.width), Math.floor(alto * 0.18 / logo.height)))}px`; };
 addEventListener('resize', medirTitulo);
 medirTitulo();
-pintarCasillas();
+revisarCodigo();
 if (codigo.value) ver('codigo');
 pintarTeclas();
 pintarSonido();
@@ -360,5 +396,6 @@ Promise.all([traer('niveles.json'), traer('modo.json')]).then(([n, m]: [Nivel[],
   $('modo').textContent = `Versión ${VERSION_PUBLICA}${m.modo === 'tunel' ? ' · modo túnel (pruebas)' : ''}`;
   niveles = n;
   elegir(siguiente(n, ganados()));
-  $<HTMLButtonElement>('crear').disabled = $<HTMLButtonElement>('entrar').disabled = false;
+  $<HTMLButtonElement>('crear').disabled = false;
+  revisarCodigo();
 }).catch(() => avisar('No se pudo cargar el juego.'));

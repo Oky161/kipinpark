@@ -26,7 +26,7 @@ button[aria-pressed=true] { border-image-source: var(--boton-menta-abajo); }
 .isla { padding: 9px 6px 6px; border: 12px solid transparent; border-image: var(--panel) 18 fill / 18px stretch; image-rendering: pixelated; }
 
 /* Color liso debajo de los marcos: tapa las líneas finas que deja el navegador entre sus partes. */
-button, .isla, #nombre, #casillas span { background: linear-gradient(var(--liso, #fff), var(--liso, #fff)) center / calc(100% - 6px) calc(100% - 12px) no-repeat border-box; }
+button, .isla, .campo { background: linear-gradient(var(--liso, #fff), var(--liso, #fff)) center / calc(100% - 6px) calc(100% - 12px) no-repeat border-box; }
 button.coral { --liso: #ff8a5c; }
 button.menta, button[aria-pressed=true] { --liso: var(--pasto); }
 .isla { --liso: #f4fbf7; }
@@ -43,16 +43,18 @@ button.menta, button[aria-pressed=true] { --liso: var(--pasto); }
 #inicio :is(.chico, #teclas button) { min-height: 45px; line-height: 18px; }
 #inicio[data-vista=principal] [data-de=principal], #inicio[data-vista=codigo] [data-de=codigo], #inicio[data-vista=config] [data-de=config] { display: flex; }
 #inicio[data-vista=config] #apodo { display: none; }
-#apodo { display: block; margin-bottom: 18px; text-align: center; }
+#inicio label:not(#fila-volumen) { display: block; text-align: center; }
+#apodo { margin-bottom: 18px; }
 input { font: inherit; color: var(--tinta); }
 /* 60 de alto: con menos, el campo recorta las letras que cuelgan. */
-#nombre { display: block; width: 100%; height: 60px; margin-top: 3px; padding: 0; font-size: 24px; line-height: 36px; text-align: center; outline: none; border: 9px solid transparent; border-image: var(--hueco) 18 fill / 18px stretch; image-rendering: pixelated; }
-#nombre:focus { border-image-source: var(--hueco-activo); }
-#ranuras { position: relative; display: block; text-align: center; color: var(--tinta); }
-#casillas, #codigo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin: 6px 0; }
-#casillas span, #codigo span { height: 60px; font-size: 32px; line-height: 45px; text-align: center; border: 9px solid transparent; border-width: 9px 0; border-image: var(--hueco) 18 fill / 18px stretch; image-rendering: pixelated; }
-#ranuras:focus-within .sigue { border-image-source: var(--hueco-activo); }
-#entrada { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.campo { display: block; width: 100%; height: 60px; margin-top: 3px; padding: 0; font-size: 24px; line-height: 36px; text-align: center; outline: none; border: 9px solid transparent; border-image: var(--hueco) 18 fill / 18px stretch; image-rendering: pixelated; }
+.campo:focus { border-image-source: var(--hueco-activo); }
+#ingreso { display: grid; grid-template-columns: 1fr 78px; gap: 3px; margin-top: -3px; }
+#ingreso .campo { min-width: 0; margin: 0; }
+#pegar { padding-inline: 0; }
+/* El relleno de la izquierda compensa el espacio que queda después de la última letra. */
+#entrada, #codigo { letter-spacing: 12px; padding-left: 12px; }
+::selection { background: var(--pasto); color: var(--tinta); }
 #teclas { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 12px; margin-bottom: 9px; color: var(--tinta); }
 #teclas button { min-width: 150px; }
 #fila-volumen { display: flex; justify-content: space-between; align-items: center; }
@@ -67,9 +69,11 @@ input { font: inherit; color: var(--tinta); }
 #sala .isla { width: 318px; text-align: center; }
 #sala .isla.solo-host { width: 516px; }
 #sala h2:not(:first-child) { margin-top: 9px; }
-#codigo { margin: 3px 0 6px; }
-#codigo span { border-image-source: none; background: var(--cielo); height: 48px; font-size: 24px; line-height: 33px; }
-#link { color: var(--suave); overflow-wrap: anywhere; }
+#codigo { margin: 3px 0 6px; background: var(--cielo); font-size: 32px; line-height: 48px; user-select: all; }
+/* Seleccionado cambia la letra: el fondo quedaría corrido por el espacio entre letras. */
+#codigo::selection { background: transparent; color: #2b8653; }
+#copiar { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+#copiar button { padding-inline: 0; white-space: nowrap; }
 #colores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
 #colores button { height: 60px; padding: 0; line-height: 0; }
 #colores canvas { width: 24px; margin-top: -3px; }
