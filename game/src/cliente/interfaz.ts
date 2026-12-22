@@ -16,10 +16,12 @@ const lienzo = (w: number, h: number, pintar: (g: G) => void) => {
 const agrandar = (c: HTMLCanvasElement, k: number) => lienzo(c.width * k, c.height * k, (g) => { g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, c.width * k, c.height * k); });
 const r = (g: G, c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 
-/** Cuántos saltan juntos, de 1 a `max`: el 1 pesa `max`, el siguiente uno menos, y así hasta el último, que pesa 1. */
+/** Cuántos saltan juntos, de 1 a `max`. Pesan como Fibonacci, del más grande al más chico: con 8, 34, 21, 13, 8, 5, 3, 2 y 1. */
 function cuantosSaltan(max: number): number {
-  let tiro = Math.random() * max * (max + 1) / 2, n = 1;
-  while (n < max && (tiro -= max + 1 - n) >= 0) n++;
+  const pesos = [1, 2];
+  while (pesos.length < max) pesos.push(pesos[pesos.length - 1] + pesos[pesos.length - 2]);
+  let tiro = Math.random() * pesos.slice(0, max).reduce((a, b) => a + b, 0), n = 1;
+  while (n < max && (tiro -= pesos[max - n]) >= 0) n++;
   return n;
 }
 /** Una vez por segundo saltan algunos de la fila, al azar; al siguiente puede volver a tocarles. */
