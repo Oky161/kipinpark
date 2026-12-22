@@ -152,7 +152,7 @@ Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde co
 - Las semillas son compartidas y obligatorias para abrir el portal.
 - Con control compartido, si varios tienen la misma tecla alcanza con que uno la apriete.
 - Con `reaparecer`, cada uno vuelve a su propio punto de control: si fuera del equipo, morir serviría para saltear partes.
-- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 36, 39, 42, 43, del 46 al 49, del 52 al 55, 65, 67, 72, 78, 82, 84, 86, 87 y del 88 al 91. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
+- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 36, 39, 42, 43, del 46 al 49, del 52 al 55, 65, 67, 72, 78, 82, 84, 86, 87, del 88 al 91, 102, 105, 106 y 108. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
 - La cámara compartida se aleja en vez de frenar a los jugadores en el borde, porque hay niveles donde el grupo se separa.
 - La pared vuelve al soltar el botón en los niveles 1 y 4.
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
