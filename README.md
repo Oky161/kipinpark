@@ -1,35 +1,35 @@
 # KipinPark
 
-Juego original de puzzles y plataformas multijugador, con foco en crear niveles nuevos con facilidad.
+Juego cooperativo original de puzzles y plataformas, de 2 a 8 jugadores. Nadie llega si no llegan todos.
 
-| Carpeta | Para qué |
+**[Jugar](https://oky161.github.io/kipinpark/)**: creá una sala y pasales el link a tus amigos.
+
+| Acción | Tecla |
 |---|---|
-| `docs/` | Decisiones, mecánicas y formato de niveles |
-| `game/` | Código del juego |
-| `levels/` | Niveles propios, separados del código |
-| `assets/` | Sprites, audio y fuentes propios o con licencia |
-| `tools/` | Scripts auxiliares |
-| `tests/` | Pruebas de física, mecánicas, niveles y red |
+| Moverse | A y D |
+| Saltar | Espacio |
+| Entrar al portal | W |
 
-## Jugar
+Las teclas se pueden cambiar en el inicio.
+
+## Correrlo en tu PC
+
+Hace falta [Node.js](https://nodejs.org).
 
 ```powershell
 npm --prefix game install
 npm --prefix game start
 ```
 
-Abrir http://localhost:8080 y crear una sala. Hace falta internet para armar la sala.
+Queda en http://localhost:8080.
 
-## Dos formas de conectarse
+## Modo túnel
 
-| | Directo | Túnel (pruebas) |
-|---|---|---|
-| Comando | ninguno: es la versión de GitHub Pages (`npm start` en local) | `npm --prefix game run tunel` |
-| La partida viaja | de navegador a navegador | por la PC que corre el comando |
-| Sirve para | jugar siempre | probar cambios sin publicar, o cuando una red bloquea el modo directo |
+Para probar cambios con otros sin publicarlos, o si una red bloquea la conexión directa. La partida pasa por tu PC.
 
-El túnel necesita `cloudflared` (`winget install --id Cloudflare.cloudflared`). Muestra un link público temporal; Ctrl+C lo cierra. Abrirlo solo mientras se juega.
+```powershell
+winget install --id Cloudflare.cloudflared
+npm --prefix game run tunel
+```
 
-## Publicar
-
-Con el repositorio en GitHub: Settings → Pages → Source → **GitHub Actions**. Cada push a la rama principal prueba y publica el juego.
+Muestra un link temporal para compartir. Ctrl+C lo cierra.
