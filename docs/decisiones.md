@@ -86,6 +86,25 @@ Tomadas por el usuario el 2026-12-21.
 | Niveles troll | Son pruebas individuales: todos van al mismo lugar, pero cada uno pasa por su cuenta y nadie puede ayudar. Si uno falla, pierden todos. No es que alguien moleste a propósito (2026-12-22) |
 | Movimiento | Lo más fluido posible |
 
+Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de arriba, valen estas.
+
+| Tema | Decisión |
+|---|---|
+| Refactorización | Archivos chicos y estructura definida, con el juego absolutamente igual en aspecto y en cómo se juega. Va antes que lo demás |
+| Lag | Un canal rápido para fotos y teclas, que no se frena si se pierde un paquete. Sin predicción del movimiento propio: podría corregirse de golpe |
+| Tamaño de la campaña | 13 mundos de 9 niveles, 117 en total. Los 11 actuales se alargan con niveles más difíciles hacia el final, mezclando mecánicas, y se suman dos: "Mezclas" y "El último tramo" |
+| Desbloqueo | Por mundo: el primer nivel de cada uno está siempre abierto y los demás se abren de a uno |
+| Tecla Acción | Nueva, en la E: atraer y lanzar, y girar la gravedad. Interactuar (W) queda para el portal, soltar habilidades y bajar del vehículo. Vale también en los niveles que ya existían |
+| Acción con las dos cosas | Según la situación: si lleva a alguien, lo lanza; si hay alguien enfrente, lo atrae; si no, gira |
+| Acción en rojo | Hace perder si mueve a alguien: girar, atraer o lanzar |
+| Jefes | Cuatro, con dificultad Difícil, en el último nivel de su mundo: El Rodador (Peligros), El Muro (Pelotas y piezas), Doble Cara (Patas para arriba) y El Tragón (El último tramo) |
+| Muerte en un jefe | Según su dificultad: si es permisivo, reinicia todo (El Rodador); si es medio, vuelve a la fase (El Muro y Doble Cara); si es muy complicado, vidas del equipo (El Tragón) |
+| Logros | 40, con título, descripción breve y barra de progreso. Se abren desde el inicio y desde la sala. Más adelante darán recompensas, cosméticas u otras: se define después |
+| Medallas | Bronce, plata y oro por tiempo en cada nivel de campaña. Exigencia media: oro hasta 1,4 veces el tiempo del bot, plata hasta 2 y bronce hasta 3 |
+| Reloj | El tiempo del intento se ve arriba, chico, sin destacar como el de los niveles con límite |
+| Publicación del plan | Por etapas y automática, si pasan todas las pruebas |
+| Fuera por ahora | Reconexión, mando, celular e idiomas |
+
 ## Derivadas (elegidas por Claude, revisables)
 
 - El servicio público de PeerJS solo presenta a los jugadores; la partida viaja directo entre navegadores.
