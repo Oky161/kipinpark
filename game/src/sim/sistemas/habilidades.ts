@@ -59,22 +59,32 @@ export function agrandar(w: Mundo, j: Jugador, a: Tamano): void {
   }
 }
 
-/** Regla `mano`: atrae al compañero que tiene enfrente; si ya lleva a uno, lo lanza. */
-export function usarMano(w: Mundo, j: Jugador): void {
-  const alcance = w.reglas.mano!, lleva = w.jugadores.find((q) => q.en === j.id);
-  if (lleva) {
-    const x = j.dir > 0 ? j.x + j.w : j.x - lleva.w;
-    if (ocupado(w, { x, y: j.y, w: lleva.w, h: lleva.h }, [lleva])) return;
-    Object.assign(lleva, { x, y: j.y, en: 0, vy: 0, restoX: 0, restoY: 0, dir: j.dir, envion: 0, tiro: j.dir * Math.round((alcance - 1) * T / DISPARO) });
-    return;
-  }
+/** La tecla Acción, según las reglas y la situación: lanza a quien lleva, atrae a quien tiene enfrente o gira. */
+export function accionar(w: Mundo, j: Jugador, cargado: boolean): void {
+  const { mano, girar: gira } = w.reglas, lleva = mano ? w.jugadores.find((q) => q.en === j.id) : undefined;
+  // Quien lleva a alguien y no lo puede lanzar no gira: apretó para otra cosa.
+  if (lleva ? lanzar(w, j, lleva) : (mano && atraer(w, j)) || (gira && girar(w, j, cargado))) w.accionaron.push(j);
+}
+
+/** Lanza en línea recta a quien lleva guardado. Devuelve si había lugar. */
+function lanzar(w: Mundo, j: Jugador, lleva: Jugador): boolean {
+  const x = j.dir > 0 ? j.x + j.w : j.x - lleva.w, lejos = Math.round((w.reglas.mano! - 1) * T / DISPARO);
+  if (ocupado(w, { x, y: j.y, w: lleva.w, h: lleva.h }, [lleva])) return false;
+  Object.assign(lleva, { x, y: j.y, en: 0, vy: 0, restoX: 0, restoY: 0, dir: j.dir, envion: 0, tiro: j.dir * lejos });
+  return true;
+}
+
+/** Guarda al compañero que tiene enfrente, si está al alcance y sin nada en el medio. Devuelve si pudo. */
+function atraer(w: Mundo, j: Jugador): boolean {
+  const alcance = w.reglas.mano!;
   const lejos = (q: Jugador) => (cx(q) - cx(j)) * j.dir;
   const [q] = w.presentes().filter((v) => v !== j && lejos(v) > 0 && lejos(v) <= alcance * T && Math.abs(cy(v) - cy(j)) < 12)
     .sort((a, b) => lejos(a) - lejos(b));
-  if (!q || w.jugadores.some((v) => v.en === q.id)) return;
+  if (!q || w.jugadores.some((v) => v.en === q.id)) return false;
   const x = Math.min(cx(j), cx(q));
-  if (paredEn(w, { x, y: j.y + 4, w: Math.abs(cx(q) - cx(j)), h: 6 })) return;
-  q.en = j.id; q.tiro = 0; q.envion = 0;
+  if (paredEn(w, { x, y: j.y + 4, w: Math.abs(cx(q) - cx(j)), h: 6 })) return false;
+  q.en = j.id; q.tiro = 0; q.envion = 0; q.planea = false;
+  return true;
 }
 
 /** Suelta a quien `j` llevaba guardado, justo donde está. */
@@ -82,11 +92,12 @@ export function soltarA(w: Mundo, j: Jugador): void {
   for (const q of w.jugadores) if (q.en === j.id) { q.en = 0; q.x = j.x; q.y = j.y; q.vy = 0; }
 }
 
-/** Regla `girar`: da vuelta su gravedad o la de todos. */
-export function girar(w: Mundo, j: Jugador, cargado: boolean): void {
+/** Regla `girar`: da vuelta su gravedad o la de todos. Devuelve si pudo. */
+function girar(w: Mundo, j: Jugador, cargado: boolean): boolean {
   // Con alguien encima no se puede girar, igual que no se puede saltar. Dentro de una zona invertida, tampoco: ahí manda la zona.
-  if (!j.piso || cargado || j.s < 0 !== j.vuelta) return;
+  if (!j.piso || cargado || j.s < 0 !== j.vuelta) return false;
   const vuelta = !j.vuelta, todos = w.reglas.girar === 'todos';
   if (todos) w.volteado = vuelta;
   for (const q of todos ? w.jugadores : [j]) q.vuelta = vuelta;
+  return true;
 }

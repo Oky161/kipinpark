@@ -2,6 +2,13 @@
 
 Ideas del género; no es un inventario verificado de ningún juego. El objetivo es sumarlas todas, con diseño propio.
 
+## Teclas
+
+Izquierda (A), derecha (D), saltar (Espacio), Interactuar (W) y Acción (E). Se cambian en Configuración.
+
+- **Interactuar:** entrar y salir del portal, soltar la habilidad, bajar del vehículo y bajar rápido en `encastre`.
+- **Acción:** atraer y lanzar (`mano`) y dar vuelta la gravedad (`girar`). Con las dos reglas: si lleva a alguien, lo lanza; si hay alguien enfrente al alcance, lo atrae; si no, gira. Si lleva a alguien y no hay lugar para lanzarlo, no pasa nada.
+
 ## Implementadas (v0.1)
 
 | Mecánica | En el mapa | Parámetros |
@@ -34,14 +41,14 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 | Regla | Valor | Efecto |
 |---|---|---|
 | `cuerda` | casillas | une a cada jugador con el siguiente. Tirante, arrastra apenas a quien está parado y nada a quien hace fuerza en contra. Sostiene al que cae; para subirlo, los demás caminan hacia el otro lado |
-| `semaforo` | `verde` y `rojo` en segundos | en rojo, moverse o saltar hace perder; avisa 1 s antes. Se dibuja arriba |
+| `semaforo` | `verde` y `rojo` en segundos | en rojo, moverse o saltar hace perder; Acción también, si mueve a alguien: girar, atraer o lanzar. Apretarla sin efecto no, y quien ya venía lanzado desde el verde tampoco pierde. Avisa 1 s antes. Se dibuja arriba |
 | `oscuro` | casillas | cada uno ve solo a su alrededor y al farol |
 | `gravedad` | multiplicador | menos de 1, saltos más largos |
 | `niebla` | casillas por segundo | el tragón, un monstruo que avanza desde la izquierda a partir de los 3 s y frena antes del portal |
 | `tiempo` | segundos | límite para terminar |
 | `reaparecer` | `true` | quien cae al vacío vuelve al segundo, cayendo del cielo sobre el último `!` que tocó, y conserva el farol. Las demás muertes reinician igual. Pide un pozo sin fondo. No se combina con `niebla` |
 | `camara` | `"grupo"`, `"propia"` o `{"avance": casillas por segundo}` | `grupo` es la normal: todos ven lo mismo y se aleja para que entren todos. `propia` sigue a cada uno; a oscuras siempre es así. `avance` se mueve sola desde los 3 s: nadie sale de cuadro, empuja al que se atrasa y espera al que está trabado. Con `reaparecer` se vuelve dentro del cuadro. No se combina con `oscuro` |
-| `compartido` | `true` | un solo personaje; las teclas se reparten y con más de 4 jugadores se repiten |
+| `compartido` | `true` | un solo personaje; las teclas se reparten y con más de 4 jugadores se repiten. Acción se reparte solo en los niveles con `mano` o `girar`: con 2 y 3 jugadores la lleva quien tiene Interactuar; con 4 o más, el cuarto y el octavo |
 
 ## Implementadas (tanda 3)
 
@@ -61,7 +68,7 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 
 | Regla | Valor | Efecto |
 |---|---|---|
-| `mano` | casillas | con la tecla de interactuar se atrae y guarda a quien está enfrente; otra vez, lo lanza en línea recta. El guardado puede salir saltando |
+| `mano` | casillas | con Acción se atrae y guarda a quien está enfrente; otra vez, lo lanza en línea recta. El guardado puede salir saltando y conserva su habilidad. Se combina con habilidades y con `girar` |
 | `energia` | segundos por jugador | barra de todo el equipo que se gasta al caminar y saltar; las cintas no gastan |
 | `turnos` | `de` (cantidad) y `segundos` | se mueve un grupo por vez; los demás duermen |
 | `escondido` | `true` | la lámpara aparece al juntar todas las semillas |
@@ -116,7 +123,7 @@ Se usan en el mundo Cada uno lo suyo: Botas y guantes, Con casco, Todos al carro
 
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
-| Habilidad | letra + `poder`, en una sola fila | `da`: `salto` (botas, salta el doble de alto), `fuerza` (guantes, empuja por dos), `romper` (casco, rompe bloques agrietados) o `planear` (alas, manteniendo saltar cae despacio). `cuantos` opcional; si no se pone, hay una cada cuatro jugadores, repartidas a lo ancho de la letra. Se agarra al tocarla y cada uno lleva una sola. Con la tecla de interactuar se deja en el piso; quien la dejó tiene que separarse para volver a agarrarla. Al entrar al portal queda afuera. Si cae al vacío o a las espinas, vuelve a su lugar. No se combina con `vuelo`, `mano` ni `compartido` |
+| Habilidad | letra + `poder`, en una sola fila | `da`: `salto` (botas, salta el doble de alto), `fuerza` (guantes, empuja por dos), `romper` (casco, rompe bloques agrietados) o `planear` (alas, manteniendo saltar cae despacio). `cuantos` opcional; si no se pone, hay una cada cuatro jugadores, repartidas a lo ancho de la letra. Se agarra al tocarla y cada uno lleva una sola. Con la tecla de interactuar se deja en el piso; quien la dejó tiene que separarse para volver a agarrarla. Al entrar al portal queda afuera. Si cae al vacío o a las espinas, vuelve a su lugar. No se combina con `vuelo` ni `compartido` |
 | Bloque agrietado | letra + `grieta` | Ocupa como el suelo. Lo rompe solo quien lleva el casco, al empujarlo de costado o caerle encima, de a un golpe. Pide que haya una habilidad de `romper` en el nivel |
 | Vehículo | letra + `vehiculo`, de 3 por 2 casillas; uno por nivel | Se sube tocándolo y anda solo con todos arriba. Derecha avanza, izquierda frena (y, si se sigue apretando, retrocede despacio) y saltar salta. Con 2, uno avanza y el otro frena y salta; con más, las tres partes se reparten en orden y se repiten, y cada una responde si la aprieta al menos la mitad de los que la tienen. Se baja con la tecla de interactuar, solo quieto. Una pared lo frena; el vacío, las espinas y los enemigos reinician el nivel, y con `reaparecer` el vacío lo devuelve al último banderín con todos arriba. Junta semillas, relojes y la lámpara. No se combina con ascensores ni plataformas, y solo admite las reglas `tiempo`, `gravedad`, `reaparecer`, `oscuro`, `escondido` y `camara` compartida o propia |
 
@@ -138,7 +145,7 @@ Cae hacia arriba quien esté en una zona invertida, haya tocado un marcador, lle
 
 | Regla | Valor | Efecto |
 |---|---|---|
-| `girar` | `"propia"` o `"todos"` | la tecla de interactuar da vuelta a uno o a todo el equipo. Solo parado y sin nadie encima. No se combina con `mano` ni con habilidades, que usan la misma tecla |
+| `girar` | `"propia"` o `"todos"` | Acción da vuelta a uno o a todo el equipo. Solo parado y sin nadie encima. Se combina con `mano` y con habilidades. Con el imán puesto manda el imán: quien lo lleva no gira. Una habilidad soltada cae al piso aunque su dueño vaya por el techo |
 
 - Al revés todo es un espejo: se apilan hacia abajo, quien lleva a otro no salta y empujan igual. Izquierda y derecha no cambian. Uno derecho y uno al revés solo chocan.
 - Caerse por arriba del mapa es como caer al pozo. Al reaparecer o salir del portal se vuelve a estar derecho, o como esté el equipo con `girar: "todos"`.

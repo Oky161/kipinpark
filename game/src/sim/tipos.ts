@@ -58,7 +58,7 @@ export interface Reglas {
    * `avance`: se mueve sola, a tantas casillas por segundo; nadie puede salir de cuadro y al que se atrasa lo empuja.
    */
   camara?: 'grupo' | 'propia' | { avance: number };
-  /** Casillas a las que se puede atraer a un compañero con la tecla de interactuar; otra vez la tecla lo lanza. */
+  /** Casillas a las que se puede atraer a un compañero con la tecla Acción; otra vez la tecla lo lanza. */
   mano?: number;
   /** Segundos de movimiento por jugador, en una barra de todo el equipo. */
   energia?: number;
@@ -76,7 +76,7 @@ export interface Reglas {
   pelotas?: Cantidad;
   /** Cada jugador es una pieza que cae. `cada`: segundos por casilla. `meta`: filas para ganar; sin ella no termina. */
   encastre?: { cada: number; meta?: number };
-  /** La tecla de interactuar da vuelta la gravedad: la `propia` o la de `todos` los jugadores. */
+  /** La tecla Acción da vuelta la gravedad: la `propia` o la de `todos` los jugadores. */
   girar?: 'propia' | 'todos';
 }
 

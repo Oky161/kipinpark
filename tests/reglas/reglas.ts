@@ -1,6 +1,6 @@
 // Reglas que valen para todo el nivel.
 import assert from 'assert';
-import { DER, ENTRAR, IZQ, mando, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, IZQ, mando, Mundo, T, TECLAS } from '../../game/src/sim/mundo';
 import { nada } from '../bots';
 import { mini } from '../escenas';
 import { correr, prueba } from '../marco';
@@ -20,10 +20,10 @@ prueba('la niebla y el tiempo hacen perder', () => {
   assert.deepStrictEqual([niebla.fase, tiempo.fase], ['derrota', 'derrota']);
 });
 prueba('con control compartido cada uno maneja solo sus teclas', () => {
-  for (let n = 2; n <= 8; n++) {
-    const juntas = Array.from({ length: n }, (_, i) => mando(i, n));
-    assert.strictEqual(juntas.reduce((a, b) => a | b, 0), IZQ | DER | SALTAR | ENTRAR);
-    assert(juntas.every((b) => b && b !== 15));
+  for (const accion of [false, true]) for (let n = 2; n <= 8; n++) {
+    const juntas = Array.from({ length: n }, (_, i) => mando(i, n, accion)), todas = accion ? TECLAS : TECLAS & ~ACCION;
+    assert.strictEqual(juntas.reduce((a, b) => a | b, 0), todas);
+    assert(juntas.every((b) => b && b !== todas));
   }
   const m = new Mundo(mini(['..............LG', '.....P..........', '################'], {}, { compartido: true }), [4, 7]);
   const x = m.jugadores[0].x;
@@ -36,13 +36,13 @@ prueba('la mano atrae y lanza a un compañero al otro lado de un pozo', () => {
   const m = new Mundo(mini(['..............LG', '..P.............', '#######.....####', '#######.....####'], {}, { mano: 8 }), [1, 2]);
   const [a, b] = m.jugadores;
   a.x = 5 * T; b.x = 6 * T;
-  correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR));
+  correr(m, 1, (_m, _j, i) => (i ? 0 : ACCION));
   assert.strictEqual(b.en, 1);
-  correr(m, 1, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR));
+  correr(m, 1, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : ACCION));
   correr(m, 60, nada);
   assert(!b.en && b.piso && b.x >= 12 * T - 11, `cayó en ${b.x}`);
   b.dir = -1;
-  correr(m, 1, (_m, _j, i) => (i ? ENTRAR : 0));
+  correr(m, 1, (_m, _j, i) => (i ? ACCION : 0));
   assert.strictEqual(a.en, 2);
 });
 prueba('con turnos solo se mueve el grupo que toca, y la energía es de todos', () => {

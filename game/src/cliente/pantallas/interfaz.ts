@@ -93,12 +93,16 @@ export function pintarTitulo(c: HTMLCanvasElement): void {
 const SUELO = 18;
 /** Lo que ocupa la interfaz sin agrandar, contando los jugadores parados abajo y algo de aire. */
 const DISENO = { w: 1140, h: 720 };
+/** Filas del selector de niveles, en píxeles. `resto`: lo que ocupa lo demás de la sala, en estilo.css, con una descripción de tres renglones. */
+const FILA = { min: 72, max: 105, resto: 505, restoBaja: 425 };
 /** Cuánto agrandar los menús en esta ventana. De a cuartos, para que los píxeles queden casi parejos. */
 export const escala = () => Math.max(1, Math.floor(Math.min(innerWidth / DISENO.w, innerHeight / DISENO.h) * 4) / 4);
 function escalar(): void {
-  const raiz = document.documentElement;
+  const raiz = document.documentElement, alto = innerHeight / escala(), baja = alto < 740;
   raiz.style.setProperty('--k', String(escala()));
-  raiz.classList.toggle('baja', innerHeight / escala() < 740);
+  raiz.classList.toggle('baja', baja);
+  // Alto de cada fila del selector: lo que deja libre el resto de la sala, para que tres entren sin barra. Entero, por los píxeles.
+  raiz.style.setProperty('--fila', `${Math.max(FILA.min, Math.min(FILA.max, Math.floor((alto - (baja ? FILA.restoBaja : FILA.resto)) / 3)))}px`);
 }
 
 /** Lomas, nubes que pasan y suelo detrás de los menús. */

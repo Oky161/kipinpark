@@ -1,14 +1,14 @@
 // Pone en el mundo lo que dice el mapa del nivel.
 import { ALTO, ANCHO, ARCO, GRAVEDAD, T } from './constantes';
 import { Encastre, LADO } from './encastre';
-import { cuelga, escalar, mando, zonasDe } from './nivel';
+import { cuelga, escalar, mando, zonasDe, usaAccion } from './nivel';
 import type { Mundo } from './mundo';
 import type { Caja, Objeto } from './tipos';
 
 export function armar(w: Mundo, ids: number[]): void {
   const { nivel, reglas } = w;
   if (reglas.compartido) {
-    w.mandos = ids.map((id, i) => ({ id, b: mando(i, ids.length) }));
+    w.mandos = ids.map((id, i) => ({ id, b: mando(i, ids.length, usaAccion(w.reglas)) }));
     ids = ids.slice(0, 1);
   }
   nivel.mapa.forEach((fila, f) => [...fila].forEach((c, k) => ponerSimbolo(w, c, f, k)));

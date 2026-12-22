@@ -136,8 +136,8 @@ function revisarCamara({ n, e }: Revision): void {
 }
 
 function revisarHabilidades({ n, e, de }: Revision): void {
-  if (de('poder').length && (n.modo || ['vuelo', 'mano', 'compartido'].some((r) => r in (n.reglas ?? {}))))
-    e.push('las habilidades son para la campaña y no se combinan con vuelo, mano ni compartido');
+  if (de('poder').length && (n.modo || ['vuelo', 'compartido'].some((r) => r in (n.reglas ?? {}))))
+    e.push('las habilidades son para la campaña y no se combinan con vuelo ni compartido');
   if (de('grieta').length && !de('poder').some((o) => o.tipo === 'poder' && o.da === 'romper')) e.push('hay bloques agrietados pero nadie los puede romper');
 }
 
@@ -151,12 +151,11 @@ function revisarVehiculo({ n, e, de }: Revision): void {
 }
 
 function revisarGravedad({ n, e, de, zonas, invertidas, rampas }: Revision): void {
-  const { girar, mano, cuerda, vuelo } = n.reglas ?? {};
+  const { girar, cuerda, vuelo } = n.reglas ?? {};
   if (invertidas.some((z) => rampas.some((r) => toca(z, r)))) e.push('no puede haber rampas dentro de una zona invertida');
   if (invertidas.some((z) => n.mapa.some((f) => [...f].some((c, k) => c === '!' && k >= z.x && k < z.x + z.w))))
     e.push('un punto de control no puede estar en las columnas de una zona invertida: se vuelve cayendo del cielo');
   if (girar !== undefined && !['propia', 'todos'].includes(girar)) e.push('girar tiene que ser propia o todos');
-  if (girar && (mano || de('poder').length)) e.push('girar usa la tecla de interactuar: no se combina con mano ni con habilidades');
   if (invertible(n) && (n.modo || cuerda || vuelo || de('vehiculo').length))
     e.push('la gravedad invertida es para la campaña y no se combina con cuerda, vuelo ni vehículo');
   if (zonas.some((a, i) => zonas.slice(i + 1).some((b) => toca(a, b)))) e.push('las zonas de gravedad no se pueden encimar');

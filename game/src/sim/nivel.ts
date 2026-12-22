@@ -1,7 +1,7 @@
 // Lo que se saca del nivel sin armar una partida: cantidades, reparto de teclas, zonas y rampas.
 import { SOLIDOS, T } from './constantes';
-import { DER, ENTRAR, IZQ, SALTAR } from './teclas';
-import type { Caja, Cantidad, Nivel, Rampa } from './tipos';
+import { ACCION, DER, ENTRAR, IZQ, SALTAR } from './teclas';
+import type { Caja, Cantidad, Nivel, Rampa, Reglas } from './tipos';
 
 export function escalar(c: Cantidad, n: number): number {
   if (c === 'todos') return n;
@@ -10,12 +10,16 @@ export function escalar(c: Cantidad, n: number): number {
   return Math.min(c, n);
 }
 
-/** Teclas que maneja el jugador `i` de `n` cuando comparten un personaje. */
-export function mando(i: number, n: number): number {
-  if (n === 1) return IZQ | DER | SALTAR | ENTRAR;
-  if (n === 2) return i ? DER | ENTRAR : IZQ | SALTAR;
-  if (n === 3) return [IZQ, DER, SALTAR | ENTRAR][i];
-  return [IZQ, DER, SALTAR, ENTRAR][i % 4];
+/** ¿La tecla Acción hace algo en este nivel? */
+export const usaAccion = (r?: Reglas): boolean => !!r?.mano || !!r?.girar;
+
+/** Teclas que maneja el jugador `i` de `n` cuando comparten un personaje. Con `accion`, esa tecla va con la de interactuar. */
+export function mando(i: number, n: number, accion = false): number {
+  const usar = accion ? ENTRAR | ACCION : ENTRAR;
+  if (n === 1) return IZQ | DER | SALTAR | usar;
+  if (n === 2) return i ? DER | usar : IZQ | SALTAR;
+  if (n === 3) return [IZQ, DER, SALTAR | usar][i];
+  return [IZQ, DER, SALTAR, usar][i % 4];
 }
 
 /** Teclas del vehículo que maneja el jugador `i` de `n`: derecha avanza, izquierda frena, saltar salta. */

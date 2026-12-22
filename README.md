@@ -8,12 +8,13 @@ Juego cooperativo original de puzzles y plataformas, de 2 a 8 jugadores.
 |---|---|
 | Moverse | A y D |
 | Saltar, más alto si se mantiene | Espacio |
-| Interactuar: portal, habilidades, gravedad y lo que pida el nivel | W |
+| Interactuar: portal, soltar habilidades y bajar del vehículo | W |
+| Acción: atraer y lanzar a un compañero o dar vuelta la gravedad | E |
 | Pausa para todos | Escape |
 
 La lámpara cambia de manos al chocar con otro. Las teclas y el volumen se cambian en Configuración, en el inicio.
 
-Hay 61 niveles de campaña en 11 mundos, que se abren de a uno, 4 modos sin fin y 5 duelos. Ganar en la sala de otro también cuenta para tu progreso.
+Hay 61 niveles de campaña en 11 mundos; el primero de cada mundo está abierto y los demás se abren de a uno. También hay 4 modos sin fin y 5 duelos. Ganar en la sala de otro también cuenta para tu progreso.
 
 ## Correrlo en tu PC
 

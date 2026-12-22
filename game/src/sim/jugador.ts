@@ -8,14 +8,14 @@ import { afuera, libre, ocupado } from './sistemas/choques';
 import { cuerdaDeja } from './sistemas/cuerda';
 import { alcanzaFarol } from './sistemas/farol';
 import { caer } from './sistemas/gravedad';
-import { agrandar, girar, golpear, soltarPoder, usarMano } from './sistemas/habilidades';
+import { accionar, agrandar, golpear, soltarPoder } from './sistemas/habilidades';
 import { encima, moverX, pila, subir } from './sistemas/movimiento';
 import { mortales } from './sistemas/peligros';
 import { resbalon } from './sistemas/rampas';
 import { morir } from './sistemas/reaparecer';
 import { resta } from './sistemas/reglas';
 import { bajar } from './sistemas/vehiculo';
-import { DER, ENTRAR, IZQ, SALTAR } from './teclas';
+import { ACCION, DER, ENTRAR, IZQ, SALTAR } from './teclas';
 import type { Mundo } from './mundo';
 import type { Bicho, Caja, Jugador, Movil } from './tipos';
 
@@ -97,9 +97,8 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   if (posta >= 0) j.posta = posta;
   if (alcanzaFarol(w, j)) w.farol.de = j.id;
   if (entrar(w, j, nuevo)) return true;
-  if (nuevo & ENTRAR) {
-    if (w.reglas.girar) girar(w, j, cargado); else if (w.reglas.mano) usarMano(w, j); else soltarPoder(w, j);
-  }
+  if (nuevo & ENTRAR) soltarPoder(w, j);
+  if (nuevo & ACCION) accionar(w, j, cargado);
   return true;
 }
 

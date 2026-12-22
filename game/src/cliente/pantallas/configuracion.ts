@@ -1,6 +1,7 @@
 // Volumen y teclas. Son los mismos controles en el inicio y en la pausa: se mudan al cartel de pausa mientras se usan.
 import { ponerVolumen, silenciar, sonar, suena, volumenActual } from '../sonido/sonidos';
-import { ACCIONES, noReasignar, nombreTecla, reasignar } from '../teclas';
+import { ACCIONES } from '../asignacion';
+import { noReasignar, nombreTecla, reasignar } from '../teclas';
 import { $ } from './comun';
 import { lienzoParlante } from './interfaz';
 

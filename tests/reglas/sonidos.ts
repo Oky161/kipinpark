@@ -1,6 +1,6 @@
 // Qué suena y cuándo.
 import assert from 'assert';
-import { DER, ENTRAR, IZQ, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, ENTRAR, IZQ, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
 import { hacia, nada } from '../bots';
 import { aire, conPoder, cuesta, mini, pista, pozo, rampa, zona } from '../escenas';
 import { oir, prueba } from '../marco';
@@ -57,7 +57,7 @@ prueba('suenan el impulsor, la zona que se prende y el reloj propio que se acaba
 });
 prueba('suenan el giro de la gravedad y el resbalón, y caer al techo no suena como un rebote', () => {
   const g = new Mundo(mini(['#'.repeat(14), ...aire(14, 4), 'P..........LG.', '#'.repeat(14)], {}, { girar: 'propia' }), [1]);
-  assert.deepStrictEqual(oir(g, 140, (m) => (m.tick === 5 || m.tick === 60 ? ENTRAR : m.tick === 100 ? SALTAR : 0)),
+  assert.deepStrictEqual(oir(g, 140, (m) => (m.tick === 5 || m.tick === 60 ? ACCION : m.tick === 100 ? SALTAR : 0)),
     ['gira', 'aterriza', 'gira', 'aterriza', 'salto', 'aterriza']);
   const r = new Mundo(cuesta(false, { resbala: true }), [1]); Object.assign(r.jugadores[0], { x: 13 * T, y: 6 * T - 14 });
   const s = oir(r, 80, nada);

@@ -1,7 +1,7 @@
 // Cartel de arriba, todo con sprites: semáforo, tiempo, semillas, energía, puntaje y teclas repartidas.
 import type { Foto } from '../../sim/mundo';
 import { SIGNOS, SUELTOS, pintarEn, pintarNumero, tinte } from './sprites';
-import { ACCIONES } from '../teclas';
+import { ACCIONES } from '../asignacion';
 
 const ALTO = 18;
 const TINTA = '#1b1730';

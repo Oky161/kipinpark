@@ -5,7 +5,7 @@ import { abierto, ganados, siguiente } from '../progreso';
 import { $ } from './comun';
 import { lienzoCandado, lienzoTilde } from './interfaz';
 
-/** El marcado; -1 si el mundo que se mira está cerrado. */
+/** El marcado. */
 let elegido = 0;
 
 const mundos = () => [...new Set(losNiveles().map((n) => n.mundo!))];
@@ -30,11 +30,11 @@ function mini(i: number): HTMLCanvasElement {
   return c;
 }
 
-/** Muestra un mundo; si el nivel elegido no es de ahí, pasa al que toca jugar o, si está cerrado, a ninguno. */
+/** Muestra un mundo; si el nivel elegido no es de ahí, pasa al que toca jugar. Siempre hay uno: el primero está abierto. */
 function verMundo(m: number): void {
   const niveles = losNiveles(), g = ganados(), nombres = mundos();
   const suyos = niveles.flatMap((n, i) => (n.mundo === nombres[m] ? [i] : [])), libres = suyos.filter((i) => abierto(niveles, i, g));
-  if (!libres.includes(elegido)) elegido = libres.find((i) => !g.has(niveles[i].id)) ?? libres[0] ?? -1;
+  if (!libres.includes(elegido)) elegido = libres.find((i) => !g.has(niveles[i].id)) ?? libres[0];
   const campaña = !niveles[suyos[0]].modo;
   $('mundo').textContent = nombres[m];
   $('cuenta').textContent = campaña ? `${suyos.filter((i) => g.has(niveles[i].id)).length} de ${suyos.length}` : 'Aparte de la campaña';
@@ -57,8 +57,8 @@ function verMundo(m: number): void {
     b.onclick = () => { elegido = i; verMundo(m); };
     return b;
   }));
-  $('elegido').textContent = elegido < 0 ? 'Mundo cerrado' : rotulo(elegido);
-  $('pista').textContent = elegido < 0 ? 'Se abre al ganar el último nivel del mundo anterior.' : niveles[elegido].pista;
+  $('elegido').textContent = rotulo(elegido);
+  $('pista').textContent = niveles[elegido].pista;
   pintarEmpezar();
   marcarNivel(elegido);
 }
@@ -68,13 +68,13 @@ export const elegirSiguiente = () => elegir(siguiente(losNiveles(), ganados()));
 /** Después de jugar `i`: el mismo o, si se ganó, el que sigue. */
 export function elegirDespuesDe(i: number): void {
   const n = losNiveles()[i];
-  if (!n.modo && ganados().has(n.id)) elegirSiguiente(); else elegir(i);
+  if (!n.modo && ganados().has(n.id)) elegir(siguiente(losNiveles(), ganados(), i)); else elegir(i);
 }
 
 export function pintarEmpezar(): void {
   const sala = laSala();
-  $<HTMLButtonElement>('empezar').disabled = !sala || sala.gente.length < 2 || elegido < 0;
+  $<HTMLButtonElement>('empezar').disabled = !sala || sala.gente.length < 2;
 }
 export function prepararNiveles(): void {
-  $('empezar').onclick = () => { $('empezar').blur(); if (elegido >= 0) empezar(elegido); };
+  $('empezar').onclick = () => { $('empezar').blur(); empezar(elegido); };
 }

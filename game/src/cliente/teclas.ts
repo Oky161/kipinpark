@@ -1,15 +1,8 @@
-import { IZQ, DER, SALTAR, ENTRAR } from '../sim/mundo';
-
-export const ACCIONES = [
-  { id: 'izquierda', nombre: 'izquierda', bit: IZQ, base: 'KeyA' },
-  { id: 'derecha', nombre: 'derecha', bit: DER, base: 'KeyD' },
-  { id: 'saltar', nombre: 'saltar', bit: SALTAR, base: 'Space' },
-  { id: 'entrar', nombre: 'interactuar', bit: ENTRAR, base: 'KeyW' },
-] as const;
+import { ACCIONES, asignar } from './asignacion';
 
 const CLAVE = 'tukipark.teclas';
-const mapa: Record<string, string> = Object.fromEntries(ACCIONES.map((a) => [a.id, a.base]));
-try { Object.assign(mapa, JSON.parse(localStorage.getItem(CLAVE) ?? '{}')); } catch { /* quedan las de fábrica */ }
+const leer = (): unknown => { try { return JSON.parse(localStorage.getItem(CLAVE) ?? '{}'); } catch { return {}; } };
+const mapa = asignar(leer());
 
 let bits = 0;
 let alCambiar: (b: number) => void = () => {};

@@ -1,6 +1,7 @@
 // Lista de niveles, progreso y novedades.
 import assert from 'assert';
 import { NOVEDADES } from '../../game/src/cliente/novedades';
+import { asignar } from '../../game/src/cliente/asignacion';
 import { abierto, siguiente } from '../../game/src/cliente/progreso';
 import { VERSION_PUBLICA } from '../../game/src/red/version';
 import { escalar, Nivel } from '../../game/src/sim/mundo';
@@ -15,15 +16,36 @@ prueba('los mundos tienen cada nivel una sola vez y los modos van al final', () 
   assert(lista.every((n) => n.mundo));
   assert(!lista.slice(lista.findIndex((n) => n.modo)).some((n) => !n.modo));
 });
-prueba('los niveles se abren de a uno', () => {
-  const lista = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'x', modo: 'duelo' as const }];
+prueba('el primero de cada mundo está abierto y los demás se abren de a uno', () => {
+  const lista = [{ id: 'a', mundo: '1' }, { id: 'b', mundo: '1' }, { id: 'c', mundo: '2' }, { id: 'd', mundo: '2' }, { id: 'e', mundo: '2' },
+    { id: 'x', mundo: 'Duelos', modo: 'duelo' as const }, { id: 'y', mundo: 'Duelos', modo: 'duelo' as const }];
   const abiertos = (...g: string[]) => lista.filter((_, i) => abierto(lista, i, new Set(g))).map((n) => n.id).join('');
-  assert.strictEqual(abiertos(), 'ax');
-  assert.strictEqual(abiertos('a'), 'abx');
+  assert.strictEqual(abiertos(), 'acxy');
+  assert.strictEqual(abiertos('a'), 'abcxy');
+  assert.strictEqual(abiertos('b'), 'abcxy', 'terminar un mundo no abre nada más en el otro');
   // Ganado como invitado en la sala de otro: se abre ese y el que sigue.
-  assert.strictEqual(abiertos('c'), 'acdx');
+  assert.strictEqual(abiertos('d'), 'acdexy');
+  assert.strictEqual(siguiente(lista, new Set()), 0);
   assert.strictEqual(siguiente(lista, new Set(['a'])), 1);
-  assert.strictEqual(siguiente(lista, new Set(['a', 'b', 'c', 'd'])), 0);
+  assert.strictEqual(siguiente(lista, new Set(['a', 'b'])), 2);
+  assert.strictEqual(siguiente(lista, new Set(['a', 'b', 'c', 'd', 'e'])), 0);
+  // Después de ganar en otro mundo se sigue desde ahí; si no queda nada adelante, vuelve al primero que falta.
+  assert.strictEqual(siguiente(lista, new Set(['c']), 2), 3);
+  assert.strictEqual(siguiente(lista, new Set(['e']), 4), 0);
+});
+prueba('con el orden de verdad hay un nivel abierto por mundo y se llega a todos', () => {
+  const lista = enOrden(), campana = lista.filter((n) => !n.modo), g = new Set<string>();
+  assert.deepStrictEqual(campana.filter((_, i) => abierto(lista, i, g)).map((n) => n.mundo), [...new Set(campana.map((n) => n.mundo))]);
+  for (let i = 0; i < campana.length; i++) { assert.strictEqual(siguiente(lista, g), i); g.add(lista[i].id); }
+});
+prueba('las teclas guardadas de antes se conservan y Acción toma una libre', () => {
+  const viejas = { izquierda: 'ArrowLeft', derecha: 'ArrowRight', saltar: 'ArrowUp', entrar: 'KeyW' };
+  assert.deepStrictEqual(asignar({}), { izquierda: 'KeyA', derecha: 'KeyD', saltar: 'Space', entrar: 'KeyW', accion: 'KeyE' });
+  assert.deepStrictEqual(asignar(viejas), { ...viejas, accion: 'KeyE' });
+  assert.deepStrictEqual(asignar({ ...viejas, entrar: 'KeyE' }), { ...viejas, entrar: 'KeyE', accion: 'KeyQ' });
+  assert.deepStrictEqual(asignar({ ...viejas, entrar: 'KeyE', saltar: 'KeyQ' }), { ...viejas, entrar: 'KeyE', saltar: 'KeyQ', accion: 'KeyF' });
+  assert.strictEqual(asignar({ ...viejas, accion: 'KeyP' }).accion, 'KeyP');
+  for (const mal of [null, 'x', 3, [], { saltar: 5 }]) assert.deepStrictEqual(asignar(mal), asignar({}));
 });
 prueba('novedades sin saltear versiones', () => {
   const partes = NOVEDADES.map(({ v }) => v.split('.').map(Number));
