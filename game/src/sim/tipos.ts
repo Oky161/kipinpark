@@ -6,9 +6,9 @@ export type Da = typeof PODERES[number];
 export type Tamano = keyof typeof TAMANOS;
 
 /** Cantidad de jugadores: fija o relativa a los que hay en la partida. */
-export type Cantidad = number | 'todos' | 'mitad' | 'doble';
+export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto';
 
-export type Objeto =
+type Pieza =
   | { tipo: 'boton'; canal: string; requiere: Cantidad | 'bloque'; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number }
   | { tipo: 'compuerta'; canal: string }
   | { tipo: 'bloque'; empuje: Cantidad; dueno?: number }
@@ -20,7 +20,8 @@ export type Objeto =
   | { tipo: 'rayo'; prendido?: number; apagado?: number; canal?: string }
   | { tipo: 'tamano'; a: Tamano }
   | { tipo: 'diana'; canal: string; pide?: Cantidad }
-  | { tipo: 'ladrillo'; golpes?: number; canal?: string }
+  /** `vuelve`: segundos hasta que aparece de nuevo; si no se pone, no vuelve. */
+  | { tipo: 'ladrillo'; golpes?: number; canal?: string; vuelve?: number }
   | { tipo: 'semilla'; dueno: number }
   /** Con `fuerza` negativa se cae hacia arriba. */
   | { tipo: 'gravedad'; fuerza: number; canal?: string }
@@ -31,7 +32,40 @@ export type Objeto =
   | { tipo: 'impulsor'; dir: 'izq' | 'der'; largo: number; alto?: number }
   | { tipo: 'poder'; da: Da; cuantos?: Cantidad }
   | { tipo: 'grieta' }
-  | { tipo: 'vehiculo' };
+  | { tipo: 'vehiculo' }
+  /** Vale por un símbolo del mapa (`(`, `)`, `%`...): para que también esos puedan aparecer solo en algunas fases. */
+  | { tipo: 'simbolo'; es: string; cuantos?: Cantidad };
+
+/** Lo que hace el jefe. `aviso`: segundos que se lo ve venir. */
+export type Ataque =
+  /** Cruza la arena saliendo del lado `desde`; `vel` en píxeles por paso y `mareo`, segundos que queda tirado si lo frenan. */
+  | { tipo: 'embiste'; aviso: number; desde: 'izq' | 'der'; vel: number; mareo: number }
+  /** Tiros como los del cañón, alternando `alturas`, en casillas desde el piso (1 es al ras). */
+  | { tipo: 'dispara'; aviso: number; alturas: number[]; veces: number; cada: number; vel: number }
+  /** Un bicho en cada columna de `en`, si no quedan de antes. */
+  | { tipo: 'suelta'; aviso: number; en: number[] };
+export interface FaseJefe {
+  golpes: number; debil: 'pisar' | 'pelota'; pide: Cantidad; patron: Ataque[];
+  /** Segundos entre un ataque y otro. */
+  ritmo: number;
+  /** Solo con `pelota`. `altos`: a cuántas casillas del piso va el medio de cada ojo; `mide` y `mueve`, en casillas; `dura`, segundos que queda tocado. */
+  ojos?: { altos: number[]; mide: number; mueve?: number; dura?: number };
+}
+export interface ObjetoJefe {
+  tipo: 'jefe'; aspecto: 'rodador' | 'muro';
+  /** Se activa al vencerlo. */
+  canal: string;
+  /** Está activo mientras no avisa ni ataca. */
+  calma?: string;
+  /** Desde dónde se sigue al morir: el principio o la fase en la que se estaba. Acá va también la de vidas comunes, cuando exista. */
+  muerte: 'todo' | 'fase';
+  /** Mata al tocarlo, salvo mareado. Sin púas es una pared. */
+  puas?: boolean;
+  mira?: 'izq' | 'der';
+  fases: FaseJefe[];
+}
+/** `fases`: en cuáles del jefe existe, contando desde 1; en todas si no se pone. */
+export type Objeto = (Pieza & { fases?: number[] }) | ObjetoJefe;
 
 /** Modificadores que valen para todo el nivel. */
 export interface Reglas {
@@ -136,7 +170,8 @@ export interface Vehiculo extends Caja {
   /** Avanzar, frenar y saltar: 0 nadie aprieta, 1 no alcanzan, 2 funciona. */
   partes: number[];
 }
-export interface Bloque extends Cuerpo { tipo: 'bloque'; de: number; vy: number; restoY: number; pide: number; hay: number }
+/** `lado`: hacia dónde lo empujan. */
+export interface Bloque extends Cuerpo { tipo: 'bloque'; lado: number; de: number; vy: number; restoY: number; pide: number; hay: number }
 export interface Ascensor extends Caja {
   tipo: 'ascensor'; base: number; tope: number; pide: number; hay: number; traba: boolean; trabado: boolean; cede: number;
 }
@@ -147,9 +182,14 @@ export interface Compuerta extends Caja { canal: string; abierta: boolean }
 export interface Puente extends Caja { canal: string; firme: boolean }
 export interface Plataforma extends Caja { tipo: 'plataforma'; eje: 'x' | 'y'; desde: number; hasta: number; canal: string; ida: boolean; pausa: number }
 export interface Canon extends Caja { dir: number; cada: number; canal: string; apagado: boolean }
-export interface Tiro extends Caja { id: number; dir: number }
+/** `vel`: píxeles por paso, si no es la de siempre. */
+export interface Tiro extends Caja { id: number; dir: number; vel?: number }
 /** Clase 0: se lo pisa y desaparece. 1: gomoso, invencible, rebota al pisarlo. 2: erizo, invencible y mortal por todos lados. */
-export interface Bicho extends Caja { id: number; dir: number; clase: number }
+export interface Bicho extends Caja { id: number; dir: number; clase: number;
+  /** Viene por el aire, soltado por el jefe. */
+  vuelo?: Viaje }
+/** Un salto de un lugar a otro, en arco. `t`: pasos que van. */
+export interface Viaje { x0: number; y0: number; x1: number; y1: number; t: number }
 export interface Viento extends Caja { dir: 'arriba' | 'izq' | 'der'; canal: string; activo: boolean }
 export interface Zona extends Caja { fuerza: number; canal: string; activo: boolean }
 /** `vx` y `vy`: el envión que da. `s`: a quién lanza, a los derechos (1) o a los que van por el techo (-1). */
@@ -163,7 +203,35 @@ export interface Pelota extends Cuerpo {
   de: number; toques: number;
 }
 /** `grupo`: la letra de su objeto. */
-export interface Ladrillo extends Caja { golpes: number; grupo: string }
+export interface Ladrillo extends Caja { golpes: number; grupo: string;
+  /** Golpes que tiene entero, y pasos hasta que vuelve si lo rompen; 0 si no vuelve. */
+  entero: number; vuelve: number }
+export interface Ojo { y: number; h: number; alto: number;
+  /** Pasos que sigue cerrado por un pelotazo. */
+  queda: number }
+export interface Jefe extends Caja {
+  datos: ObjetoJefe;
+  /** Cuenta desde 1. */
+  fase: number; golpes: number; pide: number;
+  estado: 'normal' | 'avisa' | 'ataca' | 'mareado';
+  /** Pasos que quedan de ese estado, y cuántos eran. */
+  t: number; dura: number;
+  /** Qué ataque del patrón toca. */
+  turno: number; dir: number;
+  /** Altura del piso donde se apoya, y de dónde salió en esta embestida. */
+  base: number; desde: number;
+  viaje: Viaje | null;
+  /** Pasos de descanso entre una fase y otra. */
+  pausa: number;
+  vencido: boolean;
+  /** Quiénes lo pisaron en este mareo, y pasos que lleva sin que nadie sostenga la caja que lo frenó. */
+  pisaron: Set<number>; suelto: number;
+  ojos: Ojo[];
+  /** Quiénes tocaron cada pelota desde su último pelotazo, y hace cuánto está trabada. */
+  pelotas: Map<Pelota, { de: Set<number>; quieta: number }>;
+  /** Dónde empieza cada caja. */
+  cajas: Map<Bloque, { x: number; y: number }>;
+}
 export interface Roca extends Caja { id: number; vx: number; resto: number; cuenta: boolean }
 export interface Piso extends Caja { t: number }
 export interface Fantasma extends Caja { quieto: boolean; resto: number }
@@ -221,6 +289,18 @@ export interface Foto {
   /** Duelo de territorio: casillas pintadas (fila por ancho del mapa más columna) y de quién son. */
   pintadas: { c: number; de: number }[];
   encastre: FotoEncastre | null;
+  jefe: { x: number; y: number; w: number; h: number; dir: number; fase: number; vencido: boolean;
+    /** Los que le faltan en esta fase. */
+    golpes: number; estado: Jefe['estado'];
+    /** Cuánto va de ese estado, de 0 a 1. */
+    va: number;
+    /** Cuántos más lo tienen que pisar ahora; 0 si no se puede. */
+    faltan: number;
+    /** Vidas del equipo; -1 si el nivel no las usa. */
+    vidas: number;
+    ojos: { y: number; h: number; cerrado: boolean }[];
+    /** Por cada pelota, cuántos más la tienen que tocar para que lo lastime. */
+    pases: number[] } | null;
   relojes: { x: number; y: number }[];
   rocas: { id: number; x: number; y: number; w: number; h: number }[];
   /** De 0 a 1; -1 si no hay. */

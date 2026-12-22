@@ -20,7 +20,7 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 ## Código (`game/`)
 - `src/sim/`: física y mecánicas, pura y sin Phaser, red ni reloj. `mundo.ts` tiene el estado y `paso()`, la lista de etapas en orden, y reexporta lo que usan los demás.
   - `sistemas/`: un archivo por mecánica o familia, con funciones que reciben el `Mundo`. Una mecánica nueva va ahí, con su etapa en `paso()`.
-  - `jugador.ts`, el paso de cada jugador; `armar.ts`, del mapa al mundo; `foto.ts`, lo que viaja por la red; `validar.ts`, la revisión de niveles; `encastre.ts`, el tablero de piezas que caen.
+  - `jugador.ts`, el paso de cada jugador; `armar.ts`, del mapa al mundo; `foto.ts`, lo que viaja por la red; `validar.ts`, la revisión de niveles; `encastre.ts`, el tablero de piezas que caen; `fases.ts`, el nivel en cada fase de su jefe.
   - `constantes.ts`, `tipos.ts`, `geometria.ts` y `nivel.ts`: lo que comparten. Los sistemas importan de `mundo.ts` solo tipos, para no armar ciclos.
 - `src/red/host.ts`: simulación a 60 Hz en el navegador del host; publica fotos a 60 Hz. `cola.ts` guarda las teclas entre un paso y otro.
 - `src/red/sala.ts` junta las reglas de la sala, que no saben cómo viajan los mensajes: `anfitrion.ts`, lado del host; `lector.ts`, de los mensajes a las fotos; `validacion.ts`, la revisión de todo lo que llega; `codigo.ts`. `cambios.ts`, qué cambió entre dos fotos.

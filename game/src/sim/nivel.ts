@@ -7,6 +7,9 @@ export function escalar(c: Cantidad, n: number): number {
   if (c === 'todos') return n;
   if (c === 'doble') return n * 2;
   if (c === 'mitad') return Math.ceil(n / 2);
+  // Los que sobran cuando la mitad hace otra cosa.
+  if (c === 'resto') return Math.floor(n / 2);
+  if (c === 'cuarto') return Math.ceil(n / 4);
   return Math.min(c, n);
 }
 

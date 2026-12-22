@@ -10,6 +10,7 @@ import cadaUnoLoSuyo from './cada-uno-lo-suyo';
 import patasParaArriba from './patas-para-arriba';
 import sinAyuda from './sin-ayuda';
 import bajoPresion from './bajo-presion';
+import jefes from './jefes';
 
 export const planes = { ...primerosPasos, ...caminos, ...peligros, ...enEquipo, ...poderes, ...pelotasYPiezas,
-  ...aSaltos, ...cadaUnoLoSuyo, ...patasParaArriba, ...sinAyuda, ...bajoPresion };
+  ...aSaltos, ...cadaUnoLoSuyo, ...patasParaArriba, ...sinAyuda, ...bajoPresion, ...jefes };

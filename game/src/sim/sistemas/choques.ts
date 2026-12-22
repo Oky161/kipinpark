@@ -1,8 +1,9 @@
 // Qué ocupa lugar y qué choca con qué.
 import { PISO_AVISO, SOLIDOS, T } from '../constantes';
 import { entra, solapeX, toca } from '../geometria';
+import { cuerpo } from './cuerpo';
 import type { Mundo } from '../mundo';
-import type { Caja, Jugador, Movil } from '../tipos';
+import type { Caja, Jefe, Jugador, Movil } from '../tipos';
 
 /** Ni en el portal, ni guardado por otro, ni en el vehículo, ni esperando reaparecer. */
 export const enJuego = (j: Jugador): boolean => !j.dentro && !j.muerto && !j.en && j.auto <= 0;
@@ -18,6 +19,8 @@ export function solido(w: Mundo, f: number, k: number): boolean {
   return !!c && SOLIDOS.includes(c);
 }
 
+const tapa = (j: Jefe, c: Caja): boolean => { const q = cuerpo(j); return !!q && toca(c, q); };
+
 /** `firme`: sin contar las rampas resbalosas, que no alcanzan para hacer pie. */
 export function paredEn(w: Mundo, c: Caja, firme = false): boolean {
   // Volando, el borde de arriba es techo: si no, se pasa por encima de todo.
@@ -32,7 +35,8 @@ export function paredEn(w: Mundo, c: Caja, firme = false): boolean {
     || w.puentes.some((p) => p.firme && toca(c, p))
     || w.canones.some((k) => toca(c, k))
     || w.pisos.some((p) => p.t < PISO_AVISO && toca(c, p))
-    || w.rampas.some((r) => !(firme && r.resbala) && entra(c, r));
+    || w.rampas.some((r) => !(firme && r.resbala) && entra(c, r))
+    || (w.jefe !== null && tapa(w.jefe, c));
 }
 
 /** ¿La caja choca con algo, sin contar los móviles de `sin`? Es lo que más se llama: no arma listas ni mide huecos que no hagan falta. */
@@ -74,6 +78,8 @@ export function libre(w: Mundo, m: Movil, dx: number, dy: number, sin: Movil[] =
   const c = { x: m.x + dx, y: m.y + dy, w: m.w, h: m.h };
   // Las cajas chocan con el vehículo; los jugadores se suben.
   if (m.tipo === 'bloque' && w.vehiculo && !w.vehiculo.muerto && toca(c, w.vehiculo)) return false;
+  // El jefe parado tampoco las deja pasar.
+  if (m.tipo === 'bloque' && w.jefe && !w.jefe.vencido && !w.jefe.viaje && toca(c, w.jefe)) return false;
   return !ocupado(w, c, sin);
 }
 

@@ -34,6 +34,10 @@ const esEncastre = (e: unknown) => esObjeto(e) && num(e.x, e.y, e.faltan) && ent
 const esVehiculo = (v: unknown) => esObjeto(v) && num(v.x, v.y, v.w, v.h, v.vx, v.inclina) && entero(v.faltan, 0, MAX)
   && Array.isArray(v.partes) && v.partes.length === 3 && v.partes.every((e) => entero(e, 0, 2));
 
+const esJefe = (q: unknown) => esObjeto(q) && num(q.x, q.y, q.w, q.h, q.dir, q.va, q.vidas) && entero(q.fase, 1, 20) && entero(q.golpes, 0, 20) && entero(q.faltan, 0, MAX)
+  && ['normal', 'avisa', 'ataca', 'mareado'].includes(q.estado) && typeof q.vencido === 'boolean'
+  && lista(q.ojos, 10, (o) => num(o.y, o.h) && typeof o.cerrado === 'boolean') && Array.isArray(q.pases) && q.pases.length <= 20 && num(...q.pases);
+
 /** Lado del invitado: por qué no se puede entrar, o null si el mensaje no lo impide. */
 export function rechazo(m: Record<string, any>): string | null {
   // Un host de antes de este control no manda versión.
@@ -88,6 +92,7 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && lista(f.ladrillos, 300, (o) => num(o.x, o.y, o.golpes))
     && lista(f.pintadas, PINTABLES, (o) => num(o.c, o.de))
     && (f.encastre === null || esEncastre(f.encastre))
+    && (f.jefe === null || esJefe(f.jefe))
     && lista(f.relojes, 50, (o) => num(o.x, o.y))
     && lista(f.rocas, 50, (o) => num(o.id, o.x, o.y, o.w, o.h))
     && lista(f.marcador, MAX, (o) => num(o.id, o.p))

@@ -1,0 +1,40 @@
+{
+  "nombre": "El Rodador",
+  "pista": "La mitad sostiene la caja para frenarlo. Los demás le saltan a la panza.",
+  "mapa": [
+    "..........................D...........",
+    "..........................D...........",
+    "..........................D...........",
+    "..........................D...........",
+    "..........................D...........",
+    "..........................D...........",
+    "..........................D...........",
+    "..........................D...........",
+    "......................JJJJD...........",
+    "rrrrrrrrrrrrrrrrrrrrrrJJJJD...........",
+    "......AA....BB..CC....JJJJD...........",
+    ".q....AA.p..BB..CC....JJJJD...L....G..",
+    ">>>>##################<<<<############",
+    "######################################"
+  ],
+  "objetos": {
+    "J": {"tipo": "jefe", "aspecto": "rodador", "canal": "a", "calma": "c", "muerte": "todo", "puas": true, "fases": [
+      {"golpes": 2, "debil": "pisar", "pide": "resto", "ritmo": 1.5, "patron": [
+        {"tipo": "embiste", "desde": "der", "aviso": 1.6, "vel": 3, "mareo": 4}]},
+      {"golpes": 2, "debil": "pisar", "pide": "resto", "ritmo": 1.5, "patron": [
+        {"tipo": "suelta", "aviso": 1, "en": [6, 9]},
+        {"tipo": "embiste", "desde": "der", "aviso": 1.4, "vel": 3, "mareo": 4},
+        {"tipo": "suelta", "aviso": 1, "en": [16, 19]},
+        {"tipo": "embiste", "desde": "izq", "aviso": 1.4, "vel": 3, "mareo": 4}]},
+      {"golpes": 2, "debil": "pisar", "pide": "resto", "ritmo": 2.2, "patron": [
+        {"tipo": "embiste", "desde": "der", "aviso": 1.2, "vel": 4, "mareo": 4},
+        {"tipo": "embiste", "desde": "izq", "aviso": 1.2, "vel": 4, "mareo": 4}]}]},
+    "q": {"tipo": "simbolo", "es": "P", "fases": [1, 2]},
+    "p": {"tipo": "simbolo", "es": "P", "fases": [3]},
+    "B": {"tipo": "bloque", "empuje": "mitad", "fases": [1, 2]},
+    "A": {"tipo": "bloque", "empuje": "mitad", "fases": [3]},
+    "C": {"tipo": "bloque", "empuje": "mitad", "fases": [3]},
+    "r": {"tipo": "rayo", "canal": "c", "fases": [3]},
+    "D": {"tipo": "compuerta", "canal": "a"}
+  }
+}

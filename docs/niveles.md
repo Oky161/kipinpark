@@ -5,7 +5,16 @@ Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `m
 - `#` suelo, `.` aire, `P` inicio (dejar 7 casillas libres a la derecha), `L` farol, `G` base del portal, `^` espinas, `S` resorte, `~` piso frágil, `>` y `<` cintas, `%` bicho, `*` semilla, `!` punto de control (pide la regla `reaparecer`), `$` gomoso, `&` erizo, `?` fantasma, `)` escudo, `(` pelota, `@` reloj, `_` botón prohibido, `-` piso que se traspasa desde abajo, `=` media casilla maciza, con hueco abajo para los chicos.
 - Cualquier otra letra se define en `objetos` y ocupa un rectángulo completo. Una letra por objeto. La excepción es `gravedad`: alcanza con marcar las esquinas, vale para todo el rectángulo que las encierra y adentro puede haber otras cosas; dos zonas no se pueden encimar.
 - Una `rampa` ocupa un rectángulo tan ancho como alto (empinada) o del doble de ancho (suave), con suelo en toda su base.
-- Cantidades: un número, `"mitad"`, `"todos"` o `"doble"` (y `"bloque"` en botones); se ajustan a los jugadores presentes.
+- Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad) o `"cuarto"` (y `"bloque"` en botones); se ajustan a los jugadores presentes.
+
+Un jefe es un objeto más, `jefe`, con su lista `fases`. Con jefe, cualquier otro objeto puede llevar `fases` (en cuáles existe, contando desde 1), y una lista en un parámetro es un valor por fase. El detalle, en `mecanicas.md`. Cada fase se revisa como un nivel aparte.
+
+```json
+"J": {"tipo": "jefe", "aspecto": "muro", "canal": "a", "muerte": "fase", "fases": [
+  {"golpes": 1, "debil": "pelota", "pide": 2, "ritmo": 2, "ojos": {"altos": [3.5], "mide": 2}, "patron": [
+    {"tipo": "dispara", "aviso": 1.2, "alturas": [1], "veces": 3, "cada": 1.8, "vel": 1}]}]},
+"b": {"tipo": "ladrillo", "golpes": [1, 2, 1], "fases": [1, 2]}
+```
 
 Todo nivel de campaña va también en `levels/orden.json`, que define los mundos y, dentro de cada uno, el orden de más fácil a más difícil. Si falta o sobra uno, no compila. El número del nombre de archivo no define el orden. El primero de cada mundo está siempre abierto y cada uno abre el que sigue en su mundo: conviene que el primero se entienda sin haber pasado por los mundos anteriores. Hasta nueve por mundo, que es lo que muestra el selector. No cambiar el nombre de un archivo publicado: con él se guarda el progreso.
 
@@ -32,4 +41,6 @@ Al diseñar:
 - En la `pista`, llamar a las teclas por su nombre: Interactuar para el portal, soltar habilidades y bajar del vehículo; Acción para atraer, lanzar y girar.
 - Con `girar`, un muro no alcanza para separar: se gira arriba y se cae del otro lado. Mejor un pozo ancho.
 - Dejar 7 casillas libres antes de una rampa por la que se sube una caja.
+- La arena de un jefe se ve entera, desde el borde izquierdo hasta la compuerta que abre: conviene que no pase de 26 columnas.
+- Contra un jefe que embiste, dejar cintas que alejen de las paredes: quien queda contra una no tiene salida.
 - Con `cuerda`, los pozos tienen que ser más hondos que la cuerda, con lugar para retroceder y subir al que cae.

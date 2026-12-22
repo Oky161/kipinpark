@@ -10,6 +10,8 @@ const bajaba = new Map<number, number>();
  * `visible` dice si algo está en pantalla: lo que pasa lejos no suena.
  */
 export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) => boolean): Nombre[] {
+  // Al cambiar de fase todo salta a su lugar: suena eso y nada más.
+  if (a.jefe && b.jefe && a.jefe.fase !== b.jefe.fase) return ['fase'];
   const s = new Set<Nombre>();
   // Lo que se repite mientras algo se mueve va cada tantos pasos, aunque falte alguna foto.
   const cada = (n: number) => Math.floor(b.tick / n) !== Math.floor(a.tick / n);
@@ -43,7 +45,10 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   if (b.abierto && !a.abierto) s.add('portal');
   if (b.semillas.length < a.semillas.length || (b.semillas.length > 0 && b.marcador.some((m, i) => m.p > (a.marcador[i]?.p ?? 0)))) s.add('semilla');
   if (b.relojes.length < a.relojes.length) s.add('reloj');
-  if (b.bichos.length < a.bichos.length) s.add('aplasta');
+  const [p, q] = [a.jefe, b.jefe], golpeado = !!p && !!q && q.golpes < p.golpes;
+  if (p && q) alJefe(p, q).forEach((n) => s.add(n));
+  // Al pegarle, los bichos se van solos.
+  if (b.bichos.length < a.bichos.length && !golpeado) s.add('aplasta');
   b.botones.forEach((q, i) => { const p = a.botones[i]; if (p && p.activo !== q.activo) s.add(q.activo ? 'aprieta' : 'suelta'); });
   b.compuertas.forEach((q, i) => { const p = a.compuertas[i]; if (p && p.abierta !== q.abierta) s.add(q.abierta ? 'abre' : 'cierra'); });
   b.puentes.forEach((q, i) => { const p = a.puentes[i]; if (p && p.firme !== q.firme) s.add(q.firme ? 'abre' : 'cierra'); });
@@ -66,7 +71,7 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   if (b.dianas.some((q, i) => !q.activo && q.faltan < (a.dianas[i]?.faltan ?? 0))) s.add('punto');
   if (b.pelotas.length === a.pelotas.length && b.pelotas.some((q, i) => q.toques > a.pelotas[i].toques && visible(q.x))) s.add('patea');
   const golpes = (f: Foto) => f.ladrillos.reduce((t, l) => t + l.golpes, 0);
-  if (golpes(b) < golpes(a)) s.add('rompe');
+  if (golpes(b) < golpes(a)) s.add('rompe'); else if (golpes(b) > golpes(a)) s.add('encastra');
   if (b.grietas.length < a.grietas.length) s.add('rompe');
   b.poderes.forEach((q, i) => { const p = a.poderes[i]; if (p && p.de !== q.de) s.add(q.de ? 'agarra' : 'deja'); });
   if (a.vehiculo && b.vehiculo && !b.vehiculo.muerto) {
@@ -92,4 +97,12 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   if (b.senal !== a.senal) s.add(b.senal === 2 ? 'rojo' : b.senal === 1 ? 'aviso' : 'verde');
   if (b.fase !== a.fase) { if (b.fase === 'victoria' || b.fase === 'fin') s.add('victoria'); else if (b.fase === 'derrota') s.add('derrota'); }
   return [...s];
+}
+
+/** Avisa que ataca, lo frenan, le cierran un ojo o le pegan. */
+function alJefe(p: NonNullable<Foto['jefe']>, q: NonNullable<Foto['jefe']>): Nombre[] {
+  if (q.golpes < p.golpes) return [q.vencido ? 'vencido' : 'golpe'];
+  if (q.estado === 'avisa' && p.estado !== 'avisa') return ['amenaza'];
+  if (q.estado === 'mareado' && p.estado === 'ataca') return ['choca'];
+  return q.ojos.some((o, i) => o.cerrado && !p.ojos[i]?.cerrado) ? ['punto'] : [];
 }

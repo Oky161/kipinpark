@@ -2,13 +2,15 @@
 import { CAIDA_MAX, ROMPE, T } from '../constantes';
 import { cx, cy, entra, solapeX, toca } from '../geometria';
 import { DER, IZQ } from '../teclas';
-import { afuera, apoya, cosas, paredEn, solido } from './choques';
+import { afuera, apoya, cosas, cuerpos, paredEn, solido } from './choques';
 import { fuerza } from './gravedad';
+import { anotarToque, pelotazo } from './jefe';
 import { sueloAparte } from './rampas';
 import type { Mundo } from '../mundo';
 import type { Caja, Jugador, Pelota } from '../tipos';
 
 export function moverPelotas(w: Mundo): void {
+  volverLadrillos(w);
   w.pelotas.forEach((p) => rodar(w, p));
   chocarPelotas(w);
   w.pelotas = w.pelotas.filter((p) => {
@@ -48,8 +50,22 @@ function rodar(w: Mundo, p: Pelota): void {
     if (choca(0, s)) { impacto(w, p, 0, s); p.vy = Math.abs(p.vy) < 1 ? 0 : p.vy * -0.55; p.vx *= 0.9; p.ry = 0; break; }
     p.y += s;
   }
-  if (afuera(w, p, p.s) || w.espinas.some((q) => toca(p, q)))
-    Object.assign(p, { x: p.x0, y: p.y0, vx: 0, vy: 0, rx: 0, ry: 0, espera: 30, de: 0, s: 1, vuelta: false });
+  if (afuera(w, p, p.s) || w.espinas.some((q) => toca(p, q))) devolver(p);
+}
+
+export const devolver = (p: Pelota): void => {
+  Object.assign(p, { x: p.x0, y: p.y0, vx: 0, vy: 0, rx: 0, ry: 0, espera: 30, de: 0, s: 1, vuelta: false });
+};
+
+/** Los que tienen `vuelve` aparecen de nuevo, enteros, cuando no hay nada en su lugar. */
+function volverLadrillos(w: Mundo): void {
+  w.rotos = w.rotos.filter((r) => {
+    if (r.t > 0) { r.t--; return true; }
+    if ([...cuerpos(w), ...w.pelotas].some((c) => toca(c, r.l))) return true;
+    r.l.golpes = r.l.entero;
+    w.ladrillos.push(r.l);
+    return false;
+  });
 }
 
 /** Se la patea de costado o se la cabecea. */
@@ -59,6 +75,7 @@ function patear(w: Mundo, p: Pelota, j: Jugador): void {
   const cabeza = j.s > 0 ? j.y > p.y + 5 : j.y + j.h < p.y + p.h - 5;
   if (cabeza) { p.vy = -4.6 * j.s; p.vx = s * 1.6 + (cx(p) - cx(j)) * 0.08; } else { p.vy = -3.5 * p.s; p.vx = (Math.sign(cx(p) - cx(j)) || j.dir) * 3; }
   p.espera = 12; p.de = j.id; p.toques++;
+  if (w.jefe) anotarToque(w.jefe, p, j.id);
 }
 
 /** Lo que hace la pelota donde pega: gasta el ladrillo o, en el duelo de territorio, pinta la casilla. */
@@ -67,7 +84,11 @@ function impacto(w: Mundo, p: Pelota, dx: number, dy: number): void {
   const roce = (q: Caja) => (dx ? Math.min(c.y + c.h, q.y + q.h) - Math.max(c.y, q.y) : solapeX(c, q));
   // Si toca dos a la vez cuenta uno solo: el que más de frente le queda.
   const [l] = w.ladrillos.filter((q) => toca(c, q)).sort((a, b) => roce(b) - roce(a));
-  if (l && Math.abs(dx ? p.vx : p.vy) >= ROMPE && !--l.golpes) w.ladrillos = w.ladrillos.filter((q) => q !== l);
+  if (l && Math.abs(dx ? p.vx : p.vy) >= ROMPE && !--l.golpes) {
+    w.ladrillos = w.ladrillos.filter((q) => q !== l);
+    if (l.vuelve) w.rotos.push({ l, t: l.vuelve });
+  }
+  if (w.jefe && !l && dx) pelotazo(w, w.jefe, p, c);
   if (w.reglas.duelo !== 'territorio' || !p.de) return;
   const casillas: (Caja & { c: number })[] = [];
   for (let f = Math.floor(c.y / T); f <= Math.floor((c.y + c.h - 1) / T); f++)

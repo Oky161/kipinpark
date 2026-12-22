@@ -181,3 +181,7 @@ Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de a
 - La física va en píxeles enteros, pero cada cosa se dibuja con su fracción y la de aquello que la lleva: si no, plataformas, cintas, bichos y quien va encima avanzan a tirones.
 - Un toque de tecla nunca se pierde, aunque apretar y soltar lleguen juntos por la red: lo segundo espera al paso siguiente.
 - En el changelog, la 1.2.0 y la 1.4.0, que nunca se publicaron solas, llevan parte de lo que salió con la 1.3.0 y la 1.5.0. Lo publicado antes de la 1.1.0, que no tenía número, va de la 1.0.0 a la 1.0.3. No se listan los deploys que solo tocaron el README o la publicación.
+- A El Rodador lo frena la mitad del equipo con la caja, y lo pisan todos los que quedan. Si sueltan la caja, se despierta: por eso no alcanza con uno solo.
+- La pelota lastima a El Muro solo si antes la tocaron dos jugadores distintos; el número sobre la pelota dice cuántos faltan.
+- En las marcas del jefe se ven los golpes de todas sus fases juntas.
+- Contra un jefe la cámara muestra la arena entera y queda quieta.

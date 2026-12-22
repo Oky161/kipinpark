@@ -2,6 +2,7 @@
 import { CEDE, PISO_AUSENTE, PISO_AVISO } from '../constantes';
 import { peso, solapeX, toca } from '../geometria';
 import { cuerpos, moviles } from './choques';
+import { prende } from './cuerpo';
 import { correrDibujo } from './dibujo';
 import { moverX, moverY, pila, subir } from './movimiento';
 import type { Mundo } from '../mundo';
@@ -26,7 +27,8 @@ export function mecanismos(w: Mundo): void {
 
 export function activo(w: Mundo, canal: string): boolean {
   return w.botones.some((b) => b.canal === canal && b.activo) || w.dianas.some((d) => d.canal === canal && d.activo)
-    || w.muros.some((m) => m.canal === canal && !w.ladrillos.some((l) => l.grupo === m.grupo));
+    || w.muros.some((m) => m.canal === canal && !w.ladrillos.some((l) => l.grupo === m.grupo))
+    || (w.jefe !== null && prende(w.jefe, canal));
 }
 
 /** Segundos que le quedan a lo que depende de un botón con tiempo; 0 si no está corriendo. */

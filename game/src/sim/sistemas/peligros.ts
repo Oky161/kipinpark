@@ -2,6 +2,7 @@
 import { ANCHO_VISTA, HUECO, NIEBLA_ESPERA, T, TIRO } from '../constantes';
 import { cx, cy, filo, toca } from '../geometria';
 import { cosas, paredEn } from './choques';
+import { sinRayo } from './cuerpo';
 import { correrDibujo } from './dibujo';
 import { activo } from './mecanismos';
 import { moverPelotas } from './pelotas';
@@ -15,19 +16,21 @@ export function peligros(w: Mundo): void {
   for (const r of w.rayos) {
     const t = w.tick % (r.prendido + r.apagado);
     r.e = r.canal && activo(w, r.canal) ? 0 : t >= r.apagado ? 2 : t >= r.apagado - 30 ? 1 : 0;
+    if (w.jefe && r.e) r.e = sinRayo(w.jefe, r);
   }
   perseguir(w);
   moverPelotas(w);
   if (w.reglas.oleada) soltar(w);
 }
 
-/** Lo que mata a jugadores y vehículo, sin contar bichos ni rocas. */
-export const mortales = (w: Mundo): Caja[] => [...w.espinas, ...w.tiros, ...w.prohibidos, ...w.fantasmas, ...w.rayos.filter((r) => r.e === 2).map(filo)];
+/** Lo que mata a jugadores y vehículo, sin contar bichos, rocas ni jefes. Entre dos fases, nada. */
+export const mortales = (w: Mundo): Caja[] => (w.jefe?.pausa ? [] : [...w.espinas, ...w.tiros, ...w.prohibidos, ...w.fantasmas, ...w.rayos.filter((r) => r.e === 2).map(filo)]);
 
 /** Van y vienen: dan la vuelta en paredes y bordes. */
 function moverBichos(w: Mundo, cerrado: (c: Caja) => boolean): void {
   w.bichos = w.bichos.filter((b) => b.clase || !w.bloques.some((o) => toca(b, o)));
   if (w.tick % 2) for (const b of w.bichos) {
+    if (b.vuelo) continue;
     const punta = { x: b.dir > 0 ? b.x + b.w : b.x - 1, y: b.y + b.h, w: 1, h: 1 };
     if (cerrado({ ...b, x: b.x + b.dir }) || !(cerrado(punta) || w.pasables.some((p) => toca(punta, p)))) b.dir = -b.dir;
     else { b.x += b.dir; correrDibujo(w, b, -b.dir / 2); }
@@ -40,7 +43,7 @@ function dispararCanones(w: Mundo, cerrado: (c: Caja) => boolean): void {
     c.apagado = !!c.canal && activo(w, c.canal);
     if (!c.apagado && w.tick % c.cada === 0) w.tiros.push({ id: w.tirados++, dir: c.dir, x: c.dir > 0 ? c.x + c.w : c.x - 8, y: c.y + 5, w: 8, h: 6 });
   }
-  for (const t of w.tiros) t.x += t.dir * TIRO;
+  for (const t of w.tiros) t.x += t.dir * (t.vel ?? TIRO);
   const escudos = w.escudos.filter((e) => e.de);
   w.tiros = w.tiros.filter((t) => !cerrado(t) && !escudos.some((e) => toca(t, e)));
 }
