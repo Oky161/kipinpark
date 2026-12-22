@@ -106,6 +106,22 @@ Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de a
 | Publicación del plan | Por etapas y automática, si pasan todas las pruebas |
 | Fuera por ahora | Reconexión, mando, celular e idiomas |
 
+Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde contradicen a una de arriba, valen estas.
+
+| Tema | Decisión |
+|---|---|
+| Bots, por dónde se empieza | Una prueba chica, sin publicar, para jugarla primero en la PC del usuario. Seis niveles: "Un hombro amigo", "Mano larga", "Todos al carro", "Unos arriba, otros abajo", "Un personaje para todos" y "El Rodador" |
+| Jugar solo | Se puede: una persona con bots. Sigue el mínimo de dos jugadores, contando los bots |
+| Cuántos bots | Hasta 7. Los agrega y los saca el host, y ocupan lugar: con 1 persona y 7 bots no entra nadie más |
+| Cómo juegan los bots | Son un complemento: siguen el ritmo de quienes juegan y no resuelven por ellos. No se adelantan ni dan pistas, aunque las personas se traben |
+| Dificultad de los bots | Un solo tipo |
+| Ganar con bots | Desbloquea niveles y da la medalla "Práctica", menor que la de bronce: alcanza con un bot en la sala y no importa el tiempo. Una de bronce o mejor la reemplaza. No suma para los logros de medallas |
+| Logros con bots | Desactivados: con un bot en la sala no avanza ninguno |
+| Si alguien se desconecta | Por ahora no lo reemplaza un bot |
+| Niveles sin bots | Hacer todo lo posible para que todos los tengan. Si en alguno no se puede, se bloquea y la pantalla deja claro que ese no se juega con bots |
+| Duelos y sin fin | Sin bots |
+| Aspecto de los bots | Un tuki robot, sin nombre en el nivel, del tamaño de siempre y con un color que no use nadie más |
+
 ## Derivadas (elegidas por Claude, revisables)
 
 - El servicio público de PeerJS solo presenta a los jugadores; la partida viaja directo entre navegadores.

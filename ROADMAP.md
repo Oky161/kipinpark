@@ -70,6 +70,7 @@ Al terminar: 117 niveles en 13 mundos, 4 jefes, 4 modos sin fin y 5 duelos.
 Sin decidir.
 
 - **Jugar con gente y ajustar.** Dificultad, medallas y metas de los logros salen de bots: es lo primero después del pack.
+- **Bots en la sala:** decidido, con una prueba chica primero. Todo definido en `docs/decisiones.md`.
 - **Recompensas de los logros**, cosméticas u otras.
 - **Reconexión:** quien se cae vuelve solo a la sala. Postergada.
 - **Copiar el progreso a otro navegador** con un código. Con logros y medallas, perderlo va a doler más.
