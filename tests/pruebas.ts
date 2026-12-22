@@ -8,6 +8,7 @@ import './reglas/portal';
 import './reglas/reglas';
 import './reglas/movimiento';
 import './reglas/red';
+import './reglas/red-rapida';
 import './reglas/sonidos';
 import './reglas/validar';
 import './reglas/saltos';
