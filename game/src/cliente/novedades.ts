@@ -5,6 +5,15 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.8.0', cambios: [
+    ['nuevo', 'Primer jefe: "El Rodador", al final de "Peligros". Frenalo con la caja entre varios y saltale a la panza.'],
+    ['nuevo', 'Otro jefe: "El Muro", al final de "Pelotas y piezas". Pasen la pelota entre dos y péguenle en el ojo.'],
+    ['nuevo', 'Tecla Acción, en la E: atrae y lanza compañeros y da vuelta la gravedad. Se cambia en Configuración.'],
+    ['cambio', 'Interactuar (W) queda para el portal, soltar habilidades y bajar del vehículo.'],
+    ['cambio', '"Mano larga", "Todos de cabeza" y "Al derecho y al revés" ahora se juegan con Acción.'],
+    ['cambio', 'El primer nivel de cada mundo está siempre abierto.'],
+    ['ui', 'El selector muestra hasta nueve niveles por mundo.'],
+  ] },
   { v: '1.7.2', cambios: [
     ['fix', 'Menos tirones con mala conexión: si se pierde un paquete, el resto ya no espera.'],
   ] },
