@@ -121,6 +121,41 @@ Se usan en el mundo Cada uno lo suyo: Botas y guantes, Con casco, Todos al carro
 
 Quien planea puede saltar con alguien encima, y lo lleva.
 
+## Implementadas (tanda 8)
+
+Se usan en el mundo Patas para arriba: Cuesta arriba, Por el techo, El imán, Unos arriba, otros abajo, Hagan pie y Todos de cabeza. No cambian con la cantidad de jugadores, salvo el imán, que se reparte como las demás habilidades. Se reinician con el nivel; si alguien se desconecta, el nivel arranca de nuevo adaptado a los que quedan. La gravedad invertida es solo para la campaña.
+
+### Gravedad invertida
+
+Cae hacia arriba quien esté en una zona invertida, haya tocado un marcador, lleve el imán o se haya dado vuelta con la tecla. Se pueden mezclar en un nivel; donde hay zona invertida, manda la zona.
+
+| Mecánica | En el mapa | Parámetros |
+|---|---|---|
+| Zona invertida | letra + `gravedad` | `fuerza` negativa, de -0.2 a -3, y `canal` opcional. Da vuelta a jugadores, cajas y pelotas que tengan el centro adentro; al salir vuelven a lo suyo. Necesita suelo justo arriba o llegar al borde de arriba del mapa |
+| Marcador | letra + `giro` | `a`: `arriba` o `abajo`. Al tocarlo, jugadores, cajas y pelotas quedan así hasta tocar otro |
+| Imán | `poder` con `da: "techo"` | habilidad: quien la lleva camina por el techo y, al dejarla, cae |
+
+| Regla | Valor | Efecto |
+|---|---|---|
+| `girar` | `"propia"` o `"todos"` | la tecla de entrar da vuelta a uno o a todo el equipo. Solo parado y sin nadie encima. No se combina con `mano` ni con habilidades, que usan la misma tecla |
+
+- Al revés todo es un espejo: se apilan hacia abajo, quien lleva a otro no salta y empujan igual. Izquierda y derecha no cambian. Uno derecho y uno al revés solo chocan.
+- Caerse por arriba del mapa es como caer al pozo. Al reaparecer o salir del portal se vuelve a estar derecho, o como esté el equipo con `girar: "todos"`.
+- Las espinas, resortes, botones, botones prohibidos e impulsores que tienen suelo arriba y no abajo cuelgan del techo solos, en los niveles con gravedad invertida.
+- Los bichos no se dan vuelta. Ascensores, plataformas y cintas llevan también a quien cuelga de abajo.
+- No se combina con `cuerda`, `vuelo`, vehículo ni rampas adentro de la zona.
+
+### Rampas
+
+| Mecánica | En el mapa | Parámetros |
+|---|---|---|
+| Rampa | letra + `rampa` | `dir`: `izq` o `der`, hacia dónde sube. Tan ancha como alta es empinada; el doble de ancha, suave. Con `resbala: true` es de hielo. Necesita suelo debajo |
+
+- Firme: se camina, se salta y se está quieto.
+- Resbalosa: lleva hacia abajo y no deja caminar ni saltar. A quien algo lo frena, como un compañero parado al pie, hace pie y puede saltar: así se sube en cadena. También hace pie quien empuja una caja.
+- La caja sube con los empujadores de siempre. En la firme se queda; en la resbalosa baja si nadie la sostiene. La pelota siempre rueda para abajo.
+- El vehículo sube solo las suaves, más lento, y las baja más rápido. Una empinada lo frena como una pared. No resbala.
+
 ## Modos
 
 - Campaña: los niveles sin `modo`.
@@ -131,8 +166,7 @@ Todo vuelve al inicio al reiniciar el nivel, también cuando alguien entra o se 
 
 # Pendientes
 
-- Rampas y bucles.
-- Gravedad invertida.
+Ninguna. Los bucles quedaron afuera por decisión del usuario.
 
 ## Relevamiento del género (2026-12-21)
 

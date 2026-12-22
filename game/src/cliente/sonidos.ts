@@ -10,6 +10,8 @@ const EFECTOS = {
   impulso: { onda: 'square', notas: [[240, 620, 0.1], [620, 480, 0.12]], vol: 0.6 },
   liviano: { onda: 'triangle', notas: [[240, 520, 0.22]] },
   pesado: { onda: 'triangle', notas: [[300, 110, 0.22]] },
+  gira: { onda: 'triangle', notas: [[260, 560, 0.09], [560, 330, 0.1]] },
+  resbala: { onda: 'ruido', notas: [[1300, 800, 0.08]], vol: 0.25 },
   aplasta: { onda: 'square', notas: [[320, 90, 0.1]] },
   caida: { onda: 'square', notas: [[520, 390, 0.09], [390, 290, 0.09], [290, 70, 0.28]] },
   cielo: { onda: 'triangle', notas: [[900, 300, 0.3]] },

@@ -120,7 +120,7 @@ const esEncastre = (e: unknown) => esObjeto(e) && num(e.x, e.y, e.faltan) && ent
   && typeof e.fijas === 'string' && e.fijas.length === e.w * e.h && /^[0-8]*$/.test(e.fijas)
   && lista(e.piezas, MAX, (p) => entero(p.id, 1, MAX) && entero(p.forma, 0, CUANTAS_FORMAS - 1) && entero(p.giro, 0, 3) && entero(p.x, -4, 40) && entero(p.y, -20, 20));
 
-const esVehiculo = (v: unknown) => esObjeto(v) && num(v.x, v.y, v.w, v.h, v.vx) && entero(v.faltan, 0, MAX)
+const esVehiculo = (v: unknown) => esObjeto(v) && num(v.x, v.y, v.w, v.h, v.vx, v.inclina) && entero(v.faltan, 0, MAX)
   && Array.isArray(v.partes) && v.partes.length === 3 && v.partes.every((e) => entero(e, 0, 2));
 
 /** Lado del invitado: por qué no se puede entrar, o null si el mensaje no lo impide. */
@@ -149,8 +149,8 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
   const f = p.f;
   if (p.k !== 'foto' || !esObjeto(f) || !num(f.tick) || !['jugando', 'derrota', 'victoria', 'fin'].includes(f.fase)) return null;
   const ok = esObjeto(f.farol) && num(f.farol.x, f.farol.y, f.farol.de)
-    && lista(f.js, MAX, (o) => num(o.id, o.x, o.y, o.dir, o.posta, o.w, o.h, o.en, o.queda))
-    && lista(f.bloques, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay, o.de))
+    && lista(f.js, MAX, (o) => num(o.id, o.x, o.y, o.dir, o.posta, o.w, o.h, o.en, o.queda, o.s))
+    && lista(f.bloques, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay, o.de, o.inclina))
     && lista(f.ascensores, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay))
     && lista(f.botones, 50, (o) => num(o.x, o.y, o.w, o.pide, o.hay))
     && lista(f.compuertas, 50, (o) => num(o.x, o.y, o.w, o.h, o.queda))
@@ -164,6 +164,7 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && lista(f.vientos, 50, (o) => num(o.x, o.y, o.w, o.h) && ['arriba', 'izq', 'der'].includes(o.dir))
     && lista(f.gravedades, 50, (o) => num(o.x, o.y, o.w, o.h, o.fuerza))
     && lista(f.impulsores, 50, (o) => num(o.x, o.y, o.w, o.h, o.dir))
+    && lista(f.giros, 50, (o) => num(o.x, o.y, o.w, o.h))
     && lista(f.poderes, 50, (o) => num(o.x, o.y, o.de) && PODERES.includes(o.da))
     && lista(f.grietas, 300, (o) => num(o.x, o.y))
     && (f.vehiculo === null || esVehiculo(f.vehiculo))

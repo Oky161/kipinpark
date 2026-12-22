@@ -4,11 +4,12 @@ Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `m
 
 - `#` suelo, `.` aire, `P` inicio (dejar 7 casillas libres a la derecha), `L` farol, `G` base del portal, `^` espinas, `S` resorte, `~` piso frágil, `>` y `<` cintas, `%` bicho, `*` semilla, `!` punto de control (pide la regla `reaparecer`), `$` gomoso, `&` erizo, `?` fantasma, `)` escudo, `(` pelota, `@` reloj, `_` botón prohibido, `-` piso que se traspasa desde abajo, `=` media casilla maciza, con hueco abajo para los chicos.
 - Cualquier otra letra se define en `objetos` y ocupa un rectángulo completo. Una letra por objeto. La excepción es `gravedad`: alcanza con marcar las esquinas, vale para todo el rectángulo que las encierra y adentro puede haber otras cosas; dos zonas no se pueden encimar.
+- Una `rampa` ocupa un rectángulo tan ancho como alto (empinada) o del doble de ancho (suave), con suelo en toda su base.
 - Cantidades: un número, `"mitad"`, `"todos"` o `"doble"` (y `"bloque"` en botones); se ajustan a los jugadores presentes.
 
 Todo nivel de campaña va también en `levels/orden.json`, que define los mundos y, dentro de cada uno, el orden de más fácil a más difícil. Si falta o sobra uno, no compila. El número del nombre de archivo no define el orden. No cambiar el nombre de un archivo publicado: con él se guarda el progreso.
 
-Medidas: un salto sube 2 casillas y cruza un pozo de 2 o una espina de 1; con `gravedad` 0.5 sube 4 y cruza 4; desde los hombros de otro sube 3; el resorte sube 5; el rebote en un gomoso, 3. Una patada cruza un pozo de 2; de un cabezazo la pelota sube unas 3 casillas sobre la cabeza. Un impulsor cae a `largo` casillas de donde se lo pisa, media más o media menos. Con las botas se suben 4 casillas y se cruza un pozo de 4; planeando, uno de 7. El vehículo, con 7 casillas de carrera, cruza un pozo de hasta 8, pero ahí el salto tiene que ser exacto: en los niveles, hasta 6. No llega a pasar dos espinas. Dejar lugar para 8 después del portal.
+Medidas: un salto sube 2 casillas y cruza un pozo de 2 o una espina de 1; con `gravedad` 0.5 sube 4 y cruza 4; desde los hombros de otro sube 3; el resorte sube 5; el rebote en un gomoso, 3. Una patada cruza un pozo de 2; de un cabezazo la pelota sube unas 3 casillas sobre la cabeza. Un impulsor cae a `largo` casillas de donde se lo pisa, media más o media menos. Con las botas se suben 4 casillas y se cruza un pozo de 4; planeando, uno de 7. El vehículo, con 7 casillas de carrera, cruza un pozo de hasta 8, pero ahí el salto tiene que ser exacto: en los niveles, hasta 6. No llega a pasar dos espinas. Una rampa resbalosa empinada de 2 casillas de alto pide 2 jugadores en cadena; de 3, pide 3; de 4, más de 3 (con 5 llegan). La suave de 1 la pasa uno solo, la de 2 pide 5 y la de 3 no se pasó ni con 5. Con botas, uno solo pasa la empinada de 2. Dejar lugar para 8 después del portal.
 
 Al diseñar:
 - Si una pelota puede caer a un pozo, ponerlo cerca de donde empieza: vuelve al principio y hay que ir a buscarla.
@@ -22,4 +23,10 @@ Al diseñar:
 - Una habilidad en el piso se puede saltar sin querer: ponerla donde se camina.
 - Donde se empuja una caja entre todos, dejar 7 casillas libres antes de ella: si no, los que no entran la saltan.
 - Antes de un pozo para el vehículo, dejar lugar para tomar carrera; al final, una pared o un tramo largo para frenar y bajar.
+- Ningún banderín en las columnas de una zona invertida: se reaparece cayendo del cielo.
+- Con gravedad invertida, el techo es otro piso: poner techo donde se camina al revés, o el hueco es un pozo hacia el cielo.
+- Si un botón apaga una zona invertida, los que están en el techo caen: mirar qué hay abajo.
+- Una caja que tiene que apretar un botón conviene que caiga en un hueco de su tamaño con el botón en el fondo: si sigue de largo y se pega a otra, no se mueve más.
+- Con `girar`, un muro no alcanza para separar: se gira arriba y se cae del otro lado. Mejor un pozo ancho.
+- Dejar 7 casillas libres antes de una rampa por la que se sube una caja.
 - Con `cuerda`, los pozos tienen que ser más hondos que la cuerda, con lugar para retroceder y subir al que cae.

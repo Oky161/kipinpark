@@ -227,6 +227,14 @@ const manejar = (saltos: number[][], alto = 1e9): Bot => (m, j, i) => {
 const borde = (c: number) => [(c - 0.9) * T, c * T];
 const bajen: Bot = (m, j) => (j.auto > 0 ? (m.vehiculo!.vx ? 0 : pulso(m, ENTRAR)) : avanzar(m, j, 0));
 
+/** Con la tecla que da vuelta a todos: se juntan en fila hasta `x` y el primero gira al equipo hacia `s`. */
+const junto = (x: number, s: 1 | -1): Etapa => ({ bot: (m, j) => {
+  const fila = [...m.jugadores].sort((a, b) => a.x - b.x || a.id - b.id), i = fila.indexOf(j);
+  const lugarDe = (k: number) => x - (m.jugadores.length - 1 - k) * 13;
+  if (Math.abs(j.x - lugarDe(i)) > 2) return hacia(j, lugarDe(i));
+  return !i && fila.every((q, k) => q.piso && Math.abs(q.x - lugarDe(k)) < 3) ? pulso(m, ENTRAR) : 0;
+}, hasta: (m) => m.jugadores.every((j) => j.s === s && j.piso) });
+
 const planes: (Etapa[] | undefined)[] = [
   [{ // el de adelante hace de escalón y el siguiente salta la compuerta
     bot: (m, j, i) => {
@@ -516,6 +524,52 @@ const planes: (Etapa[] | undefined)[] = [
     }, hasta: (m) => m.compuertas[0].abierta },
     { bot: manejar([borde(79), borde(97), [112 * T - 48 - 50, 112 * T - 48 - 36]]), hasta: (m) => m.vehiculo!.x === 119 * T && !m.vehiculo!.vx },
     { bot: bajen, hasta: (m) => m.fase === 'victoria' }],
+  [ // 50
+    { bot: (_m, j) => (j.x < 40 * T ? DER : 0), hasta: (m) => m.botones[0].activo },
+    { bot: () => DER, hasta: (m) => m.botones[1].activo }, fin],
+  [ // 51
+    { bot: (m, j, i) => { // el último hace pie contra el hielo y el anterior salta apoyado en él
+      const n = m.jugadores.length, pie = m.jugadores[n - 1];
+      if (j === pie) return j.x < 16 * T - 12 ? DER : 0;
+      if (i !== n - 2) return 0;
+      if (j.y + j.h <= 8 * T && j.x > 17 * T) return hacia(j, 20 * T + 8);
+      if (pie.x < 16 * T - 12) return 0;
+      return j.x < 15 * T ? ir(m, j, 1) | (j.x > 13.5 * T ? pulso(m, SALTAR) : 0) : DER | pulso(m, SALTAR);
+    }, hasta: (m) => m.botones[0].activo },
+    { bot: (m, j, i) => { // los demás suben por el puente
+      if (!m.puentes[0].firme) return j.x < 18 * T && j.x > 11 * T ? IZQ : 0;
+      const x = 32 * T - i * 12;
+      if (j.y + j.h <= 8 * T + 1 || j.x > 18 * T) return hacia(j, x) | ((j.x > 15 * T && j.x < 18 * T) || (j.x > 22 * T && j.x < 25 * T) ? pulso(m, SALTAR) : 0);
+      return !j.piso ? 0 : j.x > 12 * T + 3 ? IZQ : j.x > 11.5 * T ? pulso(m, SALTAR) : DER;
+    }, hasta: (m) => m.jugadores.every((j) => j.x > 25 * T && j.piso) },
+    { bot: () => DER, hasta: (m) => m.botones[1].activo }, fin],
+  [ // 52
+    { bot: (m, j, i) => (i ? !m.botones[1].activo ? 0 : j.x < 13 * T ? pasar(m, j, 15 * T) : j.s < 0 || j.x < 31 * T ? DER : hacia(j, 33 * T + 8) : pasar(m, j, 11 * T + 8)), hasta: (m) => m.botones[2].activo },
+    { bot: (_m, j) => (j.x < 72 * T ? DER : 0), hasta: (m) => m.botones[0].activo }, fin],
+  [ // 53
+    { bot: (_m, j) => (j.x < 27 * T ? DER : 0), hasta: (m) => m.jugadores.every((j) => j.x > 25 * T && j.piso && j.s > 0) },
+    { bot: (m, j, i) => { // el último va por el techo
+      const n = m.jugadores.length;
+      if (i < n - 1) return bajarse(m, j);
+      return j.s < 0 ? hacia(j, 48 * T + 8) : Math.abs(j.x - 34 * T - 2) < 24 ? hacia(j, 34 * T + 2) | pulso(m, SALTAR) : pasar(m, j, 34 * T + 2);
+    }, hasta: (m) => m.botones[0].activo },
+    { bot: (m, _j, i) => (i < m.jugadores.length - 1 ? DER : 0), hasta: (m) => m.jugadores.slice(0, -1).every((j) => j.x > 53 * T) },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? DER : i ? (j.x < 60 * T ? DER : 0) : hacia(j, 57 * T + 8)), hasta: (m) => m.jugadores[m.jugadores.length - 1].x > 60 * T }, fin],
+  [ // 54
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? hacia(j, 25 * T + 8) : 0), hasta: (m) => m.botones[0].activo },
+    { bot: (m, j) => (m.poder(j) ? hacia(j, 40 * T + 8) : j.x < 30 * T ? DER : 0), hasta: (m) => m.puentes[0].firme },
+    { bot: (m, j, i) => (m.poder(j) ? hacia(j, 40 * T + 8) : hacia(j, 52 * T - (m.jugadores.length - 1 - i) * 13)), hasta: (m) => m.botones[2].activo && m.jugadores.every((j) => m.poder(j) || j.x > 46 * T - 8) },
+    { bot: (m, j) => (!m.poder(j) ? avanzar(m, j, 0) : j.x > 56 * T ? pulso(m, ENTRAR) : DER), hasta: (m) => !m.jugadores.some((j) => m.poder(j)) }, fin],
+  [ // 55
+    junto(11 * T, -1), junto(25 * T, 1), junto(34 * T + 2, -1), junto(48 * T + 2, 1), junto(65 * T, -1),
+    { bot: (m, j, i) => { // del techo se cuelga uno y el otro pasa el escalón desde él
+      const n = m.jugadores.length, pie = m.jugadores[n - 1], x = 68 * T - 12;
+      if (j === pie) return hacia(j, x, 0);
+      if (i !== n - 2 || pie.x !== x) return 0;
+      if (j.y >= 4 * T - 1 || j.x > x + 12) return hacia(j, 77 * T + 8);
+      return j.x < x - 14 ? DER : (j.y > pie.y + 12 ? hacia(j, x) : 0) | pulso(m, SALTAR);
+    }, hasta: (m) => m.botones[0].activo },
+    junto(84 * T, 1), fin],
 ];
 
 /** Lo que ve un invitado: la foto tiene que sobrevivir el viaje por la red en cualquier momento de la partida. */
@@ -1526,6 +1580,294 @@ prueba('suenan el impulsor, la zona que se prende y el reloj propio que se acaba
   const r = oir(new Mundo(mini(['.........LG', 'P..........', '###########'], {}, { relojes: 3 }), [1]), 200, nada);
   assert.deepStrictEqual(r.filter((x) => x === 'tic').length, 3);
   assert(r.includes('derrota'));
+});
+// ---------- Gravedad invertida ----------
+const aire = (k: number, n: number) => Array(n).fill('.'.repeat(k)) as string[];
+/** Sala con techo a 6 casillas del suelo y una zona invertida entre las columnas 5 y 14. */
+const techo = (extra: Nivel['objetos'] = {}, cambia: (f: string, i: number) => string = (x) => x, reglas?: Nivel['reglas']) => mini(['#'.repeat(24), '.....g........g.........', ...aire(24, 4), 'P....g........g.....LG..', '#'.repeat(24)].map(cambia), { g: { tipo: 'gravedad', fuerza: -1 }, ...extra }, reglas);
+const pon = (s: string, k: number, que: string) => s.slice(0, k) + que + s.slice(k + que.length);
+prueba('en la zona invertida se cae al techo, se camina y se salta para abajo, y al salir se vuelve al piso', () => {
+  assert.deepStrictEqual(validar(techo()), []);
+  const m = new Mundo(techo(), [1]), j = m.jugadores[0];
+  j.x = 6 * T; correr(m, 60, nada);
+  assert(j.s < 0 && j.y === T && j.piso, `${j.s} ${j.y} ${j.piso}`);
+  correr(m, 20, () => DER);
+  assert(j.x === 6 * T + 30 && j.y === T && j.dir === 1);
+  let baja = 0;
+  correr(m, 1, () => SALTAR);
+  for (let t = 0; t < 60; t++) { correr(m, 1, nada); baja = Math.max(baja, j.y - T); }
+  assert(baja > 2 * T && baja < 3 * T && j.y === T, `bajó ${baja}`);
+  correr(m, 150, () => DER);
+  assert(j.s > 0 && j.piso && j.y === 7 * T - 14 && j.x > 15 * T);
+});
+prueba('dan vuelta la gravedad una zona con botón, un marcador, un objeto y la tecla, propia o de todos', () => {
+  const boton = new Mundo(techo({ g: { tipo: 'gravedad', fuerza: -1, canal: 'a' }, b: { tipo: 'boton', canal: 'a', requiere: 1, modo: 'mantener' } }, (f, i) => (i === 6 ? pon(f, 17, 'b') : f)), [1, 2]);
+  boton.jugadores[0].x = 6 * T; boton.jugadores[1].x = 17 * T + 2; correr(boton, 60, nada);
+  assert(boton.jugadores[0].y === T);
+  correr(boton, 90, (_m, _j, i) => (i ? DER : 0));
+  assert(boton.jugadores[0].y === 7 * T - 14, 'al soltar el botón cae');
+
+  const cuarto = (fila: string, o: Nivel['objetos'], r?: Nivel['reglas']) => mini(['#'.repeat(24), ...aire(24, 5), fila, '#'.repeat(24)], o, r);
+  const marca = new Mundo(cuarto('P...a...........b...LG..', { a: { tipo: 'giro', a: 'arriba' }, b: { tipo: 'giro', a: 'abajo' } }), [1]);
+  assert.deepStrictEqual(validar(marca.nivel), []);
+  correr(marca, 100, () => DER);
+  assert(marca.jugadores[0].s === -1 && marca.jugadores[0].y === T && marca.jugadores[0].x > 8 * T, 'sigue al revés lejos del marcador');
+
+  const objeto = new Mundo(cuarto('P...p...............LG..', { p: { tipo: 'poder', da: 'techo' } }), [1]);
+  assert.deepStrictEqual(validar(objeto.nivel), []);
+  correr(objeto, 90, () => DER);
+  assert(objeto.jugadores[0].y === T);
+  correr(objeto, 60, (m) => pulso(m, ENTRAR));
+  assert(objeto.jugadores[0].y === 7 * T - 14 && objeto.poderes[0].y === 7 * T - 10, 'sin el objeto caen los dos');
+
+  for (const girar of ['propia', 'todos'] as const) {
+    const m = new Mundo(cuarto('P...................LG..', {}, { girar }), [1, 2]);
+    assert.deepStrictEqual(validar(m.nivel), []);
+    correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR)); correr(m, 50, nada);
+    assert.deepStrictEqual(m.jugadores.map((j) => j.s), girar === 'todos' ? [-1, -1] : [-1, 1]);
+    // En el aire no se puede.
+    correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR)); correr(m, 5, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR)); correr(m, 50, nada);
+    assert.deepStrictEqual(m.jugadores.map((j) => j.s), [1, 1]);
+  }
+});
+prueba('al revés se apilan y se llevan en espejo, y con uno derecho solo chocan', () => {
+  const m = new Mundo(techo(), [1, 2, 3]), [a, b, c] = m.jugadores;
+  Object.assign(a, { x: 6 * T, y: T, s: -1 as number }); Object.assign(b, { x: 6 * T, y: T + 14, s: -1 as number }); Object.assign(c, { x: 20 * T });
+  correr(m, 5, nada);
+  assert.deepStrictEqual([a.y, b.y, a.piso, b.piso], [T, T + 14, true, true]);
+  correr(m, 40, (_m, _j, i) => (i ? 0 : DER));
+  assert(a.x === 6 * T + 60 && b.x === a.x, 'lo lleva');
+  correr(m, 1, (_m, _j, i) => (i ? 0 : SALTAR)); correr(m, 4, nada);
+  assert.strictEqual(a.y, T, 'con otro encima no salta');
+  correr(m, 1, (_m, _j, i) => (i === 1 ? SALTAR : 0)); correr(m, 12, nada);
+  assert(b.y > T + 14 + 2 * T, 'el de la punta sí');
+  // Uno por el techo y otro por el piso, en un pasillo donde se tocan las cabezas.
+  const p = new Mundo(mini(['#'.repeat(12), '............', '............', 'P........LG.', '#'.repeat(12)].map((f, i) => (i === 1 ? '####........' : i === 2 ? '............' : f)), {}, { girar: 'propia' }), [1, 2]);
+  Object.assign(p.jugadores[0], { x: T, y: 2 * T, s: -1, vuelta: true }); Object.assign(p.jugadores[1], { x: T, y: 4 * T - 14 });
+  p.jugadores[1].y = 2 * T + 14; // cabeza con cabeza
+  correr(p, 30, (_m, _j, i) => (i ? 0 : DER));
+  assert(p.jugadores[0].x > 2 * T && p.jugadores[1].x === T, 'no lo arrastra');
+});
+prueba('cajas y pelotas también caen al techo, y ahí la caja pide la misma fuerza', () => {
+  const n = techo({ B: { tipo: 'bloque', empuje: 2 }, O: { tipo: 'diana', canal: 'z' } }, (f, i) => (i === 6 ? pon(f, 9, 'B') : i === 1 ? pon(f, 21, 'O') : i === 4 ? pon(f, 13, '(') : f));
+  assert.deepStrictEqual(validar(n), []);
+  const m = new Mundo(n, [1, 2]), [a, b] = m.jugadores;
+  a.x = 6 * T; b.x = 7 * T; correr(m, 90, nada);
+  assert(m.bloques[0].y === T && m.pelotas[0].y === T, `${m.bloques[0].y} ${m.pelotas[0].y}`);
+  const x = m.bloques[0].x;
+  correr(m, 60, (_m, _j, i) => (i ? DER : 0));
+  assert.strictEqual(m.bloques[0].x, x);
+  viaja(m); correr(m, 60, () => DER);
+  assert(m.bloques[0].x > x + T);
+});
+prueba('sin techo se cae al cielo: reinicia, o reaparece derecho si el nivel deja', () => {
+  const n = (r?: Nivel['reglas']) => mini(['.....g..g.......', ...aire(16, 4), 'P....g..g....LG.', '############.###'], { g: { tipo: 'gravedad', fuerza: -1 } }, r);
+  assert.deepStrictEqual(validar(n()), []);
+  const m = new Mundo(n(), [1]); m.jugadores[0].x = 6 * T; correr(m, 90, nada);
+  assert.strictEqual(m.fase, 'derrota');
+  const r = new Mundo(n({ reaparecer: true }), [1]); r.jugadores[0].x = 6 * T;
+  let cayo = false;
+  for (let t = 0; t < 250; t++) { correr(r, 1, nada); cayo = cayo || r.jugadores[0].muerto > 0; }
+  assert(cayo && r.fase === 'jugando' && r.jugadores[0].s === 1 && r.jugadores[0].piso && r.jugadores[0].x < T);
+});
+prueba('lo que está pegado al techo sirve a los que van al revés: botón, espinas, resorte e impulsor', () => {
+  const con = (c: string, o: Nivel['objetos'] = {}) => { const m = new Mundo(techo(o, (f, i) => (i === 1 ? pon(f, 9, c) : f)), [1]); Object.assign(m.jugadores[0], { x: 6 * T, y: T, s: -1 }); return m; };
+  const b = con('b', { b: { tipo: 'boton', canal: 'a', requiere: 1, modo: 'mantener' }, D: { tipo: 'compuerta', canal: 'a' } } as Nivel['objetos']);
+  correr(b, 60, (_m, j) => hacia(j, 9 * T + 2));
+  assert(b.botones[0].techo && b.botones[0].activo && b.foto().botones[0].techo);
+  const e = con('^'); correr(e, 60, () => DER); assert.strictEqual(e.fase, 'derrota');
+  const s = con('S'); let baja = 0;
+  for (let t = 0; t < 60; t++) { correr(s, 1, (_m, j) => (j.x < 9 * T ? DER : 0)); baja = Math.max(baja, s.jugadores[0].y); }
+  assert(baja > 5 * T, `${baja}`);
+  const i = con('i', { i: { tipo: 'impulsor', dir: 'der', largo: 4, alto: 2 } }); let bajo = 0;
+  for (let t = 0; t < 90; t++) { correr(i, 1, (_m, j) => (j.x < 9 * T ? DER : 0)); bajo = Math.max(bajo, i.jugadores[0].y - T); }
+  assert(Math.abs(bajo - 2 * T) < 6 && i.jugadores[0].x > 12 * T, `${bajo} ${i.jugadores[0].x / T}`);
+  // Sin gravedad invertida en el nivel, unas espinas bajo un techo siguen en el piso.
+  assert.strictEqual(new Mundo(mini(['###########', '....^...L.G', 'P..........', '###########']), [1]).espinas[0].y, T + 8);
+});
+prueba('los ascensores y plataformas llevan a quien cuelga de abajo, y lo empujan al bajar', () => {
+  const m = new Mundo(mini([...aire(16, 8), 'P.....HH.....LG.', '#'.repeat(16)].map((f, i) => (i === 3 ? '......HH........' : i === 8 ? 'P............LG.' : f)), { H: { tipo: 'plataforma', dy: 3 } }, { girar: 'propia' }), [1]), j = m.jugadores[0], p = m.plataformas[0];
+  Object.assign(j, { x: 6 * T + 4, y: p.y + p.h, s: -1, vuelta: true });
+  let baja = 0;
+  for (let t = 0; t < 300; t++) { correr(m, 1, nada); assert.strictEqual(j.y, p.y + p.h, `paso ${t}`); baja = Math.max(baja, p.y - 3 * T); }
+  assert(baja > 2 * T);
+});
+
+// ---------- Rampas ----------
+/** Sube a la derecha `h` casillas, con meseta arriba. */
+const cuesta = (suave: boolean, o: Partial<{ resbala: boolean }> = {}, extra: Nivel['objetos'] = {}, cambia: (f: string, i: number) => string = (x) => x, h = 3) => {
+  const a = suave ? h * 2 : h, v = '.'.repeat(12), fila = `${v}${'R'.repeat(a)}${'#'.repeat(16)}`;
+  return mini(Array.from({ length: 9 }, (_, i) => cambia(i === 8 ? '#'.repeat(28 + a) : i === 7 ? pon(fila, 0, 'P') : i >= 8 - h ? fila : i === 7 - h ? pon('.'.repeat(28 + a), 22 + a, 'L.G') : '.'.repeat(28 + a), i)), { R: { tipo: 'rampa', dir: 'der', ...o }, ...extra });
+};
+prueba('por una rampa firme se camina en los dos sentidos sin despegarse, y quieto no se resbala', () => {
+  for (const suave of [false, true]) for (const n of [1, 8]) {
+    const m = new Mundo(cuesta(suave), Array.from({ length: n }, (_, i) => i + 1)), a = suave ? 6 : 3;
+    assert.deepStrictEqual(validar(m.nivel), []);
+    // Un compañero lo sostiene apenas despegado un instante: alcanza con que nunca caiga de verdad.
+    const firme = () => m.jugadores.forEach((j) => assert(j.vy < 1.3, `se despegó en ${j.x / T}: ${j.vy}`));
+    for (let t = 0; t < 40; t++) { correr(m, 5, () => DER); firme(); }
+    assert(m.jugadores.every((j) => j.y === 5 * T - 14 && j.x > (12 + a) * T), `${suave} ${n}: ${m.jugadores.map((j) => [j.x / T, j.y])}`);
+    for (let t = 0; t < 70 && m.jugadores.some((j) => j.x > (12 + a / 2) * T); t++) { correr(m, 2, () => IZQ); firme(); }
+    const xs = m.jugadores.map((j) => j.x); correr(m, 60, nada);
+    assert.deepStrictEqual(m.jugadores.map((j) => j.x), xs, 'resbaló');
+    correr(m, 200, () => IZQ);
+    assert(m.jugadores.every((j) => j.y === 8 * T - 14));
+    assert(leerPaquete({ k: 'foto', f: JSON.parse(JSON.stringify(m.foto())) }, 5));
+  }
+});
+prueba('en la rampa se lleva a quien va encima y se puede saltar', () => {
+  for (const suave of [false, true]) {
+    const m = new Mundo(cuesta(suave), [1, 2]), [a, b] = m.jugadores;
+    Object.assign(b, { x: a.x, y: a.y - 14 });
+    correr(m, 220, (_m, _j, i) => (i ? 0 : DER));
+    assert(a.y === 5 * T - 14 && b.x === a.x && b.y === a.y - 14, `${a.x} ${b.x}`);
+    correr(m, 120, (_m, _j, i) => (i ? 0 : IZQ));
+    assert(b.x === a.x && b.y === a.y - 14);
+    const s = new Mundo(cuesta(suave), [1]), j = s.jugadores[0]; correr(s, 135, () => DER);
+    const y = j.y; assert(y < 8 * T - 14); correr(s, 1, () => SALTAR); let alto = 0;
+    for (let t = 0; t < 40; t++) { correr(s, 1, nada); alto = Math.max(alto, y - j.y); }
+    assert(alto > 2 * T);
+  }
+});
+prueba('por la resbalosa no se sube solo, ni caminando ni saltando, y en cadena sí: quien está frenado hace pie', () => {
+  /** El de arriba de la cadena salta en el paso `cuando`. Los demás se apoyan uno contra otro desde el pie. */
+  const sube = (suave: boolean, h: number, n: number, cuando: number) => {
+    const m = new Mundo(cuesta(suave, { resbala: true }, {}, undefined, h), Array.from({ length: n }, (_, i) => i + 1)), u = m.jugadores[n - 1];
+    m.jugadores.forEach((j, i) => { j.x = n > 1 ? 12 * T - 12 + i * 12 : 8 * T; j.y = 8 * T - 14 - (n > 1 ? Math.ceil(i * 12 / (suave ? 2 : 1)) + 3 * Math.sign(i) : 0); });
+    for (let t = 0; t < 200; t++) {
+      correr(m, 1, (_m, _j, i) => (i < n - 1 || (n > 1 && t < 8) ? 0 : DER | (t >= cuando && (t - cuando) % 40 < 1 ? SALTAR : 0)));
+      if (u.piso && u.y <= (8 - h) * T - 14) return true;
+    }
+    return false;
+  };
+  for (const [suave, h] of [[false, 2], [false, 3], [true, 2], [true, 3]] as [boolean, number][]) for (let c = 0; c < 50; c++) assert(!sube(suave, h, 1, c), `solo: ${suave} ${h} ${c}`);
+  assert(sube(false, 2, 2, 8) && sube(false, 3, 3, 8) && !sube(false, 3, 2, 8) && !sube(false, 4, 3, 8));
+});
+prueba('la caja sube la rampa si la empujan los de siempre, y en la resbalosa baja si nadie la frena', () => {
+  for (const suave of [false, true]) for (const ancho of [1, 2]) for (const resbala of [false, true]) for (const n of [2, 5, 8]) {
+    const nivel = cuesta(suave, { resbala }, { B: { tipo: 'bloque', empuje: 2 } }, (f, i) => (i === 7 || (i === 6 && ancho > 1) ? pon(f, 9, 'B'.repeat(ancho)) : f)), id = `${suave ? 'suave' : 'empinada'} de ${ancho}, ${resbala ? 'resbalosa' : 'firme'} con ${n}`;
+    const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1)), b = m.bloques[0], y0 = b.y;
+    correr(m, 200, (_m, _j, i) => (i === n - 1 ? DER : 0));
+    assert.strictEqual(b.y, y0, `${id}: la subió uno solo`);
+    let t = 0;
+    for (; t < 400 && b.y > y0 - 1.5 * T; t++) correr(m, 1, () => DER);
+    assert(b.y <= y0 - 1.5 * T, `${id}: no subió ${b.x / T} ${(y0 - b.y) / T}`);
+    // Uno solo la aguanta empujando; si suelta, en la resbalosa se va.
+    const x = b.x; correr(m, 60, (q, j) => (j === [...q.jugadores].filter((w) => w.x < b.x).sort((p, r) => r.x - p.x)[0] ? DER : 0));
+    assert(b.x >= x, `${id}: no la aguantó`);
+    const quieta = b.x; correr(m, 240, nada);
+    if (resbala) assert(b.x < quieta - T || m.jugadores.some((j) => j.piso), `${id}: no bajó`); else assert.strictEqual(b.x, quieta, id);
+    assert(m.jugadores.every((j) => j.x + j.w <= b.x || j.x >= b.x + b.w || j.y + j.h <= b.y || j.y >= b.y + b.h), `${id}: quedó alguien adentro`);
+  }
+});
+prueba('en los niveles de Patas para arriba, nadie pasa solo ni sin rampas, techo o tecla', () => {
+  const de = (id: string, n: number) => new Mundo(niveles.find((x) => x.id.startsWith(id))!, Array.from({ length: n }, (_, i) => i + 1));
+  /** Avanza saltando con muchos ritmos distintos y nadie tiene que pasar de la casilla `c`. */
+  const frena = (id: string, n: number, c: number, desde = 0, cambia: (m: Mundo) => void = () => {}, tecla = 0) => {
+    for (let ritmo = 0; ritmo < 40; ritmo++) {
+      const m = de(id, n); cambia(m);
+      if (desde) m.jugadores.forEach((j, i) => { j.x = desde * T + i * 13; });
+      for (let t = 0; t < 700 && m.fase === 'jugando'; t++) {
+        correr(m, 1, (_m, j, i) => ((t + i * 17) % (90 + ritmo) < 75 ? DER : IZQ) | ((t + i * 9) % (9 + ritmo) < 2 ? SALTAR : 0) | (tecla && t % (50 + ritmo) === 0 ? tecla : 0));
+        assert(m.jugadores.every((j) => j.muerto || j.x < c * T), `${id} con ${n}, ritmo ${ritmo}: pasó`);
+      }
+    }
+  };
+  frena('50', 1, 34);
+  frena('50', 2, 34, 0, (m) => { m.bloques = []; });
+  frena('51', 1, 18);
+  frena('52', 1, 29);
+  frena('52', 2, 75, 38, (m) => { m.bloques = []; });
+  frena('53', 2, 21, 0, (m) => { m.giros = []; });
+  frena('53', 1, 54, 30);
+  frena('54', 2, 20, 0, (m) => { m.poderes = []; });
+  frena('54', 1, 54, 0);
+  frena('55', 2, 14);
+  frena('55', 1, 75, 59, undefined, ENTRAR);
+});
+prueba('empujando en el hielo se hace pie hasta que la caja termina de subir', () => {
+  for (const suave of [false, true]) for (const ancho of [1, 2]) for (const n of [2, 8]) {
+    const m = new Mundo(cuesta(suave, { resbala: true }, { B: { tipo: 'bloque', empuje: 'todos' } }, (f, i) => (i === 7 ? pon(f, 9, 'B'.repeat(ancho)) : f)), Array.from({ length: n }, (_, i) => i + 1));
+    correr(m, 900, () => DER);
+    assert(m.bloques[0].x > (12 + (suave ? 6 : 3)) * T, `${suave} ${ancho} ${n}: ${m.bloques[0].x / T}`);
+  }
+});
+prueba('la pelota rueda siempre cuesta abajo', () => {
+  for (const suave of [false, true]) {
+    const m = new Mundo(cuesta(suave, {}, { O: { tipo: 'diana', canal: 'z' } }, (f, i) => (i === 2 ? pon(f, 12 + (suave ? 4 : 2), '(') : i === 0 ? pon(f, 0, 'O') : f)), [1]);
+    correr(m, 260, nada);
+    assert(m.pelotas[0].x < 12 * T && m.pelotas[0].y === 8 * T - 10, `${m.pelotas[0].x / T} ${m.pelotas[0].y}`);
+  }
+});
+/** Pista con una loma: sube y baja 3 casillas. */
+const loma = (suave: boolean) => { const a = suave ? 6 : 3, s = (c: string) => c.repeat(a); return pista(90, (f, i) => (i < 3 || i > 5 ? f : pon(f, 30, s('A') + '#'.repeat(8) + s('Z')))); };
+prueba('el vehículo sube solo las rampas suaves: pierde velocidad subiendo y la gana bajando', () => {
+  const con = (suave: boolean) => { const n = loma(suave); n.mapa = [n.mapa[0], n.mapa[0], ...n.mapa]; n.objetos = { ...n.objetos, A: { tipo: 'rampa', dir: 'der' }, Z: { tipo: 'rampa', dir: 'izq' } }; return n; };
+  assert.deepStrictEqual(validar(con(true)), []);
+  for (const n of [2, 8]) {
+    const m = subidos(n, con(true)), v = m.vehiculo!; let sube = 9, baja = 0, inclina = 0;
+    for (let t = 0; t < 700 && v.x < 60 * T; t++) {
+      correr(m, 1, todosA(DER));
+      if (v.x > 33 * T && v.x < 35 * T) sube = Math.min(sube, v.vx);
+      baja = Math.max(baja, v.vx); inclina = Math.max(inclina, Math.abs(m.foto().vehiculo!.inclina));
+    }
+    assert(v.x >= 60 * T && sube < 2 && baja > 3.1 && inclina > 0.45 && m.fase === 'jugando', `${v.x / T} ${sube} ${baja} ${inclina}`);
+    assert(leerPaquete({ k: 'foto', f: JSON.parse(JSON.stringify(m.foto())) }, 5));
+  }
+  const e = subidos(2, con(false)); correr(e, 400, todosA(DER));
+  assert(e.vehiculo!.x <= 27 * T && !e.vehiculo!.vx && e.fase === 'jugando', `${e.vehiculo!.x / T}`);
+});
+prueba('las rampas se llevan bien con cuerda, resortes, tamaños y habilidades', () => {
+  const c = new Mundo({ ...cuesta(false), reglas: { cuerda: 3 } }, [1, 2, 3]);
+  assert.deepStrictEqual(validar(c.nivel), []);
+  correr(c, 400, () => DER);
+  assert(c.jugadores.every((j) => j.y === 5 * T - 14), `${c.jugadores.map((j) => [j.x / T, j.y / T])}`);
+  const r = new Mundo({ ...cuesta(false, { resbala: true }), reglas: { cuerda: 3 } }, [1, 2]);
+  Object.assign(r.jugadores[1], { x: 13 * T, y: 5 * T }); Object.assign(r.jugadores[0], { x: 11 * T }); correr(r, 60, nada);
+  assert(r.jugadores.every((j) => j.piso && j.x < 12 * T + 14), `${r.jugadores.map((j) => j.x / T)}`);
+  for (const w of ['chico', 'grande'] as const) {
+    const m = new Mundo(cuesta(false, {}, { t: { tipo: 'tamano', a: w } }, (f, i) => (i === 7 ? pon(f, 9, 't') : i === 6 ? pon(f, 9, 't') : f)), [1, 2, 3]);
+    correr(m, 330, () => DER);
+    assert(m.jugadores.every((j) => j.y + j.h === 5 * T), `${w}: ${m.jugadores.map((j) => [j.x / T, j.y / T])}`);
+  }
+  // Con las botas, tomando carrera, se pasa una de 2 casillas.
+  const conBotas = (salta: number) => {
+    const g = new Mundo(cuesta(false, { resbala: true }, { p: { tipo: 'poder', da: 'salto' } }, (f, i) => (i === 7 ? pon(f, 4, 'p') : f), 2), [1]);
+    correr(g, 250, (_m, j) => DER | (j.x > salta && j.x < salta + 6 ? SALTAR : 0));
+    return g.jugadores[0].y === 6 * T - 14;
+  };
+  assert([9, 10, 10.5, 11, 11.2].some((c) => conBotas(c * T)));
+});
+prueba('validar rechaza gravedad invertida y rampas mal armadas', () => {
+  const mal = (mapa: string[], o: any, r?: any) => validar(mini(mapa, o, r)).length;
+  const g = { tipo: 'gravedad', fuerza: -1 };
+  assert.strictEqual(mal(['............', '......g..g..', 'P.L.G.g..g..', '############'], { g }), 1, 'sin techo');
+  assert.strictEqual(mal(['......g..g..', 'P.L.G.g..g..', '############'], { g }), 0);
+  assert.strictEqual(mal(['......g..g..', 'P.L.G.g..g..', '############'], { g: { ...g, fuerza: -4 } }), 1);
+  assert.strictEqual(mal(['......g..g..', 'P.L.G.g..g..', '############'], { g }, { cuerda: 4 }), 1);
+  assert.strictEqual(mal(['......g..g..', 'P.L.G.g!.g..', '##########.#'], { g }, { reaparecer: true }), 1);
+  assert.strictEqual(mal(['P.L.G.a.....', '############'], { a: { tipo: 'giro', a: 'der' } }), 1);
+  assert.strictEqual(mal(['P.L.G.......', '############'], {}, { girar: 'nadie' }), 1);
+  assert.strictEqual(mal(['P.L.G.......', '############'], {}, { girar: 'todos', mano: 3 }), 1);
+  const r = { tipo: 'rampa', dir: 'der' };
+  assert.strictEqual(mal(['P.L.G.rr....', '############'], { r }), 0);
+  assert.strictEqual(mal(['P.L.G.rrr...', '############'], { r }), 1);
+  assert.strictEqual(mal(['P.L.G.r.....', '######.#####'], { r }), 1);
+  assert.strictEqual(mal(['P.L.G.r.....', '############'], { r: { tipo: 'rampa' } }), 1);
+  assert.strictEqual(mal(['......g...g.', '........r...', 'P.L.G.g...g.', '############'].map((f, i) => (i === 1 ? '............' : i === 2 ? 'P.L.G.g.r.g.' : f)), { g, r }), 1);
+});
+prueba('suenan el giro de la gravedad y el resbalón, y caer al techo no suena como un rebote', () => {
+  const oir = (m: Mundo, ticks: number, bot: Bot) => {
+    const s: string[] = [];
+    let a = m.foto();
+    for (let t = 0; t < ticks; t++) { correr(m, 1, bot); const b = m.foto(); s.push(...escuchar(a, b, false, () => true)); a = b; }
+    return s;
+  };
+  const g = new Mundo(mini(['#'.repeat(14), ...aire(14, 4), 'P..........LG.', '#'.repeat(14)], {}, { girar: 'propia' }), [1]);
+  assert.deepStrictEqual(oir(g, 140, (m) => (m.tick === 5 || m.tick === 60 ? ENTRAR : m.tick === 100 ? SALTAR : 0)), ['gira', 'aterriza', 'gira', 'aterriza', 'salto', 'aterriza']);
+  const r = new Mundo(cuesta(false, { resbala: true }), [1]); Object.assign(r.jugadores[0], { x: 13 * T, y: 6 * T - 14 });
+  const s = oir(r, 80, nada);
+  assert(s.includes('resbala') && !s.includes('rebote') && !s.includes('salto'), s.join());
 });
 prueba('volando no se pasa por arriba del mapa', () => {
   const m = modo('sinfin-1', 2);

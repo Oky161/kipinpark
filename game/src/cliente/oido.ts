@@ -11,6 +11,8 @@ const bajaba = new Map<number, number>();
  */
 export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) => boolean): Nombre[] {
   const s = new Set<Nombre>();
+  // Lo que se repite mientras algo se mueve va cada tantos pasos, aunque falte alguna foto.
+  const cada = (n: number) => Math.floor(b.tick / n) !== Math.floor(a.tick / n);
   const caen = new Map(a.js.map((j) => [j.id, j]));
   for (const j of b.js) {
     const p = caen.get(j.id);
@@ -27,13 +29,16 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
     // El reloj de cualquiera apura a todos: si se agota uno, pierden todos.
     if (!j.dentro && j.queda >= 0 && j.queda <= 5 && j.queda < p.queda) s.add('tic');
     // Un tirón hacia arriba es un salto si venía del suelo y un rebote si venía por el aire.
-    const vy = j.y - p.y, antes = subia.get(j.id) ?? 0;
+    const vy = (j.y - p.y) * j.s, antes = subia.get(j.id) ?? 0;
     subia.set(j.id, vy);
-    const fuera = j.muerto || p.muerto || j.dentro || p.dentro || j.en || p.en || j.auto !== p.auto;
+    const gira = j.s !== p.s && !j.muerto && !p.muerto && !j.dentro;
+    if (gira) s.add('gira');
+    const fuera = gira || j.muerto || p.muerto || j.dentro || p.dentro || j.en || p.en || j.auto !== p.auto;
     if (!fuera && j.piso && !p.piso && (bajaba.get(j.id) ?? 0) > 2) s.add('aterriza');
     bajaba.set(j.id, fuera || j.piso ? 0 : Math.max(bajaba.get(j.id) ?? 0, vy));
     if (vy < -2 && antes > -1 && !fuera && j.w === p.w) s.add(j.lanzado ? 'impulso' : vuelo ? 'aleteo' : p.piso && vy > -7 ? 'salto' : 'rebote');
   }
+  if (cada(8) && b.js.some((j) => j.resbala && visible(j.x))) s.add('resbala');
   if (b.farol.de !== a.farol.de && b.farol.de > 0) s.add(a.farol.de > 0 ? 'pase' : 'lampara');
   if (b.abierto && !a.abierto) s.add('portal');
   if (b.semillas.length < a.semillas.length || (b.semillas.length > 0 && b.marcador.some((m, i) => m.p > (a.marcador[i]?.p ?? 0)))) s.add('semilla');
@@ -42,9 +47,7 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   b.botones.forEach((q, i) => { const p = a.botones[i]; if (p && p.activo !== q.activo) s.add(q.activo ? 'aprieta' : 'suelta'); });
   b.compuertas.forEach((q, i) => { const p = a.compuertas[i]; if (p && p.abierta !== q.abierta) s.add(q.abierta ? 'abre' : 'cierra'); });
   b.puentes.forEach((q, i) => { const p = a.puentes[i]; if (p && p.firme !== q.firme) s.add(q.firme ? 'abre' : 'cierra'); });
-  b.gravedades.forEach((q, i) => { const p = a.gravedades[i]; if (p && p.activo !== q.activo) s.add(q.activo === q.fuerza < 1 ? 'liviano' : 'pesado'); });
-  // Lo que se repite mientras algo se mueve va cada tantos pasos, aunque falte alguna foto.
-  const cada = (n: number) => Math.floor(b.tick / n) !== Math.floor(a.tick / n);
+  b.gravedades.forEach((q, i) => { const p = a.gravedades[i]; if (p && p.activo !== q.activo) s.add(q.fuerza < 0 ? 'gira' : q.activo === q.fuerza < 1 ? 'liviano' : 'pesado'); });
   b.ascensores.forEach((q, i) => {
     const p = a.ascensores[i];
     if (!p) return;

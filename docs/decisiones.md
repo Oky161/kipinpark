@@ -22,6 +22,7 @@ Tomadas por el usuario el 2026-12-21.
 | Mecánicas | A largo plazo, todas las del catálogo |
 | REA | No se usa: el juego es original, no una copia |
 | Textos | Simples y directos; nada cursi |
+| Trabajo con Claude | Pregunta las decisiones del juego y resuelve solo los detalles técnicos menores. Opus 5.6 arranca en esfuerzo medio en este proyecto (2026-12-22) |
 | Empuje | Cuenta a quien empuja detrás de otro quieto; fuerzas opuestas se anulan |
 | Ascensores | Dos versiones según el nivel: baja siempre o queda arriba |
 | Muerte | Tocar espinas, enemigos o tiros siempre reinicia el nivel. Solo se reaparece al caer al vacío, en los niveles que lo permiten, y se vuelve cayendo del cielo. Tiene animación |
@@ -68,6 +69,14 @@ Tomadas por el usuario el 2026-12-21.
 | Planear | Cae despacio manteniendo saltar, con un compañero encima |
 | Vehículo | Suben todos y cada uno maneja una parte: avanzar, frenar o saltar. Si falta alguien, no anda. Las partes repetidas necesitan que apriete al menos la mitad. Con 2, uno avanza y el otro frena y salta. Se baja solo quieto. La pared frena; el pozo reinicia o vuelve al punto de control |
 | Niveles de la tanda B | Seis: botas y guantes, casco, alas, uno con las cuatro habilidades y dos de vehículo, en un mundo nuevo, Cada uno lo suyo, entre A saltos y Bajo presión |
+| Bucles | No se hacen |
+| Gravedad invertida | No está atada a una sola cosa: la pueden dar una zona (con botón o sin él), un marcador que se toca, un objeto que se lleva o una tecla. Afecta también a cajas y pelotas |
+| Al revés | Todo en espejo: colgados del techo se apilan hacia abajo y empujan igual. Entre uno derecho y uno al revés solo chocan: ninguno sostiene al otro. Izquierda y derecha no cambian |
+| Caer al cielo | Igual que el pozo: reinicia, o reaparece donde el nivel lo permite |
+| Rampas | Dos inclinaciones, empinada (una por una) y suave (una cada dos), siempre en el piso. Dos tipos: firme y resbalosa, que se distinguen por el dibujo |
+| Resbalar | En la firme se camina y se está quieto. En la resbalosa uno se va para abajo y caminando no se sube |
+| Cajas, pelotas y vehículo en rampas | La caja sube si la empujan los de siempre; en la resbalosa baja sola si nadie la sostiene. La pelota siempre rueda para abajo. El vehículo sube solo las suaves, pierde velocidad subiendo y gana bajando; una empinada lo frena como una pared |
+| Niveles de la tanda C | Seis, de dificultad fácil a media, en un mundo nuevo, Patas para arriba, entre Cada uno lo suyo y Bajo presión |
 
 ## Derivadas (elegidas por Claude, revisables)
 
@@ -93,13 +102,13 @@ Tomadas por el usuario el 2026-12-21.
 - Las semillas son compartidas y obligatorias para abrir el portal.
 - Con control compartido, si varios tienen la misma tecla alcanza con que uno la apriete.
 - Con `reaparecer`, cada uno vuelve a su propio punto de control: si fuera del equipo, morir serviría para saltear partes.
-- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 39, 42, 43 y del 46 al 49. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
+- Se reaparece en los niveles 5, 10, 13, 17, 18, 19, 22, 27, 28, 30, 32, 39, 42, 43, del 46 al 49 y del 52 al 55. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
 - La cámara compartida se aleja en vez de frenar a los jugadores en el borde, porque hay niveles donde el grupo se separa.
 - La pared vuelve al soltar el botón en los niveles 1 y 4.
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
 - Estilo minimalista: hasta tres tonos por pieza (base, luz arriba, sombra abajo), sin texturas ni contornos negros; fondo de lomas lisas. Los contornos quedan solo en números y nombres dentro del nivel, para leerlos.
 - La letra es propia, dibujada en código. Si a un nombre le falta una letra, sale con la del sistema.
-- Los mundos son nueve, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, A saltos, Cada uno lo suyo, y Bajo presión. Hasta seis niveles por mundo, para que el botón Empezar entre en pantallas chicas. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
+- Los mundos son diez, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, A saltos, Cada uno lo suyo, Patas para arriba, y Bajo presión. Hasta seis niveles por mundo, para que el botón Empezar entre en pantallas chicas. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
 - La apertura es una sola fila de principio a fin: el último nivel de un mundo abre el primero del siguiente. Sin fin y duelos están siempre abiertos.
 - El progreso se guarda en cada navegador: borrar sus datos lo reinicia.
 - El primer número con el formato nuevo es 1.1.0. Para no mezclar versiones se sigue comparando una huella interna que no se muestra.
@@ -123,3 +132,12 @@ Tomadas por el usuario el 2026-12-21.
 - Sobre el vehículo se ven las tres teclas: blanca si nadie la aprieta, amarilla si faltan, verde si funciona. Antes de arrancar, un número dice cuántos faltan subir. En el cartel, cada uno ve las suyas.
 - En el vehículo solo se muestra el nombre propio: con ocho sentados se taparían.
 - La cámara sigue al grupo con el tiempo real: con pocos cuadros por segundo perdía de vista al vehículo.
+- Donde hay zona invertida manda la zona: ahí la tecla no hace nada. No se gira con alguien encima.
+- Al reaparecer o salir del portal se vuelve a estar derecho.
+- En los niveles con gravedad invertida, lo que tiene suelo arriba y no abajo cuelga solo del techo: espinas, resortes, botones e impulsores.
+- El objeto que da vuelta es un imán, y es una habilidad más: uno por jugador y se deja con la tecla de entrar.
+- La zona invertida es verde azulada, para distinguirla de la liviana y la pesada.
+- La rampa resbalosa tiene tapa de hielo celeste. Quien está frenado por algo hace pie y puede saltar: por eso se sube en cadena. Empujando una caja también se hace pie.
+- El vehículo no resbala.
+- La gravedad invertida no se combina con cuerda, vuelo, vehículo, sin fin ni duelos: el nivel se rechaza.
+- Si uno derecho y uno al revés se encuentran pie con pie en el aire, quedan trabados hasta que uno se corra.

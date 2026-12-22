@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Foto, Nivel, T, ANCHO, ALTO, ANCHO_VISTA, acostado } from '../sim/mundo';
+import { Foto, Nivel, T, ANCHO, ALTO, ANCHO_VISTA, acostado, cuelga, rampasDe } from '../sim/mundo';
 import { LADO, celdas } from '../sim/encastre';
 import { Reproductor } from './reproductor';
 import { escuchar } from './oido';
@@ -99,19 +99,19 @@ export class Escena extends Phaser.Scene {
     this.suelo?.destroy();
     if (this.textures.exists('suelo')) this.textures.remove('suelo');
     // Lo que toca el borde de arriba sigue: si no, parece que se puede pasar por encima.
-    this.lienzo('suelo', mapa[0].length * T, mapa.length * T + CIELO, (g) => { g.translate(0, CIELO); piezas.pintarTerreno(g, mapa, FILAS_CIELO); });
+    this.lienzo('suelo', mapa[0].length * T, mapa.length * T + CIELO, (g) => { g.translate(0, CIELO); piezas.pintarTerreno(g, mapa, FILAS_CIELO, this.nivel!.objetos); for (const q of rampasDe(this.nivel!)) { g.save(); g.translate(q.x, q.y); piezas.pintarRampa(q)(g, q.w, q.h); g.restore(); } });
     this.suelo = this.add.image(0, -CIELO, 'suelo').setOrigin(0).setDepth(-1);
     this.cintas = [];
     this.postas = mapa.flatMap((fila, f) => [...fila].flatMap((c, k) => (c === '!' ? [{ x: k * T, y: f * T }] : []))).sort((a, b) => a.x - b.x);
-    const poner = (clave: string, x: number, y: number) => this.quietas.push(this.add.image(x, y, clave).setOrigin(0).setDepth(-0.5));
+    const poner = (clave: string, x: number, y: number, techo = false) => this.quietas.push(this.add.image(x, y, clave).setOrigin(0).setDepth(-0.5).setFlipY(techo));
     mapa.forEach((fila, f) => [...fila].forEach((c, k) => {
-      const x = k * T, y = f * T;
+      const x = k * T, y = f * T, techo = '^S_'.includes(c) && cuelga(this.nivel!, f, k);
       if (c === '<' || c === '>') this.cintas.push({ x, y, izq: c === '<' });
       else if (c === '=') poner(this.lienzo('losa', T, 8, piezas.pintarLosa), x, y);
       else if (c === '-') poner(this.lienzo('pasable', T, 8, piezas.pintarPasable), x, y);
-      else if (c === '_') { poner(this.lienzo('prohibido', T, 6, piezas.pintarProhibido), x, y + 10); poner('calavera', x + 3, y); }
-      else if (c === '^') poner('espina', x, y + 8);
-      else if (c === 'S') poner(this.lienzo('hongo', T, 10, piezas.pintarHongo), x, y + 6);
+      else if (c === '_') { poner(this.lienzo('prohibido', T, 6, piezas.pintarProhibido), x, techo ? y : y + 10, techo); poner('calavera', x + 3, techo ? y + 8 : y); }
+      else if (c === '^') poner('espina', x, techo ? y : y + 8, techo);
+      else if (c === 'S') poner(this.lienzo('hongo', T, 10, piezas.pintarHongo), x, techo ? y : y + 6, techo);
     }));
     this.vista = null;
   }
@@ -150,7 +150,7 @@ export class Escena extends Phaser.Scene {
     const quien = this.gente.get(j.id);
     let t = this.nombres.get(j.id);
     if (!t) this.nombres.set(j.id, t = this.add.image(0, 0, 'farol').setOrigin(0.5, 1).setDepth(5));
-    const tapado = f.js.some((q) => q !== j && !q.dentro && !q.muerto && !q.en && Math.abs(q.y + q.h - j.y) < 3 && q.x < j.x + j.w && j.x < q.x + q.w);
+    const tapado = f.js.some((q) => q !== j && !q.dentro && !q.muerto && !q.en && q.s === j.s && Math.abs(j.s > 0 ? q.y + q.h - j.y : j.y + j.h - q.y) < 3 && q.x < j.x + j.w && j.x < q.x + q.w);
     const lampara = f.farol.de === j.id && !f.abierto && !f.farol.oculto, guarda = f.js.some((q) => q.en === j.id);
     t.setVisible(!j.dentro && !j.muerto && !j.en && !tapado && !!quien && (!j.auto || j.id === this.yo));
     if (!t.visible) return;
@@ -162,12 +162,15 @@ export class Escena extends Phaser.Scene {
     const apretado = puesto % 2 > 0;
     // En el vehículo, arriba de todos: solo se ve el propio.
     if (j.auto) y = Math.min(y, ...f.js.filter((q) => q.auto).map((q) => q.y + y - j.y));
-    const alto = y - 3 - (apretado && !j.auto ? 5 : 0) - (lampara ? 11 : guarda ? 9 : 0);
+    const aire = 3 + (apretado && !j.auto ? 5 : 0) + (lampara ? 11 : guarda ? 9 : 0);
     const clave = `nombre-${quien!.color}-${quien!.nombre}`, fino = 4;
     if (!this.textures.exists(clave)) this.textures.addCanvas(clave, lienzoTexto(quien!.nombre, colorNombre(quien!.color), '#1b1730', fino))!.setFilter(Phaser.Textures.FilterMode.LINEAR);
     // Si la cámara se aleja, crece un poco para que se siga leyendo.
     const lejos = Math.min(1.6, (this.vista?.w ?? VISTA.w) / VISTA.w);
-    t.setTexture(clave).setScale(LETRA / fino * lejos).setPosition(x + j.w / 2, alto).setAlpha(j.activo ? 1 : 0.5);
+    t.setTexture(clave).setScale(LETRA / fino * lejos).setAlpha(j.activo ? 1 : 0.5);
+    // El de quien va por el techo queda debajo, del lado de la cabeza.
+    const alto = j.s > 0 ? y - aire : y + j.h + aire + t.displayHeight;
+    t.setPosition(x + j.w / 2, alto);
     const puntos = f.marcador.find((m) => m.id === j.id);
     if (puntos && this.nivel!.reglas?.duelo !== 'reloj' && this.nivel!.reglas?.duelo !== 'ultimo') this.numero(x + j.w / 2, alto - 12, puntos.p, 'ocre', 1);
   }
@@ -176,7 +179,7 @@ export class Escena extends Phaser.Scene {
   private contar(j: Foto['js'][number], x: number, y: number): void {
     if (j.queda < 0 || j.dentro || j.muerto) return;
     const color = j.queda <= 5 ? 'rojo' : 'blanco', t = this.nombres.get(j.id);
-    if (t?.visible) this.numero(t.x, t.y - t.displayHeight - 4, j.queda, color, 1);
+    if (t?.visible) this.numero(t.x, j.s > 0 ? t.y - t.displayHeight - 4 : t.y + 6, j.queda, color, 1);
     else this.numero(j.en ? x + j.w + 8 : j.dir > 0 ? x - 8 : x + j.w + 8, j.en ? y - 6 : y + j.h / 2, j.queda, color, 1);
   }
 
@@ -200,9 +203,10 @@ export class Escena extends Phaser.Scene {
     if (!da || j.dentro || j.muerto || j.en) return;
     // Con otro tamaño, todo crece o se achica con el cuerpo.
     const k = j.w / ANCHO, atras = j.dir < 0;
-    const poner = (clave: string, dx: number, dy: number, ancho: number, espejo: boolean) => this.figura(clave, x + (espejo ? ANCHO - dx - ancho : dx) * k, y + dy * k, espejo).setScale(k).setDepth(2.5);
+    const poner = (clave: string, dx: number, dy: number, ancho: number, espejo: boolean) => { const q = this.figura(clave, x + (espejo ? ANCHO - dx - ancho : dx) * k, y + dy * k, espejo).setScale(k).setDepth(2.5); if (j.s < 0) q.setFlipY(true).setY(y + j.h - dy * k - q.displayHeight); };
     if (da === 'salto') poner('lleva-salto', 0, 10, 13, atras);
     else if (da === 'fuerza') for (const dx of [-3, 10]) poner('lleva-fuerza', dx, j.andando && Math.floor(performance.now() / 110) % 2 ? 6 : 7, 5, atras);
+    else if (da === 'techo') poner('lleva-techo', 0, 12, 12, false);
     else if (da === 'romper') poner('lleva-romper', 0, -2, 12, atras);
     else for (const lado of [false, true]) { if (j.planea) poner('lleva-planear-abre', -10, 3 + (Math.floor(performance.now() / 150) % 2), 11, lado); else poner('lleva-planear', -4, 5, 5, lado); }
   }
@@ -212,8 +216,11 @@ export class Escena extends Phaser.Scene {
     const v = f.vehiculo;
     if (!v || v.muerto) return;
     const p = a.vehiculo ?? v, x = mezcla(p.x, v.x), y = mezcla(p.y, v.y);
-    this.pieza('carro', v.w, v.h, () => piezas.pintarCarro, x, y).setDepth(2.7);
-    for (const [dx, dy] of piezas.RUEDAS) this.figura('rueda', x + dx + 5, y + dy + 5).setOrigin(0.5).setAngle(Math.round(x * 11.5 / 15) * 15).setDepth(2.8);
+    // En una rampa gira sobre el medio de lo que apoya.
+    const giro = Math.atan(mezcla(p.inclina, v.inclina)), mx = v.w / 2;
+    this.pieza('carro', v.w, v.h, () => piezas.pintarCarro, x + mx, y + v.h).setOrigin(0.5, 1).setRotation(giro).setDepth(2.7);
+    const girado = (a1: number, b1: number) => ({ x: x + mx + (a1 - mx) * Math.cos(giro) - (b1 - v.h) * Math.sin(giro), y: y + v.h + (a1 - mx) * Math.sin(giro) + (b1 - v.h) * Math.cos(giro) });
+    for (const [dx, dy] of piezas.RUEDAS) this.figura('rueda', girado(dx + 5, dy + 5).x, girado(dx + 5, dy + 5).y).setOrigin(0.5).setAngle(Math.round(x * 11.5 / 15) * 15).setDepth(2.8);
     const arriba = y - (f.js.length > 4 ? 20 : 12);
     if (v.faltan) { this.numero(x + v.w / 2, arriba - 10, v.faltan); return; }
     if (f.fase !== 'jugando') return;
@@ -229,22 +236,23 @@ export class Escena extends Phaser.Scene {
     this.detras.clear();
     for (const q of f.gravedades) {
       const y = q.y || -CIELO, h = q.y + q.h - y, tono = piezas.TONO_GRAVEDAD(q.fuerza);
-      this.pieza(`gravedad-${q.fuerza < 1}-${q.activo}`, q.w, h, () => piezas.pintarGravedad(q.fuerza, q.activo), q.x, y).setDepth(-1.5);
+      this.pieza(`gravedad-${q.fuerza < 0}-${q.fuerza < 1}-${q.activo}`, q.w, h, () => piezas.pintarGravedad(q.fuerza, q.activo), q.x, y).setDepth(-1.5);
       if (!q.activo) continue;
       this.detras.fillStyle(tono, 0.6);
       // Livianas suben despacio; pesadas bajan rápido.
-      piezas.flechasGravedad(q.w, h, q.fuerza, ahora / (q.fuerza < 1 ? 90 : 25), (a1, b1) => this.detras.fillRect(q.x + a1, y + b1, 1, 1.5));
+      piezas.flechasGravedad(q.w, h, q.fuerza, ahora / (q.fuerza < 0 ? 40 : q.fuerza < 1 ? 90 : 25), (a1, b1) => this.detras.fillRect(q.x + a1, y + b1, 1, 1.5));
     }
     for (const q of f.impulsores) {
-      this.pieza('impulsor', q.w, 10, () => piezas.pintarImpulsor, q.x, q.y - 5, q.dir < 0);
+      this.pieza('impulsor', q.w, 10, () => piezas.pintarImpulsor, q.x, q.techo ? q.y : q.y - 5, q.dir < 0).setFlipY(q.techo);
       // Dos puntas que marcan para dónde lanza.
       const paso = Math.floor(ahora / 160) % 3;
       for (let i = 0; i < 2; i++) {
         g.fillStyle(0xd9528a, paso === i ? 1 : 0.35);
         const m = q.x + q.w / 2 + q.dir * (i * 5 - 2);
-        for (let k = -2; k <= 2; k++) g.fillRect(m - q.dir * Math.abs(k), q.y - 12 - i * 3 + k, 1.5, 1);
+        for (let k = -2; k <= 2; k++) g.fillRect(m - q.dir * Math.abs(k), q.techo ? q.y + 17 + i * 3 + k : q.y - 12 - i * 3 + k, 1.5, 1);
       }
     }
+    for (const q of f.giros) this.pieza(`giro-${q.arriba}`, q.w, q.h, () => piezas.pintarGiro(q.arriba), q.x, q.y);
     for (const v of f.vientos) {
       const sube = v.dir === 'arriba', largo = sube ? v.h : v.w, s = v.dir === 'izq' ? -1 : 1;
       // Ventilador al pie de la corriente.
@@ -302,7 +310,7 @@ export class Escena extends Phaser.Scene {
       if (!j) { this.figura('escudo', e.x + 1, e.y - 2 + Math.round(Math.sin(ahora / 260))); continue; }
       if (j.dentro || j.muerto || j.en) continue;
       const p = a.js.find((q) => q.id === j.id) ?? j;
-      this.figura('escudo', mezcla(p.x, j.x) + (j.dir > 0 ? j.w - 1 : -4), mezcla(p.y, j.y) - 2, j.dir < 0).setDepth(3);
+      this.figura('escudo', mezcla(p.x, j.x) + (j.dir > 0 ? j.w - 1 : -4), mezcla(p.y, j.y) - (j.s > 0 ? 2 : 0), j.dir < 0).setFlipY(j.s < 0).setDepth(3);
     }
     for (const r of f.rocas) {
       const p = a.rocas.find((q) => q.id === r.id) ?? r, x = mezcla(p.x, r.x);
@@ -398,24 +406,28 @@ export class Escena extends Phaser.Scene {
     }
     for (const b of f.botones) {
       // Con dos topes a los costados, queda apretado para siempre.
-      this.pieza(`boton-${b.activo}-${b.fijo}`, b.w + 2, 8, () => piezas.pintarBoton(b.activo, b.fijo), b.x - 1, b.y - 4);
+      this.pieza(`boton-${b.activo}-${b.fijo}`, b.w + 2, 8, () => piezas.pintarBoton(b.activo, b.fijo), b.x - 1, b.techo ? b.y : b.y - 4).setFlipY(b.techo);
       if (b.caja) {
         if (!b.activo) { // solo sirve la caja: se dibuja su silueta
-          const x = b.x + b.w / 2 - 6, y = b.y - 30;
+          const x = b.x + b.w / 2 - 6, y = b.techo ? b.y + 22 : b.y - 30;
           this.pieza('cajon', 12, 12, () => piezas.pintarCajon(), x, y);
           g.fillStyle(0x8d6249);
-          g.fillRect(x + 5, y + 14, 2, 3);
-          for (let i = 0; i < 4; i++) g.fillRect(x + 2 + i, y + 17 + i, 8 - i * 2, 1);
+          // La flecha apunta al botón, esté en el piso o en el techo.
+          const hacia = (d: number, alto: number) => (b.techo ? y + 12 - d - alto : y + d);
+          g.fillRect(x + 5, hacia(14, 3), 2, 3);
+          for (let i = 0; i < 4; i++) g.fillRect(x + 2 + i, hacia(17 + i, 1), 8 - i * 2, 1);
         }
-      } else if (!b.activo && b.pide > 1) this.numero(b.x + b.w / 2, b.y - 32, b.pide - b.hay);
+      } else if (!b.activo && b.pide > 1) this.numero(b.x + b.w / 2, b.techo ? b.y + 36 : b.y - 32, b.pide - b.hay);
     }
     f.bloques.forEach((b, i) => {
-      const x = mezcla(a.bloques[i].x, b.x), y = mezcla(a.bloques[i].y, b.y);
+      const x = mezcla(a.bloques[i].x, b.x), y = mezcla(a.bloques[i].y, b.y), giro = Math.atan(mezcla(a.bloques[i].inclina, b.inclina));
       // La caja de color lleva el del único que la puede empujar.
       const color = b.de ? this.color(b.de) : -1;
-      this.pieza(b.de ? `cajon-${color}` : 'cajon', b.w, b.h, () => piezas.pintarCajon(color), x, y);
-      if (b.de) this.figura(`tuki${this.color(b.de)}-quieto`, x + b.w / 2 - 6, y + b.h / 2 - 8);
-      else if (b.hay < b.pide) this.numero(x + b.w / 2, y + b.h / 2, b.pide - b.hay);
+      this.pieza(b.de ? `cajon-${color}` : 'cajon', b.w, b.h, () => piezas.pintarCajon(color), x + b.w / 2, y + b.h).setOrigin(0.5, 1).setRotation(giro);
+      // El centro de la caja, girada sobre el medio de lo que apoya.
+      const mx = x + b.w / 2 + Math.sin(giro) * b.h / 2, my = y + b.h - Math.cos(giro) * b.h / 2;
+      if (b.de) this.figura(`tuki${this.color(b.de)}-quieto`, mx - 6, my - 8);
+      else if (b.hay < b.pide) this.numero(mx, my, b.pide - b.hay);
     });
     f.ascensores.forEach((b, i) => {
       const y = mezcla(a.ascensores[i].y, b.y);
@@ -453,12 +465,12 @@ export class Escena extends Phaser.Scene {
       if (!s) this.tukis.set(j.id, s = this.add.image(0, 0, 'farol').setOrigin(0).setDepth(2));
       const p = a.js.find((q) => q.id === j.id) ?? j;
       const dormido = !j.activo && j.piso, color = this.color(j.id);
-      const pose = dormido ? 'dormido' : !j.piso ? 'aire' : j.andando && Math.floor(performance.now() / 110) % 2 ? 'paso' : 'quieto';
-      s.setTexture(`tuki${color}-${pose}`).setFlipX(j.dir < 0).setVisible(!j.dentro && !j.muerto);
+      const pose = dormido ? 'dormido' : !j.piso || j.resbala ? 'aire' : j.andando && Math.floor(performance.now() / 110) % 2 ? 'paso' : 'quieto';
+      s.setTexture(`tuki${color}-${pose}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
       // Quien va guardado por otro se ve chiquito arriba de su cabeza.
       const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), y = mezcla(p.y, j.y);
-      s.setScale(k, j.en ? k : j.h / ALTO).setPosition(j.en ? x + 2 : x, j.en ? y - 12 : y - 3 * j.h / ALTO).setAlpha(j.activo ? 1 : 0.75);
-      if (j.muerto && !this.caidas.has(j.id)) this.caidas.set(j.id, { t: performance.now(), x: p.x + j.w / 2, y: Math.min(p.y, this.nivel!.mapa.length * T - 4), dir: j.dir });
+      s.setScale(k, j.en ? k : j.h / ALTO).setPosition(j.en ? x + 2 : x, j.en ? y - 12 : j.s > 0 ? y - 3 * j.h / ALTO : y).setAlpha(j.activo ? 1 : 0.75);
+      if (j.muerto && !this.caidas.has(j.id)) this.caidas.set(j.id, { t: performance.now(), x: p.x + j.w / 2, y: Math.max(8, Math.min(p.y, this.nivel!.mapa.length * T - 4)), dir: j.dir });
       else if (!j.muerto) this.caidas.delete(j.id);
       this.vestir(f, j, x, y);
       this.nombrar(f, j, x, y);

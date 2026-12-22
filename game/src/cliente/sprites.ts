@@ -50,10 +50,13 @@ const SUELTOS: Record<string, string[]> = {
   'poder-fuerza': ['..rr.rr...', '.rrrrrrrr.', '.rrrrrrrr.', 'rrrrrrrrr.', 'rrrrrrrrr.', '.rrrrrrrr.', '..RRRRRR..', '..bbbbbb..', '..bbbbbb..', '..gggggg..'],
   'poder-romper': ['....oo....', '....oo....', '..oooooo..', '.oooooooo.', '.oobooooo.', 'oobooooooo', 'oooooooooo', 'OOOOOOOOOO', 'OO......OO', '..........'],
   'poder-planear': ['bb......bb', 'bbb....bbb', 'bbbb..bbbb', 'abbb..bbba', 'abbbbbbbba', '.abbbbbba.', '.aabbbbaa.', '..aa..aa..', '..........', '..........'],
+  // Imán: con él se camina por el techo.
+  'poder-techo': ['bbb....bbb', 'bbb....bbb', 'aaa....aaa', 'aaa....aaa', 'aaa....aaa', 'aaa....aaa', 'aaaa..aaaa', 'aaaaaaaaaa', '.AAAAAAAA.', '..AAAAAA..'],
   // Lo mismo, puesto.
   'lleva-salto': ['bbbbb.bbbbb..', 'vvvvv.vvvvv..', 'vvvvvvvvvvvv.', 'VVVVVVVVVVVV.'],
   'lleva-fuerza': ['.rrr.', 'rrrrr', 'rrrrr', '.RRR.'],
   'lleva-romper': ['.....oo.....', '...oooooo...', '.oobooooooo.', 'ooboooooooo.', 'OOOOOOOOOOOO'],
+  'lleva-techo': ['bbb......bbb', 'aaa......aaa', 'aaaaaaaaaaaa', '.AAAAAAAAAA.'],
   'lleva-planear': ['bb...', 'bbbb.', 'abbbb', '.abbb', '..aab'],
   'lleva-planear-abre': ['bbb........', 'bbbbbbbb...', 'abbbbbbbbbb', '.aabbbbbbbb', '...aa.aa.aa'],
   rueda: ['...GGGG...', '.GGGGGGGG.', '.GGggggGG.', 'GGgGGGGgGG', 'GGgGbbGgGG', 'GGgGbbGgGG', 'GGgGGGGgGG', '.GGggggGG.', '.GGGGGGGG.', '...GGGG...'].map((f, y) => (y === 2 ? '.GGggGGGG.' : f)),

@@ -1,6 +1,6 @@
 // Pintores del mundo: terreno, fondo y piezas de cualquier tamaño. Sin Phaser: los usan el nivel, el menú y las miniaturas.
 // Línea minimalista: una silueta clara y hasta tres tonos por pieza (base, luz arriba, sombra abajo). Sin texturas ni contornos.
-import { Mundo, Nivel, SOLIDOS, T, acostado } from '../sim/mundo';
+import { Mundo, Nivel, Rampa, SOLIDOS, T, acostado, cuelga, rampasDe } from '../sim/mundo';
 import { FotoEncastre, LADO, celdas } from '../sim/encastre';
 import { COLORES, SIGNOS, SUELTOS, hex, mezclar, pintarEn, tinte } from './sprites';
 
@@ -27,20 +27,38 @@ const MADERA: Tonos = ['#b98a60', '#d3a87c', '#8d6249'], METAL: Tonos = ['#5a6b8
 const TIERRA = '#2f5d62', PASTO = '#63c98a', PASTO_SOMBRA = '#3d8f6d';
 
 /** Pinta el suelo. `arriba`: filas que se prolongan por encima del mapa las paredes que llegan al borde. */
-export function pintarTerreno(g: G, mapa: string[], arriba = 0): void {
+export function pintarTerreno(g: G, mapa: string[], arriba = 0, objetos: Nivel['objetos'] = {}): void {
+  const rampas = Object.keys(objetos).filter((l) => objetos[l].tipo === 'rampa').join('');
   const es = (f: number, c: number) => SOLIDOS.includes(mapa[Math.max(0, f)]?.[c] || '#');
+  // Pegado a una rampa el suelo sigue de largo, sin pasto ni puntas.
+  const rampa = (f: number, c: number) => rampas.includes(mapa[f]?.[c] || '#');
   for (let f = -arriba; f < mapa.length; f++) for (let c = 0; c < mapa[0].length; c++) {
     if (!es(f, c)) continue;
-    const x = c * T, y = f * T, izq = !es(f, c - 1), der = !es(f, c + 1);
+    const x = c * T, y = f * T, izq = !es(f, c - 1) && !rampa(f, c - 1), der = !es(f, c + 1) && !rampa(f, c + 1);
     r(g, TIERRA, x, y, T, T);
     if (!es(f + 1, c)) r(g, '#264d53', x, y + T - 2, T, 2);
-    if (f <= 0 || es(f - 1, c) || '<>'.includes(mapa[f][c])) continue;
+    if (f <= 0 || es(f - 1, c) || rampa(f - 1, c) || '<>'.includes(mapa[f][c])) continue;
     r(g, PASTO, x, y, T, 4); r(g, PASTO_SOMBRA, x, y + 4, T, 2);
     // Las puntas que dan al aire, redondeadas.
     if (izq) g.clearRect(x, y, 1, 1);
     if (der) g.clearRect(x + T - 1, y, 1, 1);
   }
 }
+
+/** Tapa de la rampa resbalosa: hielo, para que no se confunda con el pasto. */
+const HIELO: Tonos = ['#a9e2ff', '#e6f7ff', '#6fb7e0'];
+/** Rampa: la misma tierra y el mismo pasto que el suelo, en diagonal. La resbalosa lleva la tapa celeste. */
+export const pintarRampa = ({ sube, pend, resbala }: Rampa): Pintor => (g, w, h) => {
+  for (let k = 1; k <= w; k++) {
+    const x = sube > 0 ? k - 1 : w - k, y = h - Math.floor(k / pend), alto = h - y;
+    r(g, TIERRA, x, y, 1, alto);
+    // Al pie, la tapa sigue un poco por debajo de la rampa y empalma con la del suelo.
+    r(g, resbala ? HIELO[0] : PASTO, x, y, 1, pend > 1 ? 4 : 5);
+    r(g, resbala ? HIELO[2] : PASTO_SOMBRA, x, y + (pend > 1 ? 4 : 5), 1, 2);
+    // Brillos cortados: lo resbaloso se reconoce también sin color.
+    if (resbala && (k * (3 - pend)) % 16 < 9) r(g, HIELO[1], x, y + 1, 1, 2);
+  }
+};
 
 // ---------- Fondo ----------
 
@@ -149,8 +167,8 @@ export const pintarVentilador = (activo: boolean, giro: number): Pintor => (g, w
   for (let m = 8; m < w; m += 16) { const a = [6, 4, 2][giro]; r(g, activo ? '#7cc6ff' : METAL[1], m - a, 1, a * 2, 2); }
 };
 
-/** Zona de gravedad: teñida si está activa; apagada queda el borde punteado. Lila es liviana y gris azulada es pesada. */
-export const TONO_GRAVEDAD = (fuerza: number) => (fuerza < 1 ? 0xa07bf0 : 0x5a6b8c);
+/** Zona de gravedad: teñida si está activa; apagada queda el borde punteado. Lila es liviana, gris azulada es pesada y verde azulada es invertida. */
+export const TONO_GRAVEDAD = (fuerza: number) => (fuerza < 0 ? 0x2c8f86 : fuerza < 1 ? 0xa07bf0 : 0x5a6b8c);
 export const pintarGravedad = (fuerza: number, activo: boolean): Pintor => (g, w, h) => {
   const c = hex(TONO_GRAVEDAD(fuerza));
   if (activo) { g.globalAlpha = 0.2; r(g, c, 0, 0, w, h); }
@@ -168,6 +186,15 @@ export function flechasGravedad(w: number, h: number, fuerza: number, fase: numb
     for (let k = 0; k < 3; k++) { const b = fuerza < 1 ? y + k : y - k; punto(x - k - 1, b, 1); punto(x + k, b, 1); }
   }
 }
+
+/** Marcador que da vuelta la gravedad: un aro con la flecha hacia donde se va a caer. */
+export const pintarGiro = (arriba: boolean): Pintor => (g, w, h) => {
+  const c = arriba ? '#2c8f86' : '#d99a36', m = Math.floor(w / 2), y0 = Math.floor(h / 2);
+  g.globalAlpha = 0.22; r(g, c, 2, 2, w - 4, h - 4); g.globalAlpha = 1;
+  r(g, c, 2, 0, w - 4, 2); r(g, c, 2, h - 2, w - 4, 2); r(g, c, 0, 2, 2, h - 4); r(g, c, w - 2, 2, 2, h - 4);
+  for (let i = 0; i < 4; i++) r(g, c, m - i - 1, arriba ? y0 - 4 + i : y0 + 3 - i, i * 2 + 2);
+  r(g, c, m - 1, arriba ? y0 : y0 - 4, 2, 4);
+};
 
 /** Impulsor que lanza a la derecha: una tabla que sube hacia ese lado. 10 de alto. */
 export const pintarImpulsor: Pintor = (g, w, h) => {
@@ -277,7 +304,7 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   r(g, '#dff3ea', 0, 0, w, h);
   g.drawImage(fondoMini, -((mejor * 40) % 200), h - FONDO.h + 16);
   g.save(); g.translate(-mejor * T, -f0);
-  const en = (p: Pintor, x: number, y: number, a: number, b: number, espejo = false) => { g.save(); g.translate(x + (espejo ? a : 0), y); if (espejo) g.scale(-1, 1); p(g, a, b); g.restore(); };
+  const en = (p: Pintor, x: number, y: number, a: number, b: number, espejo = false, techo = false) => { g.save(); g.translate(x + (espejo ? a : 0), y + (techo ? b : 0)); g.scale(espejo ? -1 : 1, techo ? -1 : 1); p(g, a, b); g.restore(); };
   const suelto = (clave: string, x: number, y: number) => pintarEn(g, SUELTOS[clave], x, y);
   const mundo = new Mundo(n, [1, 2]);
   // Un tablero vacío no dice nada: se dejan caer unas piezas.
@@ -288,13 +315,15 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
     en(pintarGravedad(q.fuerza, true), q.x, q.y, q.w, q.h);
     g.globalAlpha = 0.6; flechasGravedad(q.w, q.h, q.fuerza, 12, (x, y) => r(g, hex(TONO_GRAVEDAD(q.fuerza)), q.x + x, q.y + y)); g.globalAlpha = 1;
   }
-  pintarTerreno(g, mapa);
+  pintarTerreno(g, mapa, 0, n.objetos);
+  for (const q of rampasDe(n)) en(pintarRampa(q), q.x, q.y, q.w, q.h);
+  for (const q of f.giros) en(pintarGiro(q.arriba), q.x, q.y, q.w, q.h);
   mapa.forEach((fila, a) => [...fila].forEach((c, b) => {
-    const x = b * T, y = a * T;
+    const x = b * T, y = a * T, techo = '^S_'.includes(c) && cuelga(n, a, b);
     if (c === '<' || c === '>') en(pintarCinta(0), x, y, T, 7);
-    else if (c === '^') suelto('espina', x, y + 8);
-    else if (c === 'S') en(pintarHongo, x, y + 6, T, 10);
-    else if (c === '_') { en(pintarProhibido, x, y + 10, T, 6); suelto('calavera', x + 3, y); }
+    else if (c === '^') en((h) => pintarEn(h, SUELTOS.espina, 0, 0), x, techo ? y : y + 8, T, 8, false, techo);
+    else if (c === 'S') en(pintarHongo, x, techo ? y : y + 6, T, 10, false, techo);
+    else if (c === '_') { en(pintarProhibido, x, techo ? y : y + 10, T, 6, false, techo); suelto('calavera', x + 3, techo ? y + 8 : y); }
     else if (c === '=') en(pintarLosa, x, y, T, 8);
     else if (c === '-') en(pintarPasable, x, y, T, 8);
     else if (c === '!') en(pintarBandera(false, 0), x, y - 6, T, 22);
@@ -318,7 +347,7 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   for (const q of f.bloques) en(pintarCajon(q.de ? q.de - 1 : -1), q.x, q.y, q.w, q.h);
   for (const q of f.pisos) en(pintarPiso(false), q.x, q.y, T, 6);
   for (const q of f.canones) en(pintarCanon(false), q.x, q.y, T, T, q.dir < 0);
-  for (const q of f.botones) en(pintarBoton(false, q.fijo), q.x - 1, q.y - 4, q.w + 2, 8);
+  for (const q of f.botones) en(pintarBoton(false, q.fijo), q.x - 1, q.techo ? q.y : q.y - 4, q.w + 2, 8, false, q.techo);
   for (const q of f.bichos) if (q.clase) suelto(q.clase === 1 ? 'gomoso' : 'erizo', q.x, q.y); else en(pintarBicho(0), q.x, q.y, 12, 10, true);
   for (const q of f.ladrillos) en(pintarLadrillo(q.golpes), q.x, q.y, T, T);
   for (const q of f.grietas) en(pintarGrieta, q.x, q.y, T, T);
@@ -334,7 +363,7 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
     [...e.fijas].forEach((c, i) => { if (c !== '0') en(pintarCelda(Number(c) - 1), e.x + (i % e.w) * LADO, e.y + Math.floor(i / e.w) * LADO, LADO, LADO); });
   }
   for (const q of f.dianas) { g.save(); g.translate(q.x, q.y); g.scale(q.w / 10, q.h / 10); suelto('diana', 0, 0); g.restore(); }
-  for (const q of f.impulsores) en(pintarImpulsor, q.x, q.y - 5, q.w, 10, q.dir < 0);
+  for (const q of f.impulsores) en(pintarImpulsor, q.x, q.techo ? q.y : q.y - 5, q.w, 10, q.dir < 0, q.techo);
   for (const q of f.semillas) if (q.de) pintarEn(g, SUELTOS['semilla-propia'], q.x, q.y, tinte(q.de - 1)); else suelto('semilla', q.x, q.y);
   for (const q of f.relojes) suelto('reloj', q.x, q.y);
   for (const q of f.fantasmas) suelto('fantasma', q.x, q.y);
