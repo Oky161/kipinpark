@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta name="darkreader-lock">
 <title>KipinPark</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="estilo.css">
@@ -16,19 +18,18 @@
   <label>Tu nombre <input id="nombre" maxlength="12" autocomplete="off"></label>
   <button id="crear" disabled>Crear sala</button>
   <form id="unirse">
-    <label>Código <input id="entrada" maxlength="4" autocomplete="off" spellcheck="false"></label>
+    <label>Código <input id="entrada" maxlength="6" autocomplete="off" spellcheck="false"></label>
     <button id="entrar" disabled>Entrar</button>
   </form>
   <p id="aviso" role="status"></p>
-  <h2>Teclas</h2>
-  <div id="teclas"></div>
+  <small id="modo"></small>
+  <details><summary>Cambiar teclas</summary><div id="teclas"></div></details>
 </main>
 
 <main id="sala" class="panel">
   <p>Código de la sala</p>
   <h1 id="codigo"></h1>
   <button id="copiar">Copiar link</button> <span id="link"></span>
-  <ul id="gente"></ul>
   <div class="solo-host">
     <label>Nivel <select id="nivel"></select></label>
     <button id="empezar">Empezar</button>
@@ -36,11 +37,14 @@
   <p id="espera" role="status"></p>
 </main>
 
+<ul id="gente" aria-label="Jugadores"></ul>
+
 <header id="barra">
   <strong id="titulo"></strong> <span id="pista"></span>
   <span class="solo-host"><button id="reiniciar">Reiniciar</button> <button id="volver">Sala</button></span>
 </header>
 <button id="salir">Salir</button>
+<pre id="medidor" hidden></pre>
 <div id="cartel" role="status"></div>
 <script src="juego.js"></script>
 </body>

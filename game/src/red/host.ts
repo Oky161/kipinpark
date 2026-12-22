@@ -58,7 +58,7 @@ export class Host {
     let publicar = false;
     for (; this.resto >= PASO; this.resto -= PASO) {
       m.paso(this.entradas);
-      publicar = publicar || m.tick % 2 === 0 || m.fase !== 'jugando';
+      publicar = true;
     }
     if (m.fase === 'jugando') { if (publicar) this.publicar({ k: 'foto', f: m.foto() }); return; }
     if (!this.finEn) { this.finEn = ahora + PAUSA_FIN; this.publicar({ k: 'foto', f: m.foto() }); }

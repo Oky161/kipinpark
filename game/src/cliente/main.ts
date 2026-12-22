@@ -1,28 +1,33 @@
 import Phaser from 'phaser';
 import { Nivel } from '../sim/mundo';
 import { Host, Paquete } from '../red/host';
-import { Escena, VISTA } from './escena';
-import { COLORES } from './sprites';
+import type { Conexion, Eventos, Transporte } from '../red/conexion';
+import * as directo from '../red/p2p';
+import * as tunel from '../red/tunel';
+import { Sala, limpiarCodigo } from '../red/sala';
+import { Escena, ESCALA, VISTA } from './escena';
+import { lienzoKipin } from './sprites';
 import { ACCIONES, escuchar, nombreTecla, reasignar } from './teclas';
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
-interface Sala { codigo: string; yo: number; host: number; gente: { id: number; nombre: string }[] }
 
 let niveles: Nivel[] = [];
 let sala: Sala | null = null;
 let host: Host | null = null;
-let ws: WebSocket | null = null;
+let conexion: Conexion | null = null;
 let nivelActual = -1;
+let transporte: Transporte = directo;
 
 const escena = new Escena();
 new Phaser.Game({
-  type: Phaser.AUTO, parent: 'lienzo', width: VISTA.w, height: VISTA.h, pixelArt: true, scene: escena, banner: false,
+  type: Phaser.AUTO, parent: 'lienzo', width: VISTA.w * ESCALA, height: VISTA.h * ESCALA, scene: escena, banner: false,
+  // Píxeles nítidos pero con movimiento fino: `pixelArt: true` obligaría a redondear posiciones.
+  antialias: false, roundPixels: false, powerPreference: 'high-performance',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, audio: { noAudio: true }, input: { keyboard: false },
 });
 
 const mostrar = (p: 'inicio' | 'sala' | 'juego') => { document.body.dataset.pantalla = p; };
 const avisar = (s: string) => { $('aviso').textContent = s; };
-const enviar = (m: unknown) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
 const soyHost = () => !!sala && sala.host === sala.yo;
 
 function aplicar(p: Paquete): void {
@@ -42,14 +47,22 @@ function aplicar(p: Paquete): void {
   }
 }
 
+function figura(i: number, nombre = '', nota = ''): HTMLLIElement {
+  const li = document.createElement('li');
+  const texto = document.createElement('span');
+  texto.textContent = nombre;
+  const chico = document.createElement('small');
+  chico.textContent = nota;
+  li.append(chico, texto, lienzoKipin(i));
+  return li;
+}
+const pintarPortada = () => $('gente').replaceChildren(...Array.from({ length: 8 }, (_, i) => figura(i)));
+
 function pintarSala(): void {
   if (!sala) return;
   $('codigo').textContent = sala.codigo;
   $('gente').replaceChildren(...sala.gente.map((g) => {
-    const li = document.createElement('li');
-    li.textContent = g.nombre + (g.id === sala!.host ? ' (host)' : '') + (g.id === sala!.yo ? ' · vos' : '');
-    li.style.setProperty('--color', `#${COLORES[(g.id - 1) % COLORES.length].toString(16).padStart(6, '0')}`);
-    return li;
+    return figura(g.id - 1, g.nombre, g.id === sala!.yo ? 'vos' : g.id === sala!.host ? 'host' : '');
   }));
   document.body.classList.toggle('host', soyHost());
   $<HTMLButtonElement>('empezar').disabled = sala.gente.length < 2;
@@ -58,37 +71,43 @@ function pintarSala(): void {
 
 function cerrar(motivo: string): void {
   host?.cerrar(); host = null; sala = null; nivelActual = -1;
-  const viejo = ws; ws = null; viejo?.close();
+  conexion?.cerrar(); conexion = null;
   avisar(motivo);
+  pintarPortada();
   mostrar('inicio');
 }
 
-function conectar(primero: object): void {
-  if (ws) return;
+function conectar(abrir: (ev: Eventos) => Conexion): void {
+  if (conexion) return;
   avisar('Conectando…');
-  const s = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
-  s.onopen = () => enviar(primero);
-  s.onclose = () => { if (ws === s) cerrar('Se cortó la conexión.'); };
-  s.onmessage = (e) => {
-    const m = JSON.parse(e.data);
-    if (m.t === 'error' || m.t === 'fin') return cerrar(m.motivo);
-    if (m.t === 'host') return aplicar(m.d);
-    if (m.t === 'teclas') return host?.tecla(m.id, m.b);
-    if (m.t !== 'sala') return;
-    const nueva = !sala;
-    sala = m as Sala;
-    if (nueva) { avisar(''); mostrar('sala'); }
-    if (soyHost()) {
-      host ??= new Host(niveles, (p) => { aplicar(p); enviar({ t: 'host', d: p }); });
-      host.gente(sala.gente.map((g) => g.id));
-    }
-    pintarSala();
-  };
+  conexion = abrir({
+    fin: cerrar,
+    paquete: aplicar,
+    teclas: (id, b) => host?.tecla(id, b),
+    sala(s) {
+      const nueva = !sala;
+      sala = s;
+      if (nueva) { avisar(''); $('link').textContent = ''; mostrar('sala'); }
+      if (soyHost()) {
+        host ??= new Host(niveles, (p) => { aplicar(p); conexion?.publicar(p); });
+        host.gente(s.gente.map((g) => g.id));
+      }
+      pintarSala();
+    },
+  });
 }
+
+// F3: medidor de rendimiento.
+addEventListener('keydown', (e) => {
+  if (e.code !== 'F3') return;
+  e.preventDefault();
+  $('medidor').hidden = !$('medidor').hidden;
+});
+setInterval(() => { if (!$('medidor').hidden) $('medidor').textContent = escena.medir(); }, 500);
 
 escuchar((b) => {
   if (!sala) return;
-  if (host) host.tecla(sala.yo, b); else enviar({ t: 'teclas', b });
+  if (host) host.tecla(sala.yo, b); else conexion?.teclas(b);
 });
 
 function pintarTeclas(): void {
@@ -106,25 +125,31 @@ const codigo = $<HTMLInputElement>('entrada');
 nombre.value = localStorage.getItem('kipinpark.nombre') ?? '';
 codigo.value = new URLSearchParams(location.search).get('sala') ?? '';
 const yo = () => { localStorage.setItem('kipinpark.nombre', nombre.value); return nombre.value; };
-$('crear').onclick = () => conectar({ t: 'crear', nombre: yo() });
+$('crear').onclick = () => { const n = yo(); conectar((ev) => transporte.crear(n, ev)); };
 $('unirse').onsubmit = (e) => {
   e.preventDefault();
-  if (codigo.value.trim()) conectar({ t: 'entrar', codigo: codigo.value.trim(), nombre: yo() });
+  const c = limpiarCodigo(codigo.value), n = yo();
+  if (c) conectar((ev) => transporte.entrar(c, n, niveles.length, ev));
 };
 $('empezar').onclick = (e) => { (e.target as HTMLElement).blur(); host?.empezar(Number($<HTMLSelectElement>('nivel').value)); };
 $('reiniciar').onclick = (e) => { (e.target as HTMLElement).blur(); host?.reiniciar(); };
 $('volver').onclick = () => host?.esperar();
 $('salir').onclick = () => cerrar('');
 $('copiar').onclick = async () => {
-  const link = `${location.origin}/?sala=${sala?.codigo}`;
+  const link = new URL(`?sala=${sala?.codigo}`, location.href.split(/[?#]/)[0]).href;
   // El portapapeles solo existe en localhost o https.
   try { await navigator.clipboard.writeText(link); $('link').textContent = 'Link copiado'; } catch { $('link').textContent = link; }
 };
 
+addEventListener('pagehide', () => conexion?.cerrar());
 pintarTeclas();
+pintarPortada();
 mostrar('inicio');
-fetch('niveles.json').then((r) => r.json()).then((n: Nivel[]) => {
+const traer = (f: string) => fetch(f).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
+Promise.all([traer('niveles.json'), traer('modo.json')]).then(([n, m]: [Nivel[], { modo: string }]) => {
+  if (m.modo === 'tunel') transporte = tunel;
+  $('modo').textContent = m.modo === 'tunel' ? 'Modo túnel (pruebas)' : '';
   niveles = n;
   $('nivel').replaceChildren(...n.map((x, i) => new Option(`${i + 1}. ${x.nombre}`, String(i))));
   $<HTMLButtonElement>('crear').disabled = $<HTMLButtonElement>('entrar').disabled = false;
-}).catch(() => avisar('No se pudieron cargar los niveles.'));
+}).catch(() => avisar('No se pudo cargar el juego.'));

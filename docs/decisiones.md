@@ -9,7 +9,7 @@ Tomadas por el usuario el 2026-12-21.
 | Multijugador | Solo online |
 | Red | Un jugador es host: su navegador simula la partida |
 | Jugadores | 2 a 8; los niveles se adaptan a la cantidad |
-| Hosting | Primero en la PC del usuario, internet después |
+| Hosting | GitHub Pages, sin servidor propio; salas por WebRTC con PeerJS (reemplaza a la PC del usuario) |
 | Entrada | Sala con código, sin cuentas |
 | Desconexión | Se reinicia el nivel |
 | Creación de niveles | Solo Claude y archivos; sin editor. Los crean el usuario y Claude |
@@ -24,7 +24,9 @@ Tomadas por el usuario el 2026-12-21.
 
 ## Derivadas (elegidas por Claude, revisables)
 
-- El servidor Node solo sirve archivos y retransmite mensajes de la sala.
+- El servicio público de PeerJS solo presenta a los jugadores; la partida viaja directo entre navegadores.
+- `game/servidor/` queda para probar en local y para el modo túnel, que pidió el usuario para pruebas.
+- Códigos de sala de 6 caracteres; host e invitados validan todo lo que reciben.
 - Si se va el host, se cierra la sala. Si queda un solo jugador, se vuelve a la sala de espera.
 - Quien entra con la partida empezada también reinicia el nivel, para que se readapte.
 - Un personaje con otro encima no puede saltar.

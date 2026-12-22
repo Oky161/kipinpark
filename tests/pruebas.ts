@@ -2,6 +2,10 @@
 import assert from 'assert';
 import fs from 'fs';
 import path from 'path';
+import http from 'http';
+import { LIMITES, WebSocket, montarRelevo } from '../game/servidor/relevo';
+import { Reproductor } from '../game/src/cliente/reproductor';
+import { Anfitrion, Canal, Sala, leerPaquete, leerSala } from '../game/src/red/sala';
 import { Mundo, Nivel, Jugador, validar, escalar, T, IZQ, DER, SALTAR, ENTRAR } from '../game/src/sim/mundo';
 
 const dir = path.join(__dirname, '../../levels');
@@ -83,6 +87,65 @@ prueba('las espinas hacen perder', () => {
   assert.strictEqual(m.fase, 'derrota');
 });
 
+prueba('el movimiento se ve parejo aunque la red sea irregular', () => {
+  const r = new Reproductor();
+  const demora = (i: number) => 10 + ((i * 7919) % 25);
+  const llegadas = Array.from({ length: 600 }, (_, i) => ({ tick: i, en: i * (1000 / 60) + demora(i) }));
+  let k = 0, antes = NaN, peor = 0, atraso = 0;
+  for (let t = 0; t < 9500; t += 1000 / 60) {
+    while (k < llegadas.length && llegadas[k].en <= t) { r.agregar({ tick: llegadas[k].tick } as any, llegadas[k].en); k++; }
+    const v = r.mirar(t);
+    if (!v) continue;
+    const pos = v.a.tick + (v.b.tick - v.a.tick) * v.k;
+    if (t > 3000) { peor = Math.max(peor, Math.abs(pos - antes - 1)); atraso = Math.max(atraso, t - pos * (1000 / 60)); }
+    antes = pos;
+  }
+  assert(peor < 0.5, `salto de ${peor.toFixed(2)} pasos`);
+  assert(atraso < 80, `atraso de ${atraso.toFixed(0)} ms`);
+  return `(salto máx ${peor.toFixed(2)} pasos, atraso ${atraso.toFixed(0)} ms)`;
+});
+
+const sala = () => {
+  const teclas: number[][] = [];
+  let ultima: Sala | null = null;
+  const a = new Anfitrion('ABC234', 'Host', (s) => { ultima = s; }, (id, b) => teclas.push([id, b]));
+  const sumar = (nombre: unknown = 'Bot') => {
+    const c = { recibido: [] as any[], cerrado: false, enviar(m: unknown) { this.recibido.push(m); }, cerrar() { this.cerrado = true; } };
+    a.abrir(c as Canal, 0); a.recibir(c as Canal, { t: 'hola', nombre }, 0);
+    return c;
+  };
+  return { a, teclas, sumar, gente: () => ultima!.gente };
+};
+prueba('la sala admite 8, rechaza al noveno y reusa lugares', () => {
+  const s = sala();
+  const cs = Array.from({ length: 7 }, () => s.sumar());
+  assert.strictEqual(s.gente().length, 8);
+  assert.deepStrictEqual(s.sumar().recibido, [{ t: 'error', motivo: 'llena' }]);
+  s.a.cerrar(cs[2]);
+  assert.strictEqual(s.gente().length, 7);
+  s.sumar();
+  assert.deepStrictEqual(s.gente().map((g) => g.id).sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
+});
+prueba('la sala frena abusos y datos inválidos', () => {
+  const s = sala();
+  const largo = s.sumar('x'.repeat(5000));
+  s.sumar({ malo: 1 });
+  assert.deepStrictEqual(s.gente().map((g) => g.nombre), ['Host', 'x'.repeat(12), 'Kipin']);
+  s.a.recibir(largo, { t: 'teclas', b: 999 }, 0);
+  s.a.recibir(largo, { t: 'teclas', b: 'x' }, 0);
+  assert.deepStrictEqual(s.teclas, [[2, 999 & 15]]);
+  for (let i = 0; i < 200; i++) s.a.recibir(largo, { t: 'vivo' }, 1);
+  assert(largo.cerrado);
+  assert.strictEqual(s.gente().length, 2);
+  s.a.latido(60000);
+  assert.strictEqual(s.gente().length, 1);
+});
+prueba('el invitado descarta paquetes rotos y acepta los reales', () => {
+  for (const p of [null, 5, {}, { k: 'nivel', n: 99 }, { k: 'foto', f: { tick: 1, fase: 'jugando' } }]) assert.strictEqual(leerPaquete(p, 5), null);
+  assert.strictEqual(leerSala({ codigo: 'A', yo: 1, host: 1, gente: [{ id: 77, nombre: 'x' }] }), null);
+  for (const n of niveles) assert(leerPaquete(JSON.parse(JSON.stringify({ k: 'foto', f: new Mundo(n, [1, 2]).foto() })), 5));
+});
+
 niveles.forEach((nivel, k) => {
   prueba(`formato ${nivel.id}`, () => assert.deepStrictEqual(validar(nivel), []));
   if (!planes[k]) return;
@@ -98,4 +161,43 @@ niveles.forEach((nivel, k) => {
     return `(${(m.tick / 60).toFixed(0)} s)`;
   });
 });
-if (fallas) { console.log(`${fallas} fallas`); process.exit(1); }
+
+async function probarRelevo(): Promise<void> {
+  const s = http.createServer();
+  const wss = montarRelevo(s);
+  await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
+  const puerto = (s.address() as any).port;
+  const abrir = (q: string, origin = `http://127.0.0.1:${puerto}`) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${puerto}/sala?${q}`, { origin });
+    const cola: any[] = [], esperan: ((m: any) => void)[] = [];
+    ws.on('message', (d) => { const m = JSON.parse(d.toString()); const f = esperan.shift(); if (f) f(m); else cola.push(m); });
+    ws.on('error', () => {});
+    const fin = new Promise<string>((r) => ws.on('close', (_c, motivo) => r(motivo.toString())));
+    const proximo = () => new Promise<any>((r) => { if (cola.length) r(cola.shift()); else esperan.push(r); });
+    return { ws, proximo, fin, mandar: (o: unknown) => ws.send(JSON.stringify(o)) };
+  };
+  try {
+    const host = abrir('crear=1');
+    const { codigo } = await host.proximo();
+    assert(/^[A-Z2-9]{6}$/.test(codigo));
+    const g = abrir(`entrar=${codigo}`);
+    assert.deepStrictEqual(await host.proximo(), { n: 1, abre: true });
+    g.mandar({ t: 'hola' });
+    assert.deepStrictEqual(await host.proximo(), { n: 1, m: { t: 'hola' } });
+    host.mandar({ n: 1, m: { t: 'vivo' } });
+    assert.deepStrictEqual(await g.proximo(), { t: 'vivo' });
+    for (let i = 0; i <= LIMITES.mensajesInvitado; i++) g.mandar({ t: 'vivo' });
+    assert.strictEqual(await g.fin, 'Demasiados mensajes.');
+    assert.strictEqual(await abrir('crear=1', 'http://otra.pagina').fin, '');
+    for (let i = 0; i < LIMITES.fallosPorMinuto; i++) assert.strictEqual(await abrir('entrar=AAAAAA').fin, 'No existe una sala con ese código.');
+    assert.strictEqual(await abrir(`entrar=${codigo}`).fin, 'Demasiados intentos. Esperá un minuto.');
+  } finally {
+    wss.clients.forEach((c) => c.terminate());
+    wss.close(); s.close();
+  }
+}
+const limite = new Promise<void>((_r, no) => setTimeout(() => no(new Error('tardó demasiado')), 10000).unref());
+Promise.race([probarRelevo(), limite])
+  .then(() => console.log('ok     el relevo del túnel conecta y frena abusos'))
+  .catch((e) => { fallas++; console.log(`FALLA  relevo del túnel: ${e.message}`); })
+  .then(() => { if (fallas) console.log(`${fallas} fallas`); process.exit(fallas ? 1 : 0); });

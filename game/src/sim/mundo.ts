@@ -293,7 +293,10 @@ export class Mundo {
   foto(): Foto {
     return {
       tick: this.tick, fase: this.fase, abierto: this.abierto, farol: { ...this.farol },
-      js: this.jugadores.map(({ id, x, y, dir, piso, andando, dentro }) => ({ id, x, y, dir, piso, andando, dentro })),
+      // Con la fracción acumulada: la física va por píxeles enteros, el dibujo no.
+      js: this.jugadores.map(({ id, x, y, restoX, restoY, dir, piso, andando, dentro }) => ({
+        id, x: x + restoX, y: piso ? y : y + Math.round(restoY * 100) / 100, dir, piso, andando, dentro,
+      })),
       bloques: this.bloques.map(({ x, y, w, h, pide, hay }) => ({ x, y, w, h, pide, hay })),
       ascensores: this.ascensores.map(({ x, y, w, h, pide, hay, trabado }) => ({ x, y, w, h, pide, hay, trabado })),
       botones: this.botones.map(({ x, y, w, pide, hay, activo }) => ({ x, y, w, pide, hay, activo })),

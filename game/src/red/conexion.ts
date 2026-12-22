@@ -1,0 +1,20 @@
+import type { Sala } from './sala';
+import type { Paquete } from './host';
+
+export interface Eventos {
+  sala(s: Sala): void;
+  paquete(p: Paquete): void;
+  teclas(id: number, b: number): void;
+  fin(motivo: string): void;
+}
+export interface Conexion { teclas(b: number): void; publicar(p: Paquete): void; cerrar(): void }
+
+/** Una forma de conectarse: directa (p2p.ts) o por túnel (tunel.ts). */
+export interface Transporte {
+  crear(nombre: string, ev: Eventos): Conexion;
+  entrar(codigo: string, nombre: string, niveles: number, ev: Eventos): Conexion;
+}
+
+export const COLA_MAX = 64 * 1024;
+export const ESPERA = 15000;
+export const SILENCIO = 12000;

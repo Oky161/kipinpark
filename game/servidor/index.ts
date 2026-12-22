@@ -1,101 +1,51 @@
-// Sirve el juego y retransmite mensajes dentro de cada sala. No simula nada: eso lo hace el host.
+// npm start: entrega los mismos archivos que GitHub Pages (modo directo).
+// npm run tunel: además releva las partidas y abre un link público temporal con cloudflared.
 import http from 'http';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
-import { randomInt } from 'crypto';
-import { WebSocketServer, WebSocket } from 'ws';
+import { spawn } from 'child_process';
+import { montarRelevo } from './relevo';
 
-const PUERTO = Number(process.env.PORT) || 8080;
-const MAX = 8;
+const TUNEL = process.argv.includes('--tunel');
+const SIN_LINK = process.argv.includes('--sin-link');
+const PUERTO = Number(process.env.PORT) || (TUNEL ? 8081 : 8080);
 const RAIZ = path.join(__dirname, 'publico');
 const TIPOS: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8' };
-const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-
-interface Cliente { ws: WebSocket; id: number; nombre: string; vivo: boolean; sala?: Sala }
-interface Sala { codigo: string; host: Cliente; gente: Cliente[] }
-const salas = new Map<string, Sala>();
 
 const servidor = http.createServer((req, res) => {
   const ruta = (req.url ?? '/').split('?')[0];
   const archivo = ruta === '/' ? 'index.html' : ruta.slice(1);
   // Solo nombres simples: no hay subcarpetas que servir.
   if (!/^[\w-]+\.(html|js|css|json)$/.test(archivo)) { res.writeHead(404).end(); return; }
+  const cabeceras = { 'Content-Type': TIPOS[path.extname(archivo)], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' };
+  if (archivo === 'modo.json') { res.writeHead(200, cabeceras).end(JSON.stringify({ modo: TUNEL ? 'tunel' : 'directo' })); return; }
   fs.readFile(path.join(RAIZ, archivo), (err, datos) => {
     if (err) { res.writeHead(404).end(); return; }
-    res.writeHead(200, { 'Content-Type': TIPOS[path.extname(archivo)], 'Cache-Control': 'no-cache' }).end(datos);
+    res.writeHead(200, cabeceras).end(datos);
   });
 });
 
-const enviar = (c: Cliente, m: unknown) => { if (c.ws.readyState === WebSocket.OPEN) c.ws.send(JSON.stringify(m)); };
-
-function avisar(s: Sala): void {
-  const gente = s.gente.map(({ id, nombre }) => ({ id, nombre }));
-  for (const c of s.gente) enviar(c, { t: 'sala', codigo: s.codigo, yo: c.id, host: s.host.id, gente });
-}
-
-function salir(c: Cliente): void {
-  const s = c.sala;
-  if (!s) return;
-  c.sala = undefined;
-  s.gente = s.gente.filter((x) => x !== c);
-  if (s.host === c) {
-    salas.delete(s.codigo);
-    for (const x of s.gente) { x.sala = undefined; enviar(x, { t: 'fin', motivo: 'El host cerró la sala.' }); }
-  } else avisar(s);
-}
-
-function recibir(c: Cliente, m: any): void {
-  const s = c.sala;
-  if (!s && (m.t === 'crear' || m.t === 'entrar')) {
-    c.nombre = String(m.nombre ?? '').trim().slice(0, 12) || 'Kipin';
-    if (m.t === 'crear') {
-      let codigo: string;
-      do codigo = Array.from({ length: 4 }, () => LETRAS[randomInt(LETRAS.length)]).join(''); while (salas.has(codigo));
-      c.id = 1;
-      c.sala = { codigo, host: c, gente: [c] };
-      salas.set(codigo, c.sala);
-    } else {
-      const destino = salas.get(String(m.codigo ?? '').toUpperCase());
-      if (!destino) return enviar(c, { t: 'error', motivo: 'No existe una sala con ese código.' });
-      if (destino.gente.length >= MAX) return enviar(c, { t: 'error', motivo: 'La sala está llena.' });
-      c.id = 1;
-      while (destino.gente.some((x) => x.id === c.id)) c.id++;
-      c.sala = destino;
-      destino.gente.push(c);
-    }
-    avisar(c.sala);
-  } else if (s && m.t === 'salir') salir(c);
-  else if (s && m.t === 'host' && s.host === c) {
-    for (const x of s.gente) if (x !== c) enviar(x, { t: 'host', d: m.d });
-  } else if (s && m.t === 'teclas' && s.host !== c && Number.isInteger(m.b)) enviar(s.host, { t: 'teclas', id: c.id, b: m.b & 15 });
-}
-
-const wss = new WebSocketServer({ server: servidor, maxPayload: 32 * 1024 });
-const clientes = new Set<Cliente>();
-wss.on('connection', (ws) => {
-  const c: Cliente = { ws, id: 0, nombre: '', vivo: true };
-  clientes.add(c);
-  ws.on('pong', () => { c.vivo = true; });
-  ws.on('message', (datos) => {
-    try {
-      const m = JSON.parse(datos.toString());
-      if (m && typeof m === 'object') recibir(c, m);
-    } catch { ws.close(); }
+function abrirLink(): void {
+  const p = spawn('cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PUERTO}`], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let visto = false;
+  let texto = '';
+  p.stderr.on('data', (d) => {
+    if (visto) return;
+    texto = (texto + d).slice(-8000);
+    const link = /https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/.exec(texto);
+    if (link) { visto = true; console.log(`\nLink para tus amigos: ${link[0]}\nEntrá vos también por ahí. Ctrl+C lo cierra.\n`); }
   });
-  ws.on('error', () => ws.terminate());
-  ws.on('close', () => { clientes.delete(c); salir(c); });
-});
-setInterval(() => {
-  for (const c of clientes) {
-    if (!c.vivo) c.ws.terminate();
-    else { c.vivo = false; c.ws.ping(); }
-  }
-}, 5000);
+  p.on('error', () => console.log('\nFalta cloudflared, así que no hay link público. Instalalo y volvé a abrir la terminal:\n  winget install --id Cloudflare.cloudflared\n'));
+  p.on('exit', (c) => { if (c !== null) { console.log(`El túnel se cerró (código ${c}).`); if (!visto) console.log(texto); } });
+  process.on('exit', () => p.kill());
+  process.on('SIGINT', () => process.exit());
+}
 
+if (TUNEL) montarRelevo(servidor);
 servidor.on('error', (e) => { console.error(`No se pudo abrir el puerto ${PUERTO}: ${e.message}`); process.exit(1); });
-servidor.listen(PUERTO, () => {
-  console.log(`KipinPark en http://localhost:${PUERTO}`);
-  for (const redes of Object.values(os.networkInterfaces()))
-    for (const r of redes ?? []) if (r.family === 'IPv4' && !r.internal) console.log(`En tu red: http://${r.address}:${PUERTO}`);
-});
+const listo = () => {
+  console.log(`KipinPark (modo ${TUNEL ? 'túnel' : 'directo'}) en http://localhost:${PUERTO}`);
+  if (TUNEL && !SIN_LINK) abrirLink();
+};
+// Con túnel solo se escucha en esta PC: de afuera se entra únicamente por el link.
+if (TUNEL) servidor.listen(PUERTO, '127.0.0.1', listo); else servidor.listen(PUERTO, listo);

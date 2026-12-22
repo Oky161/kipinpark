@@ -14,8 +14,10 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 
 ## Código (`game/`)
 - `src/sim/mundo.ts`: física y mecánicas, pura y sin Phaser ni red. Incluye `validar()` para niveles.
-- `src/red/host.ts`: simulación a 60 Hz en el navegador del host; publica fotos a 30 Hz.
-- `src/cliente/`: menús, teclas, sprites en código y dibujo. `servidor/`: archivos y salas.
+- `src/red/host.ts`: simulación a 60 Hz en el navegador del host; publica fotos a 60 Hz.
+- `src/red/sala.ts`: reglas y validación de la sala, sin red. `src/red/p2p.ts` (directo, PeerJS) y `src/red/tunel.ts` (relevo) cumplen la misma interfaz, en `conexion.ts`; `modo.json` decide cuál se usa.
+- `src/cliente/`: menús, teclas, sprites en código y dibujo. `servidor/`: archivos para probar en local y `relevo.ts`, el relevo con límites del modo túnel.
+- `.github/workflows/pages.yml`: prueba, compila y publica en GitHub Pages con cada push.
 - Comandos, desde `game/`: `npm start` (puerto 8080), `npm test`, `npm run check`.
 - Node 14: no subir esbuild, typescript ni phaser sin revisar compatibilidad.
 

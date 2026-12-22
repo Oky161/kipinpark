@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "kipinpark", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "game", "start"], "port": 8080 }
+    { "name": "kipinpark", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "game", "start"], "port": 8080 },
+    { "name": "tunel-local", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "game", "run", "tunel", "--", "--sin-link"], "port": 8081 }
   ]
 }
