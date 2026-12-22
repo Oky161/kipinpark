@@ -25,7 +25,7 @@ if (process.argv.includes('--test')) {
   esbuild.buildSync({ ...nodo, entryPoints: [en('../tests/pruebas.ts')], outfile: en('dist/pruebas.js') });
 } else {
   for (const f of fs.readdirSync(en('publico'))) fs.copyFileSync(en('publico', f), en('dist/publico', f));
-  const pagina = fs.readFileSync(en('publico/index.html'), 'utf8').replace(/(estilo\.css|juego\.js)"/g, `$1?v=${version}"`);
+  const pagina = fs.readFileSync(en('publico/index.html'), 'utf8').replace(/(estilo\.css|juego\.js|icono\.svg)"/g, `$1?v=${version}"`);
   fs.writeFileSync(en('dist/publico/index.html'), pagina);
   fs.writeFileSync(en('dist/publico/version.json'), JSON.stringify({ v: version }));
   esbuild.buildSync({ define, bundle: true, minify: true, target: 'es2020', logLevel: 'warning',

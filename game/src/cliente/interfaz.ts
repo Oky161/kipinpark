@@ -60,10 +60,10 @@ export function pintarTitulo(c: HTMLCanvasElement): void {
 
 /** Alto del suelo del menú, en píxeles dibujados. */
 const SUELO = 18;
-/** Lo que ocupa la interfaz sin agrandar, contando los jugadores parados abajo. */
-const DISENO = { w: 1000, h: 630 };
-/** Cuánto agrandar los menús en esta ventana. De a medios: así los píxeles quedan parejos. */
-export const escala = () => Math.max(1, Math.floor(Math.min(innerWidth / DISENO.w, innerHeight / DISENO.h) * 2) / 2);
+/** Lo que ocupa la interfaz sin agrandar, contando los jugadores parados abajo y algo de aire. */
+const DISENO = { w: 1140, h: 720 };
+/** Cuánto agrandar los menús en esta ventana. De a cuartos, para que los píxeles queden casi parejos. */
+export const escala = () => Math.max(1, Math.floor(Math.min(innerWidth / DISENO.w, innerHeight / DISENO.h) * 4) / 4);
 function escalar(): void {
   const raiz = document.documentElement;
   raiz.style.setProperty('--k', String(escala()));

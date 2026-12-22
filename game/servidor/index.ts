@@ -10,13 +10,13 @@ const TUNEL = process.argv.includes('--tunel');
 const SIN_LINK = process.argv.includes('--sin-link');
 const PUERTO = Number(process.env.PORT) || (TUNEL ? 8081 : 8080);
 const RAIZ = path.join(__dirname, 'publico');
-const TIPOS: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8' };
+const TIPOS: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8' };
 
 const servidor = http.createServer((req, res) => {
   const ruta = (req.url ?? '/').split('?')[0];
   const archivo = ruta === '/' ? 'index.html' : ruta.slice(1);
   // Solo nombres simples: no hay subcarpetas que servir.
-  if (!/^[\w-]+\.(html|js|css|json)$/.test(archivo)) { res.writeHead(404).end(); return; }
+  if (!/^[\w-]+\.(html|js|css|svg|json)$/.test(archivo)) { res.writeHead(404).end(); return; }
   const cabeceras = { 'Content-Type': TIPOS[path.extname(archivo)], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' };
   if (archivo === 'modo.json') { res.writeHead(200, cabeceras).end(JSON.stringify({ modo: TUNEL ? 'tunel' : 'directo' })); return; }
   fs.readFile(path.join(RAIZ, archivo), (err, datos) => {

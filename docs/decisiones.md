@@ -39,7 +39,8 @@ Tomadas por el usuario el 2026-12-21.
 | Contador del puente | Se ve en el puente, no en el botón |
 | Estilo | Minimalista en todo (menús, sala y sprites): ni un rectángulo de un solo color ni algo muy detallado. Los menús tienen que parecer de un juego, no un formulario |
 | Nombres | Chicos, sobre cada personaje y de su color; cortos para que nadie abuse. No tienen que tapar el juego |
-| Tamaño de los menús | Relativo a la ventana, para que no queden chicos en monitores grandes |
+| Tamaño de los menús | Relativo a la ventana, para que no queden chicos en monitores grandes, pero con aire alrededor |
+| Ícono de la pestaña | El kipin naranja |
 | Inicio | Simétrico: todo centrado sobre un mismo eje |
 | Quién sos | En la sala, una flechita sobre tu personaje en vez de "vos" |
 | Selector de niveles | Separado por contenido y ordenado por dificultad |
