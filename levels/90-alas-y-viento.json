@@ -1,0 +1,34 @@
+{
+  "nombre": "Alas y viento",
+  "pista": "Los botones prenden el viento: primero hacia arriba y después hacia adelante. Los que cruzan ayudan a los demás.",
+  "reglas": {"reaparecer":true},
+  "mapa": [
+    ".....................................................................................................",
+    ".....................................................................................................",
+    ".....................................................................................................",
+    "....................BBBBBBBBBBBBBBBBBB...............................................................",
+    ".................AAABBBBBBBBBBBBBBBBBB................VVV............................................",
+    ".................AAABBBBBBBBBBBBBBBBBB................VVV######......................................",
+    ".................AAABBBBBBBBBBBBBBBBBB................VVV######......................................",
+    ".................AAABBBBBBBBBBBBBBBBBB................VVV######......................................",
+    ".................AAABBBBBBBBBBBBBBBBBB................VVV######......................................",
+    ".P...d...p.q.....AAACCCCCCCCCCCCCCCCC.....r.s...!.....VVV######...................tt..!....L....G....",
+    "###############..AAACCCCCCCCCCCCCCCCC.#########################EEEEEEEEEEEEEE########################",
+    "###############..AAACCCCCCCCCCCCCCCCC.#########################..............########################",
+    "###############..AAACCCCCCCCCCCCCCCCC.#########################..............########################",
+    "###############..AAACCCCCCCCCCCCCCCCC.#########################..............########################"
+  ],
+  "objetos": {
+    "d": {"tipo":"poder","da":"planear","cuantos":1},
+    "p": {"tipo":"boton","canal":"a","requiere":1,"modo":"mantener"},
+    "q": {"tipo":"boton","canal":"b","requiere":1,"modo":"mantener"},
+    "A": {"tipo":"viento","dir":"arriba","canal":"a"},
+    "B": {"tipo":"viento","dir":"der","canal":"b"},
+    "C": {"tipo":"viento","dir":"arriba","canal":"c"},
+    "r": {"tipo":"boton","canal":"a","requiere":1,"modo":"mantener"},
+    "s": {"tipo":"boton","canal":"c","requiere":1,"modo":"mantener"},
+    "V": {"tipo":"viento","dir":"arriba"},
+    "E": {"tipo":"puente","canal":"z"},
+    "t": {"tipo":"boton","canal":"z","requiere":2,"modo":"fijo"}
+  }
+}

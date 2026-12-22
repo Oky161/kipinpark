@@ -7,7 +7,7 @@
     { "nombre": "Poderes", "niveles": ["16-paso-de-luna", "23-escudo", "26-chicos-y-grandes", "27-aleteo"] },
     { "nombre": "Pelotas y piezas", "niveles": ["32-pelota", "35-ladrillos", "36-una-para-cada-uno", "37-a-encastrar", "83-el-muro"] },
     { "nombre": "A saltos", "niveles": ["39-cada-uno-la-suya", "41-liviano-y-pesado", "40-un-reloj-cada-uno", "42-por-el-aire", "43-semillas-en-el-aire"] },
-    { "nombre": "Cada uno lo suyo", "niveles": ["44-botas-y-guantes", "45-casco", "48-todos-al-carro", "46-con-alas", "47-cada-uno-lo-suyo", "49-frenen-a-tiempo"] },
+    { "nombre": "Cada uno lo suyo", "niveles": ["44-botas-y-guantes", "45-casco", "48-todos-al-carro", "46-con-alas", "47-cada-uno-lo-suyo", "88-lanzar-el-casco", "49-frenen-a-tiempo", "90-alas-y-viento", "89-carro-a-oscuras"] },
     { "nombre": "Patas para arriba", "niveles": ["50-cuesta-arriba", "52-por-el-techo", "54-el-iman", "53-unos-arriba-otros-abajo", "51-hagan-pie", "55-todos-de-cabeza"] },
     { "nombre": "Sin ayuda", "niveles": ["57-rayos-seguidos", "59-piso-que-se-va", "58-rebotes", "56-con-cuidado", "60-quietos-y-calaveras", "61-al-derecho-y-al-reves"] },
     { "nombre": "Bajo presión", "niveles": ["12-quietos", "19-camara-en-movimiento", "13-a-oscuras", "31-contra-reloj", "14-se-viene-la-niebla", "34-todo-junto"] }
