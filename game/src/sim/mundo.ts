@@ -33,7 +33,7 @@ export { acostado } from './geometria';
 export { enFase, jefeDe } from './fases';
 export { cuelga, escalar, invertible, mando, parte, rampasDe, usaAccion } from './nivel';
 export { validar } from './validar';
-export type { Caja, Cantidad, Da, Fase, Foto, Jugador, Nivel, Objeto, ObjetoJefe, Rampa, Reglas, Tamano } from './tipos';
+export type { Caja, Cantidad, Da, Fase, Foto, Jugador, Nivel, Objeto, ObjetoJefe, Rampa, Reglas, Tamano, Tiempos } from './tipos';
 
 /** Desde dónde se arma un nivel con jefe: en qué fase y cuántos pasos van desde que empezó. */
 export interface Desde { fase: number; tick: number }

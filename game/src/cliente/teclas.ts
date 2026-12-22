@@ -32,7 +32,8 @@ export function noReasignar(): void { esperando = null; }
 const bitDe = (code: string) => ACCIONES.find((a) => mapa[a.id] === code)?.bit ?? 0;
 addEventListener('keydown', (e) => {
   if (esperando) { e.preventDefault(); const f = esperando; esperando = null; f(e.code); return; }
-  if (e.target instanceof HTMLInputElement) return;
+  // Con un cartel abierto las teclas son para recorrerlo.
+  if (e.target instanceof HTMLInputElement || document.querySelector('dialog[open]')) return;
   const b = bitDe(e.code);
   if (b) { e.preventDefault(); poner(bits | b); }
 });

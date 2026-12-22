@@ -15,6 +15,12 @@ export function ganar(id: string): void {
   if (g.has(id)) return;
   localStorage.setItem(CLAVE, JSON.stringify([...g.add(id)]));
 }
+/** Récord de este navegador en un modo sin fin. */
+export function recordDe(id: string): number {
+  let v = 0;
+  try { v = Number(localStorage.getItem(`tukipark.record.${id}`)); } catch { /* sin almacenamiento */ }
+  return Number.isFinite(v) ? Math.max(0, v) : 0;
+}
 type Puesto = Pick<Nivel, 'id' | 'modo' | 'mundo'>;
 /** Está abierto el primero de cada mundo, lo ya ganado y lo que sigue a un ganado. Los modos aparte, siempre. */
 export const abierto = (niveles: Puesto[], i: number, g: Set<string>): boolean =>

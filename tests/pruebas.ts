@@ -21,6 +21,8 @@ import './reglas/jefes';
 import './reglas/pelotas';
 import './reglas/modos';
 import './reglas/individuales';
+import './reglas/logros';
+import './reglas/medallas';
 import './campana';
 import { pruebaConRed, terminar } from './marco';
 import { probarRelevo } from './reglas/relevo';

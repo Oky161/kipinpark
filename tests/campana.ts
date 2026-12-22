@@ -2,9 +2,9 @@
 import assert from 'assert';
 import { Mundo, Nivel, usaAccion, validar } from '../game/src/sim/mundo';
 import type { Etapa } from './bots';
-import { encastrador } from './encastrador';
+import { completar, encastrarTodo } from './completar';
 import { Huella, comprobar, rotos } from './huella';
-import { correr, niveles, prueba } from './marco';
+import { niveles, prueba } from './marco';
 import { planes } from './planes/indice';
 
 const nombre = (n: Nivel) => n.id.replace('.json', '');
@@ -27,18 +27,7 @@ for (const nivel of niveles) {
 }
 
 function jugar(nivel: Nivel, n: number, plan: Etapa[]): string {
-  const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1)), h = new Huella();
-  h.mirar(m);
-  plan.forEach((etapa, e) => {
-    let t = 0;
-    while (!etapa.hasta(m)) {
-      correr(m, 1, etapa.bot); h.mirar(m);
-      if (m.fase === 'derrota' || ++t > 7000) {
-        const donde = JSON.stringify(m.jugadores.map((j) => [j.id, j.x, j.y, j.dentro, j.muerto]));
-        throw new Error(`etapa ${e}, ${m.fase}, tick ${m.tick}, ${donde} farol ${m.farol.de} semillas ${JSON.stringify(m.semillas)}`);
-      }
-    }
-  });
+  const h = new Huella(), m = completar(nivel, n, plan, (w) => h.mirar(w));
   comprobar(`${nivel.id} con ${n}`, h);
   return `(${segundos(m)})`;
 }
@@ -46,9 +35,7 @@ function jugar(nivel: Nivel, n: number, plan: Etapa[]): string {
 /** Se puede perder: alcanza con ganar uno de varios intentos. */
 function tablero(nivel: Nivel, n: number): string {
   for (let azar = 1; azar <= 8; azar++) {
-    const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1), azar), bot = encastrador(), h = new Huella();
-    h.mirar(m);
-    while (m.fase === 'jugando') { correr(m, 1, (_m, j) => bot(m, j.id)); h.mirar(m); }
+    const h = new Huella(), m = encastrarTodo(nivel, n, azar, (w) => h.mirar(w));
     if (m.fase !== 'victoria') continue;
     comprobar(`${nivel.id} con ${n}`, h);
     return `(${segundos(m)}, al intento ${azar})`;

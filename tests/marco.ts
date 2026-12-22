@@ -9,11 +9,12 @@ import type { Bot } from './bots';
 import { Huella, anotar, comprobar } from './huella';
 
 /** Todos los niveles, por nombre de archivo. */
+const { APARTE, leerNiveles } = require('../game/niveles') as { APARTE: string[]; leerNiveles(dir: string): Nivel[] };
 const carpeta = path.join(__dirname, '../../levels');
-export const niveles: Nivel[] = fs.readdirSync(carpeta).filter((f) => f.endsWith('.json') && f !== 'orden.json').sort()
+export const niveles: Nivel[] = fs.readdirSync(carpeta).filter((f) => f.endsWith('.json') && !APARTE.includes(f)).sort()
   .map((f) => ({ id: f, ...JSON.parse(fs.readFileSync(path.join(carpeta, f), 'utf8')) }));
 /** Los mismos en el orden del juego, como los arma la compilación. */
-export const enOrden = (): Nivel[] => require('../game/niveles').leerNiveles(carpeta);
+export const enOrden = (): Nivel[] => leerNiveles(carpeta);
 export const modo = (id: string, n: number, azar = 7) =>
   new Mundo(niveles.find((x) => x.id.startsWith(id))!, Array.from({ length: n }, (_, i) => i + 1), azar);
 

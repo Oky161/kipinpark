@@ -7,10 +7,11 @@ import { Escena } from '../dibujo/escena';
 import { limpiarHud, pintarHud } from '../dibujo/hud';
 import { colorTexto } from '../dibujo/sprites';
 import { esElUltimo, jugando, laSala, losNiveles, pausar, persona, reiniciar, volverALaSala } from '../partida';
-import { ganar } from '../progreso';
+import { ganar, recordDe } from '../progreso';
 import { $, alTocar, mostrar } from './comun';
 import { ajustando, ajustar } from './configuracion';
 import { rotulo } from './niveles';
+import { contarFoto, empezarCuenta } from './premio';
 
 const escena = new Escena();
 const hud = $<HTMLCanvasElement>('estado');
@@ -36,11 +37,10 @@ function crearLienzo(): void {
   addEventListener('resize', encajar);
 }
 
-/** Récord de este navegador en un modo sin fin. */
+/** Anota el puntaje si es el mejor, y devuelve el récord. */
 function record(id: string, puntos: number): number {
-  const clave = `tukipark.record.${id}`;
-  const mejor = Math.max(puntos, Number(localStorage.getItem(clave)) || 0);
-  localStorage.setItem(clave, String(mejor));
+  const mejor = Math.max(puntos, recordDe(id));
+  localStorage.setItem(`tukipark.record.${id}`, String(mejor));
   return mejor;
 }
 function resultado(f: Foto, n: Nivel): string {
@@ -53,7 +53,9 @@ function resultado(f: Foto, n: Nivel): string {
 }
 
 export function mostrarNivel(i: number): void {
-  escena.ponerNivel(losNiveles()[i], laSala()!.yo);
+  const n = losNiveles()[i], { yo, gente } = laSala()!;
+  escena.ponerNivel(n, yo);
+  empezarCuenta(n, yo, gente.map((g) => g.id));
   $('titulo').textContent = rotulo(i);
   limpiarHud(hud);
   $('cartel').textContent = '';
@@ -65,6 +67,8 @@ export function mostrarFoto(f: Foto): void {
   pintarHud(hud, f, laSala()!.yo, (id) => persona(id)?.color ?? id - 1);
   if (f.fase === 'victoria') ganar(n.id);
   $('cartel').textContent = f.fase === 'victoria' ? (esElUltimo() ? 'Fin de la campaña' : 'Nivel completado') : f.fase === 'fin' ? resultado(f, n) : '';
+  // Al final: los logros miran lo ganado y los récords.
+  contarFoto(f, n);
 }
 /** Nombres y colores de los que juegan. */
 export const mostrarGente = (s: Sala) => escena.ponerGente(new Map(s.gente.map((g) => [g.id, g])));

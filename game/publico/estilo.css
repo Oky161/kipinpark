@@ -4,7 +4,7 @@
 body { margin: 0; height: 100vh; background: var(--cielo); color: var(--tinta); font: 16px/24px Tuki, ui-monospace, Consolas, monospace; overflow: hidden; }
 canvas { image-rendering: pixelated; }
 /* --k agranda la interfaz según la ventana; la calcula interfaz.ts. Las medidas en vh se dividen por --k porque zoom también las agranda. */
-#inicio, #sala, #gente, #modo, #ver-novedades, #salir, #barra, #estado, #pausa .isla, #novedades .isla, #medidor { zoom: var(--k); }
+#inicio, #sala, #gente, #modo, #ver-novedades, #salir, #barra, #estado, #pausa .isla, .cartelera .isla, #premio, #conseguido, #medidor { zoom: var(--k); }
 #paisaje { position: fixed; left: 0; bottom: calc((var(--suelo) - 72px) * var(--k)); z-index: -1; }
 #lienzo { position: fixed; inset: calc(48px * var(--k)) 0 0; overflow: hidden; }
 #lienzo canvas { display: block; }
@@ -39,6 +39,9 @@ button.menta, button[aria-pressed=true] { --liso: var(--pasto); }
 .vista { display: none; flex-direction: column; gap: 6px; }
 /* Lo secundario: más angosto, sobre el mismo eje. */
 .chico { align-self: center; width: 50%; margin-top: 6px; }
+/* Dos secundarios, uno al lado del otro. */
+.par { display: flex; gap: 6px; margin-top: 6px; }
+.par .chico { flex: 1; margin: 0; padding-inline: 0; }
 #inicio .grande { min-height: 54px; }
 :is(#inicio, #pausa) :is(.chico, #teclas button) { min-height: 45px; line-height: 18px; }
 #inicio[data-vista=principal] [data-de=principal], #inicio[data-vista=codigo] [data-de=codigo], #inicio[data-vista=config] [data-de=config] { display: flex; }
@@ -73,17 +76,17 @@ input { font: inherit; color: var(--tinta); }
 #ver-novedades:active:not(:disabled) { padding: 6px 12px; }
 #ver-novedades:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
-/* Novedades */
-#novedades { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; align-items: center; justify-content: center; background: #dff3eacc; color: var(--tinta); }
-#novedades[open] { display: flex; }
-#novedades::backdrop { background: none; }
-#novedades .isla { display: flex; flex-direction: column; width: min(540px, calc(92vw / var(--k))); max-height: calc(86vh / var(--k)); }
-#novedades h2 { font-size: 32px; line-height: 40px; text-align: center; }
-#versiones { flex: 1; min-height: 0; margin: 9px 0 6px; padding: 0 12px 0 6px; overflow-y: auto; overscroll-behavior: contain; }
-#versiones:focus-visible { outline-offset: -3px; }
-#versiones::-webkit-scrollbar { width: 9px; }
-#versiones::-webkit-scrollbar-track { background: #d5eae0; }
-#versiones::-webkit-scrollbar-thumb { background: var(--pasto); }
+/* Changelog y logros */
+.cartelera { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; align-items: center; justify-content: center; background: #dff3eacc; color: var(--tinta); }
+.cartelera[open] { display: flex; }
+.cartelera::backdrop { background: none; }
+.cartelera .isla { display: flex; flex-direction: column; width: min(540px, calc(92vw / var(--k))); max-height: calc(86vh / var(--k)); }
+.cartelera h2 { font-size: 32px; line-height: 40px; text-align: center; }
+.rollo { flex: 1; min-height: 0; margin: 9px 0 6px; padding: 0 12px 0 6px; overflow-y: auto; overscroll-behavior: contain; }
+.rollo:focus-visible { outline-offset: -3px; }
+.rollo::-webkit-scrollbar { width: 9px; }
+.rollo::-webkit-scrollbar-track { background: #d5eae0; }
+.rollo::-webkit-scrollbar-thumb { background: var(--pasto); }
 #versiones h3 { margin: 0; font-size: 24px; font-weight: normal; line-height: 32px; }
 #versiones ul { margin: 0 0 18px; padding: 0; list-style: none; }
 #versiones li { display: grid; grid-template-columns: 72px 1fr; line-height: 21px; }
@@ -92,7 +95,16 @@ input { font: inherit; color: var(--tinta); }
 #versiones [data-tipo=fix] { color: #b04a2f; }
 #versiones [data-tipo=ui] { color: #6a55b0; }
 #versiones [data-tipo=cambio] { color: var(--suave); }
-#novedades .chico { min-height: 45px; line-height: 18px; }
+.cartelera .chico { min-height: 45px; line-height: 18px; }
+#logros-total { text-align: center; color: var(--suave); }
+#lista-logros { margin: 0; padding: 0; list-style: none; }
+#lista-logros li { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 6px 0 12px; line-height: 21px; }
+#lista-logros h3 { margin: 0; font-size: 24px; font-weight: normal; line-height: 32px; }
+#lista-logros p { grid-column: 1 / -1; color: var(--suave); }
+#lista-logros .va { display: flex; align-items: center; gap: 6px; }
+#lista-logros .hecho :is(h3, .va) { color: #2b7a4d; }
+.avance { grid-column: 1 / -1; height: 9px; margin-top: 6px; background: linear-gradient(90deg, #ff8a5c calc(var(--v) * 100%), #d5eae0 0); }
+.hecho .avance { background: var(--pasto); }
 
 #ajustes { display: flex; flex-direction: column; gap: 6px; }
 
@@ -115,19 +127,21 @@ input { font: inherit; color: var(--tinta); }
 #colores canvas { width: 24px; margin-top: -3px; }
 #colores [aria-pressed=true] canvas { margin-top: 3px; }
 #colores button:disabled { opacity: .25; cursor: not-allowed; }
+#sala .chico { min-height: 45px; line-height: 18px; }
 #espera { margin-top: 6px; color: var(--suave); }
 #mundos { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; }
 #mundos h2, #mundos p { margin: 0; }
 #mundos p { color: var(--suave); line-height: 20px; }
 #mundos button { font-size: 24px; }
 #niveles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; min-height: calc(var(--fila) * 3 + 6px); align-content: start; margin: 6px 0; }
-/* --fila la calcula interfaz.ts: con tres filas, Empezar tiene que entrar sin barra. Abajo a la derecha va la tilde; abajo a la izquierda queda lugar para la medalla. */
+/* --fila la calcula interfaz.ts: con tres filas, Empezar tiene que entrar sin barra. Abajo a la derecha va la tilde; abajo a la izquierda, la medalla. */
 #niveles button { position: relative; height: var(--fila); padding: 0; border-width: 6px 6px 12px; line-height: 21px; }
 #niveles [aria-pressed=true] { border-width: 12px 6px 6px; }
 #niveles .mini { display: block; width: 100%; height: calc(var(--fila) - 42px); object-fit: cover; object-position: bottom; image-rendering: auto; }
 #niveles .cerrado { display: flex; align-items: center; justify-content: center; height: calc(var(--fila) - 42px); background: var(--cielo); }
 #niveles button:disabled { opacity: 1; color: var(--suave); cursor: not-allowed; }
 #niveles .tilde { position: absolute; right: 3px; bottom: 3px; }
+#niveles .medalla { position: absolute; left: 3px; bottom: 1px; }
 #sala #elegido { margin: 0; font-size: 24px; line-height: 28px; }
 #pista { min-height: 60px; margin-bottom: 6px; line-height: 20px; }
 
@@ -146,12 +160,20 @@ input { font: inherit; color: var(--tinta); }
 /* Durante el nivel */
 #barra { display: none; position: fixed; inset: 0 0 auto; height: 45px; padding: 0 102px 0 15px; gap: 15px; align-items: center; color: #fff; white-space: nowrap; }
 #titulo { font-weight: normal; overflow: hidden; }
+/* Lo que va del intento: apagado, para no confundirlo con el límite de tiempo, que va grande y en el medio. */
+#tiempo { flex: none; min-width: 39px; color: #8fb3b3; }
+#tiempo[hidden] { display: none; }
 /* En fila y no en renglón: apretar un botón no mueve al de al lado. */
 body.host #barra .solo-host { display: flex; gap: 8px; margin-left: auto; }
 #barra button, #salir { min-height: 39px; height: 39px; padding: 0 3px; border-width: 6px 9px 12px; line-height: 21px; }
 #barra button:active, #salir:active { border-width: 12px 9px 6px; padding: 0 3px; }
 #salir { display: none; position: fixed; top: 3px; right: 12px; }
 #cartel { white-space: pre-line; position: fixed; inset: 30% 0 auto; text-align: center; font-size: clamp(32px, 6vw, 64px); line-height: 1.4; color: #fff; -webkit-text-stroke: 12px var(--tinta); paint-order: stroke fill; pointer-events: none; }
+/* Debajo del cartel, que tiene un solo renglón. */
+#premio { position: fixed; inset: calc((30vh + clamp(32px, 6vw, 64px) * 1.4) / var(--k) + 18px) 0 auto; display: flex; align-items: center; gap: 12px; width: fit-content; margin: auto; padding: 6px 12px 3px; font-size: 24px; line-height: 28px; pointer-events: none; }
+#premio p + p { font-size: 16px; line-height: 20px; color: var(--suave); }
+#conseguido { position: fixed; inset: auto 0 6px; z-index: 1; width: fit-content; max-width: calc(92vw / var(--k)); margin: auto; padding: 3px 12px 0; text-align: center; pointer-events: none; }
+:is(#premio, #conseguido)[hidden] { display: none; }
 body:not(.host) .solo-host, body.host .solo-invitado { display: none; }
 body[data-pantalla=inicio] #inicio, body[data-pantalla=inicio] :is(#modo, #ver-novedades) { display: block; }
 body[data-pantalla=sala] #sala, body[data-pantalla=juego] #barra { display: flex; }
@@ -169,7 +191,7 @@ body:not([data-pantalla=inicio]) #salir { display: block; }
 #en-ajustes { margin-top: 9px; text-align: left; }
 #en-ajustes .chico { display: block; margin-inline: auto; }
 body[data-pantalla=juego][data-senal="2"] #lienzo { outline: 8px solid #b3263f; outline-offset: -8px; }
-body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #estado) { visibility: hidden; }
+body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #premio, #estado) { visibility: hidden; }
 #medidor { position: fixed; left: 12px; top: 60px; margin: 0; padding: 6px 10px; background: #fff; font: inherit; }
 #medidor[hidden] { display: none; }
 @media (max-width: 880px) { #sala { flex-wrap: wrap; } }

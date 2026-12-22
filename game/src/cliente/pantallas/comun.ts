@@ -4,6 +4,7 @@ export const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.g
 export function mostrar(p: 'inicio' | 'sala' | 'juego'): void {
   document.body.dataset.pantalla = p;
   if (p !== 'inicio') $<HTMLDialogElement>('novedades').close();
+  if (p === 'juego') $<HTMLDialogElement>('logros').close();
 }
 /** El renglón de avisos del inicio. */
 export const avisar = (s: string) => { $('aviso').textContent = s; };

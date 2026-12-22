@@ -125,6 +125,22 @@ export interface Nivel {
   modo?: 'sinfin' | 'duelo';
   /** Grupo del selector; lo pone `niveles.js` según `orden.json`. */
   mundo?: string;
+  /** De `levels/tiempos.json`; lo pone `niveles.js`. La simulación no lo usa. */
+  tiempos?: Tiempos;
+}
+
+/** Lo que tardan los bots, en segundos, con 2, 3, 5 y 8 jugadores: de ahí salen las medallas. */
+export interface Tiempos {
+  bot: number[];
+  /** Lo que lleva por el ritmo del nivel, aunque se juegue perfecto. */
+  minimo?: number[];
+  /** Lo más que se puede tardar sin perder. */
+  tope?: number;
+  /** Un solo límite para todas las cantidades. */
+  unico?: boolean;
+  jefe?: boolean;
+  /** Segundos puestos a mano, que valen en lugar de los del bot. */
+  mano?: number[];
 }
 
 export interface Caja { x: number; y: number; w: number; h: number }

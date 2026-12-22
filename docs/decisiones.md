@@ -187,3 +187,8 @@ Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de a
 - La pelota lastima a El Muro solo si antes la tocaron dos jugadores distintos; el número sobre la pelota dice cuántos faltan.
 - En las marcas del jefe se ven los golpes de todas sus fases juntas.
 - Contra un jefe la cámara muestra la arena entera y queda quieta.
+- Medallas: disco de bronce, rombo de plata y estrella de oro, para distinguirlas también por la forma. El mejor tiempo se lee al pasar por el nivel en el selector.
+- La pausa al ganar pasa de 1,5 a 3 segundos, para leer el tiempo y la medalla. Al perder sigue igual.
+- Con límite de tiempo, el bronce es terminar y la plata queda a mitad de camino entre el oro y ese límite.
+- El Muro con 8 usa para las medallas el tiempo del bot con 5: con 8 tuvo suerte.
+- Si en un duelo empatan todos, no cuenta como ganado para los logros. Lo caminado en un intento perdido sí suma. El aviso de un logro no lleva sonido.
