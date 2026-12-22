@@ -830,7 +830,7 @@ export class Mundo {
       if (a.cede) a.cede--;
       if (a.hay >= a.pide || a.trabado || a.cede) { if (a.y > a.tope) this.subir(a); }
       // Si hay algo debajo, sube un momento para dejarlo salir.
-      else if (a.y < a.base && this.tick % 2 === 0 && !this.moverY(a, 1)) a.cede = CEDE;
+      else if (a.y < a.base && this.tick % 2 === 0) { if (this.moverY(a, 1)) this.correrDibujo(a, 0, -0.5); else a.cede = CEDE; }
       if (a.traba && a.y === a.tope) a.trabado = true;
     }
     for (const p of this.pisos) {
@@ -841,15 +841,32 @@ export class Mundo {
     }
   }
 
+  /** Lo que se mueve un píxel cada tantos pasos avanza a tirones: cuánto correr el dibujo en este paso para que se vea parejo. */
+  private corrido = new Map<Caja, { x: number; y: number }>();
+  private correrDibujo(m: Caja, x: number, y = 0): void { const c = this.corrido.get(m); this.corrido.set(m, { x: (c?.x ?? 0) + x, y: (c?.y ?? 0) + y }); }
+  /** Fracción de píxel con la que se dibuja, sumando la de aquello que lo lleva. La física sigue en píxeles enteros. */
+  private fraccion(m: Movil, vistos: Movil[] = []): { x: number; y: number } {
+    const c = this.corrido.get(m) ?? { x: 0, y: 0 };
+    if (m.tipo === 'ascensor' || m.tipo === 'plataforma') return c;
+    // Contra algo que lo frena no se adelanta: si no, temblaría contra la pared o la caja.
+    const propia = m.tipo === 'jugador' && m.restoX && this.libre(m, Math.sign(m.restoX), 0) ? m.restoX : 0;
+    const lleva = this.moviles().filter((o) => o !== m && !vistos.includes(o) && (m.s > 0 ? o.y === m.y + m.h : o.y + o.h === m.y) && solapeX(o, m) > 0)
+      .sort((a, b) => solapeX(b, m) - solapeX(a, m))[0];
+    const de = lleva ? this.fraccion(lleva, [...vistos, m]) : { x: 0, y: 0 };
+    return { x: c.x + propia + de.x, y: c.y + de.y };
+  }
+
   /** Con canal va mientras el botón está activo y vuelve si no; sin canal va y viene sola. */
   private viajar(p: Plataforma): void {
     if (p.canal) p.ida = this.activo(p.canal);
     else if (p[p.eje] === (p.ida ? p.hasta : p.desde) && ++p.pausa > 60) { p.ida = !p.ida; p.pausa = 0; }
     const s = Math.sign((p.ida ? p.hasta : p.desde) - p[p.eje]);
     if (!s || this.tick % 2) return;
+    const antes = p[p.eje];
     if (p.eje === 'x') this.moverX(p, s);
     else if (s < 0) this.subir(p);
     else if (!this.moverY(p, 1) && !p.canal) p.ida = !p.ida;
+    if (p[p.eje] !== antes) this.correrDibujo(p, p.eje === 'x' ? -s / 2 : 0, p.eje === 'y' ? -s / 2 : 0);
   }
 
   /** Las cintas llevan a jugadores y bloques a la mitad de la velocidad de caminar. */
@@ -859,7 +876,7 @@ export class Mundo {
       v.activo = !v.canal || this.activo(v.canal);
       if (!v.activo || v.dir === 'arriba' || this.tick % 4 === 0) continue;
       const s = v.dir === 'der' ? 1 : -1;
-      this.presentes().filter((j) => toca(j, v)).sort((a, b) => (b.x - a.x) * s).forEach((j) => this.moverX(j, s));
+      this.presentes().filter((j) => toca(j, v)).sort((a, b) => (b.x - a.x) * s).forEach((j) => { if (this.moverX(j, s)) this.correrDibujo(j, -s * (this.tick % 4) / 4); });
     }
     if (this.tick % 4 === 0) return;
     const cinta = (m: Cuerpo) => {
@@ -867,7 +884,7 @@ export class Mundo {
       return c === '>' ? 1 : c === '<' ? -1 : 0;
     };
     [...this.bloques, ...this.presentes()].map((m) => ({ m, s: cinta(m) })).filter((c) => c.s)
-      .sort((a, b) => a.s - b.s || (b.m.x - a.m.x) * a.s).forEach(({ m, s }) => this.moverX(m, s));
+      .sort((a, b) => a.s - b.s || (b.m.x - a.m.x) * a.s).forEach(({ m, s }) => { if (this.moverX(m, s)) this.correrDibujo(m, -s * (this.tick % 4) / 4); });
   }
 
   /** Mueve bichos y tiros. Los tiros mueren contra cualquier cosa sólida, así que un bloque sirve de escudo. */
@@ -878,7 +895,7 @@ export class Mundo {
     if (this.tick % 2) for (const b of this.bichos) {
       const punta = { x: b.dir > 0 ? b.x + b.w : b.x - 1, y: b.y + b.h, w: 1, h: 1 };
       if (cerrado({ ...b, x: b.x + b.dir }) || !(cerrado(punta) || this.pasables.some((p) => toca(punta, p)))) b.dir = -b.dir;
-      else b.x += b.dir;
+      else { b.x += b.dir; this.correrDibujo(b, -b.dir / 2); }
     }
     for (const c of this.canones) {
       c.apagado = !!c.canal && this.activo(c.canal);
@@ -1357,6 +1374,7 @@ export class Mundo {
     if (this.reglas.turnos) entradas = new Map(this.jugadores.map((j) => [j.id, this.leToca(j) ? entradas.get(j.id) ?? 0 : 0]));
     this.entradas = entradas;
     if (this.encastre) { this.encastrar(entradas); return; }
+    this.corrido.clear();
     this.revivir();
     this.avanzarCamara();
     this.mecanismos();
@@ -1540,22 +1558,25 @@ export class Mundo {
     const carro = this.vehiculo && this.posado(this.vehiculo);
     // Los sentados se inclinan con el vehículo.
     const hundido = (j: Jugador) => (j.auto > 0 ? carro!.baja + Math.round((cx(j) - cx(this.vehiculo!)) * carro!.inclina) : j.s > 0 && !j.dentro && !j.muerto ? this.posado(j).baja : 0);
+    const quieta = { x: 0, y: 0 }, fina = (m: Movil) => this.fraccion(m), corre = (m: Caja) => this.corrido.get(m) ?? quieta;
+    const finos = new Map(this.jugadores.map((j) => [j, j.dentro || j.muerto || j.en ? quieta : j.auto > 0 ? { x: j.restoX, y: 0 } : fina(j)]));
+    const conFarol = this.jugadores.find((j) => j.id === this.farol.de), luz = (conFarol && finos.get(conFarol)) ?? quieta;
     return {
-      tick: this.tick, fase: this.fase, abierto: this.abierto, farol: { ...this.farol, oculto: this.oculto() },
+      tick: this.tick, fase: this.fase, abierto: this.abierto, farol: { ...this.farol, x: this.farol.x + luz.x, y: this.farol.y + luz.y, oculto: this.oculto() },
       // Con la fracción acumulada: la física va por píxeles enteros, el dibujo no.
-      js: this.jugadores.map(({ id, x, y, restoX, restoY, dir, piso, andando, dentro, muerto, posta, w, h, en, envion, queda, auto, planea, s, resbala }, i) => ({
-        id, x: x + restoX, y: (piso ? y : y + Math.round(restoY * 100) / 100) + hundido(this.jugadores[i]), s, resbala, dir, piso, andando, dentro, muerto: muerto > 0 || (auto > 0 && this.vehiculo!.muerto > 0), posta, w, h, en, activo: this.leToca(this.jugadores[i]), lanzado: envion !== 0, auto: auto > 0, planea, queda: this.reglas.relojes ? Math.max(0, Math.ceil(queda / 60)) : -1,
+      js: this.jugadores.map(({ id, x, y, restoY, dir, piso, andando, dentro, muerto, posta, w, h, en, envion, queda, auto, planea, s, resbala }, i) => ({
+        id, x: x + finos.get(this.jugadores[i])!.x, y: (piso ? y + finos.get(this.jugadores[i])!.y : y + Math.round(restoY * 100) / 100) + hundido(this.jugadores[i]), s, resbala, dir, piso, andando, dentro, muerto: muerto > 0 || (auto > 0 && this.vehiculo!.muerto > 0), posta, w, h, en, activo: this.leToca(this.jugadores[i]), lanzado: envion !== 0, auto: auto > 0, planea, queda: this.reglas.relojes ? Math.max(0, Math.ceil(queda / 60)) : -1,
       })),
-      bloques: this.bloques.map((b) => { const { x, y, w, h, pide, hay, de } = b, { baja, inclina } = this.posado(b); return { x, y: y + baja, w, h, pide, hay, de, inclina }; }),
-      ascensores: this.ascensores.map(({ x, y, w, h, pide, hay, traba, trabado }) => ({ x, y, w, h, pide, hay, traba, trabado })),
+      bloques: this.bloques.map((b) => { const { x, y, w, h, pide, hay, de } = b, { baja, inclina } = this.posado(b), f = fina(b); return { x: x + f.x, y: y + baja + f.y, w, h, pide, hay, de, inclina }; }),
+      ascensores: this.ascensores.map((a) => { const { x, y, w, h, pide, hay, traba, trabado } = a; return { x, y: y + corre(a).y, w, h, pide, hay, traba, trabado }; }),
       botones: this.botones.map(({ x, y, w, pide, hay, activo, caja, fijo, queda, techo }) => ({ x, y, w, pide, hay, activo, caja, fijo, techo, queda: Math.ceil(queda / 60) })),
       compuertas: this.compuertas.map(({ x, y, w, h, abierta, canal }) => ({ x, y, w, h, abierta, queda: this.quedan(canal) })),
       pisos: this.pisos.map(({ x, y, t }) => ({ x, y, e: t === 0 ? 0 : t < PISO_AVISO ? 1 : 2 + Math.min(1, (t - PISO_AVISO) / PISO_AUSENTE) })),
       puentes: this.puentes.map(({ x, y, w, h, firme, canal }) => ({ x, y, w, h, firme, queda: this.quedan(canal) })),
-      plataformas: this.plataformas.map(({ x, y, w, h }) => ({ x, y, w, h })),
+      plataformas: this.plataformas.map((p) => ({ x: p.x + corre(p).x, y: p.y + corre(p).y, w: p.w, h: p.h })),
       canones: this.canones.map(({ x, y, dir, apagado }) => ({ x, y, dir, apagado })),
       tiros: this.tiros.map(({ id, x, y }) => ({ id, x, y })),
-      bichos: this.bichos.map(({ id, x, y, dir, clase }) => ({ id, x, y, dir, clase })),
+      bichos: this.bichos.map((b) => ({ id: b.id, x: b.x + corre(b).x, y: b.y, dir: b.dir, clase: b.clase })),
       fantasmas: this.fantasmas.map(({ x, y, quieto }) => ({ x, y, quieto })),
       vientos: this.vientos.map(({ x, y, w, h, dir, activo }) => ({ x, y, w, h, dir, activo })),
       gravedades: this.gravedades.map(({ x, y, w, h, fuerza, activo }) => ({ x, y, w, h, fuerza, activo })),

@@ -1,15 +1,18 @@
 // Corre solo en el navegador del host: simula y publica fotos del mundo.
 import { Mundo, Nivel, Foto } from '../sim/mundo';
+import { ColaTeclas } from './cola';
 
 export type Paquete = { k: 'nivel'; n: number } | { k: 'foto'; f: Foto } | { k: 'espera' } | { k: 'pausa'; de: number };
 
 const PASO = 1000 / 60;
+/** Cada cuánto se mira el reloj, en ms: más seguido que un paso, para que cada foto salga apenas toca. */
+const LATIDO = 4;
 const PAUSA_FIN = 1500;
 const PAUSA_PUNTAJE = 5000;
 
 export class Host {
   private mundo: Mundo | null = null;
-  private entradas = new Map<number, number>();
+  private teclas = new ColaTeclas();
   private ids: number[] = [];
   private n = 0;
   private resto = 0;
@@ -21,14 +24,14 @@ export class Host {
 
   constructor(private niveles: Nivel[], private publicar: (p: Paquete) => void) {
     // El reloj va en un Worker para que no se frene si el host cambia de pestaña.
-    const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${PASO})`], { type: 'text/javascript' }));
+    const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${LATIDO})`], { type: 'text/javascript' }));
     this.reloj = new Worker(url);
     URL.revokeObjectURL(url);
     this.reloj.onmessage = () => this.latido();
   }
 
   get jugando(): boolean { return !!this.mundo; }
-  tecla(id: number, b: number): void { this.entradas.set(id, b); }
+  tecla(id: number, b: number): void { this.teclas.poner(id, b); }
   cerrar(): void { this.reloj.terminate(); }
 
   /** Cualquiera pausa y cualquiera reanuda, para todos. */
@@ -42,7 +45,7 @@ export class Host {
   gente(ids: number[]): void {
     const cambio = ids.join() !== this.ids.join();
     this.ids = ids;
-    for (const id of this.entradas.keys()) if (!ids.includes(id)) this.entradas.delete(id);
+    this.teclas.dejar(ids);
     if (!cambio || !this.mundo) return;
     if (ids.length < 2) this.esperar(); else this.empezar(this.n);
   }
@@ -65,10 +68,10 @@ export class Host {
     this.resto = Math.min(this.resto + ahora - this.antes, PASO * 10);
     this.antes = ahora;
     const m = this.mundo;
-    if (!m || this.pausa) { this.resto = 0; return; }
+    if (!m || this.pausa) { this.resto = 0; this.teclas.avanzar(); return; }
     let publicar = false;
     for (; this.resto >= PASO; this.resto -= PASO) {
-      m.paso(this.entradas);
+      m.paso(this.teclas.avanzar());
       publicar = true;
     }
     if (m.fase === 'jugando') { if (publicar) this.publicar({ k: 'foto', f: m.foto() }); return; }

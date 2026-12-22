@@ -43,7 +43,7 @@ button.menta, button[aria-pressed=true] { --liso: var(--pasto); }
 :is(#inicio, #pausa) :is(.chico, #teclas button) { min-height: 45px; line-height: 18px; }
 #inicio[data-vista=principal] [data-de=principal], #inicio[data-vista=codigo] [data-de=codigo], #inicio[data-vista=config] [data-de=config] { display: flex; }
 #inicio[data-vista=config] #apodo { display: none; }
-#inicio label:not(#fila-volumen) { display: block; text-align: center; }
+#inicio label { display: block; text-align: center; }
 #apodo { margin-bottom: 18px; }
 input { font: inherit; color: var(--tinta); }
 /* 60 de alto: con menos, el campo recorta las letras que cuelgan. */
@@ -57,7 +57,11 @@ input { font: inherit; color: var(--tinta); }
 ::selection { background: var(--pasto); color: var(--tinta); }
 #teclas { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 12px; margin-bottom: 9px; color: var(--tinta); }
 #teclas button { min-width: 150px; }
-#fila-volumen { display: flex; justify-content: space-between; align-items: center; }
+#fila-volumen { display: flex; align-items: center; gap: 6px; }
+/* Solo el dibujo, sin marco de botón. */
+#silenciar { display: grid; place-items: center; width: 39px; min-height: 39px; margin-left: auto; padding: 0; border: 0; background: none; }
+#silenciar canvas { width: 33px; }
+#volumen.callado { opacity: .45; }
 #volumen { appearance: none; width: 150px; height: 45px; margin: 0; background: linear-gradient(90deg, var(--pasto) calc(var(--v) * 100%), #b7d9cb 0) center / 100% 9px no-repeat; cursor: pointer; }
 #volumen::-webkit-slider-thumb { appearance: none; width: 15px; height: 27px; background: linear-gradient(#ff8a5c 21px, #b86a50 0); }
 #volumen::-moz-range-thumb { width: 15px; height: 27px; border: 0; border-radius: 0; background: linear-gradient(#ff8a5c 21px, #b86a50 0); }

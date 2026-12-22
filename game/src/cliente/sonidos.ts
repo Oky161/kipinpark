@@ -65,17 +65,19 @@ const VOLUMEN = 0.09;
 const CLAVE_VOLUMEN = 'tukipark.volumen';
 /** De 0 a 100; en 50 suena a `VOLUMEN`. */
 let volumen = Math.min(100, Math.max(0, Number(localStorage.getItem(CLAVE_VOLUMEN) ?? 50) || 0));
-// Antes había un botón para silenciar: quien lo dejó apagado sigue en silencio, ahora con el volumen en cero.
-if (localStorage.getItem(CLAVE) === 'no') { volumen = 0; localStorage.setItem(CLAVE_VOLUMEN, '0'); }
-localStorage.removeItem(CLAVE);
+/** Silenciado aparte del volumen, que queda donde estaba. */
+let callado = localStorage.getItem(CLAVE) === 'no';
 let ctx: AudioContext | null = null;
 let ruido: AudioBuffer | null = null;
 const ultima = new Map<Nombre, number>();
 
-
 export const volumenActual = () => volumen;
+export const suena = () => !callado && volumen > 0;
+export function silenciar(si: boolean): void { callado = si; localStorage.setItem(CLAVE, si ? 'no' : 'si'); }
+/** Mover la barra vuelve a prender el sonido. */
 export function ponerVolumen(v: number): void {
   volumen = v; localStorage.setItem(CLAVE_VOLUMEN, String(v));
+  silenciar(false);
 }
 
 // El navegador solo deja sonar después de un clic o una tecla.
@@ -84,7 +86,7 @@ addEventListener('pointerdown', despertar);
 addEventListener('keydown', despertar);
 
 export function sonar(n: Nombre): void {
-  if (!volumen || !ctx || ctx.state !== 'running') return;
+  if (!suena() || !ctx || ctx.state !== 'running') return;
   const ahora = ctx.currentTime;
   // Ocho saltando a la vez no tienen que sonar ocho veces más fuerte.
   if (ahora - (ultima.get(n) ?? -1) < 0.05) return;

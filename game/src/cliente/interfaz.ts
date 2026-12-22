@@ -129,6 +129,9 @@ const icono = (filas: string[], colores: Record<string, string>) => {
   c.style.width = `${c.width * 3}px`;
   return c;
 };
+const PARLANTE = ['....x......', '...xx...x..', 'xxxxx.x..x.', 'xxxxx..x.x.', 'xxxxx..x.x.', 'xxxxx.x..x.', '...xx...x..', '....x......'];
+const CALLADO = ['....x......', '...xx......', 'xxxxx.o...o', 'xxxxx..o.o.', 'xxxxx...o..', 'xxxxx..o.o.', '...xx.o...o', '....x......'];
+export const lienzoParlante = (suena: boolean) => icono(suena ? PARLANTE : CALLADO, { x: '#21484c', o: '#c8553d' });
 export const lienzoCorona = () => icono(CORONA, { o: '#eebb1f' });
 export const lienzoTilde = () => icono(TILDE, { x: '#3d8f6d' });
 export const lienzoCandado = () => icono(CANDADO, { o: '#a9c4be' });

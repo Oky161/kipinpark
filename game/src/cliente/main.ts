@@ -10,10 +10,10 @@ import { VERSION, VERSION_PUBLICA } from '../red/version';
 import { Escena, medidas } from './escena';
 import { cargarFuente } from './fuente';
 import { limpiarHud, pintarHud } from './hud';
-import { brincar, escala, lienzoCandado, lienzoCorona, lienzoFlecha, lienzoTilde, paisaje, pintarTitulo, vestir } from './interfaz';
+import { brincar, escala, lienzoCandado, lienzoCorona, lienzoFlecha, lienzoParlante, lienzoTilde, paisaje, pintarTitulo, vestir } from './interfaz';
 import { pintarMiniatura } from './piezas';
 import { abierto, ganados, ganar, siguiente } from './progreso';
-import { ponerVolumen, sonar, volumenActual } from './sonidos';
+import { ponerVolumen, silenciar, sonar, suena, volumenActual } from './sonidos';
 import { colorTexto, lienzoTuki } from './sprites';
 import { ACCIONES, escuchar, noReasignar, nombreTecla, reasignar } from './teclas';
 
@@ -226,7 +226,20 @@ $('cerrar-ajustes').onclick = () => ajustar(false);
 for (const id of ['pausar', 'seguir']) $(id).onclick = () => { $(id).blur(); pausar(); };
 const volumen = $<HTMLInputElement>('volumen');
 /** El tramo lleno de la barra lo pinta el estilo con --v. */
-const pintarVolumen = () => volumen.style.setProperty('--v', String(Number(volumen.value) / 100));
+const pintarVolumen = () => {
+  volumen.style.setProperty('--v', String(Number(volumen.value) / 100));
+  volumen.classList.toggle('callado', !suena());
+  $('silenciar').replaceChildren(lienzoParlante(suena()));
+  $('silenciar').setAttribute('aria-label', suena() ? 'Silenciar' : 'Activar el sonido');
+};
+$('silenciar').onclick = () => {
+  $('silenciar').blur();
+  // Con la barra en cero ya está en silencio: no hay nada que prender.
+  if (!volumenActual()) return;
+  silenciar(suena());
+  pintarVolumen();
+  sonar('clic');
+};
 volumen.value = String(volumenActual());
 volumen.oninput = () => { ponerVolumen(Number(volumen.value)); pintarVolumen(); sonar('semilla'); };
 document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) sonar('clic'); }, true);

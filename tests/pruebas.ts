@@ -7,6 +7,7 @@ import { LIMITES, WebSocket, montarRelevo } from '../game/servidor/relevo';
 import { escuchar } from '../game/src/cliente/oido';
 import { abierto, siguiente } from '../game/src/cliente/progreso';
 import { Reproductor } from '../game/src/cliente/reproductor';
+import { ColaTeclas } from '../game/src/red/cola';
 import { Anfitrion, Canal, Lector, Sala, leerPaquete, codigoPegado, leerSala, limpiarCodigo, rechazo } from '../game/src/red/sala';
 import { OTRA_VERSION, VERSION } from '../game/src/red/version';
 import { Pieza, celdas } from '../game/src/sim/encastre';
@@ -234,6 +235,73 @@ const junto = (x: number, s: 1 | -1): Etapa => ({ bot: (m, j) => {
   if (Math.abs(j.x - lugarDe(i)) > 2) return hacia(j, lugarDe(i));
   return !i && fila.every((q, k) => q.piso && Math.abs(q.x - lugarDe(k)) < 3) ? pulso(m, ENTRAR) : 0;
 }, hasta: (m) => m.jugadores.every((j) => j.s === s && j.piso) });
+
+/** Niveles de pruebas individuales: sale uno cuando los de adelante ya entraron. `antes`: a cuántos píxeles reacciona. */
+type Solo = (m: Mundo, j: Jugador, antes?: number) => number;
+/** `lejos`: casilla que tienen que haber pasado los de adelante; si no se pone, tienen que haber entrado. */
+const deAUno = (solo: Solo, lejos = Infinity): Etapa[] => [{ bot: (m, j, i) => (m.jugadores.slice(i + 1).every((q) => q.dentro || q.x > lejos * T) ? solo(m, j) : 0), hasta: (m) => m.fase === 'victoria' }];
+/** Entra al portal si ya está abierto y lo tiene delante. */
+const llego = (m: Mundo, j: Jugador) => m.abierto && Math.abs(m.portal.x + 2 - j.x) < 8;
+
+/** Nivel 56: de a uno. Salta apenas antes de cada botón prohibido o escalón, y entra al portal. */
+const saltaCalaveras: Solo = (m, j, antes = 4) => {
+  if (j.dentro) return 0;
+  if (llego(m, j)) return pulso(m, ENTRAR);
+  const punta = j.x + j.w, cerca = (x: number) => x >= punta - 1 && x - punta <= antes;
+  const muro = SOLIDOS.includes(m.nivel.mapa[Math.floor((j.y + j.h - 2) / T)][Math.floor((punta + 3) / T)]);
+  return DER | (j.piso && (muro || m.prohibidos.some((p) => cerca(p.x))) ? SALTAR : 0);
+};
+
+/** Nivel 57: frena pegado a cada rayo hasta que le queda apagado lo que tarda en cruzarlo, más `antes`. */
+const cruzaRayos: Solo = (m, j, antes = 4) => {
+  if (j.dentro) return 0;
+  if (llego(m, j)) return pulso(m, ENTRAR);
+  const r = m.rayos.filter((q) => q.x + 12 > j.x).sort((a, b) => a.x - b.x)[0];
+  if (!r || r.x + 4 - j.x - j.w > 2 || j.x + j.w > r.x + 4) return DER;
+  const t = m.tick % (r.prendido + r.apagado);
+  return t > 1 && t < r.apagado - 16 - antes ? DER : 0;
+};
+/** Nivel 58: salta al borde del foso y, en el aire, se acomoda sobre el gomoso o el pilar que sigue. */
+const rebota: Solo = (m, j, antes = 2) => {
+  if (j.dentro) return 0;
+  if (llego(m, j)) return pulso(m, ENTRAR);
+  const casilla = (k: number) => m.nivel.mapa[9][k], punta = Math.floor((j.x + j.w + antes) / T);
+  if (j.piso) return DER | (casilla(punta) === '^' ? SALTAR : 0);
+  const pilares = [...m.nivel.mapa[9]].flatMap((c, k, f) => (c === '#' && f[k - 1] === '^' && !m.bichos.some((q) => Math.abs(q.x - k * T) < T) ? [{ x: k * T + 2 }] : []));
+  const b = [...m.bichos, ...pilares].filter((q) => q.x > j.x + (j.vy < 0 ? 14 : -10)).sort((p, q) => p.x - q.x)[0];
+  const meta = b && b.x - j.x < 4 * T ? b.x : j.x + 99;
+  return SALTAR | hacia(j, meta);
+};
+/** Nivel 59: camina sin parar y salta desde el borde de cada piso. */
+const noFrena: Solo = (m, j, antes = 2) => {
+  if (j.dentro) return 0;
+  if (llego(m, j)) return pulso(m, ENTRAR);
+  if (!j.piso) return DER;
+  const pies = j.y + j.h, sigue = (x: number) => m.pisos.some((p) => p.y === pies && x >= p.x && x < p.x + T) || SOLIDOS.includes(m.nivel.mapa[pies / T]?.[Math.floor(x / T)] ?? '.');
+  return DER | (sigue(j.x + j.w + antes) ? 0 : SALTAR);
+};
+/** Nivel 60: como el 56, pero solo empieza lo que puede terminar en verde. */
+const enVerde: Solo = (m, j) => {
+  const s = m.reglas.semaforo!, t = m.tick % ((s.verde + s.rojo) * 60), queda = s.verde * 60 - t;
+  if (j.dentro) return 0;
+  if (llego(m, j)) return pulso(m, ENTRAR);
+  if (queda <= 2) return 0;
+  const cinta = (x: number) => '<>'.includes(m.nivel.mapa[10][Math.floor(x / T)]);
+  // Antes de una cinta o de una calavera, espera si no llega a terminar.
+  if (j.piso && !cinta(j.x + 6)) {
+    if (cinta(j.x + j.w + 4) && queda < 170) return 0;
+    if (m.prohibidos.some((p) => p.x > j.x && p.x - j.x - j.w < 8) && queda < 45) return 0;
+  }
+  return saltaCalaveras(m, j);
+};
+/** Nivel 61: gira antes de las espinas de la superficie por la que va. */
+const gira: Solo = (m, j, antes = 14) => {
+  if (j.dentro) return 0;
+  if (llego(m, j)) return pulso(m, ENTRAR);
+  const riesgo = m.espinas.some((e) => (e.y > 100) === j.s > 0 && e.x + e.w > j.x && e.x - j.x - j.w <= antes);
+  const baja = m.portal.x - j.x < 3 * T;
+  return DER | (j.piso && (riesgo || (baja && j.s < 0)) ? pulso(m, ENTRAR) : 0);
+};
 
 const planes: (Etapa[] | undefined)[] = [
   [{ // el de adelante hace de escalón y el siguiente salta la compuerta
@@ -572,6 +640,12 @@ const planes: (Etapa[] | undefined)[] = [
       return j.x < x - 14 ? DER : (j.y > pie.y + 12 ? hacia(j, x) : 0) | pulso(m, SALTAR);
     }, hasta: (m) => m.botones[0].activo },
     junto(84 * T, 1), fin],
+  deAUno(saltaCalaveras), // 56
+  deAUno(cruzaRayos), // 57
+  deAUno(rebota), // 58
+  deAUno(noFrena), // 59
+  deAUno(enVerde, 40), // 60
+  deAUno(gira), // 61
 ];
 
 /** Lo que ve un invitado: la foto tiene que sobrevivir el viaje por la red en cualquier momento de la partida. */
@@ -610,6 +684,46 @@ prueba('los niveles se abren de a uno', () => {
   assert.strictEqual(abiertos('c'), 'acdx');
   assert.strictEqual(siguiente(lista, new Set(['a'])), 1);
   assert.strictEqual(siguiente(lista, new Set(['a', 'b', 'c', 'd'])), 0);
+});
+prueba('lo que se mueve o va encima de otra cosa se dibuja a velocidad pareja', () => {
+  const vacio = '.'.repeat(60), piso = '#'.repeat(60), fila = (s: string) => (s + vacio).slice(0, 60);
+  const nivel = (abajo: string, fondo: string, objetos: Nivel['objetos'] = {}, medio = vacio): Nivel => ({ id: 'x', nombre: '', pista: '', mapa: [vacio, vacio, vacio, fila(medio), fila(abajo), fondo, piso], objetos });
+  /** Cuánto se separa cada paso del promedio. */
+  const parejo = (n: Nivel, antes: (m: Mundo) => void, teclas: [number, number][], mira: (f: ReturnType<Mundo['foto']>) => number, vel: number) => {
+    const m = new Mundo(n, [1, 2]);
+    antes(m);
+    for (let t = 0; t < 40; t++) m.paso(new Map(teclas));
+    for (let t = 0, x = mira(m.foto()); t < 40; t++) { m.paso(new Map(teclas)); const y = mira(m.foto()); assert(Math.abs(Math.abs(y - x) - vel) < 0.02, `${y - x} en vez de ${vel}`); x = y; }
+  };
+  const nada = () => {}, subir = (m: Mundo) => { m.jugadores[0].x = m.jugadores[1].x; m.jugadores[0].y = m.jugadores[1].y - 14; };
+  parejo(nivel('.P', piso), nada, [[2, DER]], (f) => f.js[1].x, 1.5);
+  parejo(nivel('.P', piso), subir, [[2, DER]], (f) => f.js[0].x, 1.5);
+  parejo(nivel('.P', piso), (m) => { m.farol.de = 2; }, [[2, DER]], (f) => f.farol.x, 1.5);
+  parejo(nivel('.P', '>'.repeat(60)), nada, [], (f) => f.js[1].x, 0.75);
+  parejo(nivel('.P...............%', piso), nada, [], (f) => f.bichos[0].x, 0.5);
+  const caja = nivel('.P....BB', piso, { B: { tipo: 'bloque', empuje: 1 } }, '......BB');
+  parejo(caja, nada, [[2, DER]], (f) => f.bloques[0].x, 1);
+  parejo(caja, nada, [[2, DER]], (f) => f.js[1].x, 1);
+  const balsa = nivel('.P', '#FFFFFFF' + '.'.repeat(51) + '#', { F: { tipo: 'plataforma', dx: 40 } });
+  parejo(balsa, nada, [], (f) => f.plataformas[0].x, 0.5);
+  parejo(balsa, nada, [], (f) => f.js[0].x, 0.5);
+});
+prueba('un toque corto no se pierde aunque llegue todo junto', () => {
+  const c = new ColaTeclas(), paso = () => c.avanzar().get(1) ?? 0;
+  c.poner(1, SALTAR); c.poner(1, 0);
+  assert.deepStrictEqual([paso(), paso(), paso()], [SALTAR, 0, 0]);
+  // Soltar y volver a apretar son dos toques.
+  c.poner(1, SALTAR); paso(); c.poner(1, 0); c.poner(1, SALTAR);
+  assert.deepStrictEqual([paso(), paso()], [0, SALTAR]);
+  // Teclas distintas entran en el mismo paso.
+  c.poner(1, 0); paso();
+  c.poner(1, SALTAR | DER); c.poner(1, DER);
+  assert.deepStrictEqual([paso(), paso()], [SALTAR | DER, DER]);
+  for (let i = 0; i < 50; i++) c.poner(1, i % 2 ? SALTAR : 0);
+  for (let i = 0; i < 6; i++) paso();
+  assert.strictEqual(paso(), SALTAR);
+  c.dejar([2]);
+  assert.strictEqual(paso(), 0);
 });
 prueba('la compuerta no se salta sin ayuda', () => {
   const m = new Mundo(niveles[0], [1, 2]);
@@ -2175,6 +2289,27 @@ prueba('duelos: altura, reloj y cosecha', () => {
   [alto, reloj, cosecha].forEach(viaja);
 });
 
+prueba('en las pruebas individuales alcanza con que falle uno', () => {
+  const suyos = niveles.filter((n) => /^(5[6-9]|6[01])-/.test(n.id));
+  assert.strictEqual(suyos.length, 6);
+  for (const n of suyos) {
+    const m = new Mundo(n, [1, 2, 3]);
+    // El primero camina sin mirar; los otros dos no se movieron.
+    correr(m, 600, (_m, _j, i) => (i === 2 ? DER : 0));
+    assert.strictEqual(m.fase, 'derrota', n.id);
+  }
+});
+prueba('en Con cuidado hay margen para saltar bien', () => {
+  const nivel = niveles.find((n) => n.id.startsWith('56'))!;
+  // Saltando siempre a la misma distancia, de cuántas maneras se pasa entero.
+  const sirven = [2, 4, 6, 8, 10, 12, 14].filter((antes) => {
+    const m = new Mundo(nivel, [1, 2]);
+    correr(m, 1500, (_m, j, i) => (i ? saltaCalaveras(m, j, antes) : 0));
+    return m.jugadores[1].dentro;
+  });
+  assert(sirven.length >= 2, `solo sirven ${sirven}`);
+  return `(sirve saltar a ${sirven.join(', ')} px)`;
+});
 niveles.forEach((nivel, k) => {
   prueba(`formato ${nivel.id}`, () => assert.deepStrictEqual(validar(nivel), []));
   if (nivel.reglas?.encastre?.meta) for (const n of [2, 3, 5, 8]) prueba(`${nivel.id} con ${n}`, () => {

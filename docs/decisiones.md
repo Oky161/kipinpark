@@ -54,7 +54,7 @@ Tomadas por el usuario el 2026-12-21.
 | Selector de niveles | Separado por contenido y ordenado por dificultad |
 | Desbloqueo | Los niveles arrancan cerrados y se abren de a uno. Manda el progreso del host; ganar en la sala de otro también cuenta para uno |
 | Versión | 1.x.y: x para contenido nuevo, y para arreglos o cambios chicos. El número sube recién al publicar, para que no queden huecos. Lo que completa un paquete de contenido ya empezado también suma y: los niveles de la tanda B son la 1.6.2 |
-| Sonido | Efectos simples acordes a los sprites, para todo lo que pasa; sin música por ahora. El volumen se ajusta en Configuración |
+| Sonido | Efectos simples acordes a los sprites, para todo lo que pasa; sin música por ahora. El volumen se ajusta en Configuración; tocar el parlante silencia todo sin mover la barra |
 | Igualdad | Todos ven exactamente el mismo cuadro, sin ventajas por el monitor. Lo que sobra de la ventana es un marco liso, y el dibujo usa la resolución de cada pantalla |
 | Cámara | Compartida: todos ven lo mismo. Puede haber niveles con otras, incluso en movimiento: esa empuja al que se atrasa, no lo mata ni reinicia |
 | Orden de trabajo | Primero las mecánicas y después los niveles. Van las 5 que faltaban del relevamiento; las otras 6 ideas se ven después, a partir de estas |
@@ -81,6 +81,9 @@ Tomadas por el usuario el 2026-12-21.
 | Resbalar | En la firme se camina y se está quieto. En la resbalosa uno se va para abajo y caminando no se sube |
 | Cajas, pelotas y vehículo en rampas | La caja sube si la empujan los de siempre; en la resbalosa baja sola si nadie la sostiene. La pelota siempre rueda para abajo. El vehículo sube solo las suaves, pierde velocidad subiendo y gana bajando; una empinada lo frena como una pared |
 | Niveles de la tanda C | Seis, de dificultad fácil a media, en un mundo nuevo, Patas para arriba, entre Cada uno lo suyo y Bajo presión |
+| Rumbo de los niveles | Que no sean toscos y entretengan |
+| Niveles troll | Son pruebas individuales: todos van al mismo lugar, pero cada uno pasa por su cuenta y nadie puede ayudar. Si uno falla, pierden todos. No es que alguien moleste a propósito (2026-12-22) |
+| Movimiento | Lo más fluido posible |
 
 ## Derivadas (elegidas por Claude, revisables)
 
@@ -90,7 +93,7 @@ Tomadas por el usuario el 2026-12-21.
 - Para los nombres repetidos no cuentan las mayúsculas. A quien no puso nombre no se lo rechaza: queda como Tuki, Tuki 2, Tuki 3.
 - El host manda a cada invitado solo lo que cambió desde la última foto, no el estado completo. Si se pierde una, el invitado pide una entera.
 - El salto corto vale también con las botas y con otra gravedad, en la misma proporción. No cambia el aleteo, los rebotes, los resortes, los impulsores ni el vehículo.
-- Si alguien había apagado el sonido con el botón que ya no está, queda con el volumen en cero.
+- Silenciado, el parlante muestra una cruz roja y la barra se ve más clara. Mover la barra vuelve a prender el sonido. Queda guardado en cada navegador.
 - En la pausa, Escape primero cierra la Configuración y después sigue la partida.
 - El código se escribe en un solo campo, no en seis casillas. Al lado tiene Pegar, que acepta el código con espacios, en minúscula o el link entero. Si lo pegado no es un código de 6, dice Código inválido y no completa nada; con Ctrl+V es igual. Entrar se habilita al completarlo.
 - En los saltitos del menú los pesos del 1 al 8 son 34, 21, 13, 8, 5, 3, 2 y 1; con menos jugadores, los últimos de esa serie. Los elegidos saltan a la vez. En la sala, el máximo es la cantidad de jugadores.
@@ -117,7 +120,7 @@ Tomadas por el usuario el 2026-12-21.
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
 - Estilo minimalista: hasta tres tonos por pieza (base, luz arriba, sombra abajo), sin texturas ni contornos negros; fondo de lomas lisas. Los contornos quedan solo en números y nombres dentro del nivel, para leerlos.
 - La letra es propia, dibujada en código. Si a un nombre le falta una letra, sale con la del sistema.
-- Los mundos son diez, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, A saltos, Cada uno lo suyo, Patas para arriba, y Bajo presión. Hasta seis niveles por mundo, para que el botón Empezar entre en pantallas chicas. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
+- Los mundos son once, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, A saltos, Cada uno lo suyo, Patas para arriba, Sin ayuda (nombre provisorio, para las pruebas individuales) y Bajo presión. Hasta seis niveles por mundo, para que el botón Empezar entre en pantallas chicas. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
 - La apertura es una sola fila de principio a fin: el último nivel de un mundo abre el primero del siguiente. Sin fin y duelos están siempre abiertos.
 - El progreso se guarda en cada navegador: borrar sus datos lo reinicia.
 - El primer número con el formato nuevo es 1.1.0. Para no mezclar versiones se sigue comparando una huella interna que no se muestra.
@@ -150,3 +153,7 @@ Tomadas por el usuario el 2026-12-21.
 - El vehículo no resbala.
 - La gravedad invertida no se combina con cuerda, vuelo, vehículo, sin fin ni duelos: el nivel se rechaza.
 - Si uno derecho y uno al revés se encuentran pie con pie en el aire, quedan trabados hasta que uno se corra.
+- Sin ayuda tiene seis niveles: Rayos seguidos, Piso que se va, Rebotes, Con cuidado, Quietos y calaveras, y Al derecho y al revés. Van de más a menos margen, medido con bots que aprietan tarde al azar; hay que ajustarlo jugando.
+- En esos niveles nada escala con la cantidad ni se reaparece: con más jugadores es más difícil porque hay más gente que puede fallar.
+- La física va en píxeles enteros, pero cada cosa se dibuja con su fracción y la de aquello que la lleva: si no, plataformas, cintas, bichos y quien va encima avanzan a tirones.
+- Un toque de tecla nunca se pierde, aunque apretar y soltar lleguen juntos por la red: lo segundo espera al paso siguiente.
