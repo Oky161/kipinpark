@@ -3,7 +3,7 @@ import { ACCION, DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/
 import { avanzar, bajarse, Bot, cazar, empujaSolo, encima, Etapa, fin, hacia, ir, lugar, montar, pasar, Planes, pulso } from '../bots';
 
 /** Regla `mano`: el de más a la derecha de este lado lanza a los demás; uno del otro lado lo trae. */
-const lanzar = (orilla: number, otra: number, juntos = false): Etapa => ({
+export const lanzar = (orilla: number, otra: number, juntos = false): Etapa => ({
   bot: (m, j) => {
     if (j.en) return j.x > otra * T ? pulso(m, SALTAR) : 0;
     if (j.x > otra * T - 12) {

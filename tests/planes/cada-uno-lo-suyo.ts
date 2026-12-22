@@ -26,7 +26,7 @@ const empujar = (h: number): Bot => (m, j) => {
   return j.x < (h + 2) * T ? pasar(m, j, (h + 2) * T + 4) || DER : j.y + j.h < 10 * T ? IZQ : DER;
 };
 /** Sube al vehículo, avanza y salta cuando está en alguno de los tramos; frena en `alto`. */
-const manejar = (saltos: number[][], alto = 1e9): Bot => (m, j, i) => {
+export const manejar = (saltos: number[][], alto = 1e9): Bot => (m, j, i) => {
   const v = m.vehiculo!;
   if (v.muerto || j.muerto) return 0;
   if (j.auto <= 0) return v.x > j.x ? ir(m, j, 1) : IZQ;
@@ -34,13 +34,13 @@ const manejar = (saltos: number[][], alto = 1e9): Bot => (m, j, i) => {
   return parte(i, m.jugadores.length) & ((frena ? (v.vx > 0 ? IZQ : 0) : DER) | (saltos.some(([a, b]) => v.x > a && v.x < b) ? SALTAR : 0));
 };
 /** Salta con las ruedas de atrás en el borde de la casilla `c`: con la punta en el borde no alcanza para los pozos largos. */
-const borde = (c: number) => [(c - 0.9) * T, c * T];
+export const borde = (c: number) => [(c - 0.9) * T, c * T];
 /** Con `mano`: `quien` guarda a `otro`, que tiene delante, camina hasta el borde de la casilla `c` y lo lanza. */
 const lanza = (m: Mundo, quien: Jugador, otro: Jugador, c: number): number => {
   if (otro.en !== quien.id) return otro.piso && quien.piso && quien.dir > 0 && otro.x > quien.x ? pulso(m, ACCION) : 0;
   return quien.x < c * T - 13 ? DER : pulso(m, ACCION);
 };
-const bajen: Bot = (m, j) => (j.auto > 0 ? (m.vehiculo!.vx ? 0 : pulso(m, ENTRAR)) : avanzar(m, j, 0));
+export const bajen: Bot = (m, j) => (j.auto > 0 ? (m.vehiculo!.vx ? 0 : pulso(m, ENTRAR)) : avanzar(m, j, 0));
 
 const planes: Planes = {
   '44-botas-y-guantes': [
