@@ -1,6 +1,7 @@
 // Pintores del mundo: terreno, fondo y piezas de cualquier tamaño. Sin Phaser: los usan el nivel, el menú y las miniaturas.
 // Línea minimalista: una silueta clara y hasta tres tonos por pieza (base, luz arriba, sombra abajo). Sin texturas ni contornos.
 import { Mundo, Nivel, SOLIDOS, T } from '../sim/mundo';
+import { FotoEncastre, LADO, celdas } from '../sim/encastre';
 import { COLORES, SUELTOS, hex, mezclar, pintarEn } from './sprites';
 
 type G = CanvasRenderingContext2D;
@@ -162,6 +163,38 @@ export const pintarTronco: Pintor = (g, w, h) => { // 22 de ancho, con el corte 
   bloque(g, 0, 0, w, 6, [PASTO, '#8fe0a6', PASTO_SOMBRA]);
 };
 
+/** `golpes`: los que le faltan. Cada uno de más es una franja clara. */
+export const pintarLadrillo = (golpes: number): Pintor => (g, w, h) => {
+  bloque(g, 0, 0, w - 1, h - 1, ['#d9775f', '#f0a48f', '#ad5444'], 3);
+  for (let i = 1; i < golpes; i++) r(g, '#f0a48f', 3, i * 5 - 1, w - 7, 2);
+};
+
+/** Casilla de suelo del color de quien la pintó. */
+export const pintarManchada = (color: number): Pintor => (g, w, h) => bloque(g, 1, 1, w - 2, h - 2, tonos(COLORES[color]), 3);
+
+/** Fondo del tablero de encastrar, con bordes; mide 4 más que las casillas a cada lado y abajo. */
+export const pintarTablero: Pintor = (g, w, h) => {
+  r(g, '#264d53', 4, 0, w - 8, h - 4);
+  for (let x = 4 + LADO; x < w - 4; x += LADO) r(g, '#2f5d62', x, 0, 1, h - 4);
+  r(g, METAL[0], 0, 0, 4, h); r(g, METAL[0], w - 4, 0, 4, h); r(g, METAL[2], 0, h - 4, w, 4);
+};
+export const pintarCelda = (color: number): Pintor => (g, w, h) => bloque(g, 0, 0, w, h, tonos(COLORES[color]), 3);
+export const pintarSombra: Pintor = (g, w, h) => { g.globalAlpha = 0.28; r(g, '#ffffff', 1, 1, w - 2, h - 2); g.globalAlpha = 1; };
+/** El ojo del kipin, para reconocer a quién pertenece la pieza que cae. */
+export const pintarOjo: Pintor = (g) => { r(g, '#ffffff', 1, 0, 4, 6); r(g, '#ffffff', 0, 1, 6, 4); r(g, TINTA, 3, 2, 2, 2); }; // 6x6
+/** Casilla donde va el ojo: la que queda más al medio. */
+export function centro(forma: number, giro: number): [number, number] {
+  const cs = celdas(forma, giro), mx = cs.reduce((t, c) => t + c[0], 0) / cs.length, my = cs.reduce((t, c) => t + c[1], 0) / cs.length;
+  return [...cs].sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my))[0];
+}
+/** Cuántas casillas puede bajar una pieza hasta apoyarse en lo ya puesto. */
+export function bajada(e: FotoEncastre, p: FotoEncastre['piezas'][number]): number {
+  const libre = (d: number) => celdas(p.forma, p.giro).every(([a, b]) => { const y = p.y + b + d; return y < e.h && (y < 0 || e.fijas[y * e.w + p.x + a] === '0'); });
+  let d = 0;
+  while (libre(d + 1)) d++;
+  return d;
+}
+
 let fondoMini: HTMLCanvasElement | null = null;
 /** Una parte del nivel, quieta, para elegirlo en la sala. */
 export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
@@ -174,6 +207,7 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
     const s = new Set(cosas.map((q) => q.q)).size * 10 - Math.abs(medio - cols / 2);
     if (s > puntos) { puntos = s; mejor = c; }
   }
+  if (n.reglas?.encastre) mejor = (mapa[0].length - w / T) / 2;
   if (!fondoMini) {
     fondoMini = document.createElement('canvas');
     fondoMini.width = FONDO.w; fondoMini.height = FONDO.h;
@@ -185,7 +219,10 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   g.save(); g.translate(-mejor * T, -f0);
   const en = (p: Pintor, x: number, y: number, a: number, b: number, espejo = false) => { g.save(); g.translate(x + (espejo ? a : 0), y); if (espejo) g.scale(-1, 1); p(g, a, b); g.restore(); };
   const suelto = (clave: string, x: number, y: number) => pintarEn(g, SUELTOS[clave], x, y);
-  const f = new Mundo(n, [1, 2]).foto();
+  const mundo = new Mundo(n, [1, 2]);
+  // Un tablero vacío no dice nada: se dejan caer unas piezas.
+  if (n.reglas?.encastre) for (let i = 0; i < 1500; i++) mundo.paso(new Map([[1, i % 90 < 45 ? 0 : 1], [2, i % 70 < 40 ? 0 : 2]]));
+  const f = mundo.foto();
   mapa.forEach((fila, a) => { const b = fila.indexOf('G'); if (b >= 0) en(pintarArbol(false), b * T + ARBOL.x, (a - 1) * T + ARBOL.y, ARBOL.w, ARBOL.h); });
   pintarTerreno(g, mapa);
   mapa.forEach((fila, a) => [...fila].forEach((c, b) => {
@@ -209,6 +246,12 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   for (const q of f.canones) en(pintarCanon(false), q.x, q.y, T, T, q.dir < 0);
   for (const q of f.botones) en(pintarBoton(false, q.fijo), q.x - 1, q.y - 4, q.w + 2, 8);
   for (const q of f.bichos) if (q.clase) suelto(q.clase === 1 ? 'gomoso' : 'erizo', q.x, q.y); else en(pintarBicho(0), q.x, q.y, 12, 10, true);
+  for (const q of f.ladrillos) en(pintarLadrillo(q.golpes), q.x, q.y, T, T);
+  if (f.encastre) {
+    const e = f.encastre;
+    en(pintarTablero, e.x - 4, e.y, e.w * LADO + 8, e.h * LADO + 4);
+    [...e.fijas].forEach((c, i) => { if (c !== '0') en(pintarCelda(Number(c) - 1), e.x + (i % e.w) * LADO, e.y + Math.floor(i / e.w) * LADO, LADO, LADO); });
+  }
   for (const q of f.dianas) { g.save(); g.translate(q.x, q.y); g.scale(q.w / 10, q.h / 10); suelto('diana', 0, 0); g.restore(); }
   for (const q of f.semillas) suelto('semilla', q.x, q.y);
   for (const q of f.relojes) suelto('reloj', q.x, q.y);

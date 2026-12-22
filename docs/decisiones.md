@@ -49,6 +49,9 @@ Tomadas por el usuario el 2026-12-21.
 | Sonido | Efectos simples acordes a los sprites; sin música por ahora |
 | Igualdad | Todos ven exactamente el mismo cuadro, sin ventajas por el monitor. Lo que sobra de la ventana es un marco liso, y el dibujo usa la resolución de cada pantalla |
 | Cámara | Compartida: todos ven lo mismo. Puede haber niveles con otras, incluso en movimiento: esa empuja al que se atrasa, no lo mata ni reinicia |
+| Orden de trabajo | Primero las mecánicas y después los niveles. Van las 5 que faltaban del relevamiento; las otras 6 ideas se ven después, a partir de estas |
+| Territorio | Todos contra todos: la pelota pinta donde pega con el color del último que la tocó |
+| Encastrar | Cada jugador es su pieza, todas en un tablero común que se ensancha con más jugadores; sin personajes caminando |
 
 ## Derivadas (elegidas por Claude, revisables)
 
@@ -76,7 +79,12 @@ Tomadas por el usuario el 2026-12-21.
 - El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.
 - Estilo minimalista: hasta tres tonos por pieza (base, luz arriba, sombra abajo), sin texturas ni contornos negros; fondo de lomas lisas. Los contornos quedan solo en números y nombres dentro del nivel, para leerlos.
 - La letra es propia, dibujada en código. Si a un nombre le falta una letra, sale con la del sistema.
-- Los mundos son seis, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes y Bajo presión. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
+- Los mundos son siete, en `levels/orden.json`: Primeros pasos, Caminos, Peligros, En equipo, Poderes, Pelotas y piezas, y Bajo presión. Hasta seis niveles por mundo, para que el botón Empezar entre en pantallas chicas. El reparto y la dificultad son estimados: hay que ajustarlos jugando.
 - La apertura es una sola fila de principio a fin: el último nivel de un mundo abre el primero del siguiente. Sin fin y duelos están siempre abiertos.
 - El progreso se guarda en cada navegador: borrar sus datos lo reinicia.
 - El primer número con el formato nuevo es 1.1.0. Para no mezclar versiones se sigue comparando una huella interna que no se muestra.
+- Los ladrillos solo los rompe la pelota, nunca un personaje ni una caja.
+- Volando atados, si uno choca termina para todos, igual que en Entre columnas.
+- Las piezas de encastrar son un juego propio de ocho formas de tres y cuatro casillas, del color de cada jugador y con el ojo del kipin.
+- En encastrar no se muestra la pieza siguiente: con ocho jugadores llenaría la pantalla.
+- Pelotas y piezas reúne Pelota (antes en Poderes), Ladrillos, Una para cada uno y A encastrar, con meta de 4 filas.

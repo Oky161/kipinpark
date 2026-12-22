@@ -1,5 +1,8 @@
 // Simulación pura: sin Phaser, sin red, sin reloj. Coordenadas enteras en píxeles.
 
+import { DER, ENTRAR, IZQ, SALTAR } from './teclas';
+import { Encastre, FotoEncastre, LADO } from './encastre';
+
 export const T = 16;
 export const ANCHO = 12;
 export const ALTO = 14;
@@ -31,16 +34,17 @@ const ALETEO = 3;
 const SALTO_CUESTA = 20;
 const RELOJ_SUMA = 10;
 const DISPARO = 4;
+/** Velocidad con la que la pelota tiene que llegar a un ladrillo para gastarlo: apoyada o rodando no alcanza. */
+const ROMPE = 1.2;
+/** Alto del hueco entre columnas al empezar, en casillas. */
+const HUECO = 4.5;
 /** Lo que mide cada tamaño de personaje. */
 export const TAMANOS = { chico: { w: 7, h: 8 }, normal: { w: ANCHO, h: ALTO }, grande: { w: 20, h: 26 } };
 export type Tamano = keyof typeof TAMANOS;
 /** Símbolos del mapa que son pared: suelo y cintas. */
 export const SOLIDOS = '#<>';
 
-export const IZQ = 1;
-export const DER = 2;
-export const SALTAR = 4;
-export const ENTRAR = 8;
+export { IZQ, DER, SALTAR, ENTRAR };
 
 /** Cantidad de jugadores: fija o relativa a los que hay en la partida. */
 export type Cantidad = number | 'todos' | 'mitad' | 'doble';
@@ -56,7 +60,8 @@ export type Objeto =
   | { tipo: 'viento'; dir: 'arriba' | 'izq' | 'der'; canal?: string }
   | { tipo: 'rayo'; prendido?: number; apagado?: number; canal?: string }
   | { tipo: 'tamano'; a: Tamano }
-  | { tipo: 'diana'; canal: string };
+  | { tipo: 'diana'; canal: string; pide?: Cantidad }
+  | { tipo: 'ladrillo'; golpes?: number; canal?: string };
 
 /** Modificadores que valen para todo el nivel. */
 export interface Reglas {
@@ -92,9 +97,13 @@ export interface Reglas {
   /** Cada toque de saltar da un aleteo, también en el aire. */
   vuelo?: boolean;
   /** Obstáculos que cruzan la pantalla cada vez más rápido. */
-  oleada?: { tipo: 'columnas' | 'rodillos'; cada: number; vel: number };
+  oleada?: { tipo: 'columnas' | 'rodillos'; cada: number; vel: number; hueco?: number };
   /** Todos contra todos: quién gana. */
-  duelo?: 'ultimo' | 'altura' | 'reloj' | 'semillas';
+  duelo?: 'ultimo' | 'altura' | 'reloj' | 'semillas' | 'territorio';
+  /** Cuántas de las pelotas del mapa se usan, de izquierda a derecha. */
+  pelotas?: Cantidad;
+  /** Cada jugador es una pieza que cae. `cada`: segundos por casilla. `meta`: filas para ganar; sin ella no termina. */
+  encastre?: { cada: number; meta?: number };
 }
 
 export interface Nivel {
@@ -136,7 +145,11 @@ interface Tiro extends Caja { id: number; dir: number }
 interface Bicho extends Caja { id: number; dir: number; clase: number }
 interface Viento extends Caja { dir: 'arriba' | 'izq' | 'der'; canal: string; activo: boolean }
 interface Rayo extends Caja { prendido: number; apagado: number; canal: string; e: number }
-interface Pelota extends Caja { x0: number; y0: number; vx: number; vy: number; rx: number; ry: number; espera: number }
+interface Pelota extends Caja { x0: number; y0: number; vx: number; vy: number; rx: number; ry: number; espera: number;
+  /** Último que la tocó y cuántas veces la tocaron. */
+  de: number; toques: number }
+/** `grupo`: la letra de su objeto. */
+interface Ladrillo extends Caja { golpes: number; grupo: string }
 interface Roca extends Caja { id: number; vx: number; resto: number; cuenta: boolean }
 interface Piso extends Caja { t: number }
 type Movil = Jugador | Bloque | Ascensor | Plataforma;
@@ -168,8 +181,12 @@ export interface Foto {
   rayos: { x: number; y: number; w: number; h: number; e: number }[];
   tamanos: { x: number; y: number; w: number; h: number; a: string }[];
   escudos: { x: number; y: number; de: number }[];
-  pelotas: { x: number; y: number }[];
-  dianas: { x: number; y: number; w: number; h: number; activo: boolean }[];
+  pelotas: { x: number; y: number; de: number; toques: number }[];
+  dianas: { x: number; y: number; w: number; h: number; activo: boolean; faltan: number }[];
+  ladrillos: { x: number; y: number; golpes: number }[];
+  /** Duelo de territorio: casillas pintadas (fila por ancho del mapa más columna) y de quién son. */
+  pintadas: { c: number; de: number }[];
+  encastre: FotoEncastre | null;
   relojes: { x: number; y: number }[];
   rocas: { id: number; x: number; y: number; w: number; h: number }[];
   /** De 0 a 1; -1 si no hay. */
@@ -236,7 +253,12 @@ export class Mundo {
   tamanos: (Caja & { a: Tamano })[] = [];
   escudos: (Caja & { de: number })[] = [];
   pelotas: Pelota[] = [];
-  dianas: (Caja & { canal: string; activo: boolean })[] = [];
+  dianas: (Caja & { canal: string; activo: boolean; faltan: number })[] = [];
+  ladrillos: Ladrillo[] = [];
+  /** Grupos de ladrillos que activan un canal al romperse todos. */
+  private muros: { grupo: string; canal: string }[] = [];
+  pintadas = new Map<number, number>();
+  readonly encastre: Encastre | null = null;
   relojes: Caja[] = [];
   prohibidos: Caja[] = [];
   medios: Caja[] = [];
@@ -293,7 +315,7 @@ export class Mundo {
       else if ('%$&'.includes(c)) this.bichos.push({ id: this.bichos.length, x: x + 2, y: y + 6, w: 12, h: 10, dir: -1, clase: '%$&'.indexOf(c) });
       else if (c === '?') this.fantasmas.push({ x: x + 1, y: y + 1, w: 14, h: 14, quieto: false, resto: 0 });
       else if (c === ')') this.escudos.push({ x: x + 4, y: y + 2, w: 8, h: 14, de: 0 });
-      else if (c === '(') this.pelotas.push({ x: x + 3, y: y + 6, w: 10, h: 10, x0: x + 3, y0: y + 6, vx: 0, vy: 0, rx: 0, ry: 0, espera: 0 });
+      else if (c === '(') this.pelotas.push({ x: x + 3, y: y + 6, w: 10, h: 10, x0: x + 3, y0: y + 6, vx: 0, vy: 0, rx: 0, ry: 0, espera: 0, de: 0, toques: 0 });
       else if (c === '@') this.relojes.push({ x: x + 3, y: y + 3, w: 10, h: 10 });
       else if (c === '_') this.prohibidos.push({ x: x + 1, y: y + 12, w: T - 2, h: 4 });
       else if (c === '=') this.medios.push({ x, y, w: T, h: T / 2 });
@@ -322,8 +344,14 @@ export class Mundo {
       if (o.tipo === 'viento') this.vientos.push({ ...z, dir: o.dir, canal: o.canal ?? '', activo: false });
       if (o.tipo === 'rayo') this.rayos.push({ ...z, prendido: Math.round((o.prendido ?? 1) * 60), apagado: Math.round((o.apagado ?? 0) * 60), canal: o.canal ?? '', e: 0 });
       if (o.tipo === 'tamano') this.tamanos.push({ ...z, a: o.a });
-      if (o.tipo === 'diana') this.dianas.push({ ...z, canal: o.canal, activo: false });
+      if (o.tipo === 'diana') this.dianas.push({ ...z, canal: o.canal, activo: false, faltan: escalar(o.pide ?? 1, n) });
+      if (o.tipo === 'ladrillo') {
+        for (let y = z.y; y < z.y + z.h; y += T) for (let x = z.x; x < z.x + z.w; x += T) this.ladrillos.push({ x, y, w: T, h: T, golpes: o.golpes ?? 1, grupo: letra });
+        if (o.canal) this.muros.push({ grupo: letra, canal: o.canal });
+      }
     });
+    this.pelotas.sort((a, b) => a.x - b.x);
+    if (this.reglas.pelotas) this.pelotas.length = Math.min(this.pelotas.length, escalar(this.reglas.pelotas, n));
     this.lugares = this.semillas;
     if (this.reglas.duelo === 'semillas') this.semillas = [this.lugares[Math.floor(this.sorteo() * this.lugares.length)]];
     if (this.reglas.duelo) ids.forEach((id) => this.marcador.set(id, this.reglas.duelo === 'reloj' ? -1 : 0));
@@ -333,6 +361,12 @@ export class Mundo {
       tipo: 'jugador', id, x: this.inicio.x + i * (ANCHO + 1), y: this.inicio.y + T - ALTO, w: ANCHO, h: ALTO,
       vy: 0, restoX: 0, restoY: 0, dir: 1, piso: true, coyote: 0, buffer: 0, previo: 0, andando: false, dentro: false, cuelga: false, muerto: 0, posta: -1, en: 0, tiro: 0,
     }));
+    if (this.reglas.encastre) {
+      // Una fila menos de las que entran: arriba va el cartel.
+      this.encastre = new Encastre(ids, Math.floor((this.alto - T) / LADO) - 1, this.reglas.encastre.cada, () => this.sorteo());
+      // No hay personajes caminando: cada uno es su pieza.
+      for (const j of this.jugadores) j.dentro = true;
+    }
   }
 
   /** Número entre 0 y 1, siempre el mismo para la misma semilla. */
@@ -354,7 +388,8 @@ export class Mundo {
   }
 
   private activo(canal: string): boolean {
-    return this.botones.some((b) => b.canal === canal && b.activo) || this.dianas.some((d) => d.canal === canal && d.activo);
+    return this.botones.some((b) => b.canal === canal && b.activo) || this.dianas.some((d) => d.canal === canal && d.activo)
+      || this.muros.some((m) => m.canal === canal && !this.ladrillos.some((l) => l.grupo === m.grupo));
   }
 
   /** Segundos que le quedan a lo que depende de un botón con tiempo; 0 si no está corriendo. */
@@ -371,6 +406,7 @@ export class Mundo {
         if (this.solido(f, k)) return true;
     return this.compuertas.some((d) => !d.abierta && toca(c, d))
       || this.medios.some((m) => toca(c, m))
+      || this.ladrillos.some((l) => toca(c, l))
       || this.puentes.some((p) => p.firme && toca(c, p))
       || this.canones.some((k) => toca(c, k))
       || this.pisos.some((p) => p.t < PISO_AVISO && toca(c, p));
@@ -443,6 +479,7 @@ export class Mundo {
 
   /** Con la cuerda tirante, `j` arrastra a su compañero: fácil en el aire, apenas si está parado, y nada si hace fuerza en contra. */
   private cuerdaDeja(j: Jugador, dx: number, dy: number, vistos: Jugador[] = [j]): boolean {
+    if (this.reglas.vuelo) return true;
     return this.atados(j).every((v) => {
       if (!this.tensa(j, v, dx, dy)) return true;
       if (vistos.includes(v)) return false;
@@ -471,6 +508,24 @@ export class Mundo {
     });
   }
 
+  /** Volando nadie tiene de dónde sostenerse: la cuerda es elástica y tira por igual de los dos. */
+  private tironear(): void {
+    if (!this.reglas.cuerda || !this.reglas.vuelo) return;
+    const js = this.jugadores;
+    for (let i = 1; i < js.length; i++) {
+      const a = js[i - 1], b = js[i];
+      if (!this.atados(a).includes(b) || a.dentro || a.muerto || a.en) continue;
+      const dx = cx(b) - cx(a), dy = cy(b) - cy(a), d = Math.hypot(dx, dy), pasa = d - this.reglas.cuerda * T;
+      if (pasa <= 0) continue;
+      const fuerza = Math.min(0.7, pasa * 0.12) * dy / d, pasos = Math.round(Math.min(3, pasa / 5) * Math.abs(dx) / d), s = Math.sign(dx);
+      a.vy += fuerza; b.vy -= fuerza;
+      for (let k = 0; k < pasos; k++) {
+        if (this.enCuadro(a, s)) this.moverX(a, s);
+        if (this.enCuadro(b, -s)) this.moverX(b, -s);
+      }
+    }
+  }
+
   private caer(m: Jugador | Bloque): void {
     m.vy = Math.min(m.vy + GRAVEDAD * (this.reglas.gravedad ?? 1), CAIDA_MAX);
     if (m.tipo === 'jugador') m.cuelga = false;
@@ -478,7 +533,7 @@ export class Mundo {
     let pasos = Math.trunc(m.restoY);
     m.restoY -= pasos;
     for (; pasos !== 0; pasos -= Math.sign(pasos)) {
-      if (m.tipo === 'jugador' && this.reglas.cuerda && this.libre(m, 0, Math.sign(pasos)) && !this.hamaca(m, Math.sign(pasos))) {
+      if (m.tipo === 'jugador' && this.reglas.cuerda && !this.reglas.vuelo && this.libre(m, 0, Math.sign(pasos)) && !this.hamaca(m, Math.sign(pasos))) {
         m.cuelga = pasos > 0; m.vy = 0; m.restoY = 0; return;
       }
       const ok = pasos > 0 ? this.libre(m, 0, 1) : this.subir(m);
@@ -592,9 +647,11 @@ export class Mundo {
     }
     this.perseguir();
     this.pelotas.forEach((p) => this.rodar(p));
+    this.chocarPelotas();
     this.pelotas = this.pelotas.filter((p) => {
-      const d = this.dianas.find((q) => toca(p, q));
-      if (d) d.activo = true;
+      // Una diana completa ya no se lleva pelotas: pueden hacer falta en otra.
+      const d = this.dianas.find((q) => !q.activo && toca(p, q));
+      if (d) d.activo = --d.faltan <= 0;
       return !d;
     });
     if (this.reglas.oleada) this.soltar();
@@ -627,19 +684,46 @@ export class Mundo {
     if (j) {
       const e = this.entradas.get(j.id) ?? 0, s = (e & DER ? 1 : 0) - (e & IZQ ? 1 : 0);
       if (j.y > p.y + 5) { p.vy = -4.6; p.vx = s * 1.6 + (cx(p) - cx(j)) * 0.08; } else { p.vy = -3.5; p.vx = (Math.sign(cx(p) - cx(j)) || j.dir) * 3; }
-      p.espera = 12;
+      p.espera = 12; p.de = j.id; p.toques++;
     }
     p.vy = Math.min(p.vy + 0.2, CAIDA_MAX);
     p.rx += p.vx; p.ry += p.vy;
     for (; Math.abs(p.rx) >= 1; p.rx -= Math.sign(p.rx)) {
-      if (choca(Math.sign(p.rx), 0)) { p.vx *= -0.7; p.rx = 0; break; }
+      if (choca(Math.sign(p.rx), 0)) { this.impacto(p, Math.sign(p.rx), 0); p.vx *= -0.7; p.rx = 0; break; }
       p.x += Math.sign(p.rx);
     }
     for (; Math.abs(p.ry) >= 1; p.ry -= Math.sign(p.ry)) {
-      if (choca(0, Math.sign(p.ry))) { p.vy = Math.abs(p.vy) < 1 ? 0 : p.vy * -0.55; p.vx *= 0.9; p.ry = 0; break; }
+      if (choca(0, Math.sign(p.ry))) { this.impacto(p, 0, Math.sign(p.ry)); p.vy = Math.abs(p.vy) < 1 ? 0 : p.vy * -0.55; p.vx *= 0.9; p.ry = 0; break; }
       p.y += Math.sign(p.ry);
     }
-    if (p.y > this.alto || this.espinas.some((q) => toca(p, q))) Object.assign(p, { x: p.x0, y: p.y0, vx: 0, vy: 0, rx: 0, ry: 0, espera: 30 });
+    if (p.y > this.alto || this.espinas.some((q) => toca(p, q))) Object.assign(p, { x: p.x0, y: p.y0, vx: 0, vy: 0, rx: 0, ry: 0, espera: 30, de: 0 });
+  }
+
+  /** Lo que hace la pelota donde pega: gasta el ladrillo o, en el duelo de territorio, pinta la casilla. */
+  private impacto(p: Pelota, dx: number, dy: number): void {
+    const c = { x: p.x + dx, y: p.y + dy, w: p.w, h: p.h };
+    const roce = (q: Caja) => (dx ? Math.min(c.y + c.h, q.y + q.h) - Math.max(c.y, q.y) : solapeX(c, q));
+    // Si toca dos a la vez cuenta uno solo: el que más de frente le queda.
+    const [l] = this.ladrillos.filter((q) => toca(c, q)).sort((a, b) => roce(b) - roce(a));
+    if (l && Math.abs(dx ? p.vx : p.vy) >= ROMPE && !--l.golpes) this.ladrillos = this.ladrillos.filter((q) => q !== l);
+    if (this.reglas.duelo !== 'territorio' || !p.de) return;
+    const casillas: (Caja & { c: number })[] = [];
+    for (let f = Math.floor(c.y / T); f <= Math.floor((c.y + c.h - 1) / T); f++) for (let k = Math.floor(c.x / T); k <= Math.floor((c.x + c.w - 1) / T); k++)
+      if (this.solido(f, k)) casillas.push({ x: k * T, y: f * T, w: T, h: T, c: f * this.ancho / T + k });
+    casillas.sort((a, b) => roce(b) - roce(a));
+    if (casillas.length) this.pintadas.set(casillas[0].c, p.de);
+  }
+
+  /** Dos pelotas que se encuentran se pasan el envión. */
+  private chocarPelotas(): void {
+    this.pelotas.forEach((a, i) => this.pelotas.slice(i + 1).forEach((b) => {
+      if (!toca(a, b)) return;
+      const eje = Math.abs(cx(b) - cx(a)) >= Math.abs(cy(b) - cy(a)) ? 'vx' : 'vy';
+      const s = (eje === 'vx' ? Math.sign(cx(b) - cx(a)) : Math.sign(cy(b) - cy(a))) || 1;
+      if ((a[eje] - b[eje]) * s > 0) [a[eje], b[eje]] = [b[eje], a[eje]];
+      // Quietas y encimadas, se separan solas.
+      if (eje === 'vx' && Math.abs(a.vx - b.vx) < 0.5) { a.vx -= s * 0.25; b.vx += s * 0.25; }
+    }));
   }
 
   /** Suelta obstáculos cada vez más seguidos y rápidos, y suma puntos por los que pasan. */
@@ -650,7 +734,7 @@ export class Mundo {
       this.lanzadas = this.tick + Math.round(o.cada * 60 / ritmo);
       const id = this.tick, v = o.vel * ritmo;
       if (o.tipo === 'columnas') {
-        const hueco = Math.round((5.5 - ritmo) * T), y = Math.round(T + this.sorteo() * (suelo - 2 * T - hueco));
+        const hueco = Math.round(((o.hueco ?? HUECO) + 1 - ritmo) * T), y = Math.round(T + this.sorteo() * (suelo - 2 * T - hueco));
         this.rocas.push({ id, x: this.ancho, y: 0, w: 22, h: y, vx: -v, resto: 0, cuenta: true });
         this.rocas.push({ id: id + 0.5, x: this.ancho, y: y + hueco, w: 22, h: suelo - y - hueco, vx: -v, resto: 0, cuenta: false });
       } else {
@@ -844,13 +928,23 @@ export class Mundo {
     if (duelo === 'ultimo') {
       for (const j of vivos) this.marcador.set(j.id, this.puntos);
       fin = vivos.length <= 1;
-    } else if (duelo === 'altura') for (const j of vivos) this.marcador.set(j.id, Math.max(0, Math.round((this.alto - T - j.y - j.h) / T)));
+    } else if (duelo === 'territorio') for (const j of this.jugadores) this.marcador.set(j.id, [...this.pintadas.values()].filter((d) => d === j.id).length);
+    else if (duelo === 'altura') for (const j of vivos) this.marcador.set(j.id, Math.max(0, Math.round((this.alto - T - j.y - j.h) / T)));
     else if (duelo === 'reloj') fin = this.tick > (tiempo + 3) * 60 || [...this.marcador.values()].every((p) => p >= 0);
     if (!fin) return;
     this.fase = 'fin';
     const ps = [...this.marcador].filter(([, p]) => p >= 0);
     const mejor = duelo === 'reloj' ? Math.min(...ps.map(([, p]) => p)) : Math.max(...ps.map(([, p]) => p));
     this.ganan = duelo === 'ultimo' && vivos.length ? vivos.map((j) => j.id) : ps.filter(([, p]) => p === mejor).map(([id]) => id);
+  }
+
+  /** Con piezas que se encastran no corre nada de la física de los personajes. */
+  private encastrar(entradas: Map<number, number>): void {
+    const e = this.encastre!, { meta } = this.reglas.encastre!;
+    e.paso(entradas);
+    if (!meta) this.puntos = e.filas;
+    if (meta && e.filas >= meta) this.fase = 'victoria';
+    else if (e.lleno || (this.reglas.tiempo && this.resta() <= 0)) this.fase = this.nivel.modo ? 'fin' : 'derrota';
   }
 
   paso(entradas: Map<number, number>): void {
@@ -862,6 +956,7 @@ export class Mundo {
     }
     if (this.reglas.turnos) entradas = new Map(this.jugadores.map((j) => [j.id, this.leToca(j) ? entradas.get(j.id) ?? 0 : 0]));
     this.entradas = entradas;
+    if (this.encastre) { this.encastrar(entradas); return; }
     this.revivir();
     this.avanzarCamara();
     this.mecanismos();
@@ -886,6 +981,7 @@ export class Mundo {
       this.caer(b);
     }
 
+    this.tironear();
     // Primero los de adelante, para que una fila avance sin abrir huecos.
     const orden = (j: Jugador) => { const e = entradas.get(j.id) ?? 0; return e & DER ? -j.x : e & IZQ ? j.x : 0; };
     const activos = this.presentes().sort((a, b) => b.y - a.y || orden(a) - orden(b) || a.id - b.id);
@@ -1002,8 +1098,11 @@ export class Mundo {
       rayos: this.rayos.map(({ x, y, w, h, e }) => ({ x, y, w, h, e })),
       tamanos: this.tamanos.map(({ x, y, w, h, a }) => ({ x, y, w, h, a })),
       escudos: this.escudos.map(({ x, y, de }) => ({ x, y, de })),
-      pelotas: this.pelotas.map(({ x, y }) => ({ x, y })),
-      dianas: this.dianas.map(({ x, y, w, h, activo }) => ({ x, y, w, h, activo })),
+      pelotas: this.pelotas.map(({ x, y, de, toques }) => ({ x, y, de, toques })),
+      dianas: this.dianas.map(({ x, y, w, h, activo, faltan }) => ({ x, y, w, h, activo, faltan })),
+      ladrillos: this.ladrillos.map(({ x, y, golpes }) => ({ x, y, golpes })),
+      pintadas: [...this.pintadas].map(([c, de]) => ({ c, de })),
+      encastre: this.encastre && this.encastre.foto(this.ancho, this.alto - T, this.reglas.encastre!.meta ?? 0),
       relojes: this.relojes.map(({ x, y }) => ({ x, y })),
       rocas: this.rocas.map(({ id, x, y, w, h }) => ({ id, x, y, w, h })),
       energia: energia ? Math.max(0, 1 - this.gasto / (energia * 60 * this.jugadores.length)) : -1,
@@ -1020,15 +1119,22 @@ export class Mundo {
 
 /** Símbolos con significado propio: no se pueden usar como letra de un objeto. */
 const FIJOS = `${SOLIDOS}.PLG^S~*%!$&?)(@_=`;
-const REGLAS = ['cuerda', 'tiempo', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia', 'turnos', 'escondido', 'vuelo', 'oleada', 'duelo'];
-const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo'];
+const REGLAS = ['cuerda', 'tiempo', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia', 'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre'];
+const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas'];
+const CANTIDADES = ['todos', 'mitad', 'doble'];
+/** Tope de casillas que puede haber para pintar. */
+export const PINTABLES = 400;
+/** Lo que activa un canal. */
+const activa = (o: Objeto) => o.tipo === 'boton' || o.tipo === 'diana' || o.tipo === 'ladrillo';
 
 /** Devuelve los problemas de un archivo de nivel; vacío si está bien. */
 export function validar(n: Nivel): string[] {
   const e: string[] = [];
   const texto = n.mapa.join('');
   if (n.mapa.some((f) => f.length !== n.mapa[0].length)) e.push('las filas no miden lo mismo');
-  for (const c of n.modo ? 'P' : 'PLG') if (texto.split(c).length !== 2) e.push(`tiene que haber exactamente un ${c}`);
+  const encastre = n.reglas?.encastre;
+  // Sin personajes no hace falta de dónde salir ni a dónde llegar.
+  for (const c of encastre ? '' : n.modo ? 'P' : 'PLG') if (texto.split(c).length !== 2) e.push(`tiene que haber exactamente un ${c}`);
   for (const c of new Set(texto)) if (!FIJOS.includes(c) && !n.objetos[c]) e.push(`símbolo sin definir: ${c}`);
   for (const [letra, o] of Object.entries(n.objetos)) {
     const celdas = n.mapa.flatMap((f, y) => [...f].flatMap((c, x) => (c === letra ? [{ x, y }] : [])));
@@ -1040,11 +1146,12 @@ export function validar(n: Nivel): string[] {
     if (o.tipo === 'canon' && (area !== 1 || !(o.cada > 0))) e.push(`${letra} tiene que ocupar una casilla y tener cada > 0`);
     if (o.tipo === 'rayo' && !o.canal && !o.apagado) e.push(`${letra} necesita apagado o canal: si no, nunca se puede cruzar`);
     if (o.tipo === 'tamano' && !TAMANOS[o.a]) e.push(`${letra} tiene un tamaño desconocido`);
-    if (o.tipo !== 'boton' && o.tipo !== 'diana' && 'canal' in o && !Object.values(n.objetos).some((b) => (b.tipo === 'boton' || b.tipo === 'diana') && b.canal === o.canal)) e.push(`${letra} no tiene botón en su canal`);
+    if (o.tipo === 'ladrillo' && ![1, 2, 3].includes(o.golpes ?? 1)) e.push(`${letra} tiene que romperse con 1, 2 o 3 golpes`);
+    if (!activa(o) && 'canal' in o && !Object.values(n.objetos).some((b) => activa(b) && 'canal' in b && b.canal === o.canal)) e.push(`${letra} no tiene botón en su canal`);
   }
   for (const [r, v] of Object.entries(n.reglas ?? {})) {
     if (r === 'camara' && typeof v === 'string') { if (v !== 'grupo' && v !== 'propia') e.push('cámara desconocida'); continue; }
-    const numeros = r === 'camara' ? [v?.avance] : r === 'semaforo' ? [v.verde, v.rojo] : r === 'turnos' ? [v.segundos] : r === 'oleada' ? [v.cada, v.vel] : SI_O_NO.includes(r) ? [] : [v];
+    const numeros = r === 'camara' ? [v?.avance] : r === 'semaforo' ? [v.verde, v.rojo] : r === 'turnos' ? [v.segundos] : r === 'oleada' ? [v.cada, v.vel, v.hueco ?? 1] : r === 'encastre' ? [v?.cada, v?.meta ?? 1] : SI_O_NO.includes(r) ? [] : [v];
     if (!REGLAS.includes(r) || numeros.some((x) => !(x > 0))) e.push(`regla inválida: ${r}`);
   }
   if (n.reglas?.niebla && n.reglas.reaparecer) e.push('con niebla no se puede reaparecer: el punto de control queda tapado');
@@ -1053,7 +1160,20 @@ export function validar(n: Nivel): string[] {
   if (n.reglas?.reaparecer && !n.mapa[n.mapa.length - 1].includes('.')) e.push('con reaparecer tiene que haber algún pozo sin fondo: es la única muerte que deja volver');
   if (n.reglas?.escondido && !texto.includes('*')) e.push('para esconder la lámpara hacen falta semillas');
   if (texto.includes('@') && !n.reglas?.tiempo) e.push('hay relojes pero falta la regla tiempo');
-  if (texto.includes('(') !== Object.values(n.objetos).some((o) => o.tipo === 'diana')) e.push('la pelota y la diana van juntas');
+  const { pelotas: cuantas, duelo } = n.reglas ?? {}, objetos = Object.values(n.objetos), hay = texto.split('(').length - 1;
+  const sirve = duelo === 'territorio' || objetos.some((o) => o.tipo === 'diana' || o.tipo === 'ladrillo');
+  if (hay > 0 !== sirve) e.push('las pelotas van con dianas, ladrillos o el duelo de territorio');
+  if (cuantas !== undefined && !(hay && (CANTIDADES.includes(cuantas as string) || (cuantas as number) > 0))) e.push('regla inválida: pelotas');
+  if (duelo === 'territorio' && (!n.reglas?.tiempo || [...texto].filter((c) => SOLIDOS.includes(c)).length > PINTABLES)) e.push(`el duelo de territorio pide la regla tiempo y hasta ${PINTABLES} casillas de suelo`);
+  for (let k = 2; k <= 8; k++) {
+    const piden = objetos.reduce((t, o) => t + (o.tipo === 'diana' ? escalar(o.pide ?? 1, k) : 0), 0);
+    if (piden > Math.min(hay, cuantas ? escalar(cuantas, k) : hay)) { e.push(`con ${k} jugadores faltan pelotas para las dianas`); break; }
+  }
+  if (encastre) {
+    if (!n.modo === !encastre.meta) e.push('encastre: con meta es de campaña y sin meta es sin fin');
+    if (Object.keys(n.reglas!).some((r) => !['encastre', 'tiempo', 'compartido'].includes(r))) e.push('encastre solo se combina con tiempo y compartido');
+    if (n.mapa.length < 11 || n.mapa.length > 15 || n.mapa[0].length !== ANCHO_VISTA / T || /[^.#]/.test(texto)) e.push('encastre pide un mapa de 24 de ancho y 11 a 15 de alto, solo con suelo');
+  }
   if (texto.includes('!') && !n.reglas?.reaparecer) e.push('hay puntos de control pero falta la regla reaparecer');
   return e;
 }

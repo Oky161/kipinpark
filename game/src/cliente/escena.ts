@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Foto, Nivel, T, ANCHO, ALTO, ANCHO_VISTA } from '../sim/mundo';
+import { LADO, celdas } from '../sim/encastre';
 import { Reproductor } from './reproductor';
 import { escuchar } from './oido';
 import { sonar } from './sonidos';
@@ -213,14 +214,19 @@ export class Escena extends Phaser.Scene {
       if (t.a === 'normal') g.fillRect(m - 6, y - 4, 12, 3).fillRect(m - 6, y + 2, 12, 3);
       else for (let i = 0; i < 5; i++) g.fillRect(m - i - 1, t.a === 'grande' ? y - 4 + i * 2 - salto : y + 4 - i * 2 + salto, i * 2 + 2, 2);
     }
-    for (const d of f.dianas) this.figura('diana', d.x, d.y).setScale(d.w / 10, d.h / 10).setAlpha(d.activo ? 0.35 : 1);
+    for (const d of f.dianas) {
+      this.figura('diana', d.x, d.y).setScale(d.w / 10, d.h / 10).setAlpha(d.activo ? 0.35 : 1);
+      if (d.faltan > 1) this.numero(d.x + d.w / 2, d.y - 12, d.faltan);
+    }
+    for (const l of f.ladrillos) this.pieza(`ladrillo-${l.golpes}`, T, T, () => piezas.pintarLadrillo(l.golpes), l.x, l.y);
     f.fantasmas.forEach((q, i) => {
       const x = mezcla(a.fantasmas[i].x, q.x), y = mezcla(a.fantasmas[i].y, q.y), j = [...f.js].sort((p, r) => Math.abs(p.x - x) - Math.abs(r.x - x))[0];
       this.figura(q.quieto ? 'fantasma-quieto' : 'fantasma', x, y + (q.quieto ? 0 : Math.round(Math.sin(ahora / 250) * 2)), !!j && j.x < x).setDepth(4).setAlpha(q.quieto ? 0.8 : 1);
     });
     f.pelotas.forEach((q, i) => {
       const p = a.pelotas[i] ?? q, x = mezcla(p.x, q.x), y = mezcla(p.y, q.y);
-      this.figura('pelota', x + 5, y + 5).setOrigin(0.5).setAngle(Math.round(x / 6) * 30);
+      // En el duelo de territorio lleva el color de quien la tocó.
+      this.figura(q.de && this.nivel!.reglas?.duelo === 'territorio' ? `pelota${this.color(q.de)}` : 'pelota', x + 5, y + 5).setOrigin(0.5).setAngle(Math.round(x / 6) * 30);
     });
     for (const r of f.relojes) this.figura('reloj', r.x, r.y + Math.round(Math.sin(ahora / 260)));
     for (const e of f.escudos) {
@@ -237,6 +243,25 @@ export class Escena extends Phaser.Scene {
         // El corte, con musgo, mira al hueco.
         this.pieza('tronco', r.w, h, () => piezas.pintarTronco, x, y).setFlipY(!r.y);
       } else this.figura('rodillo', x + r.w / 2, r.y + r.h / 2).setOrigin(0.5).setScale(r.w / 10, r.h / 10).setAngle(Math.round(x / 5) * 25);
+    }
+  }
+
+  /** Tablero de encastrar: lo puesto, las piezas en el aire y dónde va a caer la propia. */
+  private encastrar(f: Foto): void {
+    const e = f.encastre!, X = (c: number) => e.x + c * LADO, Y = (c: number) => e.y + c * LADO;
+    const celda = (de: number, c: number, y: number) => { const color = this.color(de); return this.pieza(`celda-${color}`, LADO, LADO, () => piezas.pintarCelda(color), X(c), Y(y)); };
+    this.pieza('tablero', e.w * LADO + 8, e.h * LADO + 4, () => piezas.pintarTablero, e.x - 4, e.y);
+    const brilla = Math.floor(performance.now() / 60) % 2;
+    for (let y = 0; y < e.h; y++) {
+      const fila = e.fijas.slice(y * e.w, (y + 1) * e.w), llena = !fila.includes('0');
+      [...fila].forEach((c, x) => { if (c !== '0') celda(Number(c), x, y).setAlpha(llena && brilla ? 0.35 : 1); });
+    }
+    const mia = e.piezas.find((p) => p.id === (f.mandos.length ? p.id : this.yo)), d = mia ? piezas.bajada(e, mia) : 0;
+    if (mia && d) for (const [a, b] of celdas(mia.forma, mia.giro)) if (mia.y + b + d >= 0) this.pieza('sombra', LADO, LADO, () => piezas.pintarSombra, X(mia.x + a), Y(mia.y + b + d));
+    for (const p of e.piezas) {
+      for (const [a, b] of celdas(p.forma, p.giro)) if (p.y + b >= 0) celda(p.id, p.x + a, p.y + b);
+      const [a, b] = piezas.centro(p.forma, p.giro);
+      if (p.y + b >= 0) this.pieza('ojo', 6, 6, () => piezas.pintarOjo, X(p.x + a) + 3, Y(p.y + b) + 3);
     }
   }
 
@@ -258,6 +283,12 @@ export class Escena extends Phaser.Scene {
     this.usados = 0;
 
     this.portal(g, f.abierto);
+    const columnas = this.nivel.mapa[0].length;
+    for (const q of f.pintadas) {
+      const color = this.color(q.de);
+      this.pieza(`manchada-${color}`, T, T, () => piezas.pintarManchada(color), (q.c % columnas) * T, Math.floor(q.c / columnas) * T);
+    }
+    if (f.encastre) this.encastrar(f);
     const paso = Math.floor(performance.now() / 22) % 8;
     for (const c of this.cintas) this.pieza(`cinta-${paso}`, T, 7, () => piezas.pintarCinta(paso), c.x, c.y, c.izq);
     for (const p of f.puentes) {

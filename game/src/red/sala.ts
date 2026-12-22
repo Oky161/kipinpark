@@ -1,4 +1,6 @@
 // Reglas de la sala, sin saber cómo viajan los mensajes. Todo lo que llega de afuera se valida acá.
+import { CUANTAS_FORMAS, columnas } from '../sim/encastre';
+import { PINTABLES } from '../sim/mundo';
 import type { Paquete } from './host';
 import { OTRA_VERSION, VERSION } from './version';
 
@@ -105,6 +107,11 @@ const num = (...v: unknown[]) => v.every((x) => typeof x === 'number' && Number.
 const lista = (v: unknown, max: number, ok: (o: Record<string, any>) => boolean) =>
   Array.isArray(v) && v.length <= max && v.every((o) => esObjeto(o) && ok(o));
 
+const entero = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+const esEncastre = (e: unknown) => esObjeto(e) && num(e.x, e.y, e.faltan) && entero(e.w, 1, columnas(MAX)) && entero(e.h, 1, 20)
+  && typeof e.fijas === 'string' && e.fijas.length === e.w * e.h && /^[0-8]*$/.test(e.fijas)
+  && lista(e.piezas, MAX, (p) => entero(p.id, 1, MAX) && entero(p.forma, 0, CUANTAS_FORMAS - 1) && entero(p.giro, 0, 3) && entero(p.x, -4, 40) && entero(p.y, -20, 20));
+
 /** Lado del invitado: por qué no se puede entrar, o null si el mensaje no lo impide. */
 export function rechazo(m: Record<string, any>): string | null {
   // Un host de antes de este control no manda versión.
@@ -147,8 +154,11 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && lista(f.rayos, 50, (o) => num(o.x, o.y, o.w, o.h, o.e))
     && lista(f.tamanos, 50, (o) => num(o.x, o.y, o.w, o.h) && ['chico', 'normal', 'grande'].includes(o.a))
     && lista(f.escudos, 20, (o) => num(o.x, o.y, o.de))
-    && lista(f.pelotas, 20, (o) => num(o.x, o.y))
-    && lista(f.dianas, 20, (o) => num(o.x, o.y, o.w, o.h))
+    && lista(f.pelotas, 20, (o) => num(o.x, o.y, o.de, o.toques))
+    && lista(f.dianas, 20, (o) => num(o.x, o.y, o.w, o.h, o.faltan))
+    && lista(f.ladrillos, 300, (o) => num(o.x, o.y, o.golpes))
+    && lista(f.pintadas, PINTABLES, (o) => num(o.c, o.de))
+    && (f.encastre === null || esEncastre(f.encastre))
     && lista(f.relojes, 50, (o) => num(o.x, o.y))
     && lista(f.rocas, 50, (o) => num(o.id, o.x, o.y, o.w, o.h))
     && lista(f.marcador, MAX, (o) => num(o.id, o.p))

@@ -25,16 +25,26 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   }
   if (b.farol.de !== a.farol.de && b.farol.de > 0) s.add(a.farol.de > 0 ? 'pase' : 'lampara');
   if (b.abierto && !a.abierto) s.add('portal');
-  if (b.semillas.length < a.semillas.length || b.marcador.some((m, i) => m.p > (a.marcador[i]?.p ?? 0) && b.semillas.length)) s.add('semilla');
+  if (b.semillas.length < a.semillas.length || (b.semillas.length > 0 && b.marcador.some((m, i) => m.p > (a.marcador[i]?.p ?? 0)))) s.add('semilla');
   if (b.relojes.length < a.relojes.length) s.add('reloj');
   if (b.bichos.length < a.bichos.length) s.add('aplasta');
   b.botones.forEach((q, i) => { const p = a.botones[i]; if (p && p.activo !== q.activo) s.add(q.activo ? 'aprieta' : 'suelta'); });
   b.dianas.forEach((q, i) => { if (q.activo && !a.dianas[i]?.activo) s.add('portal'); });
+  // Se nota cuando una diana recibe una pelota aunque todavía le falten.
+  if (b.dianas.some((q, i) => !q.activo && q.faltan < (a.dianas[i]?.faltan ?? 0))) s.add('punto');
+  if (b.pelotas.length === a.pelotas.length && b.pelotas.some((q, i) => q.toques > a.pelotas[i].toques && visible(q.x))) s.add('patea');
+  const golpes = (f: Foto) => f.ladrillos.reduce((t, l) => t + l.golpes, 0);
+  if (golpes(b) < golpes(a)) s.add('rompe');
+  if (b.pintadas.length !== a.pintadas.length || b.pintadas.some((q, i) => q.de !== a.pintadas[i].de)) s.add('pinta');
+  if (a.encastre && b.encastre && a.encastre.fijas !== b.encastre.fijas) {
+    const llenas = (e: string) => [...e].filter((c) => c !== '0').length;
+    s.add(llenas(b.encastre.fijas) < llenas(a.encastre.fijas) ? 'fila' : 'encastra');
+  }
   b.pisos.forEach((q, i) => { if (q.e === 1 && a.pisos[i]?.e === 0 && visible(q.x)) s.add('cruje'); });
   if (b.tick % 9 === 0) b.bloques.forEach((q, i) => { if (a.bloques[i] && a.bloques[i].x !== q.x && visible(q.x)) s.add('arrastra'); });
   b.rayos.forEach((q, i) => { if (q.e === 2 && a.rayos[i]?.e !== 2 && visible(q.x)) s.add('rayo'); });
   if (b.tiros.some((t) => visible(t.x) && !a.tiros.some((q) => q.id === t.id))) s.add('tiro');
-  if (b.puntos > a.puntos) s.add('punto');
+  if (b.puntos > a.puntos && !b.encastre) s.add('punto');
   if (b.resta !== a.resta && b.resta >= 0 && b.resta <= 5 && a.resta > b.resta) s.add('tic');
   if (b.senal !== a.senal) s.add(b.senal === 2 ? 'rojo' : b.senal === 1 ? 'aviso' : 'verde');
   if (b.fase !== a.fase) { if (b.fase === 'victoria') s.add('victoria'); else if (b.fase === 'fin') s.add('victoria'); else if (b.fase === 'derrota') s.add('derrota'); }

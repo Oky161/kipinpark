@@ -127,6 +127,7 @@ export function crearSprites(s: Phaser.Scene): void {
     for (const [pose, pies] of Object.entries(PIES))
       dibujar(s, `kipin${i}-${pose}`, filasKipin(pies), tinte(i));
     dibujar(s, `kipin${i}-golpe`, filasKipin(PIES.aire, CUERPO_GOLPE), tinte(i));
+    dibujar(s, `pelota${i}`, SUELTOS.pelota, { r: tinte(i).c, R: tinte(i).d });
     dibujar(s, `kipin${i}-dormido`, filasKipin(PIES.quieto, CUERPO_DORMIDO), tinte(i));
   });
   for (const [clave, filas] of Object.entries(SUELTOS)) dibujar(s, clave, filas);

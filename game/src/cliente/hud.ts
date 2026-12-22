@@ -43,13 +43,22 @@ const tecla = (id: string): Pieza => ({
   },
 });
 
+/** Una fila completa de casillas. */
+const fila: Pieza = {
+  w: 26,
+  dibujar(g, x) {
+    g.fillStyle = TINTA; g.fillRect(x, 5, 26, 8);
+    ['#ff8a5c', '#5cd6c0', '#eebb1f', '#a07bf0'].forEach((c, i) => { g.fillStyle = c; g.fillRect(x + 1 + i * 6, 6, 6, 6); });
+  },
+};
+
 let clave = '';
 let senalAntes = 9;
 
 export function pintarHud(c: HTMLCanvasElement, f: Foto, yo: number): void {
   const mio = f.mandos.find((m) => m.id === yo)?.b ?? 0;
   const juntadas = f.total - f.semillas.length, k = Math.ceil(f.energia * 70) / 70;
-  const nueva = [f.senal, f.resta, f.total, juntadas, k, mio, f.puntos].join();
+  const nueva = [f.senal, f.resta, f.total, juntadas, k, mio, f.puntos, f.encastre?.faltan].join();
   if (nueva === clave) return;
   clave = nueva;
   if (f.senal !== senalAntes) document.body.dataset.senal = String(senalAntes = f.senal);
@@ -65,6 +74,8 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, yo: number): void {
     dice.push(`${juntadas} de ${f.total} semillas`);
   }
   if (f.energia >= 0) { grupos.push([barra(k)]); dice.push(`energía ${Math.round(k * 100)} %`); }
+  const faltan = f.encastre?.faltan ?? -1;
+  if (faltan >= 0) { grupos.push([fila, numero(String(faltan))]); dice.push(`faltan ${faltan} filas`); }
   if (f.puntos) { grupos.push([numero(String(f.puntos), 'ocre')]); dice.push(`${f.puntos} puntos`); }
   if (mio) { const as = ACCIONES.filter((a) => a.bit & mio); grupos.push(as.map((a) => tecla(a.id))); dice.push(`tus teclas: ${as.map((a) => a.nombre).join(', ')}`); }
 

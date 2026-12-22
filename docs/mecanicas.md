@@ -68,11 +68,30 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 | `oleada` | `tipo` (`columnas` o `rodillos`), `cada` y `vel` | obstáculos que cruzan la pantalla, cada vez más rápidos |
 | `duelo` | `ultimo`, `altura`, `reloj` o `semillas` | todos contra todos |
 
+## Implementadas (tanda 4)
+
+Se usan en Ladrillos, Una para cada uno, A encastrar, Encastrar, Volar atados y Territorio.
+
+| Mecánica | En el mapa | Parámetros |
+|---|---|---|
+| Ladrillo | letra + `ladrillo` | cada casilla se rompe aparte. `golpes`: 1 a 3 (las franjas claras son los de más). Solo lo gasta la pelota y tiene que llegar con envión. Con `canal`, se activa al romper todos los de esa letra. No vuelven hasta reiniciar |
+| Varias pelotas | varios `(` | se empujan entre ellas y cada una vuelve a su propio lugar. Regla `pelotas`: cuántas de las del mapa se usan, de izquierda a derecha |
+| Diana de varias | `diana` con `pide` | cuántas pelotas necesita; muestra las que faltan. Al completarse deja de llevarse pelotas |
+
+| Regla | Valor | Efecto |
+|---|---|---|
+| `duelo: "territorio"` | pide `tiempo` y pelotas | la pelota toma el color del último que la tocó y pinta cada casilla de suelo o cinta donde pega o rueda; se puede pintar encima. Gana quien tenga más |
+| `cuerda` + `vuelo` | se combinan | volando, la cuerda es elástica y tira por igual de los dos: quien aletea levanta al otro, quien cae lo baja. Para el modo sin fin, sumar `oleada` |
+| `oleada.hueco` | casillas | alto del hueco entre columnas al empezar; 4.5 si no se pone |
+| `encastre` | `cada` (segundos por casilla) y `meta` (filas) | cada jugador es una pieza que cae en un tablero común de 4 + 3 columnas por jugador. Izquierda y derecha mueven, saltar gira, entrar baja rápido. Las filas completas se borran y apuran la caída un 5 % cada una, hasta el triple. Con `meta` se gana al llegar; sin `meta` es sin fin, un punto por fila. Si alguien no tiene lugar para entrar, pierden todos. Solo se combina con `tiempo` y `compartido` |
+
+En `encastre`, las piezas en el aire no se atraviesan: una sobre otra espera, sin fijarse. Cada uno ve la sombra de dónde cae la suya. Con más jugadores es más difícil, porque hay que coordinar más piezas a la vez: ajustar `cada` y `meta` jugando.
+
 ## Modos
 
 - Campaña: los niveles sin `modo`.
-- Sin fin (`"modo": "sinfin"`): Entre columnas y Rodillos. Un punto por obstáculo; si toca a uno, termina para todos.
-- Duelos (`"modo": "duelo"`): Último en pie, El más alto, Reloj interno y Cosecha.
+- Sin fin (`"modo": "sinfin"`): Entre columnas, Rodillos, Volar atados y Encastrar. Un punto por obstáculo o por fila; si toca a uno, termina para todos.
+- Duelos (`"modo": "duelo"`): Último en pie, El más alto, Reloj interno, Cosecha y Territorio.
 
 Todo vuelve al inicio al reiniciar el nivel, también cuando alguien entra o se desconecta.
 
@@ -82,11 +101,8 @@ Todo vuelve al inicio al reiniciar el nivel, también cuando alguien entra o se 
 - Coleccionables individuales.
 - Habilidad distinta por jugador: volar llevando a otro, romper.
 - Gravedad que cambia dentro de un nivel.
-- Ladrillos que se rompen con la pelota, y varias pelotas a la vez.
-- Piezas que caen y se encastran, cada uno con la suya.
-- Volar todos atados, y vehículos.
+- Vehículos.
 - Un reloj propio para cada jugador.
-- Duelo de territorio con pelota.
 
 ## Relevamiento del género (2026-12-21)
 
@@ -101,10 +117,10 @@ Sirve para elegir ideas, no para copiar niveles. Fuentes: Wikipedia (Pico Park y
 | Un personaje para todos | `compartido` |
 | Bloques por color, pantalla que avanza, botones prohibidos | `dueno`, `camara`, `_` |
 | Moverse y frenar, perseguidor, energía compartida | `semaforo`, `?`, `energia` |
-| Juegos retro de encastrar | pendiente |
-| Pelotas | `(`; faltan ladrillos y varias a la vez |
+| Juegos retro de encastrar | `encastre` |
+| Pelotas | `(`, `ladrillo`, `pelotas` |
 | De a dos por turnos | `turnos` |
 | Atraer y lanzar compañeros | `mano` |
 | Viento con ascensor | `viento` |
-| Sin fin: esquivar, volar entre obstáculos | Rodillos, Entre columnas; faltan encastrar y volar atados |
-| Duelos: altura, último en pie, cronómetro, territorio | los tres primeros; falta territorio |
+| Sin fin: esquivar, volar entre obstáculos | Rodillos, Entre columnas, Encastrar, Volar atados |
+| Duelos: altura, último en pie, cronómetro, territorio | los cuatro |
