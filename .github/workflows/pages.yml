@@ -10,12 +10,10 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: true
+# Dos trabajos: si falla publicar, "Re-run failed jobs" no vuelve a generar el paquete.
 jobs:
-  publicar:
+  compilar:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
     defaults:
       run:
         working-directory: game
@@ -31,5 +29,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: game/dist/publico
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
       - id: pages
         uses: actions/deploy-pages@v4
