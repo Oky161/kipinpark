@@ -1,0 +1,123 @@
+// El estado que comparten las pantallas: sala, host, conexión, nivel y pausa. Se lee y se cambia solo con estas funciones.
+import type { Foto, Nivel } from '../sim/mundo';
+import type { Conexion, Eventos, Transporte } from '../red/conexion';
+import { Host, Paquete } from '../red/host';
+import type { Persona, Sala } from '../red/sala';
+import { sonar } from './sonido/sonidos';
+
+/** Lo que las pantallas hacen con cada novedad. Las conecta `main.ts`. */
+export interface Oyentes {
+  /** Se entró a una sala, propia o ajena. */
+  entro(): void;
+  /** Cambió la gente, un color o el nivel marcado. */
+  sala(s: Sala): void;
+  /** Empieza el nivel `n`. */
+  nivel(n: number): void;
+  foto(f: Foto): void;
+  /** `de`: quién pausó, o 0 si la partida sigue. `habia`: si ya estaba en pausa. */
+  pausa(de: number, habia: boolean): void;
+  /** De vuelta en la sala; `n` es el nivel que se jugaba, o -1. */
+  espera(n: number): void;
+  /** Se terminó la conexión. */
+  fin(motivo: string): void;
+}
+
+let niveles: Nivel[] = [];
+let transporte: Transporte;
+let sala: Sala | null = null;
+let host: Host | null = null;
+let conexion: Conexion | null = null;
+/** El que se está jugando; -1 si ninguno. */
+let nivelActual = -1;
+let pausado = 0;
+let avisar: Oyentes;
+
+// ---------- Preparar ----------
+
+export const escucharPartida = (o: Oyentes) => { avisar = o; };
+/** Lo que se trae del servidor antes de poder jugar. */
+export function cargar(n: Nivel[], t: Transporte): void { niveles = n; transporte = t; }
+
+// ---------- Leer ----------
+
+export const losNiveles = (): Nivel[] => niveles;
+export const laSala = () => sala;
+export const persona = (id: number): Persona | undefined => sala?.gente.find((g) => g.id === id);
+export const soyHost = () => !!sala && sala.host === sala.yo;
+export const conectado = () => !!conexion;
+export const jugando = (): Nivel | undefined => niveles[nivelActual];
+/** Si después del que se juega no queda otro de campaña. */
+export const esElUltimo = () => !niveles[nivelActual + 1] || !!niveles[nivelActual + 1].modo;
+
+// ---------- Conectarse ----------
+
+export const crearSala = (nombre: string) => conectar((ev) => transporte.crear(nombre, ev));
+export const entrarASala = (codigo: string, nombre: string) => conectar((ev) => transporte.entrar(codigo, nombre, niveles.length, ev));
+
+function conectar(abrir: (ev: Eventos) => Conexion): void {
+  if (conexion) return;
+  conexion = abrir({
+    fin: salir,
+    paquete: aplicar,
+    teclas: (id, b) => host?.tecla(id, b),
+    pausa: (id) => host?.pausar(id),
+    sala(s) {
+      const nueva = !sala, eran = sala?.gente.length ?? 0;
+      if (eran && s.gente.length !== eran) sonar(s.gente.length > eran ? 'entra' : 'sale');
+      sala = s;
+      if (nueva) avisar.entro();
+      if (soyHost()) {
+        host ??= new Host(niveles, (p) => { aplicar(p); conexion?.publicar(p); });
+        host.gente(s.gente.map((g) => g.id));
+      }
+      avisar.sala(s);
+    },
+  });
+}
+
+/** Corta todo y vuelve al inicio; `motivo` es lo que se le muestra a quien juega. */
+export function salir(motivo: string): void {
+  host?.cerrar(); host = null; sala = null; nivelActual = -1;
+  conexion?.cerrar(); conexion = null;
+  ponerPausa(0);
+  avisar.fin(motivo);
+}
+/** Al cerrar la pestaña: avisa a los demás, sin tocar la pantalla. */
+export const cortar = () => conexion?.cerrar();
+
+// ---------- Lo que manda el host ----------
+
+function aplicar(p: Paquete): void {
+  if (p.k === 'espera') {
+    const n = nivelActual;
+    nivelActual = -1;
+    ponerPausa(0);
+    avisar.espera(n);
+  } else if (p.k === 'nivel') {
+    nivelActual = p.n;
+    ponerPausa(0);
+    avisar.nivel(p.n);
+  } else if (nivelActual < 0) return;
+  else if (p.k === 'pausa') { sonar('pausa'); ponerPausa(p.de); }
+  else avisar.foto(p.f);
+}
+function ponerPausa(de: number): void {
+  const habia = !!pausado;
+  pausado = de;
+  avisar.pausa(de, habia);
+}
+
+// ---------- Lo que hace quien juega ----------
+
+/** Pausa o reanuda, para todos. */
+export const pausar = () => { if (nivelActual >= 0) conexion?.pausa(); };
+export function teclear(b: number): void {
+  if (!sala) return;
+  if (host) host.tecla(sala.yo, b); else conexion?.teclas(b);
+}
+export const pedirColor = (c: number) => conexion?.color(c);
+/** Muestra a los invitados el nivel marcado. */
+export const marcarNivel = (n: number) => { if (soyHost()) conexion?.elegir(n); };
+export const empezar = (n: number) => host?.empezar(n);
+export const reiniciar = () => host?.reiniciar();
+export const volverALaSala = () => host?.esperar();

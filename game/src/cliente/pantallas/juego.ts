@@ -1,0 +1,104 @@
+// La partida en pantalla: el lienzo de Phaser, el cartel del final, la pausa y el medidor de F3.
+import Phaser from 'phaser';
+import type { Foto, Nivel } from '../../sim/mundo';
+import type { Sala } from '../../red/sala';
+import { medidas } from '../dibujo/cuadro';
+import { Escena } from '../dibujo/escena';
+import { limpiarHud, pintarHud } from '../dibujo/hud';
+import { colorTexto } from '../dibujo/sprites';
+import { esElUltimo, jugando, laSala, losNiveles, pausar, persona, reiniciar, volverALaSala } from '../partida';
+import { ganar } from '../progreso';
+import { $, alTocar, mostrar } from './comun';
+import { ajustando, ajustar } from './configuracion';
+import { rotulo } from './niveles';
+
+const escena = new Escena();
+const hud = $<HTMLCanvasElement>('estado');
+
+function crearLienzo(): void {
+  const caja = $('lienzo'), { w, h } = medidas(caja.clientWidth, caja.clientHeight);
+  const juego = new Phaser.Game({
+    type: Phaser.AUTO, parent: 'lienzo', width: w, height: h, scene: escena, banner: false,
+    // Píxeles nítidos pero con movimiento fino: `pixelArt: true` obligaría a redondear posiciones.
+    antialias: false, roundPixels: false, powerPreference: 'high-performance',
+    scale: { mode: Phaser.Scale.NONE }, audio: { noAudio: true }, input: { keyboard: false },
+  });
+  // Un píxel del lienzo por píxel real de la pantalla: si lo estirara el navegador, se vería desparejo.
+  const encajar = () => {
+    const { w, h } = medidas(caja.clientWidth, caja.clientHeight);
+    if (juego.scale.width !== w || juego.scale.height !== h) juego.scale.resize(w, h);
+    juego.canvas.style.width = `${w / devicePixelRatio}px`;
+    juego.canvas.style.height = `${h / devicePixelRatio}px`;
+    // Centrado en un píxel entero: a medio píxel se desenfoca.
+    juego.canvas.style.marginLeft = `${Math.max(0, Math.floor((caja.clientWidth * devicePixelRatio - w) / 2)) / devicePixelRatio}px`;
+  };
+  juego.events.once(Phaser.Core.Events.READY, () => { encajar(); new ResizeObserver(encajar).observe(caja); });
+  addEventListener('resize', encajar);
+}
+
+/** Récord de este navegador en un modo sin fin. */
+function record(id: string, puntos: number): number {
+  const clave = `tukipark.record.${id}`;
+  const mejor = Math.max(puntos, Number(localStorage.getItem(clave)) || 0);
+  localStorage.setItem(clave, String(mejor));
+  return mejor;
+}
+function resultado(f: Foto, n: Nivel): string {
+  if (n.modo === 'sinfin') return `Puntaje ${f.puntos}\nRécord ${record(n.id, f.puntos)}`;
+  const ganan = f.ganan.map((id) => persona(id)?.nombre ?? '').filter(Boolean);
+  if (!ganan.length) return 'No ganó nadie';
+  const marca = n.reglas?.duelo === 'reloj' ? f.marcador.find((m) => m.id === f.ganan[0])?.p : undefined;
+  const tiempo = marca === undefined ? '' : `\na ${(marca / 100).toFixed(2).replace('.', ',')} segundos`;
+  return `${ganan.length > 1 ? 'Empataron' : 'Ganó'} ${ganan.join(', ')}${tiempo}`;
+}
+
+export function mostrarNivel(i: number): void {
+  escena.ponerNivel(losNiveles()[i], laSala()!.yo);
+  $('titulo').textContent = rotulo(i);
+  limpiarHud(hud);
+  $('cartel').textContent = '';
+  mostrar('juego');
+}
+export function mostrarFoto(f: Foto): void {
+  const n = jugando()!;
+  escena.ponerFoto(f);
+  pintarHud(hud, f, laSala()!.yo, (id) => persona(id)?.color ?? id - 1);
+  if (f.fase === 'victoria') ganar(n.id);
+  $('cartel').textContent = f.fase === 'victoria' ? (esElUltimo() ? 'Fin de la campaña' : 'Nivel completado') : f.fase === 'fin' ? resultado(f, n) : '';
+}
+/** Nombres y colores de los que juegan. */
+export const mostrarGente = (s: Sala) => escena.ponerGente(new Map(s.gente.map((g) => [g.id, g])));
+
+export function mostrarPausa(de: number, habia: boolean): void {
+  if (!de) ajustar(false);
+  // Al volver, la línea de tiempo arranca de nuevo: la pausa no cuenta como demora de la red.
+  if (habia && !de) escena.reanudar();
+  $('pausa').hidden = !de;
+  const quien = persona(de), nombre = document.createElement('span');
+  nombre.textContent = quien?.nombre ?? '';
+  if (quien) nombre.style.color = colorTexto(quien.color);
+  $('pausador').replaceChildren(...(quien ? ['La pidió ', nombre] : []));
+}
+
+export function prepararJuego(): void {
+  crearLienzo();
+  // Escape o el botón: pausa para todos.
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape' || e.repeat || e.defaultPrevented) return;
+    if (ajustando()) ajustar(false); else pausar();
+  });
+  alTocar('configurar', () => ajustar(true));
+  $('cerrar-ajustes').onclick = () => ajustar(false);
+  alTocar('pausar', pausar);
+  alTocar('seguir', pausar);
+  alTocar('reiniciar', reiniciar);
+  $('volver').onclick = volverALaSala;
+  // F3: medidor de rendimiento.
+  const medidor = $('medidor');
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'F3') return;
+    e.preventDefault();
+    medidor.hidden = !medidor.hidden;
+  });
+  setInterval(() => { if (!medidor.hidden) medidor.textContent = escena.medir(); }, 500);
+}

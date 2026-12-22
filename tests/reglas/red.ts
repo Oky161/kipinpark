@@ -1,6 +1,6 @@
 // La sala y lo que viaja por la red.
 import assert from 'assert';
-import { Reproductor } from '../../game/src/cliente/reproductor';
+import { Reproductor } from '../../game/src/cliente/dibujo/reproductor';
 import { ColaTeclas } from '../../game/src/red/cola';
 import { Anfitrion, Canal, codigoPegado, Lector, leerPaquete, leerSala, limpiarCodigo, rechazo, Sala } from '../../game/src/red/sala';
 import { OTRA_VERSION, VERSION } from '../../game/src/red/version';

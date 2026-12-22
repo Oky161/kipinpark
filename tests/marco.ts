@@ -2,7 +2,7 @@
 import assert from 'assert';
 import fs from 'fs';
 import path from 'path';
-import { escuchar } from '../game/src/cliente/oido';
+import { escuchar } from '../game/src/cliente/sonido/oido';
 import { leerPaquete } from '../game/src/red/sala';
 import { Jugador, Mundo, Nivel, SALTAR, validar as validarNivel } from '../game/src/sim/mundo';
 import type { Bot } from './bots';

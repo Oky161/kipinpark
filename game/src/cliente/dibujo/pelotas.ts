@@ -1,0 +1,34 @@
+// Pelotas y lo que hacen: dianas, ladrillos, casillas pintadas. También el bloque que rompe el casco.
+import { T } from '../../sim/mundo';
+import type { Cuadro } from './cuadro';
+import { pintarGrieta, pintarLadrillo, pintarManchada } from './piezas/pelotas';
+
+/** Suelo del color de quien lo pintó. */
+export function pintadas({ f, im, nivel, color }: Cuadro): void {
+  const columnas = nivel.mapa[0].length;
+  for (const q of f.pintadas) {
+    const tono = color(q.de);
+    im.pieza(`manchada-${tono}`, T, T, () => pintarManchada(tono), (q.c % columnas) * T, Math.floor(q.c / columnas) * T);
+  }
+}
+
+export function dianas({ f, im }: Cuadro): void {
+  for (const d of f.dianas) {
+    im.figura('diana', d.x, d.y).setScale(d.w / 10, d.h / 10).setAlpha(d.activo ? 0.35 : 1);
+    if (d.faltan > 1) im.numero(d.x + d.w / 2, d.y - 12, d.faltan);
+  }
+}
+
+export function rompibles({ f, im }: Cuadro): void {
+  for (const l of f.ladrillos) im.pieza(`ladrillo-${l.golpes}`, T, T, () => pintarLadrillo(l.golpes), l.x, l.y);
+  for (const q of f.grietas) im.pieza('grieta', T, T, () => pintarGrieta, q.x, q.y);
+}
+
+export function pelotas({ a, f, mezcla, im, nivel, color }: Cuadro): void {
+  f.pelotas.forEach((q, i) => {
+    const p = a.pelotas[i] ?? q, x = mezcla(p.x, q.x), y = mezcla(p.y, q.y);
+    // En el duelo de territorio lleva el color de quien la tocó.
+    const clave = q.de && nivel.reglas?.duelo === 'territorio' ? `pelota${color(q.de)}` : 'pelota';
+    im.figura(clave, x + 5, y + 5).setOrigin(0.5).setAngle(Math.round(x / 6) * 30);
+  });
+}
