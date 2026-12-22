@@ -5,6 +5,7 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 ## Reglas
 - Responder en español.
 - No asumir: si falta una decisión, revisar `docs/decisiones.md`; si no está, preguntar con opciones y recomendación.
+- Eso vale para decisiones del juego (mecánicas, arte, textos, niveles, controles). Los detalles técnicos menores se resuelven sin frenar y se cuentan al final; se pregunta antes si algo puede borrar trabajo o publicarse.
 - Registrar cada decisión del usuario en `docs/decisiones.md`.
 - Estilo minimalista en menús y sprites: silueta clara, hasta tres tonos por pieza, sin texturas ni contornos.
 - Versión 1.x.y en `game/package.json` y `package-lock.json`: x sube con contenido nuevo, y con arreglos o cambios chicos. Se sube una sola vez, al hacer el commit que se publica, y es la que sigue a la última publicada (`git log origin/main`): sin saltear números. Mientras se trabaja no se toca.
