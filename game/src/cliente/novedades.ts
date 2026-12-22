@@ -1,10 +1,13 @@
-// Lo que muestra Changelog en el inicio. Los nombres de mundos, niveles y modos van entre comillas. La más nueva va arriba y los números no se saltean: lo revisa tests/pruebas.ts.
+// Lo que muestra Changelog en el inicio. Los nombres de mundos, niveles y modos van entre comillas. La más nueva va arriba y los números no se saltean: lo revisa tests/reglas/niveles.ts.
 
 export type Tipo = 'nuevo' | 'cambio' | 'ui' | 'fix';
 export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', ui: 'UI', fix: 'Fix' };
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.7.2', cambios: [
+    ['fix', 'Menos tirones con mala conexión: si se pierde un paquete, el resto ya no espera.'],
+  ] },
   { v: '1.7.1', cambios: [
     ['ui', 'Changelog en el inicio, con todos los cambios versión por versión.'],
   ] },

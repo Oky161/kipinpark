@@ -1,6 +1,6 @@
 # Roadmap
 
-Al 2026-12-22, con la 1.7.1 publicada. Lo hecho es un hecho; **lo que sigue** está decidido y repartido en prompts, salvo la sección "Después". Las decisiones están en `docs/decisiones.md`. El detalle de cada mecánica está en `docs/mecanicas.md`.
+Al 2026-12-22, con la 1.7.2 publicada. Lo hecho es un hecho; **lo que sigue** está decidido y repartido en prompts, salvo la sección "Después". Las decisiones están en `docs/decisiones.md`. El detalle de cada mecánica está en `docs/mecanicas.md`.
 
 ## Dónde estamos
 
@@ -10,7 +10,7 @@ Al 2026-12-22, con la 1.7.1 publicada. Lo hecho es un hecho; **lo que sigue** es
 | Aparte | 4 modos sin fin y 5 duelos |
 | Jugadores | 2 a 8, online, directo entre navegadores y sin servidor propio |
 | Mecánicas | todas las del catálogo; no queda ninguna pendiente |
-| Pruebas | 454, todas bien, en medio minuto. Los bots completan la campaña con 2, 3, 5 y 8 |
+| Pruebas | 604, todas bien, en medio minuto. Los bots completan la campaña con 2, 3, 5 y 8 |
 | Publicación | automática con cada push a `main`, si pasan las pruebas |
 
 **En una frase:** el juego está completo en mecánicas y sólido por dentro. Lo que falta saber es si es divertido y si la dificultad está bien, y eso solo se aprende jugando con gente.
@@ -27,7 +27,6 @@ Al 2026-12-22, con la 1.7.1 publicada. Lo hecho es un hecho; **lo que sigue** es
 - **El progreso vive en un navegador.** Si se borran los datos o se cambia de PC, se pierde.
 - **Los cortes cuestan caro.** Al que se le corta vuelve al inicio y tiene que entrar de nuevo; si se va el host, se cierra la sala.
 - **Dependencia de PeerJS.** Presenta a los jugadores y, si dos redes no se ven, queda su relevo público, sin garantías.
-- **Archivos grandes.** `mundo.ts` (1.700 líneas) y `pruebas.ts` (2.400) concentran casi todo. Hoy se puede; con más mecánicas va a frenar.
 
 ## Lo hecho
 
@@ -39,15 +38,16 @@ Al 2026-12-22, con la 1.7.1 publicada. Lo hecho es un hecho; **lo que sigue** es
 | 1.5 | 22/12 | Nombre TukiPark, más mecánicas y sonidos, configuración |
 | 1.6 | 22/12 | Mundos "A saltos", "Cada uno lo suyo" y "Patas para arriba"; salto según cuánto se aprieta, menos consumo de red |
 | 1.7 | 22/12 | Mundo "Sin ayuda", movimiento más parejo, silenciar y changelog |
+| 1.7.2 | 22/12 | Refactorización de simulación, cliente y pruebas en archivos chicos; canal rápido para fotos y teclas |
 
 ## Lo que sigue
 
 El paso a paso está en [docs/plan/README.md](docs/plan/README.md) y el diseño del contenido, en [docs/mega-pack.md](docs/mega-pack.md). Versiones esperadas.
 
-### 1. Refactorización (1.7.2)
-- [ ] Simulación y pruebas en archivos chicos, con huellas que aseguran que nada cambió.
-- [ ] Cliente en archivos chicos, comparado con capturas.
-- [ ] Canal rápido: menos tirones con mala conexión.
+### 1. Refactorización (1.7.2, publicada)
+- [x] Simulación y pruebas en archivos chicos, con huellas que aseguran que nada cambió.
+- [x] Cliente en archivos chicos, comparado con capturas.
+- [x] Canal rápido: menos tirones con mala conexión.
 
 ### 2. Controles, mundos y primeros jefes (1.8.0)
 - [ ] Tecla Acción (E), aparte de Interactuar.

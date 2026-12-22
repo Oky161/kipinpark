@@ -16,7 +16,6 @@ let alCambiar: (b: number) => void = () => {};
 let esperando: ((code: string) => void) | null = null;
 const poner = (b: number) => { if (b !== bits) { bits = b; alCambiar(b); } };
 
-export const teclaDe = (id: string) => mapa[id];
 export const nombreTecla = (id: string) => mapa[id].replace(/^(Key|Digit)/, '')
   .replace('Space', 'Espacio').replace('ArrowLeft', '←').replace('ArrowRight', '→').replace('ArrowUp', '↑').replace('ArrowDown', '↓');
 export const escuchar = (f: (b: number) => void) => { alCambiar = f; };
