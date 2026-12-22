@@ -77,7 +77,7 @@ Cada nivel tiene en `tiempos.json` su `bot` y, si hace falta:
 
 En los niveles de encastrar, el tiempo del bot es la mediana de las partidas que gana, entre 21.
 
-"El Muro" lleva `mano`: con 8 el bot tuvo suerte y tardó 20 segundos, contra 59 con 5.
+"El Muro" lleva `mano`: con 8 el bot tuvo suerte y tardó 20 segundos, contra 59 con 5. "Patear bajo tiros", también: tardó 26 con 3 y 96 con 5, y es suerte: va 34,7 con 2 y 3, y 68,5 con 5 y 8. El bot tiene que seguir sacando oro: lo revisa una prueba.
 
 ## Medir los tiempos
 

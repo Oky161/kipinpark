@@ -149,7 +149,7 @@ prueba('cuenta: fallar es perder, caerse o gastar una vida; reintentar no lo bor
   assert(limpio(c), 'volver a la sala la borra');
   c = nueva(); c.foto(con(f, { tick: 9, fase: 'derrota' })); c.empezar(jefe, 2, [1, 2]);
   assert(limpio(c), 'otro nivel');
-  // Vidas del equipo, que por ahora no usa ningún jefe de los que hay.
+  // Vidas del equipo.
   const q = (vidas: number, tick: number, x: Partial<Foto> = {}) => con(f, { tick, ...x, jefe: { ...base(2, jefe).jefe!, vidas } });
   c = nueva(jefe); c.foto(q(5, 1)); c.foto(q(4, 2));
   assert(!limpio(c), 'una vida menos');
@@ -157,6 +157,22 @@ prueba('cuenta: fallar es perder, caerse o gastar una vida; reintentar no lo bor
   assert(limpio(c), 'con las mismas vidas no se falló');
   c = nueva(jefe); c.foto(q(-1, 100)); c.foto(q(-1, 101, { fase: 'derrota' })); c.empezar(jefe, 2, [1, 2]); c.foto(q(-1, 101));
   assert(!limpio(c), 'volver a la fase es haber perdido');
+});
+prueba('cuenta: "Ni un golpe" con las partidas de verdad de los cuatro jefes, con cada regla de muerte', () => {
+  const jefes = campana.filter(jefeDe), reglas = jefes.map((n) => { const { muerte } = jefeDe(n)!; return typeof muerte === 'object' ? 'vidas' : muerte; });
+  assert.deepStrictEqual(reglas.sort(), ['fase', 'fase', 'todo', 'vidas']);
+  for (const n of jefes) {
+    // Con 3, el bot no pierde a nadie en ninguno.
+    for (const s of jugar(n, 3)) assert(s.victoria!.limpio, n.id);
+    // Uno cae fuera del mapa: se pierde el intento o una vida, según el jefe.
+    const m = new Mundo(n, [1, 2]), c = new Cuenta(), vidas = m.jefe!.vidas;
+    c.empezar(n, 2, [1, 2]); c.foto(m.foto());
+    m.jugadores[0].y = 1e4;
+    correr(m, 1, nada); c.foto(m.foto());
+    assert(vidas > 0 ? m.fase === 'jugando' && m.jefe!.vidas === vidas - 1 : m.fase === 'derrota', n.id);
+    if (m.fase === 'derrota') c.empezar(n, 2, [1, 2]);
+    assert(!c.foto(con(m.foto(), { tick: 600, fase: 'victoria' }))!.victoria!.limpio, `${n.id}: cayó uno`);
+  }
 });
 prueba('cuenta: el final cuenta una sola vez, y perder no gana nada', () => {
   const n = nivel('01-un-hombro-amigo'), c = new Cuenta(), f = base(), fin = con(f, { tick: 60, fase: 'victoria' });
