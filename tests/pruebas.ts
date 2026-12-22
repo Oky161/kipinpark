@@ -12,7 +12,8 @@ import { ColaTeclas } from '../game/src/red/cola';
 import { Anfitrion, Canal, Lector, Sala, leerPaquete, codigoPegado, leerSala, limpiarCodigo, rechazo } from '../game/src/red/sala';
 import { OTRA_VERSION, VERSION, VERSION_PUBLICA } from '../game/src/red/version';
 import { Pieza, celdas } from '../game/src/sim/encastre';
-import { Mundo, Nivel, Jugador, validar, escalar, mando, SOLIDOS, T, IZQ, DER, SALTAR, ENTRAR, parte } from '../game/src/sim/mundo';
+import { Huella, anotar, comprobar, rotos } from './huella';
+import { Mundo, Nivel, Jugador, validar as validarNivel, escalar, mando, SOLIDOS, T, IZQ, DER, SALTAR, ENTRAR, parte } from '../game/src/sim/mundo';
 
 const dir = path.join(__dirname, '../../levels');
 const niveles: Nivel[] = fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'orden.json').sort()
@@ -651,10 +652,21 @@ const planes: (Etapa[] | undefined)[] = [
 
 /** Lo que ve un invitado: la foto tiene que sobrevivir el viaje por la red en cualquier momento de la partida. */
 const viaja = (m: Mundo) => assert(leerPaquete(JSON.parse(JSON.stringify({ k: 'foto', f: m.foto() })), 5), `foto inválida en el tick ${m.tick}`);
-let fallas = 0;
+let fallas = 0, van = 0, anotados = new Huella();
+/** `npm test -- 44-botas` corre solo lo que tenga ese texto; `--parte=2/4`, la segunda de cuatro partes. */
+const pedidos = process.argv.slice(2).filter((a) => !a.startsWith('--')), [parteDe, partes] = (process.argv.find((a) => a.startsWith('--parte='))?.slice(8) ?? '1/1').split('/').map(Number);
+const toca = (nombre: string) => (!pedidos.length || pedidos.some((p) => nombre.includes(p))) && van++ % partes === parteDe - 1;
+/** Todo lo que revisan las pruebas de `validar` queda también en una huella. */
+const validar = (n: Nivel): string[] => { const e = validarNivel(n); anotados.sumar(e); return e; };
 const modo = (id: string, n: number, azar = 7) => new Mundo(niveles.find((x) => x.id.startsWith(id))!, Array.from({ length: n }, (_, i) => i + 1), azar);
 const prueba = (nombre: string, f: () => string | void) => {
-  try { console.log(`ok     ${nombre} ${f() ?? ''}`); } catch (e) { fallas++; console.log(`FALLA  ${nombre}: ${(e as Error).message}`); }
+  if (!toca(nombre)) return;
+  anotados = new Huella();
+  try {
+    const dice = f() ?? '';
+    if (nombre.startsWith('validar ')) comprobar(nombre, anotados);
+    console.log(`ok     ${nombre} ${dice}`);
+  } catch (e) { fallas++; console.log(`FALLA  ${nombre}: ${(e as Error).message}`); }
 };
 
 /** Los bots aprietan saltar de a toques: acá lo mantienen mientras suben, para el salto entero. */
@@ -2315,23 +2327,46 @@ niveles.forEach((nivel, k) => {
   prueba(`formato ${nivel.id}`, () => assert.deepStrictEqual(validar(nivel), []));
   if (nivel.reglas?.encastre?.meta) for (const n of [2, 3, 5, 8]) prueba(`${nivel.id} con ${n}`, () => {
     for (let azar = 1; azar <= 8; azar++) {
-      const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1), azar), bot = encastrador();
-      while (m.fase === 'jugando') correr(m, 1, (_m, j) => bot(m, j.id));
+      const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1), azar), bot = encastrador(), h = new Huella();
+      h.mirar(m);
+      while (m.fase === 'jugando') { correr(m, 1, (_m, j) => bot(m, j.id)); h.mirar(m); }
+      if (m.fase === 'victoria') comprobar(`${nivel.id} con ${n}`, h);
       if (m.fase === 'victoria') return `(${(m.tick / 60).toFixed(0)} s, al intento ${azar})`;
     }
     throw new Error('no se ganó nunca');
   });
+  prueba(`${nivel.id} con teclas al azar`, () => {
+    const h = new Huella(), ids = [1, 2, 3, 4, 5, 6, 7, 8], teclas = new Map<number, number>();
+    let azar = 7, m = new Mundo(nivel, ids);
+    for (let i = 0; i < 1500; i++) {
+      for (const id of ids) if ((azar = (azar * 48271) % 2147483647) % 12 === 0) teclas.set(id, azar % 16);
+      m.paso(teclas);
+      h.mirar(m);
+      if (m.fase !== 'jugando') m = new Mundo(nivel, ids, i + 2);
+    }
+    comprobar(`${nivel.id} al azar`, h);
+  });
+  prueba(`${nivel.id} roto de muchas formas`, () => {
+    const h = new Huella();
+    let mal = 0;
+    // Algunas roturas hacen fallar a `validar`: eso también tiene que quedar igual.
+    for (const r of rotos(nivel, 150)) { let e: unknown; try { e = validarNivel(r); } catch (x) { e = (x as Error).name; } h.sumar(e); if (e !== undefined && (e as unknown[]).length) mal++; }
+    assert(mal > 20, `solo ${mal} rotos`);
+    comprobar(`${nivel.id} roto`, h);
+  });
   const plan = planes[k];
   if (!plan) return;
   for (const n of [2, 3, 5, 8]) prueba(`${nivel.id} con ${n}`, () => {
-    const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1));
+    const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1)), h = new Huella();
+    h.mirar(m);
     plan.forEach((etapa, e) => {
       let t = 0;
       while (!etapa.hasta(m)) {
-        correr(m, 1, etapa.bot);
+        correr(m, 1, etapa.bot); h.mirar(m);
         if (m.fase === 'derrota' || ++t > 7000) throw new Error(`etapa ${e}, ${m.fase}, tick ${m.tick}, ${JSON.stringify(m.jugadores.map((j) => [j.id, j.x, j.y, j.dentro, j.muerto]))} farol ${m.farol.de} semillas ${JSON.stringify(m.semillas)}`);
       }
     });
+    comprobar(`${nivel.id} con ${n}`, h);
     return `(${(m.tick / 60).toFixed(0)} s)`;
   });
 });
@@ -2383,7 +2418,9 @@ async function probarRelevo(): Promise<void> {
   }
 }
 const limite = new Promise<void>((_r, no) => setTimeout(() => no(new Error('tardó demasiado')), 10000).unref());
-Promise.race([probarRelevo(), limite])
-  .then(() => console.log('ok     el relevo del túnel conecta y frena abusos'))
+const relevo = 'el relevo del túnel conecta y frena abusos', va = toca(relevo);
+Promise.race([va ? probarRelevo() : undefined, limite])
+  .then(() => { if (va) console.log(`ok     ${relevo}`); })
   .catch((e) => { fallas++; console.log(`FALLA  relevo del túnel: ${e.message}`); })
-  .then(() => { if (fallas) console.log(`${fallas} fallas`); process.exit(fallas ? 1 : 0); });
+  .then(() => { const faltan = anotar(process.argv.includes('--anotar')); if (faltan) console.log(`${faltan} huellas sin anotar: npm test -- --anotar`); })
+  .then(() => { if (!van) { fallas++; console.log('Ninguna prueba con ese nombre.'); } if (fallas) console.log(`${fallas} fallas`); process.exit(fallas ? 1 : 0); });
