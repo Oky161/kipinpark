@@ -1,0 +1,21 @@
+{
+  "name": "kipinpark",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "start": "node build.js && node dist/servidor.js",
+    "check": "tsc --noEmit",
+    "test": "node build.js --test && node dist/pruebas.js"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^14.18.63",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.21.5",
+    "typescript": "^5.4.5"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "kipinpark", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "game", "start"], "port": 8080 }
+  ]
+}

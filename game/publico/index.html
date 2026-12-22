@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KipinPark</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body data-pantalla="inicio">
+<div id="lienzo"></div>
+
+<main id="inicio" class="panel">
+  <h1>KipinPark</h1>
+  <p>Nadie llega si no llegan todos. De 2 a 8 jugadores.</p>
+  <label>Tu nombre <input id="nombre" maxlength="12" autocomplete="off"></label>
+  <button id="crear" disabled>Crear sala</button>
+  <form id="unirse">
+    <label>Código <input id="entrada" maxlength="4" autocomplete="off" spellcheck="false"></label>
+    <button id="entrar" disabled>Entrar</button>
+  </form>
+  <p id="aviso" role="status"></p>
+  <h2>Teclas</h2>
+  <div id="teclas"></div>
+</main>
+
+<main id="sala" class="panel">
+  <p>Código de la sala</p>
+  <h1 id="codigo"></h1>
+  <button id="copiar">Copiar link</button> <span id="link"></span>
+  <ul id="gente"></ul>
+  <div class="solo-host">
+    <label>Nivel <select id="nivel"></select></label>
+    <button id="empezar">Empezar</button>
+  </div>
+  <p id="espera" role="status"></p>
+</main>
+
+<header id="barra">
+  <strong id="titulo"></strong> <span id="pista"></span>
+  <span class="solo-host"><button id="reiniciar">Reiniciar</button> <button id="volver">Sala</button></span>
+</header>
+<button id="salir">Salir</button>
+<div id="cartel" role="status"></div>
+<script src="juego.js"></script>
+</body>
+</html>

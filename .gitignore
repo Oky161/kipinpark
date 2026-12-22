@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+.godot/
+*.log
+.env
+.env.*
+.claude/settings.local.json
+Thumbs.db
