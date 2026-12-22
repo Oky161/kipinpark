@@ -5,6 +5,17 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.10.0', cambios: [
+    ['nuevo', 'Mundo 12: "Mezclas". Nueve niveles que cruzan mecánicas de los otros mundos.'],
+    ['nuevo', 'Mundo 13: "El último tramo". Ocho niveles y el jefe final de la campaña, que ahora tiene 117.'],
+    ['nuevo', 'Jefe nuevo en "Patas para arriba": "Doble Cara". Cáiganle por arriba y por abajo a la vez.'],
+    ['nuevo', 'Jefe final: "El Tragón". Las vidas son de todo el equipo y se ven arriba como corazones.'],
+    ['nuevo', '40 logros con barra de progreso, desde el inicio y desde la sala. Lo que ya ganaste cuenta.'],
+    ['nuevo', 'Medallas de bronce, plata y oro por tiempo en cada nivel de campaña, según cuántos jueguen.'],
+    ['ui', 'El tiempo del intento se ve arriba. Al ganar, también cuánto faltó para la medalla que sigue.'],
+    ['ui', 'El selector muestra tu mejor medalla de cada nivel.'],
+    ['cambio', 'La pausa al ganar es un poco más larga, para llegar a leer la medalla.'],
+  ] },
   { v: '1.9.1', cambios: [
     ['cambio', 'Si entrás sin apodo, sos "Tuki" con un número al azar, como "Tuki47".'],
     ['ui', 'El selector de niveles muestra un círculo por mundo, con el tuyo marcado.'],
