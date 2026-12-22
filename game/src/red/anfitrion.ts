@@ -36,6 +36,9 @@ interface Invitado { canal: Canal; persona: Persona | null; visto: number; venta
   /** Último cambio de teclas que se le aplicó. */
   tecla: number }
 
+/** De 10 a 99: siempre dos cifras. */
+const tukiAlAzar = () => `${SIN_NOMBRE}${10 + Math.floor(Math.random() * 90)}`;
+
 export class Anfitrion {
   private invitados = new Map<Canal, Invitado>();
   private yo: Persona;
@@ -45,7 +48,7 @@ export class Anfitrion {
 
   constructor(readonly codigo: string, nombre: string,
     private alCambiar: (s: Sala) => void, private alTeclear: (id: number, b: number) => void, private alPausar: (id: number) => void = () => {}) {
-    this.yo = { id: 1, nombre: limpiarNombre(nombre) || SIN_NOMBRE, color: 0 };
+    this.yo = { id: 1, nombre: limpiarNombre(nombre) || tukiAlAzar(), color: 0 };
   }
 
   private get gente(): Persona[] { return [this.yo, ...this.dentro.map((i) => i.persona!)]; }
@@ -58,10 +61,10 @@ export class Anfitrion {
   }
   /** Sin distinguir mayúsculas: de lejos, dos nombres así son el mismo. */
   private usado(nombre: string): boolean { return this.gente.some((g) => g.nombre.toLowerCase() === nombre.toLowerCase()); }
-  /** Para quien no puso nombre: Tuki, Tuki 2, Tuki 3… */
+  /** Para quien no puso nombre: Tuki y un número que nadie tenga en la sala. */
   private nombreLibre(): string {
-    let nombre = SIN_NOMBRE;
-    for (let i = 2; this.usado(nombre); i++) nombre = `${SIN_NOMBRE} ${i}`;
+    let nombre = tukiAlAzar();
+    while (this.usado(nombre)) nombre = tukiAlAzar();
     return nombre;
   }
   color(c: number): void { this.pintar(this.yo, c); }

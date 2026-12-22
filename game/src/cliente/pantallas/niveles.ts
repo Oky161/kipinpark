@@ -38,6 +38,13 @@ function verMundo(m: number): void {
   const campaña = !niveles[suyos[0]].modo;
   $('mundo').textContent = nombres[m];
   $('cuenta').textContent = campaña ? `${suyos.filter((i) => g.has(niveles[i].id)).length} de ${suyos.length}` : 'Aparte de la campaña';
+  // Un círculo por mundo, lleno el que se está viendo.
+  $('puntos').setAttribute('aria-label', `Mundo ${m + 1} de ${nombres.length}`);
+  $('puntos').replaceChildren(...nombres.map((_, k) => {
+    const p = document.createElement('span');
+    if (k === m) p.className = 'aca';
+    return p;
+  }));
   for (const [id, paso] of [['antes', -1], ['despues', 1]] as const) {
     const b = $<HTMLButtonElement>(id);
     b.disabled = !nombres[m + paso];

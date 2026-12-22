@@ -5,6 +5,10 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.9.1', cambios: [
+    ['cambio', 'Si entrás sin apodo, sos "Tuki" con un número al azar, como "Tuki47".'],
+    ['ui', 'El selector de niveles muestra un círculo por mundo, con el tuyo marcado.'],
+  ] },
   { v: '1.9.0', cambios: [
     ['nuevo', '35 niveles nuevos, repartidos en los once mundos: ahora son 98.'],
     ['nuevo', 'Son más largos y mezclan mecánicas: cuerda con semáforo, vuelo a oscuras, gravedad con casco, turnos con relojes.'],

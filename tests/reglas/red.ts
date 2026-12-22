@@ -42,6 +42,8 @@ prueba('el movimiento se ve parejo aunque la red sea irregular', () => {
   assert(atraso < 80, `atraso de ${atraso.toFixed(0)} ms`);
   return `(salto máx ${peor.toFixed(2)} pasos, atraso ${atraso.toFixed(0)} ms)`;
 });
+/** El nombre de quien no puso ninguno. */
+const TUKI = /^Tuki[1-9][0-9]$/;
 const sala = () => {
   const teclas: number[][] = [], pausas: number[] = [];
   let ultima: Sala | null = null;
@@ -78,7 +80,8 @@ prueba('la sala frena abusos y datos inválidos', () => {
   const s = sala();
   const largo = s.sumar('x'.repeat(5000));
   s.sumar({ malo: 1 });
-  assert.deepStrictEqual(s.gente().map((g) => g.nombre), ['Host', 'x'.repeat(8), 'Tuki']);
+  assert.deepStrictEqual(s.gente().slice(0, 2).map((g) => g.nombre), ['Host', 'x'.repeat(8)]);
+  assert.match(s.gente()[2].nombre, TUKI);
   s.a.recibir(largo, { t: 'teclas', b: 999 }, 0);
   s.a.recibir(largo, { t: 'teclas', b: 'x' }, 0);
   assert.deepStrictEqual(s.teclas, [[2, 999 & TECLAS]]);
@@ -99,7 +102,9 @@ prueba('cualquiera pausa, sin poder abusar', () => {
 prueba('los nombres quedan cortos y sin signos raros', () => {
   const s = sala();
   for (const n of ['  Ana María de los Ángeles', '\u202Eojo<b>', 'Z\u0351\u0352\u0353algo', '😀😀', 'Ñandú 7']) s.sumar(n);
-  assert.deepStrictEqual(s.gente().slice(1).map((g) => g.nombre), ['Ana Marí', 'ojob', 'Zalgo', 'Tuki', 'Ñandú 7']);
+  const nombres = s.gente().slice(1).map((g) => g.nombre);
+  assert.match(nombres[3], TUKI);
+  assert.deepStrictEqual(nombres.filter((_, i) => i !== 3), ['Ana Marí', 'ojob', 'Zalgo', 'Ñandú 7']);
 });
 prueba('los invitados ven el nivel que marca el host', () => {
   const s = sala(), g = s.sumar(), ultima = () => leerSala(g.recibido.filter((m) => m.t === 'sala').pop().s)!.elegido;
@@ -123,7 +128,9 @@ prueba('no se entra con un nombre que ya está en la sala', () => {
     assert(rechazo(m)!.startsWith('Ya hay alguien con ese nombre'));
   }
   for (const n of ['', undefined, '😀'] as unknown[]) s.sumar(n ?? null);
-  assert.deepStrictEqual(s.gente().map((g) => g.nombre), ['Host', 'Ana', 'Tuki', 'Tuki 2', 'Tuki 3']);
+  const sin = s.gente().slice(2).map((g) => g.nombre);
+  sin.forEach((n) => assert.match(n, TUKI));
+  assert.strictEqual(new Set(sin).size, 3);
   s.a.cerrar(ana as Canal);
   s.sumar('Ana');
   assert.strictEqual(s.gente().length, 5);

@@ -52,6 +52,7 @@ Tomadas por el usuario el 2026-12-21.
 | Nivel elegido | En la sala, los invitados ven la miniatura, el nombre y la descripción del nivel que marca el host, sin poder elegir |
 | Quién sos | En la sala, una flechita sobre tu personaje en vez de "vos" |
 | Selector de niveles | Separado por contenido y ordenado por dificultad |
+| Mundos en el selector | Entre las flechas, un círculo por mundo y marcado el que se está viendo, para saber cuántos hay sin números. Siguen el nombre del mundo, los niveles completados y el nombre del nivel |
 | Desbloqueo | Los niveles arrancan cerrados y se abren de a uno. Manda el progreso del host; ganar en la sala de otro también cuenta para uno |
 | Versión | 1.x.y: x para contenido nuevo, y para arreglos o cambios chicos. El número sube recién al publicar, para que no queden huecos. Lo que completa un paquete de contenido ya empezado también suma y: los niveles de la tanda B son la 1.6.2 |
 | Changelog | Se llama así, no Novedades. En el inicio, abajo a la izquierda, en el mismo gris que la versión. Abre un cartel con los cambios versión por versión, lo último arriba, en frases simples: técnicas pero coloquiales, sin renombres del proyecto y con los nombres de mundos, niveles y modos entre comillas. Sin saltos de número |
@@ -110,7 +111,8 @@ Tomadas el 2026-12-22 para el plan de `docs/plan/`. Donde contradicen a una de a
 - El servicio público de PeerJS solo presenta a los jugadores; la partida viaja directo entre navegadores.
 - `game/servidor/` queda para probar en local y para el modo túnel, que pidió el usuario para pruebas.
 - Códigos de sala de 6 caracteres; host e invitados validan todo lo que reciben.
-- Para los nombres repetidos no cuentan las mayúsculas. A quien no puso nombre no se lo rechaza: queda como Tuki, Tuki 2, Tuki 3.
+- Para los nombres repetidos no cuentan las mayúsculas. A quien no puso nombre no se lo rechaza: queda como Tuki y un número al azar (ver la línea siguiente).
+- El número de quien no puso nombre (pedido por el usuario; la cantidad de cifras la eligió Claude) tiene dos, de 10 a 99: "Tuki47". Entra en los 8 caracteres y no tapa el juego; el host no repite ninguno en la sala. Se sortea en cada entrada, también para el host, y no se guarda.
 - El host manda a cada invitado solo lo que cambió desde la última foto, no el estado completo. Si se pierde una, el invitado pide una entera.
 - El salto corto vale también con las botas y con otra gravedad, en la misma proporción. No cambia el aleteo, los rebotes, los resortes, los impulsores ni el vehículo.
 - Silenciado, el parlante muestra una cruz roja y la barra se ve más clara. Mover la barra vuelve a prender el sonido. Queda guardado en cada navegador.
