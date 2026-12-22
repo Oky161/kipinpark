@@ -1,5 +1,5 @@
 // Planes de bots del mundo "Sin ayuda".
-import { ACCION, DER, ENTRAR, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../../game/src/sim/mundo';
 import { Etapa, hacia, Planes, pulso } from '../bots';
 
 /** Niveles de pruebas individuales: sale uno cuando los de adelante ya entraron. `antes`: a cuántos píxeles reacciona. */
@@ -18,7 +18,7 @@ export const saltaCalaveras: Solo = (m, j, antes = 4) => {
   return DER | (j.piso && (muro || m.prohibidos.some((p) => cerca(p.x))) ? SALTAR : 0);
 };
 /** Nivel 57: frena pegado a cada rayo hasta que le queda apagado lo que tarda en cruzarlo, más `antes`. */
-const cruzaRayos: Solo = (m, j, antes = 4) => {
+export const cruzaRayos: Solo = (m, j, antes = 4) => {
   if (j.dentro) return 0;
   if (llego(m, j)) return pulso(m, ENTRAR);
   const r = m.rayos.filter((q) => q.x + 12 > j.x).sort((a, b) => a.x - b.x)[0];
@@ -27,7 +27,7 @@ const cruzaRayos: Solo = (m, j, antes = 4) => {
   return t > 1 && t < r.apagado - 16 - antes ? DER : 0;
 };
 /** Nivel 58: salta al borde del foso y, en el aire, se acomoda sobre el gomoso o el pilar que sigue. */
-const rebota: Solo = (m, j, antes = 2) => {
+export const rebota: Solo = (m, j, antes = 2) => {
   if (j.dentro) return 0;
   if (llego(m, j)) return pulso(m, ENTRAR);
   const casilla = (k: number) => m.nivel.mapa[9][k], punta = Math.floor((j.x + j.w + antes) / T);
@@ -39,7 +39,7 @@ const rebota: Solo = (m, j, antes = 2) => {
   return SALTAR | hacia(j, meta);
 };
 /** Nivel 59: camina sin parar y salta desde el borde de cada piso. */
-const noFrena: Solo = (m, j, antes = 2) => {
+export const noFrena: Solo = (m, j, antes = 2) => {
   if (j.dentro) return 0;
   if (llego(m, j)) return pulso(m, ENTRAR);
   if (!j.piso) return DER;
@@ -48,7 +48,7 @@ const noFrena: Solo = (m, j, antes = 2) => {
   return DER | (sigue(j.x + j.w + antes) ? 0 : SALTAR);
 };
 /** Nivel 60: como el 56, pero solo empieza lo que puede terminar en verde. */
-const enVerde: Solo = (m, j) => {
+export const enVerde: Solo = (m, j) => {
   const s = m.reglas.semaforo!, t = m.tick % ((s.verde + s.rojo) * 60), queda = s.verde * 60 - t;
   if (j.dentro) return 0;
   if (llego(m, j)) return pulso(m, ENTRAR);
@@ -62,12 +62,72 @@ const enVerde: Solo = (m, j) => {
   return saltaCalaveras(m, j);
 };
 /** Nivel 61: gira antes de las espinas de la superficie por la que va. */
-const gira: Solo = (m, j, antes = 14) => {
+export const gira: Solo = (m, j, antes = 14) => {
   if (j.dentro) return 0;
   if (llego(m, j)) return pulso(m, ENTRAR);
   const riesgo = m.espinas.some((e) => (e.y > 100) === j.s > 0 && e.x + e.w > j.x && e.x - j.x - j.w <= antes);
   const baja = m.portal.x - j.x < 3 * T;
   return DER | (j.piso && (riesgo || (baja && j.s < 0)) ? pulso(m, ACCION) : 0);
+};
+
+/** Nivel 94: como el 59, con calaveras. Al piso frágil sube si está entero o si acaba de subir el de adelante. */
+export const sinFrenar: Solo = (m, j, antes = 4) => {
+  if (j.dentro) return 0;
+  if (llego(m, j)) return pulso(m, ENTRAR);
+  const punta = j.x + j.w, piso = (x: number) => m.nivel.mapa[10][Math.floor(x / T)];
+  const borde = m.camara() + 24 * T;
+  if (j.piso && piso(j.x) === '#') {
+    // Contra el borde de la cámara no hay lugar para saltar, y al piso frágil no se sube si no se ve dónde termina.
+    if (punta > borde - 3.5 * T && borde < m.ancho && piso(punta) === '#' && piso(j.x - T) === '#') return 0;
+    const tramo = piso(punta + 3) !== '#' ? m.pisos.filter((p) => p.x > punta - 3 && p.x < punta + 7 * T) : [];
+    if (tramo.some((p, k) => (p.t > (k ? 0 : 11) && p.t < 172 - k * 10) || p.x + 4 * T > borde)) return 0;
+    // Del otro lado tiene que haber lugar.
+    const fin = tramo.length ? tramo[tramo.length - 1].x + T : 0;
+    if (fin && m.jugadores.some((q) => q !== j && !q.dentro && q.piso && q.x > fin - T && q.x < fin + 2 * T)) return 0;
+    if (m.jugadores.filter((q) => fin && q !== j && !q.dentro && q.x + q.w > punta + 3 && q.x < fin).length > 1) return 0;
+  }
+  const calavera = m.prohibidos.some((p) => p.x >= punta - 1 && p.x - punta <= antes);
+  // Deja lugar para caer del otro lado de la calavera.
+  if (j.piso && m.prohibidos.some((p) => p.x >= punta - 1 && p.x - punta <= antes + 8) && m.jugadores.some((q) => q !== j && !q.dentro && q.x > j.x && q.x - j.x < 3.5 * T)) return 0;
+  if (j.x > m.portal.x + 9 && m.abierto) return IZQ;
+  return DER | (j.piso && (calavera || piso(punta + 2) === '.') ? SALTAR : 0);
+};
+/** Nivel 95: aletea para ir por el medio del pasillo y, sin avanzar, para esperar los rayos. */
+export const vuelaBajo: Solo = (m, j, antes = 4) => {
+  if (j.dentro) return 0;
+  if (llego(m, j)) return pulso(m, ENTRAR);
+  const libre = (x: number) => {
+    const c = m.nivel.mapa.map((f) => f[Math.min(m.ancho / T - 1, Math.floor(x / T))]), a = c.findIndex((q) => q !== '#');
+    let b = a; while (c[b] !== '#' && c[b] !== '^') b++;
+    return [a * T, b * T];
+  };
+  const zona = [j.x, j.x + j.w, j.x + 2 * T].map(libre), baja = Math.min(...zona.map((z) => z[1]));
+  const aire = j.x > 12.5 * T && j.x < 82 * T;
+  const r = m.rayos.filter((q) => q.h > q.w && q.x + 12 > j.x).sort((a, b) => a.x - b.x)[0];
+  let x = DER;
+  if (r && r.x + 4 - j.x - j.w <= 3 && j.x + j.w <= r.x + 4) {
+    const t = m.tick % (r.prendido + r.apagado);
+    if (t < 2 || t > r.apagado - 18 - antes) x = 0;
+  }
+  return x | (aire && j.y + j.h + j.vy * 3 > baja - (libre(j.x + 3 * T)[1] > baja ? 10 : 20) ? pulso(m, SALTAR) : 0);
+};
+/** Nivel 96: en verde camina y esquiva; antes del rojo se pone del lado que no tiene espinas hasta donde lo lleva la cinta. */
+export const eligeLado: Solo = (m, j, antes = 14) => {
+  if (j.dentro) return 0;
+  if (llego(m, j)) return pulso(m, ENTRAR);
+  const s = m.reglas.semaforo!, t = m.tick % ((s.verde + s.rojo) * 60), queda = s.verde * 60 - t;
+  if (queda <= 0) return 0;
+  const cinta = m.nivel.mapa[10][Math.floor((j.x + 6) / T)], d = cinta === '>' ? 0.75 : cinta === '<' ? -0.75 : 0;
+  const pega = (lado: number, a: number, b: number) => m.espinas.some((e) => (e.y > 100) === lado > 0 && e.x < b && e.x + e.w > a);
+  const fin = j.x + d * (s.rojo * 60 + queda + 12), a = Math.min(j.x, fin) - 6, b = Math.max(j.x, fin) + j.w + 6;
+  // Quieto desde ahora hasta que vuelva el verde: de este lado y del otro.
+  // Contra la corriente solo entra si le alcanza el verde.
+  if (cinta === '#' && m.nivel.mapa[10][Math.floor((j.x + j.w + 4) / T)] === '<' && queda < 225) return 0;
+  if (queda < 60 && !pega(j.s, a, b)) return 0;
+  if (queda < 60 && queda > 4 && j.piso && !pega(-j.s, a, b)) return pulso(m, ACCION);
+  const frente = pega(j.s, j.x, j.x + j.w + antes + 12);
+  const baja = m.portal.x - j.x < 14 * T && j.s < 0;
+  return DER | (j.piso && (frente || baja) ? pulso(m, ACCION) : 0);
 };
 
 const planes: Planes = {
@@ -77,5 +137,8 @@ const planes: Planes = {
   '56-con-cuidado': deAUno(saltaCalaveras),
   '60-quietos-y-calaveras': deAUno(enVerde, 40),
   '61-al-derecho-y-al-reves': deAUno(gira),
+  '94-sin-frenar': [{ bot: (m, j) => sinFrenar(m, j), hasta: (m) => m.fase === 'victoria' }],
+  '95-vuelo-rasante': deAUno(vuelaBajo, 44),
+  '96-elegir-antes-del-rojo': deAUno(eligeLado, 45),
 };
 export default planes;

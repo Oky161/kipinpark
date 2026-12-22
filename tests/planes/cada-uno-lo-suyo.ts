@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Cada uno lo suyo".
-import { DER, ENTRAR, IZQ, parte, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, bajarse, Bot, dejar, encima, filaEn, fin, hacia, ir, lugar, montar, pasar, Planes, pulso, tiene } from '../bots';
+import { ACCION, DER, ENTRAR, IZQ, Jugador, Mundo, parte, SALTAR, T } from '../../game/src/sim/mundo';
+import { avanzar, bajarse, Bot, dejar, encima, filaEn, fin, hacia, ir, llegar, lugar, montar, pasar, Planes, pulso, tiene } from '../bots';
 
 /** Quien lleva las alas cruza el pozo que empieza en `c` con otro encima, y los dos pisan el botón de `b`. */
 const cruzarCon = (c: number, b: number): Bot => (m, j) => {
@@ -35,6 +35,11 @@ const manejar = (saltos: number[][], alto = 1e9): Bot => (m, j, i) => {
 };
 /** Salta con las ruedas de atrás en el borde de la casilla `c`: con la punta en el borde no alcanza para los pozos largos. */
 const borde = (c: number) => [(c - 0.9) * T, c * T];
+/** Con `mano`: `quien` guarda a `otro`, que tiene delante, camina hasta el borde de la casilla `c` y lo lanza. */
+const lanza = (m: Mundo, quien: Jugador, otro: Jugador, c: number): number => {
+  if (otro.en !== quien.id) return otro.piso && quien.piso && quien.dir > 0 && otro.x > quien.x ? pulso(m, ACCION) : 0;
+  return quien.x < c * T - 13 ? DER : pulso(m, ACCION);
+};
 const bajen: Bot = (m, j) => (j.auto > 0 ? (m.vehiculo!.vx ? 0 : pulso(m, ENTRAR)) : avanzar(m, j, 0));
 
 const planes: Planes = {
@@ -119,5 +124,76 @@ const planes: Planes = {
     }, hasta: (m) => m.compuertas[0].abierta },
     { bot: manejar([borde(79), borde(97), [112 * T - 48 - 50, 112 * T - 48 - 36]]), hasta: (m) => m.vehiculo!.x === 119 * T && !m.vehiculo!.vx },
     { bot: bajen, hasta: (m) => m.fase === 'victoria' }],
+  '89-carro-a-oscuras': [
+    { bot: manejar([borde(28)]), hasta: (m) => m.vehiculo!.x === 63 * T && !m.vehiculo!.vx },
+    { bot: (m, j, i) => { // la mitad baja al sótano que el carro pasó de largo: ahí están la semilla y el botón
+      if (i >= m.jugadores.length / 2) return 0;
+      if (j.auto > 0) return pulso(m, ENTRAR);
+      return j.y > 10.5 * T ? llegar(m, j, lugar(60, i)) : hacia(j, 48 * T);
+    }, hasta: (m) => m.compuertas[0].abierta },
+    { bot: (m, j) => {
+      if (j.auto > 0) return 0;
+      if (!j.piso && j.dir < 0) return IZQ;
+      if (j.y < 10 * T) return j.x > 46 * T - 2 && j.x < 47 * T ? DER | pulso(m, SALTAR) : DER;
+      return j.y + j.h <= 12 * T ? (j.piso ? pulso(m, SALTAR) : 0) | IZQ : ir(m, j, -1) | (j.x < 49.5 * T ? pulso(m, SALTAR) : 0);
+    }, hasta: (m) => m.jugadores.every((j) => j.auto > 0) },
+    { bot: manejar([borde(79), borde(96), [112 * T - 84, 112 * T - 72], [118 * T - 84, 118 * T - 72]]), hasta: (m) => m.vehiculo!.x === 121 * T && !m.vehiculo!.vx },
+    { bot: bajen, hasta: (m) => m.fase === 'victoria' }],
+  '88-lanzar-el-casco': [
+    { bot: (m, j, i) => filaEn(m, j, i, 14 * T), hasta: (m) => tiene(m, 'romper')[0] === m.jugadores[m.jugadores.length - 1]
+      && m.jugadores.every((j, i) => Math.abs(j.x - (14 * T - (m.jugadores.length - 1 - i) * 13)) < 3) },
+    { bot: (m, j, i) => { // lanzan al del casco, que rompe el muro, sostiene los puentes y lo deja en el piso
+      const n = m.jugadores.length, casco = m.jugadores[n - 1];
+      if (i === n - 2) return casco.x < 17 * T ? lanza(m, j, casco, 17) : 0;
+      if (j !== casco || j.en || j.tiro || j.x < 17 * T) return 0;
+      return j.x < 33 * T - 8 ? DER : m.poder(j) ? pulso(m, ENTRAR) : hacia(j, 34 * T + 2);
+    }, hasta: (m) => m.botones[1].activo && m.jugadores[m.jugadores.length - 1].x > 34 * T },
+    { bot: (m, j, i) => { // otro lo agarra al pasar y rompe el muro siguiente
+      const n = m.jugadores.length;
+      return i !== n - 2 ? 0 : pasar(m, j, m.poder(j) ? 61 * T : 33 * T - 8);
+    }, hasta: (m) => m.botones[2].activo },
+    { bot: (m, j, i) => { // el del casco y uno más suben a la torre
+      const n = m.jugadores.length;
+      return pasar(m, j, m.poder(j) ? 73 * T : i === n - 1 ? 73 * T - 13 : 66 * T - (n - i) * 13);
+    }, hasta: (m) => m.jugadores.every((j, i) => j.piso && (m.poder(j) ? j.x > 73 * T - 3 : i === m.jugadores.length - 1 ? Math.abs(j.x - 73 * T + 13) < 3 : j.x > 57 * T)) },
+    { bot: (m, j, i) => {
+      const casco = tiene(m, 'romper')[0];
+      if (i === m.jugadores.length - 1) return casco.x < 75 * T ? lanza(m, j, casco, 75) : 0;
+      return j !== casco || j.en || j.x < 75 * T ? 0 : DER;
+    }, hasta: (m) => m.compuertas[0].abierta },
+    { bot: (_m, j) => (j.x > 80 * T && j.y < 6 * T ? IZQ : 0), hasta: (m) => m.jugadores.every((j) => j.x <= 80 * T && j.piso) }, fin],
+  '90-alas-y-viento': (() => {
+    const alas = (m: Mundo) => tiene(m, 'planear')[0];
+    /** Quien prende los vientos: el último que no lleva las alas. */
+    const ayuda = (m: Mundo) => m.jugadores.filter((j) => j !== alas(m)).pop()!;
+    const sopla = (m: Mundo, canal: string) => m.vientos.some((v) => v.canal === canal && v.activo);
+    const cruzo = (j: Jugador) => j.x > 38 * T - 11 && j.piso;
+    /** Entra a la primera corriente y flota hasta arriba de todo. */
+    const arriba = (j: Jugador) => j.y + j.h < 4.2 * T;
+    const flota = (j: Jugador) => (j.x < 17 * T ? DER : hacia(j, 18 * T));
+    return [
+      { bot: (m, j, i) => (j === ayuda(m) && alas(m) ? pasar(m, j, 9 * T + 2) : !alas(m) && i === m.jugadores.length - 1 ? hacia(j, 5 * T) : 0),
+        hasta: (m) => !!alas(m) && ayuda(m).piso && Math.abs(ayuda(m).x - 9 * T - 2) < 3 },
+      { bot: (m, j) => { // prende el viento de subida y, cuando el de las alas llega arriba, el que lo empuja
+        const a = alas(m);
+        if (j === ayuda(m)) return hacia(j, (a.x > 17 * T && (arriba(a) || a.x > 20 * T || j.x > 9.5 * T) ? 11 : 9) * T + 2);
+        if (j !== a || cruzo(j)) return 0;
+        return j.piso ? pasar(m, j, 40 * T) : SALTAR | (sopla(m, 'b') ? DER : flota(j));
+      }, hasta: (m) => cruzo(alas(m)) },
+      { bot: (m, j) => { // del otro lado cambian el viento para los demás, que cruzan de a uno sin alas
+        const a = alas(m), llegaron = m.jugadores.filter(cruzo), otro = llegaron.filter((q) => q !== a).pop();
+        const va = m.jugadores.filter((q) => !cruzo(q)).sort((p, q) => q.x - p.x || p.id - q.id)[0];
+        if (j === a) return pasar(m, j, (!otro && va && va.x > 17 * T && (arriba(va) || va.x > 19.5 * T || j.x > 42.5 * T) ? 44 : 42) * T + 2);
+        if (j === otro) return pasar(m, j, 44 * T + 2);
+        if (cruzo(j)) return pasar(m, j, 46 * T + llegaron.indexOf(j) * 13);
+        if (j !== va && !(otro && va.x > 21 * T && m.jugadores.every((q) => q === j || cruzo(q) || q.x > 21 * T || q.x < j.x || (q.x === j.x && q.id > j.id)))) return 0;
+        if (j.piso) return sopla(m, 'a') ? pasar(m, j, 16 * T) : 0;
+        return j.x > 17 * T && !sopla(m, 'a') || j.x > 20 * T || otro && j.x > 17 * T ? DER : flota(j);
+      }, hasta: (m) => m.jugadores.every(cruzo) },
+      // El de las alas y otro suben con el viento fijo a la torre; de ahí planean los dos hasta el botón, que pide dos.
+      { bot: (m, j) => (j !== alas(m) && j !== ayuda(m) ? bajarse(m, j) : j.y < 5 * T && j.x > 56 * T ? (j.piso ? pasar(m, j, (j === alas(m) ? 61.4 : 59) * T) : DER) : j.x < 54 * T ? pasar(m, j, 55 * T)
+        : j.y + j.h < 5 * T ? DER : hacia(j, 55 * T)), hasta: (m) => [alas(m), ayuda(m)].every((j) => j.piso && j.y < 5 * T && j.x > 58.8 * T) },
+      { bot: (m, j, i) => (j === alas(m) || j === ayuda(m) ? cruzarCon(63, 82)(m, j, i) : 0), hasta: (m) => m.botones[4].activo }, fin];
+  })(),
 };
 export default planes;

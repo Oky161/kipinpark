@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Bajo presión".
-import { DER, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, empujaSolo, Etapa, fin, hacia, ir, llegar, lugar, Planes, pulso, rayos, saltarBicho, ventilador } from '../bots';
+import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { avanzar, Bot, empujaSolo, encima, Etapa, fin, hacia, ir, llegar, lugar, montar, Planes, pulso, rayos, saltarBicho, ventilador } from '../bots';
 
 /** Semillas altas: el último hace de escalón en `c` y el anterior salta desde arriba. */
 const escalon = (c: number): Etapa[] => [
@@ -11,6 +11,22 @@ const escalon = (c: number): Etapa[] => [
     const d = c * T + 2 - j.x;
     return d > 24 ? ir(m, j, 1) : hacia(j, c * T + 2) | pulso(m, SALTAR);
   }, hasta: (m) => !m.semillas.some((q) => Math.abs(q.x - c * T) < T) }];
+
+/** En cadena: quien tiene lugar adelante atrae al que viene atrás y lo lanza. Al borde de un pozo espera a que lo crucen, y nadie deja lejos al último. */
+const cadena: Bot = (m, j) => {
+  if (j.dentro || j.en || j.tiro) return 0;
+  const punta = j.x + j.w, pozo = (x: number) => m.nivel.mapa[10][Math.floor(x / T)] === '.';
+  const sueltos = m.jugadores.filter((q) => q !== j && !q.en && !q.dentro), libre = Math.min(...sueltos.filter((q) => q.x > j.x).map((q) => q.x - punta), 9 * T);
+  if (m.jugadores.some((q) => q.en === j.id)) {
+    if (j.dir < 0) return DER;
+    const cae = punta + Math.min(7 * T, libre - 13);
+    return libre > 14 && !pozo(cae) && !pozo(cae + 11) ? pulso(m, ACCION) : pozo(punta + 3) ? 0 : DER;
+  }
+  const detras = sueltos.filter((q) => q.x < j.x).sort((a, b) => b.x - a.x), [atras] = detras;
+  if (atras && !atras.tiro && !m.jugadores.some((q) => q.en === atras.id) && j.x - atras.x < 8 * T - 4 && libre > 4 * T && j.x < 97 * T) return j.dir > 0 ? IZQ : pulso(m, ACCION);
+  if (detras.length === 1 && j.x - atras.x > 6 * T && j.x < 97 * T) return pozo(j.x - 4) || j.x - atras.x < 7.5 * T ? 0 : IZQ;
+  return pozo(punta + 3) ? 0 : avanzar(m, j, 0);
+};
 
 const planes: Planes = {
   // Con aviso o rojo solo sigue quien está en el aire o sobre piso frágil.
@@ -47,5 +63,43 @@ const planes: Planes = {
     ...ventilador(38, 49, 46).map((e) => ({ ...e, bot: rayos(e.bot) })),
     { bot: (m, j, i) => (j.x < 56 * T ? ir(m, j, 1) : saltarBicho(61, 71, false)(m, j, i)), hasta: (m) => m.jugadores.every((j) => j.x > 71 * T) },
     { bot: (m, j, i) => (j.x < 74 * T + 2 + i * 13 ? ir(m, j, 1) : 0), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope }, fin],
+  '97-que-no-quede-nadie': [{ bot: cadena, hasta: fin.hasta }],
+  // En amarillo solo cruza quien llega; después del pozo se corre para dejar lugar.
+  // En amarillo solo cruza quien llega; después del pozo se corre para dejar lugar.
+  '98-la-camara-no-frena': [{ bot: (m, j, i) => {
+    const s = m.reglas.semaforo!, queda = s.verde * 60 - m.tick % ((s.verde + s.rojo) * 60), borde = m.camara() + 24 * T;
+    if (queda <= 2) return 0;
+    const punta = j.x + j.w, mapa = m.nivel.mapa, peligro = (x: number) => mapa[10][Math.floor(x / T)] === '.' || mapa[9][Math.floor(x / T)] === '^';
+    if (j.piso && borde < m.ancho && borde - punta < 3 * T) return 0;
+    if (j.piso && [4, 12, 20].some((d) => peligro(punta + d))) {
+      const lleno = m.jugadores.some((q) => q !== j && !q.muerto && (q.piso ? q.x > j.x + 24 && q.x < j.x + 48 : Math.abs(q.x - j.x) < 20));
+      if (queda < 45 || lleno) return 0;
+    }
+    return avanzar(m, j, i);
+  }, hasta: fin.hasta }],
+  // De a dos: el de atrás carga al de adelante. En las cintas nadie camina, y en cada obstáculo se bajan y se vuelven a subir.
+  // De a dos: el de atrás carga al de adelante. En las cintas nadie camina, y en cada obstáculo se bajan y se vuelven a subir.
+  // De a dos: el de atrás carga al de adelante. En las cintas nadie camina, y en cada obstáculo se bajan y se vuelven a subir.
+  // De a dos: el de atrás carga al de adelante. En las cintas nadie camina, y en cada obstáculo se bajan y se vuelven a subir.
+  // De a dos: el de atrás carga al de adelante. En las cintas nadie camina, y en cada obstáculo se bajan y se vuelven a subir.
+  '99-correr-cuesta': [{ bot: (m, j, i) => {
+    const js = m.jugadores, n = js.length, k = i ^ 1, solo = k >= n;
+    if (j.x > 112 * T) return avanzar(m, j, i);
+    const cinta = (q: Jugador) => m.nivel.mapa[Math.floor((q.y + q.h + 2) / T)][Math.floor((q.x + 6) / T)] === '>';
+    const camina = (q: Jugador) => (q.piso && cinta(q) ? 0 : ir(m, q, 1));
+    if (solo) return camina(j);
+    const lleva = js[i & ~1], va = js[i | 1], topes = [[56, 58], [83, 83.5]], [tope, pasado] = topes.find((c) => lleva.x < c[1] * T) ?? [0, 0], arriba = encima(va, lleva);
+    // Si el par de adelante todavía está en el obstáculo, espera antes.
+    const lleno = tope && js.some((q, p) => p > (i | 1) && !q.dentro && q.x > (tope - 3) * T && q.x < (pasado + 4) * T);
+    const alBorde = tope && lleva.x + lleva.w > tope * T - 6;
+    if (j === lleva) {
+      if (arriba) return alBorde || cinta(j) || (lleno && j.x > (tope - 5) * T) ? 0 : DER;
+      if (va.x > lleva.x + 3 * T) return camina(j);
+      return tope && va.x > pasado * T && va.piso ? camina(j) : 0;
+    }
+    if (arriba) return alBorde && !lleno ? DER | pulso(m, SALTAR) : 0;
+    if (tope && j.x > (tope - 1.5) * T && alBorde) return j.x < (pasado + 1.5) * T || !j.piso ? DER : 0;
+    return lleva.piso ? montar(m, j, lleva) : 0;
+  }, hasta: fin.hasta }],
 };
 export default planes;

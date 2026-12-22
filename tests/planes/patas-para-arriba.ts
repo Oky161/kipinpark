@@ -1,5 +1,5 @@
 // Planes de bots del mundo "Patas para arriba".
-import { ACCION, DER, ENTRAR, IZQ, SALTAR, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
 import { avanzar, bajarse, Etapa, fin, hacia, ir, pasar, Planes, pulso } from '../bots';
 
 /** Con la tecla que da vuelta a todos: se juntan en fila hasta `x` y el primero gira al equipo hacia `s`. */
@@ -9,6 +9,19 @@ const junto = (x: number, s: 1 | -1): Etapa => ({ bot: (m, j) => {
   if (Math.abs(j.x - lugarDe(i)) > 2) return hacia(j, lugarDe(i));
   return !i && fila.every((q, k) => q.piso && Math.abs(q.x - lugarDe(k)) < 3) ? pulso(m, ACCION) : 0;
 }, hasta: (m) => m.jugadores.every((j) => j.s === s && j.piso) });
+
+/** Empujan la caja entre todos. Si se dio vuelta, la siguen saltando a la flecha de la casilla `c`; si quedaron adelante, vuelven atrás de ella. */
+const mudar = (m: Mundo, j: Jugador, c: number): number => {
+  const b = m.bloques[0];
+  if (j.s !== b.s) return hacia(j, c * T + 1, 2) | (Math.abs(j.x - c * T - 1) < 8 ? pulso(m, SALTAR) : 0);
+  // Quien quedó parado sobre otro se corre hacia atrás hasta pisar.
+  if (m.jugadores.some((q) => q !== j && !q.dentro && (j.s > 0 ? j.y + j.h === q.y : j.y === q.y + q.h) && j.x < q.x + q.w && q.x < j.x + j.w)) return IZQ;
+  if (j.x + j.w <= b.x) return j.piso ? DER : 0;
+  return IZQ | (j.x >= b.x + b.w ? pulso(m, SALTAR) : 0);
+};
+
+/** Con la gravedad de cada uno: va hasta `x` y se da vuelta hacia `s`. */
+const gira = (m: Mundo, j: Jugador, x: number, s: 1 | -1): number => (j.s === s ? 0 : !j.piso ? hacia(j, x) : Math.abs(j.x - x) > 1 ? pasar(m, j, x) : pulso(m, ACCION));
 
 const planes: Planes = {
   '50-cuesta-arriba': [
@@ -61,5 +74,39 @@ const planes: Planes = {
       return j.x < x - 14 ? DER : (j.y > pie.y + 12 ? hacia(j, x) : 0) | pulso(m, SALTAR);
     }, hasta: (m) => m.botones[0].activo },
     junto(84 * T, 1), fin],
+  '91-mudanza-por-el-techo': [
+    { bot: (m, j) => mudar(m, j, 16), hasta: (m) => m.bloques[0].x > 34 * T && m.bloques[0].s > 0 },
+    { bot: (m, j) => mudar(m, j, m.bloques[0].x < 45 * T ? 37 : 55), hasta: (m) => m.bloques[0].x > 77 * T && m.bloques[0].s > 0 },
+    { bot: (m, j) => mudar(m, j, 80), hasta: (m) => m.bloques[0].x > 86 * T && m.bloques[0].s < 0 },
+    { bot: (m, j, i) => { // el último lleva el imán y frena la caja; los demás esperan antes del puente
+      const n = m.jugadores.length;
+      if (i === n - 1) return j.s < 0 ? (j.x > 99 * T - 2 || m.botones[0].activo ? IZQ : DER) : pasar(m, j, 103 * T);
+      return j.s < 0 ? hacia(j, 80 * T + 1, 2) | (Math.abs(j.x - 80 * T - 1) < 8 ? pulso(m, SALTAR) : 0) : m.botones[0].activo && j.x > 100 * T ? DER : m.poder(m.jugadores[n - 1]) ? pasar(m, j, 108 * T - i * 13) : hacia(j, 86 * T - i * 13);
+    }, hasta: (m) => m.botones[0].activo && m.jugadores.slice(0, -1).every((j) => j.x > 120 * T) },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? IZQ : j.x < 125 * T ? DER : 0), hasta: (m) => m.botones[2].activo },
+    { bot: (m, j, i) => (i < m.jugadores.length - 1 ? j.x < 127 * T ? DER : 0 : !m.poder(j) ? DER : j.x > 104 * T ? pulso(m, ENTRAR) : DER),
+      hasta: (m) => m.jugadores.every((j) => j.x > 121 * T) }, fin],
+  '92-romper-el-techo': ((): Etapa[] => {
+    // Con el casco empieza el último; el primero se queda arriba y aprieta los botones, y después lo recibe abajo.
+    const casco = (m: Mundo) => m.jugadores[m.jugadores.length - 1], hueco = 15.5 * T + 2;
+    return [
+      { bot: (m, j) => (j !== casco(m) ? 0 : m.poder(j) ? gira(m, j, hueco, -1) : pasar(m, j, 9 * T)), hasta: (m) => casco(m).s < 0 && casco(m).piso && casco(m).y < 2 * T },
+      { bot: (m, j, i) => (j === casco(m) ? j.s < 0 ? gira(m, j, hueco, 1) : j.piso ? pasar(m, j, 24 * T) : 0
+        : i || casco(m).s < 0 || casco(m).x < 18 * T ? 0 : j.s > 0 ? gira(m, j, hueco, -1) : j.y < 2 * T ? hacia(j, 22 * T + 8) : 0), hasta: (m) => m.botones[0].activo },
+      { bot: (m, j, i) => (i ? pasar(m, j, 38 * T - i * 13) : 0), hasta: (m) => m.botones[2].activo && m.jugadores.slice(1).every((j) => j.x > 27 * T) },
+      { bot: (m, j, i) => (!i ? gira(m, j, 37 * T, 1) || (j.x < 43 * T && j.piso ? pasar(m, j, 43.5 * T) : 0) : j === casco(m) ? gira(m, j, 46.5 * T + 2, -1) : pasar(m, j, 54 * T - i * 13)),
+        hasta: (m) => casco(m).s < 0 && casco(m).y < 2 * T && casco(m).piso && m.jugadores[0].x > 42 * T },
+      { bot: (m, j, i) => (j === casco(m) ? hacia(j, 52 * T + 8) : m.botones[1].activo ? pasar(m, j, i ? 62 * T - i * 13 : 67 * T) : 0),
+        hasta: (m) => m.jugadores.slice(0, -1).every((j) => j.x > 56 * T) },
+      { bot: (m, j, i) => (j === casco(m) ? !m.poder(j) ? 0 : Math.abs(j.x - 63.5 * T - 2) > 1 ? hacia(j, 63.5 * T + 2) : pulso(m, ENTRAR) : i ? 0 : casco(m).x > 63 * T ? pasar(m, j, 64 * T) : 0),
+        hasta: (m) => m.poder(m.jugadores[0]) === 'romper' },
+      { bot: (_m, _j, i) => (i ? 0 : DER), hasta: (m) => m.botones[3].activo },
+      { bot: (m, j, i) => (!i ? gira(m, j, 78 * T, -1) || (j.x < 79 * T ? 0 : hacia(j, 86.5 * T + 2)) : 0), hasta: (m) => m.jugadores[0].s < 0 },
+      { bot: (m, j, i) => (i ? 0 : hacia(j, 86.5 * T + 2)), hasta: (m) => Math.abs(m.jugadores[0].x - 86.5 * T - 2) < 2 },
+      { bot: (m, j, i) => (i ? 0 : j.s < 0 ? gira(m, j, 86.5 * T + 2, 1) : j.y > 11 * T && j.piso ? DER : 0), hasta: (m) => m.farol.de >= 0 },
+      { bot: (m, j, i) => (i ? 0 : gira(m, j, 86.5 * T + 2, -1)), hasta: (m) => m.jugadores[0].s < 0 && m.jugadores[0].y < 5 * T },
+      { bot: (m, j, i) => (j.x > 92 * T ? (j.s < 0 ? pulso(m, ACCION) | DER : pasar(m, j, 102 * T + i * 13)) : j.s < 0 ? DER : gira(m, j, 78 * T, -1)),
+        hasta: (m) => m.jugadores.every((j) => j.s > 0 && j.piso && j.x > 92 * T) }, fin];
+  })(),
 };
 export default planes;
