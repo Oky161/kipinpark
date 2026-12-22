@@ -1,0 +1,81 @@
+// Qué ocupa lugar y qué choca con qué.
+import { PISO_AVISO, SOLIDOS, T } from '../constantes';
+import { entra, solapeX, toca } from '../geometria';
+import type { Mundo } from '../mundo';
+import type { Caja, Jugador, Movil } from '../tipos';
+
+/** Ni en el portal, ni guardado por otro, ni en el vehículo, ni esperando reaparecer. */
+export const enJuego = (j: Jugador): boolean => !j.dentro && !j.muerto && !j.en && j.auto <= 0;
+
+/** Lo que se mueve y no es una persona. */
+export const cosas = (w: Mundo): Movil[] => [...w.bloques, ...w.ascensores, ...w.plataformas];
+export const moviles = (w: Mundo): Movil[] => [...w.presentes(), ...cosas(w)];
+/** Todo lo que ocupa lugar, con el vehículo. */
+export const cuerpos = (w: Mundo): Caja[] => (w.vehiculo && !w.vehiculo.muerto ? [...moviles(w), w.vehiculo] : moviles(w));
+
+export function solido(w: Mundo, f: number, k: number): boolean {
+  const c = w.nivel.mapa[f]?.[k];
+  return !!c && SOLIDOS.includes(c);
+}
+
+/** `firme`: sin contar las rampas resbalosas, que no alcanzan para hacer pie. */
+export function paredEn(w: Mundo, c: Caja, firme = false): boolean {
+  // Volando, el borde de arriba es techo: si no, se pasa por encima de todo.
+  if (c.x < 0 || c.x + c.w > w.ancho || (w.reglas.vuelo && c.y < 0)) return true;
+  for (let f = Math.floor(c.y / T); f <= Math.floor((c.y + c.h - 1) / T); f++)
+    for (let k = Math.floor(c.x / T); k <= Math.floor((c.x + c.w - 1) / T); k++)
+      if (solido(w, f, k)) return true;
+  return w.compuertas.some((d) => !d.abierta && toca(c, d))
+    || w.medios.some((m) => toca(c, m))
+    || w.ladrillos.some((l) => toca(c, l))
+    || w.grietas.some((l) => toca(c, l))
+    || w.puentes.some((p) => p.firme && toca(c, p))
+    || w.canones.some((k) => toca(c, k))
+    || w.pisos.some((p) => p.t < PISO_AVISO && toca(c, p))
+    || w.rampas.some((r) => !(firme && r.resbala) && entra(c, r));
+}
+
+/** ¿La caja choca con algo, sin contar los móviles de `sin`? Es lo que más se llama: no arma listas ni mide huecos que no hagan falta. */
+export function ocupado(w: Mundo, c: Caja, sin: Movil[]): boolean {
+  if (paredEn(w, c)) return true;
+  // El hueco bajo una caja nunca es más alto que su ancho: lo que ni así se toca queda descartado.
+  const hueco = w.rampas.length ? 1 : 0;
+  let b: Caja | undefined;
+  const choca = (m: Movil) => c.x < m.x + m.w && m.x < c.x + c.w && c.y < m.y + m.h + m.w * hueco && m.y < c.y + c.h + c.w * hueco
+    && !sin.includes(m) && toca(b ??= bulto(w, c), bulto(w, m));
+  return w.jugadores.some((j) => enJuego(j) && choca(j)) || w.bloques.some(choca) || w.ascensores.some(choca) || w.plataformas.some(choca);
+}
+
+/** Las cajas de choque no se inclinan: en una rampa apoyan una punta y la otra queda en el aire. Cuánto le falta a esa hasta el suelo. */
+export function falda(w: Mundo, c: Caja): number {
+  const r = w.rampas.find((q) => entra({ x: c.x, y: c.y + 1, w: c.w, h: c.h }, q));
+  if (!r) return 0;
+  const x = r.sube > 0 ? c.x : c.x + c.w - 1, tope = Math.ceil(c.w / r.pend);
+  let f = 0;
+  while (f < tope && !paredEn(w, { x, y: c.y + c.h + f, w: 1, h: 1 })) f++;
+  return f;
+}
+
+/** Lo que ocupa contando ese hueco: si no, el de atrás se metería debajo de la caja que empuja. */
+export function bulto(w: Mundo, c: Caja): Caja {
+  const f = w.rampas.length ? falda(w, c) : 0;
+  return f ? { x: c.x, y: c.y, w: c.w, h: c.h + f } : c;
+}
+
+/** ¿Bajar `dy` lo apoya en un piso traspasable? Solo cuenta si tenía los pies por encima. */
+export function apoya(w: Mundo, m: Caja, dy: number): boolean {
+  const pies = m.y + m.h;
+  return dy > 0 && w.pasables.some((p) => pies <= p.y && pies + dy > p.y && solapeX(m, p) > 0);
+}
+
+export function libre(w: Mundo, m: Movil, dx: number, dy: number, sin: Movil[] = [m]): boolean {
+  // Los ascensores y las plataformas los atraviesan; lo que llevan encima se queda apoyado.
+  if ((m.tipo === 'jugador' || m.tipo === 'bloque') && apoya(w, m, dy)) return false;
+  const c = { x: m.x + dx, y: m.y + dy, w: m.w, h: m.h };
+  // Las cajas chocan con el vehículo; los jugadores se suben.
+  if (m.tipo === 'bloque' && w.vehiculo && !w.vehiculo.muerto && toca(c, w.vehiculo)) return false;
+  return !ocupado(w, c, sin);
+}
+
+/** Cayó fuera del mapa: por abajo o, al revés, hacia el cielo. */
+export const afuera = (w: Mundo, c: Caja, s: number): boolean => c.y > w.alto || (s < 0 && c.y + c.h < -T);

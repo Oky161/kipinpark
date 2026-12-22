@@ -1,0 +1,131 @@
+// Pone en el mundo lo que dice el mapa del nivel.
+import { ALTO, ANCHO, ARCO, GRAVEDAD, T } from './constantes';
+import { Encastre, LADO } from './encastre';
+import { cuelga, escalar, mando, zonasDe } from './nivel';
+import type { Mundo } from './mundo';
+import type { Caja, Objeto } from './tipos';
+
+export function armar(w: Mundo, ids: number[]): void {
+  const { nivel, reglas } = w;
+  if (reglas.compartido) {
+    w.mandos = ids.map((id, i) => ({ id, b: mando(i, ids.length) }));
+    ids = ids.slice(0, 1);
+  }
+  nivel.mapa.forEach((fila, f) => [...fila].forEach((c, k) => ponerSimbolo(w, c, f, k)));
+  w.postas.sort((a, b) => a.x - b.x);
+  zonasDe(nivel).forEach((z, letra) => ponerObjeto(w, nivel.objetos[letra], z, letra, ids));
+  w.pelotas.sort((a, b) => a.x - b.x);
+  if (reglas.pelotas) w.pelotas.length = Math.min(w.pelotas.length, escalar(reglas.pelotas, ids.length));
+  w.lugares = w.semillas;
+  if (reglas.duelo === 'semillas') w.semillas = [w.lugares[Math.floor(w.sorteo() * w.lugares.length)]];
+  if (reglas.duelo) ids.forEach((id) => w.marcador.set(id, reglas.duelo === 'reloj' ? -1 : 0));
+  w.total = reglas.duelo ? 0 : w.semillas.length;
+  ponerJugadores(w, ids);
+  if (reglas.encastre) {
+    // Una fila menos de las que entran: arriba va el cartel.
+    w.encastre = new Encastre(ids, Math.floor((w.alto - T) / LADO) - 1, reglas.encastre.cada, () => w.sorteo());
+    // No hay personajes caminando: cada uno es su pieza.
+    for (const j of w.jugadores) j.dentro = true;
+  }
+}
+
+/** Salen en fila desde P hacia la derecha; el mapa deja 8 lugares libres. */
+function ponerJugadores(w: Mundo, ids: number[]): void {
+  ids.forEach((id, i) => w.jugadores.push({
+    tipo: 'jugador', id, x: w.inicio.x + i * (ANCHO + 1), y: w.inicio.y + T - ALTO, w: ANCHO, h: ALTO,
+    vy: 0, restoX: 0, restoY: 0, dir: 1, piso: true, coyote: 0, buffer: 0, previo: 0, andando: false, dentro: false, cuelga: false,
+    muerto: 0, posta: -1, en: 0, tiro: 0, envion: 0, queda: (w.reglas.relojes ?? 0) * 60, auto: 0, planea: false, golpe: 0,
+    s: 1, vuelta: false, resbala: false, salto: 0,
+  }));
+}
+
+/** Los símbolos con significado propio, de una casilla. */
+function ponerSimbolo(w: Mundo, c: string, f: number, k: number): void {
+  const x = k * T, y = f * T, techo = () => cuelga(w.nivel, f, k);
+  if (c === 'P') w.inicio = { x, y };
+  else if (c === '!') w.postas.push({ x, y, w: T, h: T });
+  else if (c === 'L') w.farol = { x: x + 3, y: y + 3, de: -1 };
+  else if (c === 'G') w.portal = { x, y: y - T, w: T, h: T * 2 };
+  else if (c === '^') w.espinas.push({ x: x + 2, y: techo() ? y : y + 8, w: T - 4, h: 8 });
+  else if (c === 'S') w.resortes.push({ x: x + 1, y: techo() ? y : y + 9, w: T - 2, h: 7, s: techo() ? -1 : 1 });
+  else if (c === '~') w.pisos.push({ x, y, w: T, h: 6, t: 0 });
+  else if (c === '*') w.semillas.push({ x: x + 4, y: y + 4, w: 8, h: 8, de: 0 });
+  else if ('%$&'.includes(c)) w.bichos.push({ id: w.bichos.length, x: x + 2, y: y + 6, w: 12, h: 10, dir: -1, clase: '%$&'.indexOf(c) });
+  else if (c === '?') w.fantasmas.push({ x: x + 1, y: y + 1, w: 14, h: 14, quieto: false, resto: 0 });
+  else if (c === ')') w.escudos.push({ x: x + 4, y: y + 2, w: 8, h: 14, de: 0 });
+  else if (c === '(') {
+    const x0 = x + 3, y0 = y + 6;
+    w.pelotas.push({ x: x0, y: y0, w: 10, h: 10, x0, y0, vx: 0, vy: 0, rx: 0, ry: 0, espera: 0, de: 0, toques: 0, s: 1, vuelta: false });
+  } else if (c === '@') w.relojes.push({ x: x + 3, y: y + 3, w: 10, h: 10 });
+  else if (c === '_') w.prohibidos.push({ x: x + 1, y: techo() ? y : y + 12, w: T - 2, h: 4 });
+  else if (c === '-') w.pasables.push({ x, y, w: T, h: 6 });
+  else if (c === '=') w.medios.push({ x, y, w: T, h: T / 2 });
+}
+
+const segundos = (s: number) => Math.round(s * 60);
+/** Esquina de cada casilla de la zona, por filas. */
+function casillas(z: Caja): { x: number; y: number }[] {
+  const cs = [];
+  for (let y = z.y; y < z.y + z.h; y += T) for (let x = z.x; x < z.x + z.w; x += T) cs.push({ x, y });
+  return cs;
+}
+
+/** Las letras del mapa, que ocupan un rectángulo y se definen en `objetos`. */
+function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[]): void {
+  const n = ids.length, techo = cuelga(w.nivel, z.y / T, z.x / T);
+  /** De quién es lo que tiene dueño: con menos jugadores se reparte. */
+  const dueno = (d: number) => ids[(d - 1) % n];
+  switch (o.tipo) {
+    case 'giro': w.giros.push({ ...z, arriba: o.a === 'arriba' }); break;
+    case 'boton': {
+      const caja = o.requiere === 'bloque';
+      w.botones.push({ x: z.x, y: techo ? z.y : z.y + z.h - 4, w: z.w, h: 4, techo, canal: o.canal, caja,
+        pide: o.requiere === 'bloque' ? 1 : escalar(o.requiere, n), hay: 0, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0 });
+      break;
+    }
+    case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: false }); break;
+    case 'bloque':
+      w.bloques.push({ ...z, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, pide: escalar(o.empuje, n), hay: 0, de: o.dueno ? dueno(o.dueno) : 0 });
+      break;
+    case 'ascensor':
+      w.ascensores.push({ ...z, h: 8, tipo: 'ascensor', base: z.y, tope: z.y - o.sube * T,
+        pide: escalar(o.carga, n), hay: 0, traba: !!o.traba, trabado: false, cede: 0 });
+      break;
+    case 'puente': w.puentes.push({ ...z, h: 8, canal: o.canal, firme: false }); break;
+    case 'plataforma': {
+      const eje = o.dx ? 'x' : 'y';
+      w.plataformas.push({ ...z, h: 8, tipo: 'plataforma', eje, desde: z[eje], hasta: z[eje] + (o.dx || o.dy || 0) * T,
+        canal: o.canal ?? '', ida: true, pausa: 0 });
+      break;
+    }
+    case 'canon': w.canones.push({ ...z, dir: o.dir === 'izq' ? -1 : 1, cada: segundos(o.cada), canal: o.canal ?? '', apagado: false }); break;
+    case 'viento': w.vientos.push({ ...z, dir: o.dir, canal: o.canal ?? '', activo: false }); break;
+    case 'semilla': for (const { x, y } of casillas(z)) w.semillas.push({ x: x + 4, y: y + 4, w: 8, h: 8, de: dueno(o.dueno) }); break;
+    case 'gravedad': w.gravedades.push({ ...z, fuerza: o.fuerza, canal: o.canal ?? '', activo: !o.canal }); break;
+    case 'impulsor': {
+      // Envión para subir `alto` y caer a `largo` casillas, a la misma altura y con la gravedad de siempre.
+      const vy = GRAVEDAD / 2 + Math.sqrt(2 * GRAVEDAD * (o.alto ?? ARCO) * T), pasos = 2 * vy / GRAVEDAD - 1;
+      w.impulsores.push({ x: z.x, y: techo ? z.y : z.y + T - 5, w: z.w, h: 5, s: techo ? -1 : 1, vx: (o.dir === 'izq' ? -1 : 1) * o.largo * T / pasos, vy });
+      break;
+    }
+    case 'poder': {
+      const c = o.cuantos === undefined ? Math.ceil(n / 4) : escalar(o.cuantos, n);
+      for (let i = 0; i < c; i++) {
+        const x = Math.round(z.x + (i + 0.5) * z.w / c - 5), y = z.y + z.h - 10;
+        w.poderes.push({ x, y, w: 10, h: 10, x0: x, y0: y, da: o.da, de: 0, dejo: 0, vy: 0 });
+      }
+      break;
+    }
+    case 'grieta': for (const { x, y } of casillas(z)) w.grietas.push({ x, y, w: T, h: T }); break;
+    case 'vehiculo':
+      w.vehiculo = { ...z, x0: z.x, y0: z.y, vx: 0, vy: 0, restoX: 0, restoY: 0, coyote: 0, buffer: 0,
+        previo: false, quieto: 0, posta: -1, muerto: 0, partes: [0, 0, 0] };
+      break;
+    case 'rayo': w.rayos.push({ ...z, prendido: segundos(o.prendido ?? 1), apagado: segundos(o.apagado ?? 0), canal: o.canal ?? '', e: 0 }); break;
+    case 'tamano': w.tamanos.push({ ...z, a: o.a }); break;
+    case 'diana': w.dianas.push({ ...z, canal: o.canal, activo: false, faltan: escalar(o.pide ?? 1, n) }); break;
+    case 'ladrillo':
+      for (const { x, y } of casillas(z)) w.ladrillos.push({ x, y, w: T, h: T, golpes: o.golpes ?? 1, grupo: letra });
+      if (o.canal) w.muros.push({ grupo: letra, canal: o.canal });
+  }
+}

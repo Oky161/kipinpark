@@ -18,15 +18,21 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 - Anotar origen y licencia de todo asset externo en `assets/LICENCIAS.md`.
 
 ## Código (`game/`)
-- `src/sim/mundo.ts`: física y mecánicas, pura y sin Phaser ni red. Incluye `validar()` para niveles. `encastre.ts`, al lado, es el tablero de piezas que caen, igual de puro.
+- `src/sim/`: física y mecánicas, pura y sin Phaser, red ni reloj. `mundo.ts` tiene el estado y `paso()`, la lista de etapas en orden, y reexporta lo que usan los demás.
+  - `sistemas/`: un archivo por mecánica o familia, con funciones que reciben el `Mundo`. Una mecánica nueva va ahí, con su etapa en `paso()`.
+  - `jugador.ts`, el paso de cada jugador; `armar.ts`, del mapa al mundo; `foto.ts`, lo que viaja por la red; `validar.ts`, la revisión de niveles; `encastre.ts`, el tablero de piezas que caen.
+  - `constantes.ts`, `tipos.ts`, `geometria.ts` y `nivel.ts`: lo que comparten. Los sistemas importan de `mundo.ts` solo tipos, para no armar ciclos.
 - `src/red/host.ts`: simulación a 60 Hz en el navegador del host; publica fotos a 60 Hz. `cola.ts` guarda las teclas entre un paso y otro.
 - `src/red/sala.ts`: reglas y validación de la sala, sin red; `cambios.ts`, qué cambió entre dos fotos. `src/red/p2p.ts` (directo, PeerJS) y `src/red/tunel.ts` (relevo) cumplen la misma interfaz, en `conexion.ts`; `modo.json` decide cuál se usa.
 - `src/cliente/`: menús (`interfaz.ts`), letra propia (`fuente.ts`), progreso, teclas, changelog (`novedades.ts`), sprites (`sprites.ts`) y piezas de tamaño variable (`piezas.ts`), dibujo (`escena.ts`), cartel de arriba (`hud.ts`) y sonidos sintetizados (`sonidos.ts`; `oido.ts` decide cuándo). `servidor/`: archivos para probar en local y `relevo.ts`, el relevo con límites del modo túnel.
 - `.github/workflows/pages.yml`: prueba, compila y publica en GitHub Pages con cada push.
-- Comandos, desde `game/`: `npm start` (puerto 8080), `npm test`, `npm run check`.
+- `tests/` (`pruebas.ts` es la entrada): `reglas/`, mecánicas y red; `planes/`, los bots de cada nivel, un archivo por mundo; `campana.ts`, lo que se le pide a cada nivel; `bots.ts` y `escenas.ts`, ayudas.
+- `tests/huellas.json`: resumen de cada paso de cada nivel. Si una huella cambia sin querer, se rompió algo. Solo se rehace la de un nivel que cambia a propósito: se borra su entrada y `npm test -- --anotar` agrega las que faltan.
+- Comandos, desde `game/`: `npm start` (puerto 8080), `npm test`, `npm run check`. `npm test -- 44-botas` corre lo que tenga ese texto; `--parte=1/4`, una de cuatro partes, para correrlas a la vez.
+- `node tools/medir.js`, desde la raíz: milisegundos por paso y por foto de cada nivel.
 - Node 14: no subir esbuild, typescript ni phaser sin revisar compatibilidad.
 
 ## Niveles
 - Formato en `docs/niveles.md`. `levels/orden.json` agrupa los de campaña en mundos, por dificultad.
 - Con `modo` (`sinfin` o `duelo`) quedan fuera de la campaña; se prueban aparte.
-- Cada nivel nuevo de campaña necesita su plan de bots en `tests/pruebas.ts` y completarse con 2, 3, 5 y 8 jugadores.
+- Cada nivel nuevo de campaña necesita su plan de bots en `tests/planes/<mundo>.ts` (sin plan, la prueba falla) y completarse con 2, 3, 5 y 8 jugadores.

@@ -318,7 +318,7 @@ Un solo objeto nuevo, `jefe`, y un campo para las piezas que ya existen. Cada je
 
 **Los límites** salen de los bots, que ya completan cada nivel con 2, 3, 5 y 8:
 
-1. Un script corre los planes de `tests/pruebas.ts` y escribe `levels/tiempos.json` con los segundos de cada nivel para cada cantidad.
+1. Un script corre los planes de `tests/planes/` y escribe `levels/tiempos.json` con los segundos de cada nivel para cada cantidad.
 2. Para 4, 6 y 7 jugadores se promedia entre los vecinos: 4 entre 3 y 5; 6 y 7, repartido entre 5 y 8.
 3. Se multiplica y se redondea hacia arriba al segundo:
 

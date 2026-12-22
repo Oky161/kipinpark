@@ -1,0 +1,247 @@
+// Tipos de la simulación: el nivel como se escribe en levels/, lo que hay en el mundo y la foto que viaja por la red.
+import type { FotoEncastre } from './encastre';
+import type { PODERES, TAMANOS } from './constantes';
+
+export type Da = typeof PODERES[number];
+export type Tamano = keyof typeof TAMANOS;
+
+/** Cantidad de jugadores: fija o relativa a los que hay en la partida. */
+export type Cantidad = number | 'todos' | 'mitad' | 'doble';
+
+export type Objeto =
+  | { tipo: 'boton'; canal: string; requiere: Cantidad | 'bloque'; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number }
+  | { tipo: 'compuerta'; canal: string }
+  | { tipo: 'bloque'; empuje: Cantidad; dueno?: number }
+  | { tipo: 'ascensor'; carga: Cantidad; sube: number; traba?: boolean }
+  | { tipo: 'puente'; canal: string }
+  | { tipo: 'plataforma'; dx?: number; dy?: number; canal?: string }
+  | { tipo: 'canon'; dir: 'izq' | 'der'; cada: number; canal?: string }
+  | { tipo: 'viento'; dir: 'arriba' | 'izq' | 'der'; canal?: string }
+  | { tipo: 'rayo'; prendido?: number; apagado?: number; canal?: string }
+  | { tipo: 'tamano'; a: Tamano }
+  | { tipo: 'diana'; canal: string; pide?: Cantidad }
+  | { tipo: 'ladrillo'; golpes?: number; canal?: string }
+  | { tipo: 'semilla'; dueno: number }
+  /** Con `fuerza` negativa se cae hacia arriba. */
+  | { tipo: 'gravedad'; fuerza: number; canal?: string }
+  /** Marcador: quien lo toca queda cayendo para ese lado hasta tocar otro. */
+  | { tipo: 'giro'; a: 'arriba' | 'abajo' }
+  /** `dir`: hacia dónde sube. Tan ancha como alta es empinada; el doble de ancha, suave. */
+  | { tipo: 'rampa'; dir: 'izq' | 'der'; resbala?: boolean }
+  | { tipo: 'impulsor'; dir: 'izq' | 'der'; largo: number; alto?: number }
+  | { tipo: 'poder'; da: Da; cuantos?: Cantidad }
+  | { tipo: 'grieta' }
+  | { tipo: 'vehiculo' };
+
+/** Modificadores que valen para todo el nivel. */
+export interface Reglas {
+  /** Largo de la cuerda que une a cada jugador con el siguiente, en casillas. */
+  cuerda?: number;
+  /** Segundos para terminar. */
+  tiempo?: number;
+  /** Segundos de la cuenta propia de cada jugador; si una se agota, pierden todos. */
+  relojes?: number;
+  /** Segundos de cada luz; en rojo nadie puede tocar las teclas de movimiento. */
+  semaforo?: { verde: number; rojo: number };
+  /** Casillas que ve cada uno a su alrededor. */
+  oscuro?: number;
+  /** Multiplica la gravedad. */
+  gravedad?: number;
+  /** Casillas por segundo que avanza la niebla desde la izquierda. */
+  niebla?: number;
+  /** Un solo personaje; cada jugador maneja algunas teclas. */
+  compartido?: boolean;
+  /** Quien cae al vacío vuelve a caer del cielo en su último punto de control. Lo demás siempre reinicia el nivel. */
+  reaparecer?: boolean;
+  /**
+   * `grupo` (por defecto): todos ven lo mismo y se aleja para que entren todos. `propia`: cada uno se sigue a sí mismo.
+   * `avance`: se mueve sola, a tantas casillas por segundo; nadie puede salir de cuadro y al que se atrasa lo empuja.
+   */
+  camara?: 'grupo' | 'propia' | { avance: number };
+  /** Casillas a las que se puede atraer a un compañero con la tecla de interactuar; otra vez la tecla lo lanza. */
+  mano?: number;
+  /** Segundos de movimiento por jugador, en una barra de todo el equipo. */
+  energia?: number;
+  /** Se mueven por grupos: `de` jugadores por vez, durante `segundos`. */
+  turnos?: { de: Cantidad; segundos: number };
+  /** La lámpara aparece recién al juntar todas las semillas. */
+  escondido?: boolean;
+  /** Cada toque de saltar da un aleteo, también en el aire. */
+  vuelo?: boolean;
+  /** Obstáculos que cruzan la pantalla cada vez más rápido. */
+  oleada?: { tipo: 'columnas' | 'rodillos'; cada: number; vel: number; hueco?: number };
+  /** Todos contra todos: quién gana. */
+  duelo?: 'ultimo' | 'altura' | 'reloj' | 'semillas' | 'territorio';
+  /** Cuántas de las pelotas del mapa se usan, de izquierda a derecha. */
+  pelotas?: Cantidad;
+  /** Cada jugador es una pieza que cae. `cada`: segundos por casilla. `meta`: filas para ganar; sin ella no termina. */
+  encastre?: { cada: number; meta?: number };
+  /** La tecla de interactuar da vuelta la gravedad: la `propia` o la de `todos` los jugadores. */
+  girar?: 'propia' | 'todos';
+}
+
+export interface Nivel {
+  id: string;
+  nombre: string;
+  pista: string;
+  mapa: string[];
+  objetos: Record<string, Objeto>;
+  reglas?: Reglas;
+  /** Sin este campo es un nivel de la campaña. */
+  modo?: 'sinfin' | 'duelo';
+  /** Grupo del selector; lo pone `niveles.js` según `orden.json`. */
+  mundo?: string;
+}
+
+export interface Caja { x: number; y: number; w: number; h: number }
+/** Lo que puede caer al revés. */
+export interface Cuerpo extends Caja {
+  /** Hacia dónde cae: 1 abajo, -1 arriba. */
+  s: number;
+  /** Dado vuelta por un marcador o una tecla, fuera de lo que diga la zona donde está. */
+  vuelta: boolean;
+}
+export interface Jugador extends Cuerpo {
+  tipo: 'jugador'; id: number; vy: number; restoX: number; restoY: number;
+  dir: number; piso: boolean; coyote: number; buffer: number; previo: number;
+  andando: boolean; dentro: boolean; cuelga: boolean;
+  /** Pasos que faltan para reaparecer; 0 si está en juego. */
+  muerto: number;
+  /** Último punto de control que tocó; -1 es el inicio. */
+  posta: number;
+  /** Quién lo lleva guardado (regla `mano`); 0 si nadie. */
+  en: number;
+  /** Pasos que le quedan volando en línea recta después de un disparo, con signo. */
+  tiro: number;
+  /** Píxeles por paso hacia un costado mientras vuela por un impulsor; 0 si no. */
+  envion: number;
+  /** Pasos que le quedan a su reloj (regla `relojes`). */
+  queda: number;
+  /** Va arriba del vehículo; -1 si se bajó y todavía lo está tocando. */
+  auto: number;
+  /** Cae despacio, con la habilidad de planear. */
+  planea: boolean;
+  /** Pasos hasta que puede volver a romper. */
+  golpe: number;
+  /** Se está yendo por una rampa resbalosa. */
+  resbala: boolean;
+  /** Velocidad con la que saltó, mientras sube y todavía se puede cortar el salto; 0 si no. */
+  salto: number;
+}
+/** Una habilidad del mapa. `de`: quién la lleva; `dejo`: quién la soltó y todavía la está tocando. */
+export interface Poder extends Caja { da: Da; de: number; dejo: number; x0: number; y0: number; vy: number }
+export interface Vehiculo extends Caja {
+  x0: number; y0: number; vx: number; vy: number; restoX: number; restoY: number;
+  coyote: number; buffer: number; previo: boolean; quieto: number; posta: number; muerto: number;
+  /** Avanzar, frenar y saltar: 0 nadie aprieta, 1 no alcanzan, 2 funciona. */
+  partes: number[];
+}
+export interface Bloque extends Cuerpo { tipo: 'bloque'; de: number; vy: number; restoY: number; pide: number; hay: number }
+export interface Ascensor extends Caja {
+  tipo: 'ascensor'; base: number; tope: number; pide: number; hay: number; traba: boolean; trabado: boolean; cede: number;
+}
+export interface Boton extends Caja {
+  techo: boolean; canal: string; caja: boolean; pide: number; hay: number; fijo: boolean; activo: boolean; dura: number; queda: number;
+}
+export interface Compuerta extends Caja { canal: string; abierta: boolean }
+export interface Puente extends Caja { canal: string; firme: boolean }
+export interface Plataforma extends Caja { tipo: 'plataforma'; eje: 'x' | 'y'; desde: number; hasta: number; canal: string; ida: boolean; pausa: number }
+export interface Canon extends Caja { dir: number; cada: number; canal: string; apagado: boolean }
+export interface Tiro extends Caja { id: number; dir: number }
+/** Clase 0: se lo pisa y desaparece. 1: gomoso, invencible, rebota al pisarlo. 2: erizo, invencible y mortal por todos lados. */
+export interface Bicho extends Caja { id: number; dir: number; clase: number }
+export interface Viento extends Caja { dir: 'arriba' | 'izq' | 'der'; canal: string; activo: boolean }
+export interface Zona extends Caja { fuerza: number; canal: string; activo: boolean }
+/** `vx` y `vy`: el envión que da. `s`: a quién lanza, a los derechos (1) o a los que van por el techo (-1). */
+export interface Impulsor extends Caja { vx: number; vy: number; s: number }
+/** `sube`: 1 si sube hacia la derecha, -1 si no. `pend`: píxeles de ancho por cada uno de alto. */
+export interface Rampa extends Caja { sube: number; pend: number; resbala: boolean }
+export interface Rayo extends Caja { prendido: number; apagado: number; canal: string; e: number }
+export interface Pelota extends Cuerpo {
+  x0: number; y0: number; vx: number; vy: number; rx: number; ry: number; espera: number;
+  /** Último que la tocó y cuántas veces la tocaron. */
+  de: number; toques: number;
+}
+/** `grupo`: la letra de su objeto. */
+export interface Ladrillo extends Caja { golpes: number; grupo: string }
+export interface Roca extends Caja { id: number; vx: number; resto: number; cuenta: boolean }
+export interface Piso extends Caja { t: number }
+export interface Fantasma extends Caja { quieto: boolean; resto: number }
+export interface Diana extends Caja { canal: string; activo: boolean; faltan: number }
+export type Movil = Jugador | Bloque | Ascensor | Plataforma;
+
+/** `fin` es el cierre de los modos con puntaje. */
+export type Fase = 'jugando' | 'derrota' | 'victoria' | 'fin';
+
+/** Lo único que viaja por la red y lo único que mira el dibujo. */
+export interface Foto {
+  tick: number; fase: Fase; abierto: boolean;
+  js: { id: number; x: number; y: number; dir: number; piso: boolean; andando: boolean; dentro: boolean; muerto: boolean; posta: number;
+    w: number; h: number; en: number; activo: boolean;
+    /** Vuela por un impulsor. */
+    lanzado: boolean;
+    /** Va arriba del vehículo. */
+    auto: boolean; planea: boolean;
+    /** Hacia dónde cae: 1 abajo, -1 arriba. */
+    s: number; resbala: boolean;
+    /** Segundos de su propio reloj; -1 si el nivel no los usa. */
+    queda: number }[];
+  farol: { x: number; y: number; de: number; oculto: boolean };
+  /** `de`: el único que puede empujarlo; 0 si puede cualquiera. */
+  bloques: { x: number; y: number; w: number; h: number; pide: number; hay: number; de: number;
+    /** Cuánto baja o sube por cada píxel a la derecha; 0 si está derecha. */
+    inclina: number }[];
+  ascensores: { x: number; y: number; w: number; h: number; pide: number; hay: number; traba: boolean; trabado: boolean }[];
+  botones: { x: number; y: number; w: number; pide: number; hay: number; activo: boolean; queda: number; caja: boolean; fijo: boolean; techo: boolean }[];
+  compuertas: { x: number; y: number; w: number; h: number; abierta: boolean; queda: number }[];
+  /** `e`: 0 firme, 1 por romperse, de 2 a 3 roto y volviendo. */
+  pisos: { x: number; y: number; e: number }[];
+  puentes: { x: number; y: number; w: number; h: number; firme: boolean; queda: number }[];
+  plataformas: { x: number; y: number; w: number; h: number }[];
+  canones: { x: number; y: number; dir: number; apagado: boolean }[];
+  tiros: { id: number; x: number; y: number }[];
+  bichos: { id: number; x: number; y: number; dir: number; clase: number }[];
+  /** `quieto`: alguien lo está mirando. */
+  fantasmas: { x: number; y: number; quieto: boolean }[];
+  vientos: { x: number; y: number; w: number; h: number; dir: string; activo: boolean }[];
+  gravedades: { x: number; y: number; w: number; h: number; fuerza: number; activo: boolean }[];
+  impulsores: { x: number; y: number; w: number; h: number; dir: number; techo: boolean }[];
+  giros: { x: number; y: number; w: number; h: number; arriba: boolean }[];
+  poderes: { x: number; y: number; da: string; de: number }[];
+  grietas: { x: number; y: number }[];
+  /** `faltan`: cuántos no subieron. */
+  vehiculo: { x: number; y: number; w: number; h: number; vx: number; faltan: number; muerto: boolean; partes: number[]; inclina: number } | null;
+  /** `e`: 0 apagado, 1 por prenderse, 2 prendido. */
+  rayos: { x: number; y: number; w: number; h: number; e: number }[];
+  tamanos: { x: number; y: number; w: number; h: number; a: string }[];
+  escudos: { x: number; y: number; de: number }[];
+  pelotas: { x: number; y: number; de: number; toques: number }[];
+  dianas: { x: number; y: number; w: number; h: number; activo: boolean; faltan: number }[];
+  ladrillos: { x: number; y: number; golpes: number }[];
+  /** Duelo de territorio: casillas pintadas (fila por ancho del mapa más columna) y de quién son. */
+  pintadas: { c: number; de: number }[];
+  encastre: FotoEncastre | null;
+  relojes: { x: number; y: number }[];
+  rocas: { id: number; x: number; y: number; w: number; h: number }[];
+  /** De 0 a 1; -1 si no hay. */
+  energia: number;
+  /** Puntaje del equipo en los modos sin fin. */
+  puntos: number;
+  /** Puntaje de cada uno en los duelos y quiénes ganaron. */
+  marcador: { id: number; p: number }[];
+  ganan: number[];
+  /** `de`: el único que puede juntarla; 0 si puede cualquiera. */
+  semillas: { x: number; y: number; de: number }[];
+  /** Semillas que tenía el nivel al empezar. */
+  total: number;
+  /** Segundos que quedan; -1 si no hay límite y -2 si hay que adivinarlos. */
+  resta: number;
+  /** Semáforo: -1 no hay, 0 verde, 1 aviso, 2 rojo. */
+  senal: number;
+  /** Borde derecho de la niebla en píxeles; -1 si no hay. */
+  niebla: number;
+  /** Borde izquierdo de la cámara que avanza sola; -1 si no es ese tipo. */
+  camara: number;
+  /** Con control compartido, las teclas de cada uno. */
+  mandos: { id: number; b: number }[];
+}

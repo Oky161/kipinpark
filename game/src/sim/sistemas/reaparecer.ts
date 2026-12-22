@@ -1,0 +1,40 @@
+// Morir, y volver donde corresponde.
+import { ALTO, ANCHO, ANCHO_VISTA, REAPARECE, T } from '../constantes';
+import { toca } from '../geometria';
+import { ocupado, paredEn, solido } from './choques';
+import { soltarA } from './habilidades';
+import type { Mundo } from '../mundo';
+import type { Jugador } from '../tipos';
+
+/** Caer al vacío deja volver si el nivel lo permite; cualquier otra muerte lo reinicia. Devuelve si la partida sigue. */
+export function morir(w: Mundo, j: Jugador, vacio: boolean): boolean {
+  soltarA(w, j);
+  if (w.reglas.duelo === 'ultimo') { j.muerto = Infinity; return true; }
+  j.muerto = REAPARECE;
+  if (vacio && w.reglas.reaparecer) return true;
+  w.fase = w.nivel.modo ? 'fin' : 'derrota';
+  return false;
+}
+
+/** Su punto de control; con la cámara que avanza, el primer lugar con piso dentro del cuadro. */
+function lugarDeVuelta(w: Mundo, j: Jugador): { x: number; y: number } {
+  const c = w.camara();
+  if (c < 0) return w.postas[j.posta] ?? w.inicio;
+  for (let k = Math.ceil(c / T) + 3; k < (c + ANCHO_VISTA) / T - 1; k++)
+    for (let f = 1; f < w.nivel.mapa.length; f++) if (solido(w, f, k)) return { x: k * T, y: (f - 1) * T };
+  return w.inicio;
+}
+
+/** Vuelve cayendo del cielo sobre su punto de control. */
+export function revivir(w: Mundo): void {
+  for (const j of w.jugadores) {
+    if (!j.muerto || --j.muerto) continue;
+    const p = lugarDeVuelta(w, j);
+    const c = { x: p.x + 2, y: p.y + T - ALTO, w: ANCHO, h: ALTO }, suelo = c.y;
+    const arriba = () => ({ ...c, y: c.y - 1 });
+    while (suelo - c.y < 9 * T && !paredEn(w, arriba()) && !w.pasables.some((q) => toca(arriba(), q))) c.y--;
+    if (ocupado(w, c, [j])) { j.muerto = 1; continue; }
+    Object.assign(j, { ...c, vy: 0, restoX: 0, restoY: 0, buffer: 0, coyote: 0, piso: false, cuelga: false, tiro: 0, envion: 0,
+      resbala: false, salto: 0, s: 1, vuelta: w.volteado });
+  }
+}

@@ -1,0 +1,86 @@
+// Bichos, tiros, rayos, fantasmas y obstáculos de la oleada: cómo se mueven y qué mata a quien lo toca.
+import { ANCHO_VISTA, HUECO, NIEBLA_ESPERA, T, TIRO } from '../constantes';
+import { cx, cy, filo, toca } from '../geometria';
+import { cosas, paredEn } from './choques';
+import { correrDibujo } from './dibujo';
+import { activo } from './mecanismos';
+import { moverPelotas } from './pelotas';
+import type { Mundo } from '../mundo';
+import type { Caja, Jugador } from '../tipos';
+
+export function peligros(w: Mundo): void {
+  const objetos = cosas(w), cerrado = (c: Caja) => paredEn(w, c) || objetos.some((o) => toca(c, o));
+  moverBichos(w, cerrado);
+  dispararCanones(w, cerrado);
+  for (const r of w.rayos) {
+    const t = w.tick % (r.prendido + r.apagado);
+    r.e = r.canal && activo(w, r.canal) ? 0 : t >= r.apagado ? 2 : t >= r.apagado - 30 ? 1 : 0;
+  }
+  perseguir(w);
+  moverPelotas(w);
+  if (w.reglas.oleada) soltar(w);
+}
+
+/** Lo que mata a jugadores y vehículo, sin contar bichos ni rocas. */
+export const mortales = (w: Mundo): Caja[] => [...w.espinas, ...w.tiros, ...w.prohibidos, ...w.fantasmas, ...w.rayos.filter((r) => r.e === 2).map(filo)];
+
+/** Van y vienen: dan la vuelta en paredes y bordes. */
+function moverBichos(w: Mundo, cerrado: (c: Caja) => boolean): void {
+  w.bichos = w.bichos.filter((b) => b.clase || !w.bloques.some((o) => toca(b, o)));
+  if (w.tick % 2) for (const b of w.bichos) {
+    const punta = { x: b.dir > 0 ? b.x + b.w : b.x - 1, y: b.y + b.h, w: 1, h: 1 };
+    if (cerrado({ ...b, x: b.x + b.dir }) || !(cerrado(punta) || w.pasables.some((p) => toca(punta, p)))) b.dir = -b.dir;
+    else { b.x += b.dir; correrDibujo(w, b, -b.dir / 2); }
+  }
+}
+
+/** Los tiros mueren contra cualquier cosa sólida, así que un bloque sirve de escudo. */
+function dispararCanones(w: Mundo, cerrado: (c: Caja) => boolean): void {
+  for (const c of w.canones) {
+    c.apagado = !!c.canal && activo(w, c.canal);
+    if (!c.apagado && w.tick % c.cada === 0) w.tiros.push({ id: w.tirados++, dir: c.dir, x: c.dir > 0 ? c.x + c.w : c.x - 8, y: c.y + 5, w: 8, h: 6 });
+  }
+  for (const t of w.tiros) t.x += t.dir * TIRO;
+  const escudos = w.escudos.filter((e) => e.de);
+  w.tiros = w.tiros.filter((t) => !cerrado(t) && !escudos.some((e) => toca(t, e)));
+}
+
+/** Los fantasmas van hacia el jugador más cercano, salvo que alguien los esté mirando. Atraviesan paredes. */
+function perseguir(w: Mundo): void {
+  const js = w.presentes();
+  for (const f of w.fantasmas) {
+    f.quieto = js.some((j) => (cx(f) - cx(j)) * j.dir > 0 && Math.abs(cx(f) - cx(j)) < ANCHO_VISTA);
+    const lejos = (j: Jugador) => Math.hypot(cx(j) - cx(f), cy(j) - cy(f));
+    const [j] = [...js].sort((a, b) => lejos(a) - lejos(b));
+    if (f.quieto || !j || w.tick < NIEBLA_ESPERA) continue;
+    f.resto += 0.8;
+    if (f.resto < 1) continue;
+    f.resto--;
+    f.x += Math.sign(Math.round(cx(j) - cx(f)));
+    if (w.tick % 2) f.y += Math.sign(Math.round(cy(j) - cy(f)));
+  }
+}
+
+/** Suelta obstáculos cada vez más seguidos y rápidos, y suma puntos por los que pasan. */
+function soltar(w: Mundo): void {
+  const o = w.reglas.oleada!, suelo = w.alto - T;
+  const ritmo = 1 + Math.min(1.2, w.tick / 60 / 60);
+  if (w.tick >= w.lanzadas) {
+    w.lanzadas = w.tick + Math.round(o.cada * 60 / ritmo);
+    const id = w.tick, v = o.vel * ritmo;
+    if (o.tipo === 'columnas') {
+      const hueco = Math.round(((o.hueco ?? HUECO) + 1 - ritmo) * T), y = Math.round(T + w.sorteo() * (suelo - 2 * T - hueco));
+      w.rocas.push({ id, x: w.ancho, y: 0, w: 22, h: y, vx: -v, resto: 0, cuenta: true });
+      w.rocas.push({ id: id + 0.5, x: w.ancho, y: y + hueco, w: 22, h: suelo - y - hueco, vx: -v, resto: 0, cuenta: false });
+    } else {
+      const s = w.sorteo() < 0.5 ? 1 : -1, ancho = w.sorteo() < 0.3 ? 16 : 12;
+      w.rocas.push({ id, x: s > 0 ? -ancho : w.ancho, y: suelo - 10, w: ancho, h: 10, vx: s * v, resto: 0, cuenta: true });
+    }
+  }
+  for (const c of w.rocas) { c.resto += c.vx; const p = Math.trunc(c.resto); c.x += p; c.resto -= p; }
+  w.rocas = w.rocas.filter((c) => {
+    const sigue = c.vx > 0 ? c.x < w.ancho : c.x + c.w > 0;
+    if (!sigue && c.cuenta) w.puntos++;
+    return sigue;
+  });
+}

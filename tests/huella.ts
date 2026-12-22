@@ -81,10 +81,14 @@ export function* rotos(n: Nivel, cuantos: number): Generator<Nivel> {
   let azar = palabra(n.id) >>> 0;
   const sorteo = (k: number) => { azar = (Math.imul(azar, 1664525) + 1013904223) >>> 0; return (azar >>> 8) % k; };
   const raros = [undefined, 0, -1, 9, 0.5, 'zzz', 'todos', true];
-  const reglas = { cuerda: 3, tiempo: 20, relojes: 20, semaforo: { verde: 2, rojo: 0 }, oscuro: 4, gravedad: 0.5, niebla: 1, compartido: true, reaparecer: true, camara: { avance: 2 }, mano: 3, energia: 5,
-    turnos: { de: 1, segundos: 2 }, escondido: true, vuelo: true, oleada: { tipo: 'columnas', cada: 2, vel: 1 }, duelo: 'territorio', pelotas: 'todos', encastre: { cada: 1, meta: 3 }, girar: 'todos', nada: 1 };
-  const sueltos = [{ tipo: 'vehiculo' }, { tipo: 'ladrillo', golpes: 4 }, { tipo: 'ascensor', carga: 1, sube: 2 }, { tipo: 'rampa', dir: 'der' }, { tipo: 'semilla', dueno: 1 }, { tipo: 'gravedad', fuerza: -1 },
-    { tipo: 'plataforma', dx: 2 }, { tipo: 'poder', da: 'techo' }, { tipo: 'grieta' }, { tipo: 'diana', canal: 'q', pide: 'doble' }, { tipo: 'tamano', a: 'enorme' }, { tipo: 'canon', dir: 'izq', cada: 0 }, { tipo: 'compuerta', canal: 'nadie' }];
+  const reglas = { cuerda: 3, tiempo: 20, relojes: 20, semaforo: { verde: 2, rojo: 0 }, oscuro: 4, gravedad: 0.5, niebla: 1, compartido: true,
+    reaparecer: true, camara: { avance: 2 }, mano: 3, energia: 5,
+    turnos: { de: 1, segundos: 2 }, escondido: true, vuelo: true, oleada: { tipo: 'columnas', cada: 2, vel: 1 }, duelo: 'territorio',
+      pelotas: 'todos', encastre: { cada: 1, meta: 3 }, girar: 'todos', nada: 1 };
+  const sueltos = [{ tipo: 'vehiculo' }, { tipo: 'ladrillo', golpes: 4 }, { tipo: 'ascensor', carga: 1, sube: 2 }, { tipo: 'rampa', dir: 'der' },
+    { tipo: 'semilla', dueno: 1 }, { tipo: 'gravedad', fuerza: -1 },
+    { tipo: 'plataforma', dx: 2 }, { tipo: 'poder', da: 'techo' }, { tipo: 'grieta' }, { tipo: 'diana', canal: 'q', pide: 'doble' },
+      { tipo: 'tamano', a: 'enorme' }, { tipo: 'canon', dir: 'izq', cada: 0 }, { tipo: 'compuerta', canal: 'nadie' }];
   const signos = '#<>.PLG^S~*%!$&?)(@_=-w';
   for (let i = 0; i < cuantos; i++) {
     const c: any = JSON.parse(JSON.stringify(n)), objetos = Object.values(c.objetos) as any[], que = sorteo(6);
@@ -101,7 +105,8 @@ export function* rotos(n: Nivel, cuantos: number): Generator<Nivel> {
       if (sorteo(2)) c.modo = c.modo ? undefined : 'sinfin'; else c.mapa[sorteo(c.mapa.length)] += '.';
     } else if (que === 5) {
       // Una pieza más, a veces con un símbolo reservado, en un rincón del mapa.
-      const letra = 'wwwY!'[sorteo(5)], o = sueltos[sorteo(sueltos.length)], [w, h] = o.tipo === 'vehiculo' ? [3, 2] : [1 + sorteo(2), 1], f = sorteo(c.mapa.length - h), k = sorteo(c.mapa[f].length - w);
+      const letra = 'wwwY!'[sorteo(5)], o = sueltos[sorteo(sueltos.length)], [w, h] = o.tipo === 'vehiculo' ? [3, 2] : [1 + sorteo(2), 1],
+        f = sorteo(c.mapa.length - h), k = sorteo(c.mapa[f].length - w);
       c.objetos[letra] = o;
       for (let y = f; y < f + h; y++) c.mapa[y] = c.mapa[y].slice(0, k) + letra.repeat(w) + c.mapa[y].slice(k + w);
     } else {

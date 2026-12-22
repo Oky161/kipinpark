@@ -1,0 +1,35 @@
+// La lámpara: quién la lleva y cómo cambia de manos.
+import { PASE } from '../constantes';
+import { toca } from '../geometria';
+import { posado } from './dibujo';
+import { oculto } from './reglas';
+import type { Mundo } from '../mundo';
+import type { Caja, Jugador } from '../tipos';
+
+/** ¿`c` la puede agarrar ahora? */
+export const alcanzaFarol = (w: Mundo, c: Caja): boolean => w.farol.de < 0 && !oculto(w) && toca(c, { x: w.farol.x, y: w.farol.y, w: 10, h: 12 });
+
+/** Al chocar con alguien, la lámpara cambia de manos. Mientras sigan pegados no vuelve a pasar. */
+export function pasarFarol(w: Mundo): void {
+  const js = w.presentes(), antes = w.pegados;
+  w.pegados = new Set();
+  let a: Jugador | undefined;
+  js.forEach((p, i) => js.slice(i + 1).forEach((q) => {
+    const clave = `${Math.min(p.id, q.id)}-${Math.max(p.id, q.id)}`;
+    // Para contar como despegados tienen que separarse un poco más que para tocarse.
+    const m = antes.has(clave) ? 4 : 1;
+    if (!toca({ x: p.x - m, y: p.y - m, w: p.w + 2 * m, h: p.h + 2 * m }, q)) return;
+    w.pegados.add(clave);
+    if (antes.has(clave)) return;
+    if (p.id === w.farol.de) a ??= q; else if (q.id === w.farol.de) a ??= p;
+  }));
+  if (!a || w.abierto || w.tick - w.pase < PASE) return;
+  w.farol.de = a.id;
+  w.pase = w.tick;
+}
+
+/** Va sobre la cabeza de quien la tiene. */
+export function llevarFarol(w: Mundo): void {
+  const j = w.jugadores.find((q) => q.id === w.farol.de);
+  if (j) { w.farol.x = j.x + 1; w.farol.y = j.s > 0 ? j.y - 13 + posado(w, j).baja : j.y + j.h + 1; }
+}

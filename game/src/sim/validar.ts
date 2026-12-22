@@ -1,0 +1,193 @@
+// Revisa el formato de un nivel. Cada función mira una familia y anota los problemas que encuentra.
+import { ANCHO_VISTA, ARCO, CARRO, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
+import { toca } from './geometria';
+import { escalar, invertible } from './nivel';
+import type { Caja, Nivel, Objeto } from './tipos';
+
+/** Símbolos con significado propio: no se pueden usar como letra de un objeto. */
+const FIJOS = `${SOLIDOS}.PLG^S~*%!$&?)(@_=-`;
+const REGLAS = ['cuerda', 'tiempo', 'relojes', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia',
+  'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar'];
+const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar'];
+const CANTIDADES = ['todos', 'mitad', 'doble'];
+const esCantidad = (c: unknown) => CANTIDADES.includes(c as string) || (c as number) > 0;
+
+/** Lo que activa un canal. */
+const activa = (o: Objeto) => o.tipo === 'boton' || o.tipo === 'diana' || o.tipo === 'ladrillo';
+
+/** Lo que comparten todas las revisiones. */
+interface Revision {
+  n: Nivel;
+  /** Los problemas encontrados. */
+  e: string[];
+  /** Todo el mapa en una línea. */
+  texto: string;
+  objetos: Objeto[];
+  de: (t: Objeto['tipo']) => Objeto[];
+  // En casillas; las llena `revisarObjetos`.
+  zonas: Caja[]; invertidas: Caja[]; rampas: Caja[];
+}
+
+/** Devuelve los problemas de un archivo de nivel; vacío si está bien. */
+export function validar(n: Nivel): string[] {
+  const objetos = Object.values(n.objetos);
+  const r: Revision = { n, e: [], texto: n.mapa.join(''), objetos, de: (t) => objetos.filter((o) => o.tipo === t), zonas: [], invertidas: [], rampas: [] };
+  for (const revisar of [revisarMapa, revisarObjetos, revisarReglas, revisarCamara, revisarHabilidades, revisarVehiculo, revisarGravedad,
+    revisarSemillas, revisarPelotas, revisarEncastre]) revisar(r);
+  if (r.texto.includes('!') && !n.reglas?.reaparecer) r.e.push('hay puntos de control pero falta la regla reaparecer');
+  return r.e;
+}
+
+function revisarMapa({ n, e, texto }: Revision): void {
+  if (n.mapa.some((f) => f.length !== n.mapa[0].length)) e.push('las filas no miden lo mismo');
+  // Sin personajes no hace falta de dónde salir ni a dónde llegar.
+  for (const c of n.reglas?.encastre ? '' : n.modo ? 'P' : 'PLG') if (texto.split(c).length !== 2) e.push(`tiene que haber exactamente un ${c}`);
+  for (const c of new Set(texto)) if (!FIJOS.includes(c) && !n.objetos[c]) e.push(`símbolo sin definir: ${c}`);
+}
+
+const firme = (n: Nivel, f: number, k: number) => SOLIDOS.includes(n.mapa[f]?.[k] || '.');
+
+function revisarObjetos(r: Revision): void {
+  const { n, e } = r;
+  for (const [letra, o] of Object.entries(n.objetos)) {
+    const celdas = n.mapa.flatMap((f, y) => [...f].flatMap((c, x) => (c === letra ? [{ x, y }] : [])));
+    const xs = celdas.map((c) => c.x), ys = celdas.map((c) => c.y), x = Math.min(...xs), y = Math.min(...ys);
+    /** Lo que abarca de punta a punta. */
+    const z = { x, y, w: Math.max(...xs) - x + 1, h: Math.max(...ys) - y + 1 };
+    // La gravedad es un área de fondo: puede tener otras cosas adentro.
+    if (!celdas.length || (o.tipo !== 'gravedad' && z.w * z.h !== celdas.length)) e.push(`${letra} tiene que ser un rectángulo completo`);
+    if (FIJOS.includes(letra)) e.push(`${letra} es un símbolo reservado`);
+    if (o.tipo === 'gravedad') revisarZona(r, letra, o.fuerza, z);
+    else {
+      const problema = revisarPieza(r, o, { x, y, w: new Set(xs).size, h: new Set(ys).size }, [...new Set(xs)], z.w * z.h);
+      for (const p of problema) e.push(`${letra} ${p}`);
+    }
+    if (!activa(o) && 'canal' in o && !r.objetos.some((b) => activa(b) && 'canal' in b && b.canal === o.canal)) e.push(`${letra} no tiene botón en su canal`);
+  }
+}
+
+function revisarZona({ n, e, zonas, invertidas }: Revision, letra: string, fuerza: number, z: Caja): void {
+  if (!(Math.abs(fuerza) >= 0.2 && Math.abs(fuerza) <= 3) || fuerza === 1)
+    e.push(`${letra} necesita fuerza de 0.2 a 3, distinta de 1, o de -0.2 a -3 para caer hacia arriba`);
+  zonas.push(z);
+  if (!(fuerza < 0)) return;
+  invertidas.push(z);
+  // Sin techo ni cielo arriba, al salir volvería a caer adentro y quedaría flotando en el borde.
+  if (z.y > 0 && Array.from({ length: z.w }, (_, i) => z.x + i).some((k) => !firme(n, z.y - 1, k) && !firme(n, z.y, k)))
+    e.push(`${letra} necesita suelo justo arriba, o llegar al borde de arriba del mapa`);
+}
+
+/** Lo propio de cada pieza. `z`: cuántas columnas y filas distintas usa; `area`: la del rectángulo que la abarca. */
+function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: number[], area: number): string[] {
+  const si = (mal: boolean, que: string) => (mal ? [que] : []);
+  switch (o.tipo) {
+    case 'plataforma': return si(!o.dx === !o.dy, 'necesita dx o dy, uno solo');
+    case 'canon': return si(area !== 1 || !(o.cada > 0), 'tiene que ocupar una casilla y tener cada > 0');
+    case 'rayo': return si(!o.canal && !o.apagado && z.h >= z.w, 'necesita apagado o canal: si no, nunca se puede cruzar');
+    case 'tamano': return si(!TAMANOS[o.a], 'tiene un tamaño desconocido');
+    case 'semilla': return si(!(Number.isInteger(o.dueno) && o.dueno >= 1 && o.dueno <= 8), 'necesita dueno, de 1 a 8');
+    case 'giro': return si(o.a !== 'arriba' && o.a !== 'abajo', 'necesita a: arriba o abajo');
+    case 'rampa':
+      rampas.push(z);
+      return [
+        ...si(!['izq', 'der'].includes(o.dir) || (z.w !== z.h && z.w !== z.h * 2),
+          'necesita dir y ser tan ancha como alta (empinada) o el doble de ancha (suave)'),
+        ...si(!columnas.every((k) => firme(n, z.y + z.h, k)), 'tiene que estar apoyada en el suelo')];
+    case 'impulsor': {
+      const alto = o.alto ?? ARCO;
+      return si(!['izq', 'der'].includes(o.dir) || !(o.largo >= 2 && o.largo <= 12) || !(alto >= 1 && alto <= 6) || z.h !== 1,
+        'necesita dir, largo de 2 a 12, alto de 1 a 6 y una sola fila');
+    }
+    case 'poder': return si(!PODERES.includes(o.da) || z.h !== 1 || (o.cuantos !== undefined && !esCantidad(o.cuantos)),
+      `necesita da (${PODERES.join(', ')}), una sola fila y cuantos válido`);
+    case 'vehiculo': return si(z.w !== CARRO.w || z.h !== CARRO.h, `tiene que medir ${CARRO.w} por ${CARRO.h}`);
+    case 'ladrillo': return si(![1, 2, 3].includes(o.golpes ?? 1), 'tiene que romperse con 1, 2 o 3 golpes');
+    default: return [];
+  }
+}
+
+/** Los números de cada regla, que tienen que ser mayores que cero. */
+function numerosDe(regla: string, v: any): unknown[] {
+  switch (regla) {
+    case 'camara': return [v?.avance];
+    case 'semaforo': return [v.verde, v.rojo];
+    case 'turnos': return [v.segundos];
+    case 'oleada': return [v.cada, v.vel, v.hueco ?? 1];
+    case 'encastre': return [v?.cada, v?.meta ?? 1];
+    default: return SI_O_NO.includes(regla) ? [] : [v];
+  }
+}
+
+function revisarReglas({ n, e }: Revision): void {
+  for (const [r, v] of Object.entries(n.reglas ?? {})) {
+    if (r === 'camara' && typeof v === 'string') { if (v !== 'grupo' && v !== 'propia') e.push('cámara desconocida'); continue; }
+    const numeros = numerosDe(r, v);
+    if (!REGLAS.includes(r) || numeros.some((x) => !((x as number) > 0))) e.push(`regla inválida: ${r}`);
+  }
+}
+
+function revisarCamara({ n, e }: Revision): void {
+  const { niebla, reaparecer, camara, oscuro } = n.reglas ?? {};
+  if (niebla && reaparecer) e.push('con niebla no se puede reaparecer: el punto de control queda tapado');
+  if (typeof camara === 'object' && oscuro) e.push('la cámara que avanza no se combina con oscuro');
+  if (oscuro && camara) e.push('a oscuras la cámara siempre es propia');
+  if (reaparecer && !n.mapa[n.mapa.length - 1].includes('.'))
+    e.push('con reaparecer tiene que haber algún pozo sin fondo: es la única muerte que deja volver');
+}
+
+function revisarHabilidades({ n, e, de }: Revision): void {
+  if (de('poder').length && (n.modo || ['vuelo', 'mano', 'compartido'].some((r) => r in (n.reglas ?? {}))))
+    e.push('las habilidades son para la campaña y no se combinan con vuelo, mano ni compartido');
+  if (de('grieta').length && !de('poder').some((o) => o.tipo === 'poder' && o.da === 'romper')) e.push('hay bloques agrietados pero nadie los puede romper');
+}
+
+function revisarVehiculo({ n, e, de }: Revision): void {
+  if (!de('vehiculo').length) return;
+  if (de('vehiculo').length > 1) e.push('va un solo vehículo por nivel');
+  if (de('ascensor').length || de('plataforma').length) e.push('el vehículo no se combina con ascensores ni plataformas');
+  const sirven = ['tiempo', 'gravedad', 'reaparecer', 'oscuro', 'escondido', 'camara'];
+  if (n.modo || typeof n.reglas?.camara === 'object' || Object.keys(n.reglas ?? {}).some((r) => !sirven.includes(r)))
+    e.push(`el vehículo es para la campaña y solo se combina con ${sirven.join(', ')}`);
+}
+
+function revisarGravedad({ n, e, de, zonas, invertidas, rampas }: Revision): void {
+  const { girar, mano, cuerda, vuelo } = n.reglas ?? {};
+  if (invertidas.some((z) => rampas.some((r) => toca(z, r)))) e.push('no puede haber rampas dentro de una zona invertida');
+  if (invertidas.some((z) => n.mapa.some((f) => [...f].some((c, k) => c === '!' && k >= z.x && k < z.x + z.w))))
+    e.push('un punto de control no puede estar en las columnas de una zona invertida: se vuelve cayendo del cielo');
+  if (girar !== undefined && !['propia', 'todos'].includes(girar)) e.push('girar tiene que ser propia o todos');
+  if (girar && (mano || de('poder').length)) e.push('girar usa la tecla de interactuar: no se combina con mano ni con habilidades');
+  if (invertible(n) && (n.modo || cuerda || vuelo || de('vehiculo').length))
+    e.push('la gravedad invertida es para la campaña y no se combina con cuerda, vuelo ni vehículo');
+  if (zonas.some((a, i) => zonas.slice(i + 1).some((b) => toca(a, b)))) e.push('las zonas de gravedad no se pueden encimar');
+}
+
+function revisarSemillas({ n, e, texto, de }: Revision): void {
+  const { relojes, tiempo, escondido } = n.reglas ?? {}, propias = de('semilla').length > 0;
+  if (propias && n.modo) e.push('las semillas de cada jugador son para la campaña');
+  if (relojes && (n.modo || tiempo)) e.push('los relojes propios son para la campaña y no se combinan con tiempo');
+  if (escondido && !propias && !texto.includes('*')) e.push('para esconder la lámpara hacen falta semillas');
+  if (texto.includes('@') && !tiempo && !relojes) e.push('hay relojes pero falta la regla tiempo o relojes');
+}
+
+function revisarPelotas({ n, e, texto, objetos }: Revision): void {
+  const { pelotas: cuantas, duelo, tiempo } = n.reglas ?? {}, hay = texto.split('(').length - 1;
+  const sirve = duelo === 'territorio' || objetos.some((o) => o.tipo === 'diana' || o.tipo === 'ladrillo');
+  if (hay > 0 !== sirve) e.push('las pelotas van con dianas, ladrillos o el duelo de territorio');
+  if (cuantas !== undefined && !(hay && esCantidad(cuantas))) e.push('regla inválida: pelotas');
+  if (duelo === 'territorio' && (!tiempo || [...texto].filter((c) => SOLIDOS.includes(c)).length > PINTABLES))
+    e.push(`el duelo de territorio pide la regla tiempo y hasta ${PINTABLES} casillas de suelo`);
+  for (let k = 2; k <= 8; k++) {
+    const piden = objetos.reduce((t, o) => t + (o.tipo === 'diana' ? escalar(o.pide ?? 1, k) : 0), 0);
+    if (piden > Math.min(hay, cuantas ? escalar(cuantas, k) : hay)) { e.push(`con ${k} jugadores faltan pelotas para las dianas`); break; }
+  }
+}
+
+function revisarEncastre({ n, e, texto }: Revision): void {
+  const encastre = n.reglas?.encastre;
+  if (!encastre) return;
+  if (!n.modo === !encastre.meta) e.push('encastre: con meta es de campaña y sin meta es sin fin');
+  if (Object.keys(n.reglas!).some((r) => !['encastre', 'tiempo', 'compartido'].includes(r))) e.push('encastre solo se combina con tiempo y compartido');
+  if (n.mapa.length < 11 || n.mapa.length > 15 || n.mapa[0].length !== ANCHO_VISTA / T || /[^.#]/.test(texto))
+    e.push('encastre pide un mapa de 24 de ancho y 11 a 15 de alto, solo con suelo');
+}
