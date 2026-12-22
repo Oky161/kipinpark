@@ -1,7 +1,8 @@
 // Conexión directa entre navegadores. PeerJS solo presenta a los jugadores; la partida no pasa por él.
 import { Peer, DataConnection } from 'peerjs';
 import { COLA_MAX, Conexion, ESPERA, Eventos, SILENCIO } from './conexion';
-import { Anfitrion, Canal, LARGO_CODIGO, LETRAS, leerPaquete, leerSala, limpiarCodigo } from './sala';
+import { Anfitrion, Canal, LARGO_CODIGO, LETRAS, leerPaquete, leerSala, limpiarCodigo, rechazo } from './sala';
+import { VERSION } from './version';
 
 const PREFIJO = 'kipinpark-v1-';
 
@@ -56,7 +57,7 @@ export function crear(nombre: string, ev: Eventos, intento = 0): Conexion {
     clearTimeout(limite);
     if (e.type === 'unavailable-id' && intento < 3) { cerrar(); otra = crear(nombre, ev, intento + 1); } else fallar(motivoDe(e.type));
   });
-  return { teclas() {}, publicar: (p) => (otra ? otra.publicar(p) : anfitrion.publicar(p)), cerrar };
+  return { teclas() {}, color: (c) => (otra ? otra.color(c) : anfitrion.color(c)), publicar: (p) => (otra ? otra.publicar(p) : anfitrion.publicar(p)), cerrar };
 }
 
 export function entrar(entrada: string, nombre: string, niveles: number, ev: Eventos): Conexion {
@@ -76,11 +77,12 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
   peer.on('open', () => {
     if (con) return;
     const c = con = peer.connect(PREFIJO + limpiarCodigo(entrada), { reliable: true, serialization: 'json' });
-    c.on('open', () => c.send({ t: 'hola', nombre }));
+    c.on('open', () => c.send({ t: 'hola', nombre, v: VERSION }));
     c.on('data', (m: any) => {
       if (cerrada || !m || typeof m !== 'object') return;
       visto = performance.now();
-      if (m.t === 'error') fallar(m.motivo === 'llena' ? 'La sala está llena.' : 'No se pudo entrar a la sala.');
+      const no = rechazo(m);
+      if (no) fallar(no);
       else if (m.t === 'sala') { const s = leerSala(m.s); if (s) { dentro = true; ev.sala(s); } }
       else if (m.t === 'host' && dentro) { const p = leerPaquete(m.d, niveles); if (p) ev.paquete(p); }
     });
@@ -88,5 +90,5 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
     c.on('error', () => fallar('Se cortó la conexión con el host.'));
   });
   peer.on('error', (e) => { if (!dentro) fallar(motivoDe(e.type)); });
-  return { teclas: (b) => { if (con?.open) con.send({ t: 'teclas', b }); }, publicar() {}, cerrar };
+  return { teclas: (b) => { if (con?.open) con.send({ t: 'teclas', b }); }, color: (c) => { if (con?.open) con.send({ t: 'color', c }); }, publicar() {}, cerrar };
 }

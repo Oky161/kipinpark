@@ -5,7 +5,8 @@ import path from 'path';
 import http from 'http';
 import { LIMITES, WebSocket, montarRelevo } from '../game/servidor/relevo';
 import { Reproductor } from '../game/src/cliente/reproductor';
-import { Anfitrion, Canal, Sala, leerPaquete, leerSala } from '../game/src/red/sala';
+import { Anfitrion, Canal, Sala, leerPaquete, leerSala, rechazo } from '../game/src/red/sala';
+import { OTRA_VERSION, VERSION } from '../game/src/red/version';
 import { Mundo, Nivel, Jugador, validar, escalar, mando, SOLIDOS, T, IZQ, DER, SALTAR, ENTRAR } from '../game/src/sim/mundo';
 
 const dir = path.join(__dirname, '../../levels');
@@ -24,16 +25,18 @@ const ir = (m: Mundo, j: Jugador, s: 1 | -1): number => {
   const adelante = s > 0 ? j.x + j.w + 3 : j.x - 4, pies = j.y + j.h;
   const caja = { x: s > 0 ? j.x + j.w : j.x - 3, y: j.y, w: 3, h: j.h };
   const choca = (b: { x: number; y: number; w: number; h: number }) => caja.x < b.x + b.w && b.x < caja.x + caja.w && b.y < pies && j.y < b.y + b.h;
-  const frente = celda(adelante, pies - 2), abajo = celda(adelante, pies + 2);
+  const frente = celda(adelante, pies - 2), espina = celda(adelante + s * 5, pies - 2) === '^', abajo = celda(adelante, pies + 2);
   if (abajo === '~' && firme(celda(s > 0 ? j.x + j.w - 1 : j.x, pies + 2)) && m.pisos.some((p) => p.t && Math.abs(p.x - j.x) < 7 * T)) return 0;
   const junta = (o: { x: number; y: number }) => Math.abs(o.x - j.x) < 20 && o.y < j.y - 4;
   let pozo = true;
   for (let y = pies + 2; y < m.alto; y += T) if (celda(adelante, y) !== '.') pozo = false;
   const tiro = m.tiros.some((t) => (t.x - j.x) * -t.dir > 0 && Math.abs(t.x - j.x) < 42 && t.y < pies && t.y > j.y - 4);
-  const salta = m.bloques.some(choca) || m.canones.some(choca) || firme(frente) || frente === '^' || pozo || tiro
+  const salta = m.bloques.some(choca) || m.canones.some(choca) || firme(frente) || espina || pozo || tiro
     || (m.farol.de < 0 && junta(m.farol)) || m.semillas.some(junta);
   const cargado = m.jugadores.some((q) => !q.dentro && q.y + q.h === j.y && q.x < j.x + j.w && j.x < q.x + q.w);
-  if (cargado && (frente === '^' || pozo)) return 0;
+  // Un compañero en el aire justo encima cortaría el salto.
+  const techo = m.jugadores.some((q) => q !== j && !q.dentro && !q.muerto && !q.piso && q.y < j.y && q.y > j.y - 4 * T && Math.abs(q.x - j.x) < 20);
+  if ((cargado || techo) && (espina || pozo)) return 0;
   return (s > 0 ? DER : IZQ) | (salta ? pulso(m, SALTAR) : 0);
 };
 
@@ -64,9 +67,15 @@ const cazar = (m: Mundo, j: Jugador): number => {
   if (!b) return 0;
   const d = b.x - j.x;
   if (!j.piso) return hacia(j, b.x);
-  return Math.abs(d) < 40 ? pulso(m, SALTAR) | hacia(j, b.x) : ir(m, j, d > 0 ? 1 : -1);
+  // Espera del otro lado del escalón hasta que el bicho se aleje.
+  const escalon = m.nivel.mapa[Math.floor((j.y + 12) / T)][Math.floor((d > 0 ? j.x + j.w + 4 : j.x - 5) / T)] === '#';
+  if (escalon && Math.abs(d) < 5 * T) return 0;
+  return Math.abs(d) < 32 ? pulso(m, SALTAR) | hacia(j, b.x) : ir(m, j, d > 0 ? 1 : -1);
 };
 const fin: Etapa = { bot: avanzar, hasta: (m) => m.fase === 'victoria' };
+
+/** El de más adelante se queda en `x`, sobre el botón, y los demás lo alcanzan. */
+const sostener = (m: Mundo, j: Jugador, x: number) => (j === [...m.jugadores].sort((a, b) => b.x - a.x)[0] ? hacia(j, x) : j.x < x ? DER : 0);
 
 /** Nivel 18: sube a la plataforma cuando está de este lado y baja cuando llega al otro. */
 const cruzar: Bot = (m, j) => {
@@ -86,12 +95,14 @@ const planes: Etapa[][] = [
       if (i === n - 1) return j.x + j.w < 14 * T ? DER : 0;
       if (i === n - 2) return DER | (j.x < 15 * T ? pulso(m, SALTAR) : 0);
       return 0;
-    }, hasta: (m) => m.compuertas[0].abierta }, fin],
+    }, hasta: (m) => m.compuertas[0].abierta },
+    { bot: (m, j) => sostener(m, j, 19 * T + 8), hasta: (m) => m.jugadores.every((j) => j.x + j.w > 14 * T) }, fin],
   [{ bot: () => DER, hasta: (m) => m.bloques[0].x === 18 * T }, fin],
   [{ bot: (_m, j) => (j.x < 10 * T + 2 + (j.id - 1) * 13 ? DER : 0), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope }, fin],
   [{
     bot: (m, j, i) => (i < Math.ceil(m.jugadores.length / 2) ? (j.x < 10 * T + i * 13 ? DER : 0) : j.x < 21 * T + i * 13 - 80 || !m.botones[1].activo ? (m.compuertas[0].abierta || j.x < 14 * T ? DER : 0) : 0),
-    hasta: (m) => m.botones[1].activo }, fin],
+    hasta: (m) => m.botones[1].activo },
+    { bot: (m, j) => sostener(m, j, 22 * T + 2), hasta: (m) => m.jugadores.every((j) => j.x + j.w > 16 * T) }, fin],
   [{ bot: () => DER, hasta: (m) => m.bloques[0].x >= 17 * T + 8 },
     { bot: (m, j) => (j.y > 10 * T || j.x < 37 * T + 2 + (j.id - 1) * 13 ? avanzar(m, j, 0) : 0), hasta: (m) => m.ascensores[0].trabado }, fin],
   [ // 06: todos al botón, corren, y uno sostiene el segundo puente
@@ -157,6 +168,15 @@ const planes: Etapa[][] = [
   [ // 18: cruzan en tandas y uno corre a apagar el cañón
     { bot: (m, j, i) => cruzar(m, j, i), hasta: (m) => m.jugadores.every((j) => !j.muerto && j.x > 39 * T) && m.farol.de > 0 },
     { bot: (m, j) => (j === [...m.jugadores].sort((a, b) => b.x - a.x)[0] ? llegar(m, j, 59 * T + 2) : 0), hasta: (m) => m.botones[0].activo }, fin],
+  [{ // 19: sin pegarse al borde derecho, que corta los saltos, y de a uno en pozos y espinas
+    bot: (m, j, i) => {
+      const borde = m.camara() + 384;
+      const k = Math.floor((j.x + j.w + 10) / T);
+      const pozo = m.nivel.mapa[10][k] === '.' || m.nivel.mapa[9][k] === '^';
+      const lleno = m.jugadores.some((q) => q !== j && (q.piso ? q.x > j.x + 24 && q.x < j.x + 70 : Math.abs(q.x - j.x) < 60));
+      if (j.piso && ((borde - j.x < 6 * T && borde < m.ancho) || (pozo && lleno))) return 0;
+      return avanzar(m, j, i);
+    }, hasta: fin.hasta }],
 ];
 
 let fallas = 0;
@@ -358,6 +378,29 @@ prueba('si el punto de control está ocupado se reaparece encima', () => {
   correr(m, 1, nada);
   assert.deepStrictEqual([m.jugadores[1].muerto, m.jugadores[1].x, m.jugadores[1].y], [0, 2, m.jugadores[0].y - 14]);
 });
+prueba('un salto sube dos casillas y no tres', () => {
+  const m = new Mundo(mini(['..........LG', '............', '............', '............', 'P...........', '############']), [1]);
+  let alto = 0;
+  correr(m, 60, (w, j) => { alto = Math.max(alto, 5 * T - 14 - j.y); return w.tick < 5 ? SALTAR : 0; });
+  assert(alto >= 34 && alto < 3 * T, `subió ${alto}`);
+});
+prueba('la pared vuelve al soltar un botón de mantener y no con uno fijo', () => {
+  for (const modo of ['mantener', 'fijo'] as const) {
+    const m = new Mundo(mini(['.....D....LG', 'P.b..D......', '############'], { b: { tipo: 'boton', canal: 'a', requiere: 1, modo }, D: { tipo: 'compuerta', canal: 'a' } }), [1]);
+    correr(m, 30, (_m, j) => hacia(j, 2 * T));
+    assert(m.compuertas[0].abierta);
+    correr(m, 40, () => IZQ);
+    assert.strictEqual(m.compuertas[0].abierta, modo === 'fijo');
+  }
+});
+prueba('la cámara que avanza frena al que se adelanta y deja afuera al que se atrasa', () => {
+  const armar = () => new Mundo(mini(['.'.repeat(58) + 'LG', 'P' + '.'.repeat(59), '#'.repeat(60)], {}, { camara: { avance: 2 } }), [1]);
+  const corre = armar(), espera = armar();
+  correr(corre, 280, () => DER); correr(espera, 280, nada);
+  assert.strictEqual(corre.fase, 'jugando');
+  assert(corre.jugadores[0].x + 12 <= Math.ceil(corre.camara() + 384));
+  assert.strictEqual(espera.fase, 'derrota');
+});
 prueba('validar rechaza piezas y reglas mal armadas', () => {
   const mal = mini(['P.L.G..kkF', '##########'], { k: { tipo: 'canon', dir: 'izq', cada: 0 }, F: { tipo: 'plataforma', canal: 'z' } }, { cuerda: -1, inventada: 1 } as any);
   assert.strictEqual(validar(mal).length, 5);
@@ -387,7 +430,7 @@ const sala = () => {
   const a = new Anfitrion('ABC234', 'Host', (s) => { ultima = s; }, (id, b) => teclas.push([id, b]));
   const sumar = (nombre: unknown = 'Bot') => {
     const c = { recibido: [] as any[], cerrado: false, enviar(m: unknown) { this.recibido.push(m); }, cerrar() { this.cerrado = true; } };
-    a.abrir(c as Canal, 0); a.recibir(c as Canal, { t: 'hola', nombre }, 0);
+    a.abrir(c as Canal, 0); a.recibir(c as Canal, { t: 'hola', nombre, v: VERSION }, 0);
     return c;
   };
   return { a, teclas, sumar, gente: () => ultima!.gente };
@@ -416,9 +459,34 @@ prueba('la sala frena abusos y datos inválidos', () => {
   s.a.latido(60000);
   assert.strictEqual(s.gente().length, 1);
 });
+prueba('no se juntan versiones distintas del juego', () => {
+  const s = sala();
+  const c = { recibido: [] as any[], enviar(m: unknown) { this.recibido.push(m); }, cerrar() {} };
+  s.a.abrir(c as Canal, 0);
+  s.a.recibir(c as Canal, { t: 'hola', nombre: 'Viejo' }, 0);
+  assert.strictEqual(rechazo(c.recibido[0]), OTRA_VERSION);
+  assert.strictEqual(rechazo({ t: 'sala', s: {} }), OTRA_VERSION);
+  assert.strictEqual(rechazo(s.sumar().recibido[0]), null);
+  assert.strictEqual(rechazo({ t: 'error', motivo: 'llena' }), 'La sala está llena.');
+});
+prueba('cada color es de una sola persona', () => {
+  const s = sala();
+  const a = s.sumar(), b = s.sumar();
+  const colores = () => s.gente().map((g) => g.color);
+  assert.deepStrictEqual(colores(), [0, 1, 2]);
+  s.a.recibir(a as Canal, { t: 'color', c: 5 }, 0);
+  s.a.recibir(b as Canal, { t: 'color', c: 5 }, 0);
+  for (const c of [8, -1, 1.5, 'x', null]) s.a.recibir(b as Canal, { t: 'color', c }, 0);
+  s.a.color(5);
+  assert.deepStrictEqual(colores(), [0, 5, 2]);
+  s.a.color(7);
+  s.a.cerrar(a as Canal);
+  s.sumar();
+  assert.deepStrictEqual(colores().sort(), [0, 2, 7]);
+});
 prueba('el invitado descarta paquetes rotos y acepta los reales', () => {
   for (const p of [null, 5, {}, { k: 'nivel', n: 99 }, { k: 'foto', f: { tick: 1, fase: 'jugando' } }]) assert.strictEqual(leerPaquete(p, 5), null);
-  assert.strictEqual(leerSala({ codigo: 'A', yo: 1, host: 1, gente: [{ id: 77, nombre: 'x' }] }), null);
+  assert.strictEqual(leerSala({ codigo: 'A', yo: 1, host: 1, gente: [{ id: 77, nombre: 'x', color: 0 }] }), null);
   for (const n of niveles) assert(leerPaquete(JSON.parse(JSON.stringify({ k: 'foto', f: new Mundo(n, [1, 2]).foto() })), 5));
 });
 

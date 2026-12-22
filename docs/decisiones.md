@@ -28,6 +28,10 @@ Tomadas por el usuario el 2026-12-21.
 | Pisos frágiles | Muestran cuándo van a volver |
 | Farol | Desaparece al abrir el portal y se puede pasar entre jugadores |
 | Botón de caja | Tiene que quedar claro que es para la caja |
+| Paredes | Dos tipos, igual que los ascensores: vuelven al soltar el botón o quedan abiertas |
+| Colores | Se eligen en la sala; cada color es de una sola persona |
+| Física | Personajes más pesados, saltos más cortos |
+| Cámara | Compartida: todos ven lo mismo. Puede haber niveles con otras, incluso en movimiento |
 
 ## Derivadas (elegidas por Claude, revisables)
 
@@ -43,3 +47,6 @@ Tomadas por el usuario el 2026-12-21.
 - Con `reaparecer`, cada uno vuelve a su propio punto de control: si fuera del equipo, morir serviría para saltear partes.
 - Se reaparece en los niveles 5, 8, 10, 13, 17 y 18. El ascensor del nivel 3 baja siempre; el del 5 queda arriba.
 - El farol se pasa con la tecla de entrar, no por contacto, para que no cambie de manos sin querer.
+- La cámara compartida se aleja en vez de frenar a los jugadores en el borde, porque hay niveles donde el grupo se separa.
+- La pared vuelve al soltar el botón en los niveles 1 y 4.
+- El juego se actualiza solo al abrir la página y al crear o entrar a una sala; si host e invitado tienen versiones distintas, no se juntan y se avisa.

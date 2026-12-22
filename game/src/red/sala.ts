@@ -1,12 +1,13 @@
 // Reglas de la sala, sin saber cómo viajan los mensajes. Todo lo que llega de afuera se valida acá.
 import type { Paquete } from './host';
+import { OTRA_VERSION, VERSION } from './version';
 
 export const MAX = 8;
 const MAX_CANALES = 16;
 const MENSAJES_POR_SEGUNDO = 120;
 const SILENCIO = 12000;
 
-export interface Persona { id: number; nombre: string }
+export interface Persona { id: number; nombre: string; color: number }
 export interface Sala { codigo: string; yo: number; host: number; gente: Persona[] }
 export interface Canal { enviar(m: unknown, prescindible?: boolean): void; cerrar(): void }
 
@@ -15,6 +16,7 @@ export const LARGO_CODIGO = 6;
 export const limpiarCodigo = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LARGO_CODIGO);
 
 const esObjeto = (m: unknown): m is Record<string, any> => !!m && typeof m === 'object' && !Array.isArray(m);
+const esColor = (c: unknown): c is number => Number.isInteger(c) && (c as number) >= 0 && (c as number) < MAX;
 const limpiarNombre = (n: unknown) => (typeof n === 'string' ? n : '').trim().slice(0, 12) || 'Kipin';
 
 interface Invitado { canal: Canal; persona: Persona | null; visto: number; ventana: number; mensajes: number }
@@ -26,8 +28,18 @@ export class Anfitrion {
 
   constructor(readonly codigo: string, nombre: string,
     private alCambiar: (s: Sala) => void, private alTeclear: (id: number, b: number) => void) {
-    this.yo = { id: 1, nombre: limpiarNombre(nombre) };
+    this.yo = { id: 1, nombre: limpiarNombre(nombre), color: 0 };
   }
+
+  private get gente(): Persona[] { return [this.yo, ...this.dentro.map((i) => i.persona!)]; }
+
+  /** Cada color es de una sola persona: si ya está tomado, no cambia nada. */
+  private pintar(p: Persona, color: unknown): void {
+    if (!esColor(color) || this.gente.some((q) => q.color === color)) return;
+    p.color = color;
+    this.anunciar();
+  }
+  color(c: number): void { this.pintar(this.yo, c); }
 
   private get dentro(): Invitado[] { return [...this.invitados.values()].filter((i) => i.persona); }
 
@@ -43,13 +55,17 @@ export class Anfitrion {
     if (++i.mensajes > MENSAJES_POR_SEGUNDO || !esObjeto(m)) { this.echar(canal); return; }
     i.visto = ahora;
     if (m.t === 'hola' && !i.persona) {
+      if (m.v !== VERSION) { canal.enviar({ t: 'error', motivo: 'version' }); this.invitados.delete(canal); return; }
       const usados = new Set([1, ...this.dentro.map((x) => x.persona!.id)]);
       if (usados.size >= MAX) { canal.enviar({ t: 'error', motivo: 'llena' }); this.invitados.delete(canal); return; }
       let id = 2;
       while (usados.has(id)) id++;
-      i.persona = { id, nombre: limpiarNombre(m.nombre) };
+      let color = 0;
+      while (this.gente.some((g) => g.color === color)) color++;
+      i.persona = { id, nombre: limpiarNombre(m.nombre), color };
       this.anunciar();
     } else if (m.t === 'teclas' && i.persona && Number.isInteger(m.b)) this.alTeclear(i.persona.id, m.b & 15);
+    else if (m.t === 'color' && i.persona) this.pintar(i.persona, m.c);
   }
 
   cerrar(canal: Canal): void {
@@ -73,9 +89,8 @@ export class Anfitrion {
   }
 
   anunciar(): void {
-    const gente = [this.yo, ...this.dentro.map((i) => i.persona!)];
-    const s = (yo: number): Sala => ({ codigo: this.codigo, yo, host: 1, gente });
-    for (const i of this.dentro) i.canal.enviar({ t: 'sala', s: s(i.persona!.id) });
+    const s = (yo: number): Sala => ({ codigo: this.codigo, yo, host: 1, gente: this.gente.map((g) => ({ ...g })) });
+    for (const i of this.dentro) i.canal.enviar({ t: 'sala', v: VERSION, s: s(i.persona!.id) });
     this.alCambiar(s(1));
   }
 }
@@ -84,13 +99,21 @@ const num = (...v: unknown[]) => v.every((x) => typeof x === 'number' && Number.
 const lista = (v: unknown, max: number, ok: (o: Record<string, any>) => boolean) =>
   Array.isArray(v) && v.length <= max && v.every((o) => esObjeto(o) && ok(o));
 
+/** Lado del invitado: por qué no se puede entrar, o null si el mensaje no lo impide. */
+export function rechazo(m: Record<string, any>): string | null {
+  // Un host de antes de este control no manda versión.
+  if (m.t === 'sala' ? m.v !== VERSION : m.t === 'error' && m.motivo === 'version') return OTRA_VERSION;
+  if (m.t !== 'error') return null;
+  return m.motivo === 'llena' ? 'La sala está llena.' : 'No se pudo entrar a la sala.';
+}
+
 /** Lado del invitado: no confía en que el host mande datos bien formados. */
 export function leerSala(m: unknown): Sala | null {
   if (!esObjeto(m) || typeof m.codigo !== 'string' || !Number.isInteger(m.yo) || !Number.isInteger(m.host)) return null;
-  if (!lista(m.gente, MAX, (g) => Number.isInteger(g.id) && g.id >= 1 && g.id <= MAX && typeof g.nombre === 'string')) return null;
+  if (!lista(m.gente, MAX, (g) => Number.isInteger(g.id) && g.id >= 1 && g.id <= MAX && typeof g.nombre === 'string' && esColor(g.color))) return null;
   return {
     codigo: limpiarCodigo(m.codigo), yo: m.yo, host: m.host,
-    gente: m.gente.map((g: Persona) => ({ id: g.id, nombre: limpiarNombre(g.nombre) })),
+    gente: m.gente.map((g: Persona) => ({ id: g.id, nombre: limpiarNombre(g.nombre), color: g.color })),
   };
 }
 
@@ -114,6 +137,6 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && lista(f.bichos, 50, (o) => num(o.id, o.x, o.y, o.dir))
     && lista(f.semillas, 100, (o) => num(o.x, o.y))
     && lista(f.mandos, MAX, (o) => num(o.id, o.b))
-    && num(f.total, f.resta, f.senal, f.niebla);
+    && num(f.total, f.resta, f.senal, f.niebla, f.camara);
   return ok ? { k: 'foto', f: f as any } : null;
 }

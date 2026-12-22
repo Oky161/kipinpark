@@ -19,6 +19,11 @@ button:disabled { opacity: .45; cursor: default; }
 summary { cursor: pointer; margin-top: 14px; }
 #teclas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 #teclas button { padding: 8px; font-size: 14px; }
+#colores { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 14px; }
+#colores button { padding: 6px 2px 4px; line-height: 0; }
+#colores canvas { width: 24px; image-rendering: pixelated; }
+#colores [aria-pressed=true] { background: var(--pasto); }
+#colores button:disabled { opacity: .25; cursor: not-allowed; }
 #gente { position: fixed; inset: auto 0 0; margin: 0; padding: 0 8px 64px; display: flex; justify-content: center; gap: clamp(4px, 2vw, 24px); list-style: none; background: linear-gradient(to top, var(--tierra) 56px, var(--pasto) 56px 64px, transparent 64px); }
 #gente li { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; font-size: 14px; animation: brinco 1.6s infinite; }
 #gente li:nth-child(3n + 2) { animation-delay: .3s; }

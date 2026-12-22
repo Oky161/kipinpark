@@ -5,21 +5,24 @@ export const ANCHO = 12;
 export const ALTO = 14;
 
 const VEL = 1.5;
-const GRAVEDAD = 0.25;
-const SALTO = 4.5;
-const RESORTE = 7;
-const CAIDA_MAX = 5;
+const GRAVEDAD = 0.4;
+const SALTO = 5.5;
+const RESORTE = 9.4;
+const CAIDA_MAX = 6;
 const COYOTE = 6;
 const BUFFER = 6;
 const PISO_AVISO = 30;
 const PISO_AUSENTE = 150;
-const REBOTE = 3.5;
+const REBOTE = 4.4;
 const TIRO = 2;
 const AVISO = 60;
 const GRACIA = 24;
 const NIEBLA_ESPERA = 180;
 const REAPARECE = 60;
 const CEDE = 60;
+const CAMARA_ESPERA = 180;
+/** Ancho de lo que se ve sin alejar la cámara. */
+export const ANCHO_VISTA = 384;
 /** Distancia entre centros para pasarse el farol: alcanza a través de una pared de una casilla. */
 const ALCANCE = 30;
 /** Símbolos del mapa que son pared: suelo y cintas. */
@@ -60,6 +63,11 @@ export interface Reglas {
   compartido?: boolean;
   /** Quien muere vuelve en su último punto de control, sin reiniciar el nivel. */
   reaparecer?: boolean;
+  /**
+   * `grupo` (por defecto): todos ven lo mismo y se aleja para que entren todos. `propia`: cada uno se sigue a sí mismo.
+   * `avance`: se mueve sola, a tantas casillas por segundo; nadie puede adelantarse y quien queda atrás pierde.
+   */
+  camara?: 'grupo' | 'propia' | { avance: number };
 }
 
 export interface Nivel {
@@ -102,7 +110,7 @@ export interface Foto {
   farol: { x: number; y: number; de: number };
   bloques: { x: number; y: number; w: number; h: number; pide: number; hay: number }[];
   ascensores: { x: number; y: number; w: number; h: number; pide: number; hay: number; traba: boolean; trabado: boolean }[];
-  botones: { x: number; y: number; w: number; pide: number; hay: number; activo: boolean; queda: number; caja: boolean }[];
+  botones: { x: number; y: number; w: number; pide: number; hay: number; activo: boolean; queda: number; caja: boolean; fijo: boolean }[];
   compuertas: { x: number; y: number; w: number; h: number; abierta: boolean }[];
   /** `e`: 0 firme, 1 por romperse, de 2 a 3 roto y volviendo. */
   pisos: { x: number; y: number; e: number }[];
@@ -120,6 +128,8 @@ export interface Foto {
   senal: number;
   /** Borde derecho de la niebla en píxeles; -1 si no hay. */
   niebla: number;
+  /** Borde izquierdo de la cámara que avanza sola; -1 si no es ese tipo. */
+  camara: number;
   /** Con control compartido, las teclas de cada uno. */
   mandos: { id: number; b: number }[];
 }
@@ -322,7 +332,7 @@ export class Mundo {
   private trepar(j: Jugador, e: number): boolean {
     if (!j.cuelga || j.piso || !(e & SALTAR)) return false;
     j.vy = 0; j.restoY = 0;
-    if (!this.ancla(j, -2)) { j.cuelga = false; j.vy = -2; return false; }
+    if (!this.ancla(j, -2)) { j.cuelga = false; j.vy = -2.5; return false; }
     return this.subir(j);
   }
 
@@ -451,6 +461,19 @@ export class Mundo {
     return Math.min(Math.floor(Math.max(0, this.tick - NIEBLA_ESPERA) * v * T / 60), this.portal.x - 4 * T);
   }
 
+  /** Borde izquierdo de la cámara que avanza sola. */
+  camara(): number {
+    const c = this.reglas.camara;
+    if (typeof c !== 'object') return -1;
+    return Math.min(Math.max(0, this.tick - CAMARA_ESPERA) * c.avance * T / 60, Math.max(0, this.ancho - ANCHO_VISTA));
+  }
+
+  /** Con la cámara que avanza sola, no se puede pasar el borde derecho. */
+  private enCuadro(j: Jugador, s: number): boolean {
+    const c = this.camara();
+    return c < 0 || s < 0 || j.x + j.w < c + ANCHO_VISTA;
+  }
+
   /** ¿Alguna regla del nivel hizo perder al equipo? */
   private reglasRotas(entradas: Map<number, number>): boolean {
     const { tiempo, semaforo } = this.reglas;
@@ -458,6 +481,8 @@ export class Mundo {
     const activos = this.presentes();
     const niebla = this.niebla();
     if (niebla > 0 && activos.some((j) => j.x + j.w / 2 < niebla)) return true;
+    const camara = this.camara();
+    if (camara > 0 && activos.some((j) => j.x + j.w / 2 < camara)) return true;
     if (!semaforo || this.senal() !== 2) return false;
     const enRojo = this.tick % ((semaforo.verde + semaforo.rojo) * 60) - semaforo.verde * 60;
     if (enRojo <= GRACIA) return false;
@@ -537,7 +562,7 @@ export class Mundo {
         j.dir = s;
         j.restoX += s * VEL;
         for (; Math.abs(j.restoX) >= 1; j.restoX -= s) {
-          if (Math.sign(j.restoX) !== s || !this.cuerdaDeja(j, s) || !this.moverX(j, s)) { j.restoX = 0; break; }
+          if (Math.sign(j.restoX) !== s || !this.enCuadro(j, s) || !this.cuerdaDeja(j, s) || !this.moverX(j, s)) { j.restoX = 0; break; }
         }
       } else j.restoX = 0;
 
@@ -586,7 +611,7 @@ export class Mundo {
       })),
       bloques: this.bloques.map(({ x, y, w, h, pide, hay }) => ({ x, y, w, h, pide, hay })),
       ascensores: this.ascensores.map(({ x, y, w, h, pide, hay, traba, trabado }) => ({ x, y, w, h, pide, hay, traba, trabado })),
-      botones: this.botones.map(({ x, y, w, pide, hay, activo, caja, queda }) => ({ x, y, w, pide, hay, activo, caja, queda: Math.ceil(queda / 60) })),
+      botones: this.botones.map(({ x, y, w, pide, hay, activo, caja, fijo, queda }) => ({ x, y, w, pide, hay, activo, caja, fijo, queda: Math.ceil(queda / 60) })),
       compuertas: this.compuertas.map(({ x, y, w, h, abierta }) => ({ x, y, w, h, abierta })),
       pisos: this.pisos.map(({ x, y, t }) => ({ x, y, e: t === 0 ? 0 : t < PISO_AVISO ? 1 : 2 + Math.min(1, (t - PISO_AVISO) / PISO_AUSENTE) })),
       puentes: this.puentes.map(({ x, y, w, h, firme }) => ({ x, y, w, h, firme })),
@@ -597,14 +622,14 @@ export class Mundo {
       semillas: this.semillas.map(({ x, y }) => ({ x, y })),
       total: this.total,
       resta: this.reglas.tiempo ? Math.max(0, Math.ceil(this.reglas.tiempo - this.tick / 60)) : -1,
-      senal: this.senal(), niebla: this.niebla(), mandos: this.mandos,
+      senal: this.senal(), niebla: this.niebla(), camara: this.camara(), mandos: this.mandos,
     };
   }
 }
 
 /** Símbolos con significado propio: no se pueden usar como letra de un objeto. */
 const FIJOS = `${SOLIDOS}.PLG^S~*%!`;
-const REGLAS = ['cuerda', 'tiempo', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer'];
+const REGLAS = ['cuerda', 'tiempo', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara'];
 
 /** Devuelve los problemas de un archivo de nivel; vacío si está bien. */
 export function validar(n: Nivel): string[] {
@@ -624,10 +649,13 @@ export function validar(n: Nivel): string[] {
     if (o.tipo !== 'boton' && 'canal' in o && !Object.values(n.objetos).some((b) => b.tipo === 'boton' && b.canal === o.canal)) e.push(`${letra} no tiene botón en su canal`);
   }
   for (const [r, v] of Object.entries(n.reglas ?? {})) {
-    const numeros = r === 'semaforo' ? [v.verde, v.rojo] : r === 'compartido' || r === 'reaparecer' ? [] : [v];
+    if (r === 'camara' && typeof v === 'string') { if (v !== 'grupo' && v !== 'propia') e.push('cámara desconocida'); continue; }
+    const numeros = r === 'camara' ? [v?.avance] : r === 'semaforo' ? [v.verde, v.rojo] : r === 'compartido' || r === 'reaparecer' ? [] : [v];
     if (!REGLAS.includes(r) || numeros.some((x) => !(x > 0))) e.push(`regla inválida: ${r}`);
   }
   if (n.reglas?.niebla && n.reglas.reaparecer) e.push('con niebla no se puede reaparecer: el punto de control queda tapado');
+  if (typeof n.reglas?.camara === 'object' && (n.reglas.reaparecer || n.reglas.oscuro)) e.push('la cámara que avanza no se combina con reaparecer ni oscuro');
+  if (n.reglas?.oscuro && n.reglas.camara) e.push('a oscuras la cámara siempre es propia');
   if (texto.includes('!') && !n.reglas?.reaparecer) e.push('hay puntos de control pero falta la regla reaparecer');
   return e;
 }

@@ -1,5 +1,6 @@
 // Modo de prueba: todo pasa por el servidor de la PC. Las reglas de la sala son las mismas que en directo.
-import { Anfitrion, Canal, leerPaquete, leerSala, limpiarCodigo } from './sala';
+import { Anfitrion, Canal, leerPaquete, leerSala, limpiarCodigo, rechazo } from './sala';
+import { VERSION } from './version';
 import { COLA_MAX, Conexion, ESPERA, Eventos, SILENCIO } from './conexion';
 
 const abrir = (consulta: string) => {
@@ -44,7 +45,7 @@ export function crear(nombre: string, ev: Eventos): Conexion {
     if (!canal) return;
     if (o.cierra) { canales.delete(o.n); anfitrion.cerrar(canal); } else anfitrion.recibir(canal, o.m, performance.now());
   };
-  return { teclas() {}, publicar: (p) => anfitrion?.publicar(p), cerrar };
+  return { teclas() {}, color: (c) => anfitrion?.color(c), publicar: (p) => anfitrion?.publicar(p), cerrar };
 }
 
 export function entrar(codigo: string, nombre: string, niveles: number, ev: Eventos): Conexion {
@@ -60,15 +61,16 @@ export function entrar(codigo: string, nombre: string, niveles: number, ev: Even
   const cerrar = () => { cerrada = true; clearInterval(latido); ws.close(); };
   const fallar = (motivo: string) => { if (!cerrada) { cerrar(); ev.fin(motivo); } };
 
-  ws.onopen = () => mandar({ t: 'hola', nombre });
+  ws.onopen = () => mandar({ t: 'hola', nombre, v: VERSION });
   ws.onclose = (e) => fallar(e.reason || CORTE);
   ws.onmessage = (e) => {
     const m = leer(e);
     if (!m || cerrada) return;
     visto = performance.now();
-    if (m.t === 'error') fallar(m.motivo === 'llena' ? 'La sala está llena.' : 'No se pudo entrar a la sala.');
+    const no = rechazo(m);
+    if (no) fallar(no);
     else if (m.t === 'sala') { const s = leerSala(m.s); if (s) { dentro = true; ev.sala(s); } }
     else if (m.t === 'host' && dentro) { const p = leerPaquete(m.d, niveles); if (p) ev.paquete(p); }
   };
-  return { teclas: (b) => mandar({ t: 'teclas', b }), publicar() {}, cerrar };
+  return { teclas: (b) => mandar({ t: 'teclas', b }), color: (c) => mandar({ t: 'color', c }), publicar() {}, cerrar };
 }

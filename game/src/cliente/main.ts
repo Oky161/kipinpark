@@ -5,6 +5,7 @@ import type { Conexion, Eventos, Transporte } from '../red/conexion';
 import * as directo from '../red/p2p';
 import * as tunel from '../red/tunel';
 import { Sala, limpiarCodigo } from '../red/sala';
+import { VERSION } from '../red/version';
 import { Escena, ESCALA, VISTA } from './escena';
 import { lienzoKipin } from './sprites';
 import { ACCIONES, escuchar, nombreTecla, reasignar } from './teclas';
@@ -72,11 +73,30 @@ function figura(i: number, nombre = '', nota = ''): HTMLLIElement {
 }
 const pintarPortada = () => $('gente').replaceChildren(...Array.from({ length: 8 }, (_, i) => figura(i)));
 
+const NOMBRES_COLOR = ['naranja', 'turquesa', 'amarillo', 'violeta', 'celeste', 'rosa', 'verde', 'gris'];
+function pintarColores(): void {
+  $('colores').replaceChildren(...NOMBRES_COLOR.map((n, i) => {
+    const b = document.createElement('button');
+    const de = sala!.gente.find((g) => g.color === i);
+    const mio = de?.id === sala!.yo;
+    b.type = 'button';
+    b.disabled = !!de && !mio;
+    b.title = de && !mio ? `${n}: lo tiene ${de.nombre}` : n;
+    b.setAttribute('aria-label', b.title);
+    b.setAttribute('aria-pressed', String(mio));
+    b.append(lienzoKipin(i));
+    b.onclick = () => { b.blur(); if (!mio) conexion?.color(i); };
+    return b;
+  }));
+}
+
 function pintarSala(): void {
   if (!sala) return;
+  pintarColores();
+  escena.ponerColores(new Map(sala.gente.map((g) => [g.id, g.color])));
   $('codigo').textContent = sala.codigo;
   $('gente').replaceChildren(...sala.gente.map((g) => {
-    return figura(g.id - 1, g.nombre, g.id === sala!.yo ? 'vos' : g.id === sala!.host ? 'host' : '');
+    return figura(g.color, g.nombre, g.id === sala!.yo ? 'vos' : g.id === sala!.host ? 'host' : '');
   }));
   document.body.classList.toggle('host', soyHost());
   $<HTMLButtonElement>('empezar').disabled = sala.gente.length < 2;
@@ -139,11 +159,35 @@ const codigo = $<HTMLInputElement>('entrada');
 nombre.value = localStorage.getItem('kipinpark.nombre') ?? '';
 codigo.value = new URLSearchParams(location.search).get('sala') ?? '';
 const yo = () => { localStorage.setItem('kipinpark.nombre', nombre.value); return nombre.value; };
-$('crear').onclick = () => { const n = yo(); conectar((ev) => transporte.crear(n, ev)); };
+/** Si hay una versión más nueva publicada, recarga la página con ella. Devuelve si está recargando. */
+async function actualizar(): Promise<boolean> {
+  try {
+    const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+    const { v } = await r.json();
+    const u = new URL(location.href);
+    // Si ya se pidió esa versión y no llegó, no insiste.
+    if (typeof v !== 'string' || v === VERSION || u.searchParams.get('v') === v) return false;
+    u.searchParams.set('v', v);
+    if (codigo.value) u.searchParams.set('sala', limpiarCodigo(codigo.value));
+    avisar('Actualizando el juego…');
+    location.replace(u.href);
+    return true;
+  } catch { return false; }
+}
+let ocupado = false;
+/** Conecta con la última versión, aunque la pestaña lleve horas abierta. */
+async function alDia(abrir: (ev: Eventos) => Conexion): Promise<void> {
+  if (ocupado || conexion) return;
+  ocupado = true;
+  avisar('Conectando…');
+  if (!(await actualizar())) conectar(abrir);
+  ocupado = false;
+}
+$('crear').onclick = () => { const n = yo(); void alDia((ev) => transporte.crear(n, ev)); };
 $('unirse').onsubmit = (e) => {
   e.preventDefault();
   const c = limpiarCodigo(codigo.value), n = yo();
-  if (c) conectar((ev) => transporte.entrar(c, n, niveles.length, ev));
+  if (c) void alDia((ev) => transporte.entrar(c, n, niveles.length, ev));
 };
 $('empezar').onclick = (e) => { (e.target as HTMLElement).blur(); host?.empezar(Number($<HTMLSelectElement>('nivel').value)); };
 $('reiniciar').onclick = (e) => { (e.target as HTMLElement).blur(); host?.reiniciar(); };
@@ -159,10 +203,11 @@ addEventListener('pagehide', () => conexion?.cerrar());
 pintarTeclas();
 pintarPortada();
 mostrar('inicio');
-const traer = (f: string) => fetch(f).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
+const traer = (f: string) => fetch(`${f}?v=${VERSION}`).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
+void actualizar();
 Promise.all([traer('niveles.json'), traer('modo.json')]).then(([n, m]: [Nivel[], { modo: string }]) => {
   if (m.modo === 'tunel') transporte = tunel;
-  $('modo').textContent = m.modo === 'tunel' ? 'Modo túnel (pruebas)' : '';
+  $('modo').textContent = `Versión ${VERSION}${m.modo === 'tunel' ? ' · modo túnel (pruebas)' : ''}`;
   niveles = n;
   $('nivel').replaceChildren(...n.map((x, i) => new Option(`${i + 1}. ${x.nombre}`, String(i))));
   $<HTMLButtonElement>('crear').disabled = $<HTMLButtonElement>('entrar').disabled = false;

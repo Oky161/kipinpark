@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { Foto, Nivel, T, ANCHO, ALTO, SOLIDOS } from '../sim/mundo';
+import { Foto, Nivel, T, ANCHO, ALTO, ANCHO_VISTA, SOLIDOS } from '../sim/mundo';
 import { Reproductor } from './reproductor';
 import { COLORES, crearSprites } from './sprites';
 
-export const VISTA = { w: 384, h: 216 };
+export const VISTA = { w: ANCHO_VISTA, h: 216 };
 /** Píxeles reales por píxel del juego, según la pantalla. */
 export const ESCALA = Math.max(2, Math.min(8, Math.ceil(Math.min(screen.width / VISTA.w, screen.height / VISTA.h) * devicePixelRatio)));
 
@@ -20,6 +20,9 @@ export class Escena extends Phaser.Scene {
   private textos: Phaser.GameObjects.Text[] = [];
   private usados = 0;
   private cuadros: number[] = [];
+  private colores = new Map<number, number>();
+  /** Lo que muestra la cámara: centro y ancho visible, en píxeles del juego. */
+  private vista: { x: number; y: number; w: number } | null = null;
   private postas: { x: number; y: number }[] = [];
   private noche!: Phaser.GameObjects.RenderTexture;
   private foco!: Phaser.GameObjects.Image;
@@ -41,6 +44,8 @@ export class Escena extends Phaser.Scene {
     this.nivel = n; this.yo = yo; this.fotos.limpiar();
     if (this.fijo) this.armar();
   }
+
+  ponerColores(c: Map<number, number>): void { this.colores = c; }
 
   ponerFoto(f: Foto): void { this.fotos.agregar(f, performance.now()); }
 
@@ -74,7 +79,7 @@ export class Escena extends Phaser.Scene {
         g.fillStyle(0xff7fb0).fillRect(x + 1, y + 9, 14, 3).fillRect(x + 3, y + 7, 10, 2);
       }
     }));
-    this.cameras.main.setBounds(Math.min(0, (w - VISTA.w) / 2), Math.min(0, h - VISTA.h), Math.max(w, VISTA.w), Math.max(h, VISTA.h));
+    this.vista = null;
   }
 
   private texto(x: number, y: number, s: string, color = '#ffffff'): void {
@@ -140,6 +145,8 @@ export class Escena extends Phaser.Scene {
     for (const b of f.botones) {
       const alto = b.activo ? 2 : 5;
       g.fillStyle(b.activo ? 0x3fae6a : 0xff8a3c).fillRect(b.x + 1, b.y + 4 - alto, b.w - 2, alto);
+      // Con dos topes a los costados, queda apretado para siempre.
+      if (b.fijo) g.fillStyle(b.activo ? 0xffd76a : 0x1b1730).fillRect(b.x - 1, b.y - 1, 2, 5).fillRect(b.x + b.w - 1, b.y - 1, 2, 5);
       if (b.caja) {
         if (!b.activo) { // solo sirve la caja: se dibuja su silueta
           const x = b.x + b.w / 2 - 6, y = b.y - 30;
@@ -195,10 +202,10 @@ export class Escena extends Phaser.Scene {
       if (!s) this.kipins.set(j.id, s = this.add.image(0, 0, 'farol').setOrigin(0).setDepth(2));
       const p = a.js.find((q) => q.id === j.id) ?? j;
       const pose = !j.piso ? 'aire' : j.andando && Math.floor(performance.now() / 110) % 2 ? 'paso' : 'quieto';
-      s.setTexture(`kipin${(j.id - 1) % COLORES.length}-${pose}`).setFlipX(j.dir < 0).setVisible(!j.dentro && !j.muerto)
+      s.setTexture(`kipin${(this.colores.get(j.id) ?? j.id - 1) % COLORES.length}-${pose}`).setFlipX(j.dir < 0).setVisible(!j.dentro && !j.muerto)
         .setPosition(mezcla(p.x, j.x), mezcla(p.y, j.y) - 3);
-      if (j === foco) this.cameras.main.centerOn(s.x + ANCHO / 2, s.y + ALTO / 2);
     });
+    this.enfocar(f, mezcla(a.camara, f.camara), foco?.id);
     const flota = f.farol.de < 0 ? Math.sin(performance.now() / 300) * 2 : 0;
     // Desaparece al abrir el portal y mientras quien lo lleva espera reaparecer.
     const oculto = f.abierto || f.js.find((j) => j.id === f.farol.de)?.muerto;
@@ -206,6 +213,31 @@ export class Escena extends Phaser.Scene {
     if (f.niebla >= 0) this.niebla(g, mezcla(a.niebla, f.niebla));
     this.oscurecer(foco);
     for (let i = this.usados; i < this.textos.length; i++) this.textos[i].setVisible(false);
+  }
+
+  /** Decide qué muestra la cámara según la regla `camara` del nivel. */
+  private enfocar(f: Foto, avance: number, foco?: number): void {
+    const { mapa, reglas } = this.nivel!;
+    const w = mapa[0].length * T, h = mapa.length * T;
+    const propia = reglas?.camara === 'propia' || !!reglas?.oscuro;
+    const visibles = f.js.filter((j) => (propia ? j.id === foco : !j.dentro && !j.muerto)).map((j) => this.kipins.get(j.id)!);
+    let meta = this.vista ?? { x: w / 2, y: h / 2, w: VISTA.w };
+    if (avance >= 0) meta = { x: avance + VISTA.w / 2, y: h / 2, w: VISTA.w };
+    else if (visibles.length) {
+      const xs = visibles.map((s) => s.x + ANCHO / 2), ys = visibles.map((s) => s.y + ALTO / 2);
+      const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys);
+      // Se aleja lo necesario para que entren todos con margen.
+      const ancho = Math.max(VISTA.w, x2 - x1 + 7 * T, (y2 - y1 + 5 * T) * VISTA.w / VISTA.h);
+      meta = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: ancho };
+    }
+    const v = this.vista;
+    const k = !v || avance >= 0 || propia ? 1 : 1 - Math.exp(-this.game.loop.delta / 160);
+    const n = this.vista = v ? { x: v.x + (meta.x - v.x) * k, y: v.y + (meta.y - v.y) * k, w: v.w + (meta.w - v.w) * k } : meta;
+    // Sin mostrar lo que hay fuera del nivel; si el nivel es más chico, centrado y apoyado abajo.
+    const alto = n.w * VISTA.h / VISTA.w;
+    const x = n.w >= w ? w / 2 : Math.max(n.w / 2, Math.min(w - n.w / 2, n.x));
+    const y = alto >= h ? h - alto / 2 : Math.max(alto / 2, Math.min(h - alto / 2, n.y));
+    this.cameras.main.setZoom(ESCALA * VISTA.w / n.w).centerOn(x, y);
   }
 
   private cintas(g: Phaser.GameObjects.Graphics): void {
@@ -236,7 +268,7 @@ export class Escena extends Phaser.Scene {
 
   private niebla(g: Phaser.GameObjects.Graphics, x: number): void {
     const alto = this.nivel!.mapa.length * T, t = performance.now() / 400;
-    g.fillStyle(0x7a56c9, 0.75).fillRect(-VISTA.w, -VISTA.h, x + VISTA.w - 6, alto + VISTA.h);
+    g.fillStyle(0x7a56c9, 0.75).fillRect(-2000, -2000, x + 2000 - 6, alto + 2000);
     for (let y = 0; y < alto + 12; y += 12) g.fillCircle(x - 9 + Math.sin(t + y) * 3, y, 9);
   }
 
