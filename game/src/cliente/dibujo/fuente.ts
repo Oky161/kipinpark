@@ -19,15 +19,20 @@ const LETRAS: Record<string, string> = {
   u: 'x..x/x..x/x..x/x..x/.xxx', v: 'x...x/x...x/.x.x./.x.x./..x..', w: 'x.x.x/x.x.x/x.x.x/x.x.x/.x.x.', x: 'x..x/x..x/.xx./x..x/x..x',
   y: '_x..x/x..x/x..x/x..x/.xxx/...x/xxx.', z: 'xxxx/...x/.xx./x.../xxxx', 'ı': 'x/x/x/x/x',
   0: '.xx./x..x/x..x/x..x/x..x/x..x/.xx.', 1: '.x./xx./.x./.x./.x./.x./xxx', 2: '.xx./x..x/...x/..x./.x../x.../xxxx', 3: 'xxx./...x/...x/.xx./...x/...x/xxx.',
-  4: 'x..x/x..x/x..x/xxxx/...x/...x/...x', 5: 'xxxx/x.../xxx./...x/...x/x..x/.xx.', 6: '.xx./x.../xxx./x..x/x..x/x..x/.xx.', 7: 'xxxx/...x/...x/..x./..x./.x../.x..',
+  4: 'x..x/x..x/x..x/xxxx/...x/...x/...x', 5: 'xxxx/x.../xxx./...x/...x/x..x/.xx.', 6: '.xx./x.../xxx./x..x/x..x/x..x/.xx.',
+  7: 'xxxx/...x/...x/..x./..x./.x../.x..',
   8: '.xx./x..x/x..x/.xx./x..x/x..x/.xx.', 9: '.xx./x..x/x..x/.xxx/...x/...x/.xx.',
-  '.': 'x', ',': '_.x/.x/x.', ':': 'x/././x', ';': '_.x/../../.x/.x/x.', '!': 'x/x/x/x/x/./x', '¡': 'x/./x/x/x/x/x', '?': '.xx./x..x/...x/..x./.x../..../.x..', '¿': '..x./..../..x./.x../x.../x..x/.xx.',
+  '.': 'x', ',': '_.x/.x/x.', ':': 'x/././x', ';': '_.x/../../.x/.x/x.', '!': 'x/x/x/x/x/./x', '¡': 'x/./x/x/x/x/x',
+  '?': '.xx./x..x/...x/..x./.x../..../.x..', '¿': '..x./..../..x./.x../x.../x..x/.xx.',
   '-': 'xxx/.../...', _: 'xxxx', "'": 'x/x/./././.', '"': 'x.x/x.x/.../.../.../.../...', '(': '.x/x./x./x./x./x./.x', ')': 'x./.x/.x/.x/.x/.x/x.',
-  '/': '..x/..x/.x./.x./.x./x../x..', '+': '.x./xxx/.x./...', '=': 'xxx/.../xxx/...', '%': 'x..x/...x/..x./.xx./.x../x.../x..x', '&': '.xx../x..x./.xx../.xx.x/x..x./x..x./.xx.x',
-  '#': '.x.x./xxxxx/.x.x./xxxxx/.x.x.', '*': 'x.x/.x./x.x/.../...', '·': 'x/./.', '…': 'x.x.x', '<': '..x/.x./x../.x./..x', '>': 'x../.x./..x/.x./x..', '@': '.xxx./x...x/x.xxx/x.xxx/x.xx./x..../.xxx.',
+  '/': '..x/..x/.x./.x./.x./x../x..', '+': '.x./xxx/.x./...', '=': 'xxx/.../xxx/...', '%': 'x..x/...x/..x./.xx./.x../x.../x..x',
+  '&': '.xx../x..x./.xx../.xx.x/x..x./x..x./.xx.x',
+  '#': '.x.x./xxxxx/.x.x./xxxxx/.x.x.', '*': 'x.x/.x./x.x/.../...', '·': 'x/./.', '…': 'x.x.x', '<': '..x/.x./x../.x./..x',
+  '>': 'x../.x./..x/.x./x..', '@': '.xxx./x...x/x.xxx/x.xxx/x.xx./x..../.xxx.',
   '←': '..x../.xx../xxxxx/.xx../..x..', '→': '..x../..xx./xxxxx/..xx./..x..', '↑': '..x../.xxx./xxxxx/..x../..x..', '↓': '..x../..x../xxxxx/.xxx./..x..',
 };
-const TILDES: Record<string, string[]> = { '\u0301': ['.x', 'x.'], '\u0303': ['.x.x', 'x.x.'], '\u0308': ['x.x'], '\u0300': ['x.', '.x'], '\u0302': ['.x.', 'x.x'] };
+const TILDES: Record<string, string[]> = { '\u0301': ['.x', 'x.'], '\u0303': ['.x.x', 'x.x.'], '\u0308': ['x.x'], '\u0300': ['x.',
+  '.x'], '\u0302': ['.x.', 'x.x'] };
 
 /** Altura de la línea de base y total, en píxeles de la letra. */
 const BASE = 10, ALTURA = 12;
@@ -47,7 +52,8 @@ function glifo(c: string): Glifo | null {
       const arriba = BASE + (cuelga ? 2 : 0) - filas.length;
       const marca = tilde ? TILDES[tilde] : [], w = Math.max(filas[0].length, marca[0]?.length ?? 0);
       const corre = Math.floor((w - filas[0].length) / 2), correTilde = Math.ceil((w - (marca[0]?.length ?? 0)) / 2);
-      const leer = (fs: string[], x: number, y: number) => fs.flatMap((f, b) => [...f].flatMap((p, a) => (p === 'x' ? [[x + a, y + b] as [number, number]] : [])));
+      const leer = (fs: string[], x: number, y: number) => fs.flatMap((f, b) =>
+        [...f].flatMap((p, a) => (p === 'x' ? [[x + a, y + b] as [number, number]] : [])));
       g = { w, puntos: [...leer(filas, corre, arriba), ...leer(marca, correTilde, arriba - 1 - marca.length)] };
     }
   }
@@ -82,7 +88,8 @@ export function lienzoTexto(texto: string, color: string, borde: string, k: numb
 /** Arma un TTF mínimo: 8 píxeles por eme, así 16, 24 y 32 px caen justo en la grilla. */
 function armarTtf(): ArrayBuffer {
   const P = 128, M = 1024;
-  const letras = [...new Set([' ', '\u00a0', ...Object.keys(LETRAS), ...'áéíóúüñÁÉÍÓÚÜÑàèìòùâêîôûãõäëïö'])].filter((c) => glifo(c)).sort((a, b) => a.charCodeAt(0) - b.charCodeAt(0));
+  const letras = [...new Set([' ', '\u00a0', ...Object.keys(LETRAS), ...'áéíóúüñÁÉÍÓÚÜÑàèìòùâêîôûãõäëïö'])].filter((c) => glifo(c))
+    .sort((a, b) => a.charCodeAt(0) - b.charCodeAt(0));
   const u16 = (...v: number[]) => v.flatMap((n) => [(n >> 8) & 255, n & 255]);
   const u32 = (...v: number[]) => v.flatMap((n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
 
@@ -148,5 +155,7 @@ function armarTtf(): ArrayBuffer {
 }
 
 export async function cargarFuente(): Promise<void> {
-  try { (document.fonts as unknown as Set<FontFace>).add(await new FontFace('Tuki', armarTtf(), { weight: '100 900' }).load()); } catch { /* queda la del sistema */ }
+  try {
+    (document.fonts as unknown as Set<FontFace>).add(await new FontFace('Tuki', armarTtf(), { weight: '100 900' }).load());
+  } catch { /* queda la del sistema */ }
 }

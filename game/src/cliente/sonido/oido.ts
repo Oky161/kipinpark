@@ -1,5 +1,5 @@
 // Decide qué suena mirando dos fotos seguidas. Sin audio ni navegador, para poder probarlo.
-import type { Foto } from '../sim/mundo';
+import type { Foto } from '../../sim/mundo';
 import type { Nombre } from './sonidos';
 
 const subia = new Map<number, number>();
@@ -47,7 +47,10 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   b.botones.forEach((q, i) => { const p = a.botones[i]; if (p && p.activo !== q.activo) s.add(q.activo ? 'aprieta' : 'suelta'); });
   b.compuertas.forEach((q, i) => { const p = a.compuertas[i]; if (p && p.abierta !== q.abierta) s.add(q.abierta ? 'abre' : 'cierra'); });
   b.puentes.forEach((q, i) => { const p = a.puentes[i]; if (p && p.firme !== q.firme) s.add(q.firme ? 'abre' : 'cierra'); });
-  b.gravedades.forEach((q, i) => { const p = a.gravedades[i]; if (p && p.activo !== q.activo) s.add(q.fuerza < 0 ? 'gira' : q.activo === q.fuerza < 1 ? 'liviano' : 'pesado'); });
+  b.gravedades.forEach((q, i) => {
+    const p = a.gravedades[i];
+    if (p && p.activo !== q.activo) s.add(q.fuerza < 0 ? 'gira' : q.activo === q.fuerza < 1 ? 'liviano' : 'pesado');
+  });
   b.ascensores.forEach((q, i) => {
     const p = a.ascensores[i];
     if (!p) return;
@@ -56,7 +59,8 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   });
   b.escudos.forEach((q, i) => { if (q.de && !a.escudos[i]?.de) s.add('escudo'); });
   // Un tiro que desaparece pegado a un escudo en uso lo frenó ese escudo.
-  if (a.tiros.some((t) => !b.tiros.some((q) => q.id === t.id) && b.escudos.some((e) => e.de && Math.abs(e.x - t.x) < 14 && t.y > e.y - 8 && t.y < e.y + 28))) s.add('frena');
+  if (a.tiros.some((t) => !b.tiros.some((q) => q.id === t.id)
+    && b.escudos.some((e) => e.de && Math.abs(e.x - t.x) < 14 && t.y > e.y - 8 && t.y < e.y + 28))) s.add('frena');
   b.dianas.forEach((q, i) => { if (q.activo && !a.dianas[i]?.activo) s.add('portal'); });
   // Se nota cuando una diana recibe una pelota aunque todavía le falten.
   if (b.dianas.some((q, i) => !q.activo && q.faltan < (a.dianas[i]?.faltan ?? 0))) s.add('punto');
@@ -76,13 +80,16 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
     const llenas = (e: string) => [...e].filter((c) => c !== '0').length;
     s.add(llenas(b.encastre.fijas) < llenas(a.encastre.fijas) ? 'fila' : 'encastra');
   }
-  b.pisos.forEach((q, i) => { if (q.e === 1 && a.pisos[i]?.e === 0 && visible(q.x)) s.add('cruje'); else if (q.e >= 2 && a.pisos[i]?.e < 2 && visible(q.x)) s.add('rompe'); });
+  b.pisos.forEach((q, i) => {
+    if (q.e === 1 && a.pisos[i]?.e === 0 && visible(q.x)) s.add('cruje');
+    else if (q.e >= 2 && a.pisos[i]?.e < 2 && visible(q.x)) s.add('rompe');
+  });
   if (cada(9)) b.bloques.forEach((q, i) => { if (a.bloques[i] && a.bloques[i].x !== q.x && visible(q.x)) s.add('arrastra'); });
   b.rayos.forEach((q, i) => { if (q.e === 2 && a.rayos[i]?.e !== 2 && (visible(q.x) || visible(q.x + q.w))) s.add('rayo'); });
   if (b.tiros.some((t) => visible(t.x) && !a.tiros.some((q) => q.id === t.id))) s.add('tiro');
   if (b.puntos > a.puntos && !b.encastre) s.add('punto');
   if (b.resta !== a.resta && b.resta >= 0 && b.resta <= 5 && a.resta > b.resta) s.add('tic');
   if (b.senal !== a.senal) s.add(b.senal === 2 ? 'rojo' : b.senal === 1 ? 'aviso' : 'verde');
-  if (b.fase !== a.fase) { if (b.fase === 'victoria') s.add('victoria'); else if (b.fase === 'fin') s.add('victoria'); else if (b.fase === 'derrota') s.add('derrota'); }
+  if (b.fase !== a.fase) { if (b.fase === 'victoria' || b.fase === 'fin') s.add('victoria'); else if (b.fase === 'derrota') s.add('derrota'); }
   return [...s];
 }

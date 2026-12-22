@@ -1,0 +1,80 @@
+// Selector de niveles de la sala: un mundo por vez, con miniaturas. Lo usa el host.
+import { pintarMiniatura } from '../dibujo/piezas/miniatura';
+import { empezar, laSala, losNiveles, marcarNivel } from '../partida';
+import { abierto, ganados, siguiente } from '../progreso';
+import { $ } from './comun';
+import { lienzoCandado, lienzoTilde } from './interfaz';
+
+/** El marcado; -1 si el mundo que se mira está cerrado. */
+let elegido = 0;
+
+const mundos = () => [...new Set(losNiveles().map((n) => n.mundo!))];
+/** El mundo y el número dentro del suyo: "2-4". */
+function numero(i: number): string {
+  const niveles = losNiveles(), { mundo } = niveles[i];
+  return `${mundos().indexOf(mundo!) + 1}-${niveles.slice(0, i + 1).filter((n) => n.mundo === mundo).length}`;
+}
+export function rotulo(i: number): string {
+  const n = losNiveles()[i];
+  return n.modo ? n.nombre : `${numero(i)} ${n.nombre}`;
+}
+
+const minis = new Map<number, HTMLCanvasElement>();
+function mini(i: number): HTMLCanvasElement {
+  let c = minis.get(i);
+  if (!c) {
+    minis.set(i, c = document.createElement('canvas'));
+    c.width = 288; c.height = 126; c.className = 'mini';
+    pintarMiniatura(c.getContext('2d')!, losNiveles()[i], c.width, c.height);
+  }
+  return c;
+}
+
+/** Muestra un mundo; si el nivel elegido no es de ahí, pasa al que toca jugar o, si está cerrado, a ninguno. */
+function verMundo(m: number): void {
+  const niveles = losNiveles(), g = ganados(), nombres = mundos();
+  const suyos = niveles.flatMap((n, i) => (n.mundo === nombres[m] ? [i] : [])), libres = suyos.filter((i) => abierto(niveles, i, g));
+  if (!libres.includes(elegido)) elegido = libres.find((i) => !g.has(niveles[i].id)) ?? libres[0] ?? -1;
+  const campaña = !niveles[suyos[0]].modo;
+  $('mundo').textContent = nombres[m];
+  $('cuenta').textContent = campaña ? `${suyos.filter((i) => g.has(niveles[i].id)).length} de ${suyos.length}` : 'Aparte de la campaña';
+  for (const [id, paso] of [['antes', -1], ['despues', 1]] as const) {
+    const b = $<HTMLButtonElement>(id);
+    b.disabled = !nombres[m + paso];
+    b.onclick = () => verMundo(m + paso);
+  }
+  $('niveles').replaceChildren(...suyos.map((i) => {
+    const b = document.createElement('button'), libre = libres.includes(i), ganado = g.has(niveles[i].id), texto = document.createElement('span');
+    b.type = 'button';
+    b.disabled = !libre;
+    b.title = libre ? niveles[i].nombre : 'Se abre al ganar el anterior';
+    b.setAttribute('aria-label', `${rotulo(i)}${libre ? ganado ? ', ganado' : '' : ', cerrado'}`);
+    b.setAttribute('aria-pressed', String(i === elegido));
+    texto.textContent = campaña ? numero(i) : niveles[i].nombre;
+    if (libre) b.append(mini(i), texto);
+    else { const c = document.createElement('span'); c.className = 'cerrado'; c.append(lienzoCandado()); b.append(c, texto); }
+    if (campaña && ganado) { const t = lienzoTilde(); t.classList.add('tilde'); b.append(t); }
+    b.onclick = () => { elegido = i; verMundo(m); };
+    return b;
+  }));
+  $('elegido').textContent = elegido < 0 ? 'Mundo cerrado' : rotulo(elegido);
+  $('pista').textContent = elegido < 0 ? 'Se abre al ganar el último nivel del mundo anterior.' : niveles[elegido].pista;
+  pintarEmpezar();
+  marcarNivel(elegido);
+}
+
+function elegir(i: number): void { elegido = i; verMundo(mundos().indexOf(losNiveles()[i].mundo!)); }
+export const elegirSiguiente = () => elegir(siguiente(losNiveles(), ganados()));
+/** Después de jugar `i`: el mismo o, si se ganó, el que sigue. */
+export function elegirDespuesDe(i: number): void {
+  const n = losNiveles()[i];
+  if (!n.modo && ganados().has(n.id)) elegirSiguiente(); else elegir(i);
+}
+
+export function pintarEmpezar(): void {
+  const sala = laSala();
+  $<HTMLButtonElement>('empezar').disabled = !sala || sala.gente.length < 2 || elegido < 0;
+}
+export function prepararNiveles(): void {
+  $('empezar').onclick = () => { $('empezar').blur(); if (elegido >= 0) empezar(elegido); };
+}

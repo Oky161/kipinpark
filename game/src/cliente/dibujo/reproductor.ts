@@ -1,4 +1,4 @@
-import type { Foto } from '../sim/mundo';
+import type { Foto } from '../../sim/mundo';
 
 const PASO = 1000 / 60;
 const MUESTRAS = 90;

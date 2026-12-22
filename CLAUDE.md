@@ -24,12 +24,18 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
   - `constantes.ts`, `tipos.ts`, `geometria.ts` y `nivel.ts`: lo que comparten. Los sistemas importan de `mundo.ts` solo tipos, para no armar ciclos.
 - `src/red/host.ts`: simulación a 60 Hz en el navegador del host; publica fotos a 60 Hz. `cola.ts` guarda las teclas entre un paso y otro.
 - `src/red/sala.ts`: reglas y validación de la sala, sin red; `cambios.ts`, qué cambió entre dos fotos. `src/red/p2p.ts` (directo, PeerJS) y `src/red/tunel.ts` (relevo) cumplen la misma interfaz, en `conexion.ts`; `modo.json` decide cuál se usa.
-- `src/cliente/`: menús (`interfaz.ts`), letra propia (`fuente.ts`), progreso, teclas, changelog (`novedades.ts`), sprites (`sprites.ts`) y piezas de tamaño variable (`piezas.ts`), dibujo (`escena.ts`), cartel de arriba (`hud.ts`) y sonidos sintetizados (`sonidos.ts`; `oido.ts` decide cuándo). `servidor/`: archivos para probar en local y `relevo.ts`, el relevo con límites del modo túnel.
+- `src/cliente/`: `main.ts` solo arranca y conecta; `partida.ts` tiene el estado compartido (sala, host, conexión, nivel y pausa), que se lee y se cambia con sus funciones. Sueltos: progreso, teclas, changelog (`novedades.ts`) y `guardado.ts`, que se importa primero.
+  - `pantallas/`: inicio, sala, selector de niveles, juego y pausa, configuración y changelog, una por archivo; `interfaz.ts`, los marcos, el título y el paisaje.
+  - `dibujo/`: `escena.ts` coordina y su `dibujar()` es la lista de etapas en orden: lo de después tapa a lo de antes. Cada familia va en su archivo, con funciones que reciben el `Cuadro` (`cuadro.ts`); las imágenes se piden a `imagenes.ts`. También sprites, letra propia (`fuente.ts`) y cartel de arriba (`hud.ts`).
+  - `dibujo/piezas/`: pintores de tamaño variable, sin Phaser, por las mismas familias; `miniatura.ts`, el nivel en chiquito.
+  - `sonido/`: sonidos sintetizados (`sonidos.ts`); `oido.ts` decide cuándo.
+- `servidor/`: archivos para probar en local y `relevo.ts`, el relevo con límites del modo túnel.
 - `.github/workflows/pages.yml`: prueba, compila y publica en GitHub Pages con cada push.
 - `tests/` (`pruebas.ts` es la entrada): `reglas/`, mecánicas y red; `planes/`, los bots de cada nivel, un archivo por mundo; `campana.ts`, lo que se le pide a cada nivel; `bots.ts` y `escenas.ts`, ayudas.
 - `tests/huellas.json`: resumen de cada paso de cada nivel. Si una huella cambia sin querer, se rompió algo. Solo se rehace la de un nivel que cambia a propósito: se borra su entrada y `npm test -- --anotar` agrega las que faltan.
 - Comandos, desde `game/`: `npm start` (puerto 8080), `npm test`, `npm run check`. `npm test -- 44-botas` corre lo que tenga ese texto; `--parte=1/4`, una de cuatro partes, para correrlas a la vez.
 - `node tools/medir.js`, desde la raíz: milisegundos por paso y por foto de cada nivel.
+- `node tools/capturas.js`, desde la raíz: compara lo que se ve y se oye entre dos copias del proyecto, píxel por píxel, con Chrome sin ventana; `--medir`, milisegundos por cuadro de dibujo. Cómo se usa, en su encabezado.
 - Node 14: no subir esbuild, typescript ni phaser sin revisar compatibilidad.
 
 ## Niveles

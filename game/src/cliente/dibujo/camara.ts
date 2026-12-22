@@ -1,0 +1,47 @@
+// Decide qué muestra la cámara, según la regla `camara` del nivel.
+import type Phaser from 'phaser';
+import { ALTO, ANCHO, T } from '../../sim/mundo';
+import { Cuadro, VISTA } from './cuadro';
+
+/** Centro y ancho visible, en píxeles del juego. */
+interface Vista { x: number; y: number; w: number }
+/** Lo que quedó en pantalla, ya sin pasarse del nivel. */
+export interface Encuadre extends Vista { alto: number; altoNivel: number }
+
+export class Camara {
+  private vista: Vista | null = null;
+
+  constructor(private camara: Phaser.Cameras.Scene2D.Camera) {}
+
+  /** Con otro nivel arranca directamente donde están los jugadores. */
+  soltar(): void { this.vista = null; }
+  /** Cuánto más ancho que lo normal se ve. */
+  get lejos(): number { return (this.vista?.w ?? VISTA.w) / VISTA.w; }
+
+  /** `delta`: milisegundos reales desde el cuadro anterior. */
+  enfocar({ a, f, mezcla, nivel, foco }: Cuadro, dibujados: ReadonlyMap<number, Phaser.GameObjects.Image>, delta: number): Encuadre {
+    const { mapa, reglas } = nivel, avance = mezcla(a.camara, f.camara);
+    const w = mapa[0].length * T, h = mapa.length * T;
+    const propia = reglas?.camara === 'propia' || !!reglas?.oscuro;
+    const visibles = f.js.filter((j) => (propia ? j.id === foco?.id : !j.dentro && !j.muerto)).map((j) => dibujados.get(j.id)!);
+    let meta = this.vista ?? { x: w / 2, y: h / 2, w: VISTA.w };
+    if (avance >= 0) meta = { x: avance + VISTA.w / 2, y: h / 2, w: VISTA.w };
+    else if (visibles.length) {
+      const xs = visibles.map((s) => s.x + ANCHO / 2), ys = visibles.map((s) => s.y + ALTO / 2);
+      const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys);
+      // Se aleja lo necesario para que entren todos con margen.
+      const ancho = Math.max(VISTA.w, x2 - x1 + 7 * T, (y2 - y1 + 5 * T) * VISTA.w / VISTA.h);
+      meta = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: ancho };
+    }
+    const v = this.vista;
+    // Con el tiempo real: el `delta` de Phaser se recorta sin foco o con pocos cuadros, y la cámara perdía de vista al vehículo.
+    const k = !v || avance >= 0 || propia ? 1 : 1 - Math.exp(-delta / 160);
+    const n = this.vista = v ? { x: v.x + (meta.x - v.x) * k, y: v.y + (meta.y - v.y) * k, w: v.w + (meta.w - v.w) * k } : meta;
+    // Sin mostrar lo que hay fuera del nivel; si el nivel es más chico, centrado y apoyado abajo.
+    const alto = n.w * VISTA.h / VISTA.w;
+    const x = n.w >= w ? w / 2 : Math.max(n.w / 2, Math.min(w - n.w / 2, n.x));
+    const y = alto >= h ? h - alto / 2 : Math.max(alto / 2, Math.min(h - alto / 2, n.y));
+    this.camara.setZoom(this.camara.width / n.w).centerOn(x, y);
+    return { x, y, w: n.w, alto, altoNivel: h };
+  }
+}

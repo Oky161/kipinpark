@@ -1,6 +1,6 @@
 // Lo que hace que los menús sean parte del juego: marcos, título y paisaje pintados con las mismas piezas.
-import { FONDO, NUBE, pintarLomas, pintarNube, pintarTerreno } from './piezas';
-import { mezclar } from './sprites';
+import { FONDO, NUBE, pintarLomas, pintarNube, pintarTerreno } from '../dibujo/piezas/fondo';
+import { mezclar } from '../dibujo/sprites';
 
 type G = CanvasRenderingContext2D;
 const TINTA = '#1b1730';
@@ -13,7 +13,10 @@ const lienzo = (w: number, h: number, pintar: (g: G) => void) => {
   pintar(c.getContext('2d')!);
   return c;
 };
-const agrandar = (c: HTMLCanvasElement, k: number) => lienzo(c.width * k, c.height * k, (g) => { g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, c.width * k, c.height * k); });
+const agrandar = (c: HTMLCanvasElement, k: number) => lienzo(c.width * k, c.height * k, (g) => {
+  g.imageSmoothingEnabled = false;
+  g.drawImage(c, 0, 0, c.width * k, c.height * k);
+});
 const r = (g: G, c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 
 /** Cuántos saltan juntos, de 1 a `max`. Pesan como Fibonacci, del más grande al más chico: con 8, 34, 21, 13, 8, 5, 3, 2 y 1. */
@@ -47,9 +50,14 @@ const boton = (color: string, apretado: boolean) => (apretado ? liso(color, colo
 /** Deja los marcos listos para la hoja de estilos, como variables. */
 export function vestir(): void {
   const poner = (n: string, c: HTMLCanvasElement) => document.documentElement.style.setProperty(`--${n}`, `url(${agrandar(c, MARCO).toDataURL()})`);
-  for (const [n, c] of [['coral', '#ff8a5c'], ['claro', '#ffffff'], ['menta', '#63c98a']]) { poner(`boton-${n}`, boton(c, false)); poner(`boton-${n}-abajo`, boton(c, true)); }
+  for (const [n, c] of [['coral', '#ff8a5c'], ['claro', '#ffffff'], ['menta', '#63c98a']]) {
+    poner(`boton-${n}`, boton(c, false));
+    poner(`boton-${n}-abajo`, boton(c, true));
+  }
   // El campo va hundido, con la sombra arriba, para no confundirse con un botón.
-  poner('hueco', lienzo(16, 16, (g) => { g.drawImage(liso('#ffffff', '#ffffff', 0), 0, 0); r(g, '#b9dccb', 1, 0, 14); r(g, '#b9dccb', 0, 1, 16); })); poner('hueco-activo', lienzo(16, 16, (g) => { g.drawImage(liso('#63c98a', '#63c98a', 0), 0, 0); r(g, '#ffffff', 1, 1, 14, 14); })); poner('panel', liso('#f4fbf7', '#b9dccb', 2));
+  poner('hueco', lienzo(16, 16, (g) => { g.drawImage(liso('#ffffff', '#ffffff', 0), 0, 0); r(g, '#b9dccb', 1, 0, 14); r(g, '#b9dccb', 0, 1, 16); }));
+  poner('hueco-activo', lienzo(16, 16, (g) => { g.drawImage(liso('#63c98a', '#63c98a', 0), 0, 0); r(g, '#ffffff', 1, 1, 14, 14); }));
+  poner('panel', liso('#f4fbf7', '#b9dccb', 2));
 }
 
 // ---------- Título ----------
@@ -58,12 +66,15 @@ const OJO5 = ['#####', '##nn#', '##nn#', '#####'].map((f) => f.replace(/#/g, 'b'
 const TITULO: { filas: string[]; y: number }[] = [
   { y: 0, filas: [...Array(3).fill('xxxxxxxxxxx'), ...Array(10).fill('....xxx....')] },
   { y: 4, filas: [...Array(6).fill('xxx...xxx'), 'xxxxxxxxx', 'xxxxxxxxx', '.xxxx.xxx'] },
-  { y: 0, filas: ['xxx......', 'xxx......', 'xxx......', 'xxx...xxx', 'xxx..xxxx', 'xxx.xxxx.', 'xxxxxxx..', 'xxxxxx...', 'xxxxxx...', 'xxxxxxx..', 'xxx.xxxx.', 'xxx..xxxx', 'xxx...xxx'] },
+  { y: 0, filas: ['xxx......', 'xxx......', 'xxx......', 'xxx...xxx', 'xxx..xxxx', 'xxx.xxxx.', 'xxxxxxx..', 'xxxxxx...', 'xxxxxx...', 'xxxxxxx..',
+    'xxx.xxxx.', 'xxx..xxxx', 'xxx...xxx'] },
   { y: 1, filas: ['vv.vv', '.vVv.', '..V..', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.', '.xxx.'] },
-  { y: 0, filas: ['xxxxxxxxxx.', 'xxxxxxxxxxx', 'xxxxxxxxxxx', ...OJO5.map((o) => `xxx${o}xxx`), 'xxxxxxxxxxx', 'xxxxxxxxxxx', 'xxxxxxxxxx.', 'xxx........', 'xxx........', 'xxx........'] },
+  { y: 0, filas: ['xxxxxxxxxx.', 'xxxxxxxxxxx', 'xxxxxxxxxxx', ...OJO5.map((o) => `xxx${o}xxx`), 'xxxxxxxxxxx', 'xxxxxxxxxxx', 'xxxxxxxxxx.',
+    'xxx........', 'xxx........', 'xxx........'] },
   { y: 4, filas: ['.xxxxxxxx', 'xxxxxxxxx', ...Array(4).fill('xxx...xxx'), 'xxxxxxxxx', 'xxxxxxxxx', '.xxxx.xxx'] },
   { y: 4, filas: ['xxx.xxx', 'xxxxxxx', 'xxxxxxx', 'xxxx...', 'xxx....', 'xxx....', 'xxx....', 'xxx....', 'xxx....'] },
-  { y: 0, filas: ['xxx......', 'xxx......', 'xxx......', 'xxx...xxx', 'xxx..xxxx', 'xxx.xxxx.', 'xxxxxxx..', 'xxxxxx...', 'xxxxxx...', 'xxxxxxx..', 'xxx.xxxx.', 'xxx..xxxx', 'xxx...xxx'] },
+  { y: 0, filas: ['xxx......', 'xxx......', 'xxx......', 'xxx...xxx', 'xxx..xxxx', 'xxx.xxxx.', 'xxxxxxx..', 'xxxxxx...', 'xxxxxx...', 'xxxxxxx..',
+    'xxx.xxxx.', 'xxx..xxxx', 'xxx...xxx'] },
 ];
 /** El nombre del juego, liso: solo los brotes y los ojos llevan otro color. */
 export function pintarTitulo(c: HTMLCanvasElement): void {

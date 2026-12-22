@@ -1,0 +1,62 @@
+// Peligros: cañones y sus tiros, bichos, rayos, fantasmas y rodillos.
+import { T, acostado } from '../../sim/mundo';
+import { CIELO, Cuadro, hastaElCielo } from './cuadro';
+import { pintarBicho, pintarCanon, pintarEmisor, pintarTiro, pintarTronco, zigzag } from './piezas/peligros';
+
+export function canones({ a, f, mezcla, im }: Cuadro): void {
+  for (const c of f.canones) im.pieza(`canon-${c.apagado}`, T, T, () => pintarCanon(c.apagado), c.x, c.y, c.dir < 0);
+  for (const t of f.tiros) im.pieza('tiro', 8, 6, () => pintarTiro, mezcla(a.tiros.find((q) => q.id === t.id)?.x ?? t.x, t.x), t.y);
+}
+
+export function bichos({ a, f, mezcla, im, ahora }: Cuadro): void {
+  for (const b of f.bichos) {
+    const x = mezcla(a.bichos.find((q) => q.id === b.id)?.x ?? b.x, b.x);
+    if (!b.clase) {
+      const pata = Math.floor(ahora / 140) % 2;
+      im.pieza(`bicho-${pata}`, 12, 10, () => pintarBicho(pata), x, b.y, b.dir < 0);
+      continue;
+    }
+    // El gomoso se aplasta un poco al avanzar; el erizo camina a pasitos.
+    const late = Math.floor(ahora / 180) % 2;
+    if (b.clase === 1) im.figura('gomoso', x, b.y + late, b.dir > 0).setScale(1, late ? 0.9 : 1);
+    else im.figura('erizo', x, b.y - late, b.dir < 0);
+  }
+}
+
+export function rayos({ f, g, im, ahora }: Cuadro): void {
+  for (const q of f.rayos) {
+    const ac = acostado(q), r = ac ? q : hastaElCielo(q);
+    const on = r.e > 0, largo = ac ? r.w : r.h, medio = ac ? r.y + r.h / 2 : r.x + r.w / 2;
+    for (const punta of [0, 1]) {
+      const e = im.pieza(`emisor-${on}`, T, 7, () => pintarEmisor(on), 0, 0).setOrigin(0.5), d = punta ? largo - 3.5 : 3.5;
+      if (ac) e.setAngle(punta ? 90 : -90).setPosition(r.x + d, medio); else e.setAngle(punta ? 180 : 0).setPosition(medio, r.y + d);
+    }
+    // Un tramo del rayo, a `i` de la punta y corrido `d` del medio.
+    const tramo = (i: number, d: number, l: number, ancho: number) =>
+      (ac ? g.fillRect(r.x + i, medio + d - ancho / 2, l, ancho) : g.fillRect(medio + d - ancho / 2, r.y + i, ancho, l));
+    if (r.e === 1 && Math.floor(ahora / 60) % 2) { g.fillStyle(0xff4d6d, 0.7); for (let i = 6; i < largo - 6; i += 6) tramo(i, 0, 3, 1); }
+    if (r.e === 2) { g.fillStyle(0xff4d6d); zigzag(largo - 10, Math.floor(ahora / 60) * 2, (i, d) => tramo(i + 5, d, 2, 3)); }
+  }
+}
+
+/** Miran al jugador más cercano. */
+export function fantasmas({ a, f, mezcla, im, ahora }: Cuadro): void {
+  f.fantasmas.forEach((q, i) => {
+    const x = mezcla(a.fantasmas[i].x, q.x), y = mezcla(a.fantasmas[i].y, q.y);
+    const j = [...f.js].sort((p, r) => Math.abs(p.x - x) - Math.abs(r.x - x))[0];
+    im.figura(q.quieto ? 'fantasma-quieto' : 'fantasma', x, y + (q.quieto ? 0 : Math.round(Math.sin(ahora / 250) * 2)), !!j && j.x < x)
+      .setDepth(4).setAlpha(q.quieto ? 0.8 : 1);
+  });
+}
+
+/** Troncos y rodillos de los modos sin fin. */
+export function rocas({ a, f, mezcla, im }: Cuadro): void {
+  for (const r of f.rocas) {
+    const p = a.rocas.find((q) => q.id === r.id) ?? r, x = mezcla(p.x, r.x);
+    if (r.w === 22) {
+      const y = r.y || -CIELO, h = r.y + r.h - y;
+      // El corte, con musgo, mira al hueco.
+      im.pieza('tronco', r.w, h, () => pintarTronco, x, y).setFlipY(!r.y);
+    } else im.figura('rodillo', x + r.w / 2, r.y + r.h / 2).setOrigin(0.5).setScale(r.w / 10, r.h / 10).setAngle(Math.round(x / 5) * 25);
+  }
+}

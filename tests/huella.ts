@@ -1,7 +1,7 @@
 // Red de seguridad: resume partidas enteras en un número. Si la física, la foto o los sonidos cambian en algo, la huella cambia.
 import fs from 'fs';
 import path from 'path';
-import { escuchar } from '../game/src/cliente/oido';
+import { escuchar } from '../game/src/cliente/sonido/oido';
 import type { Foto, Mundo, Nivel } from '../game/src/sim/mundo';
 
 const archivo = path.join(__dirname, '../../tests/huellas.json');

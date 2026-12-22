@@ -1,0 +1,167 @@
+// Coordina el dibujo: solo muestra las fotos que publica el host. Cada familia de piezas se dibuja en su archivo.
+import Phaser from 'phaser';
+import { Foto, Nivel, T } from '../../sim/mundo';
+import { escuchar } from '../sonido/oido';
+import { sonar } from '../sonido/sonidos';
+import { Camara } from './camara';
+import { Cuadro, Quien } from './cuadro';
+import { encastrar } from './encastrar';
+import { Fondo } from './fondo';
+import { giros, impulsores, vientos, zonas } from './gravedad';
+import { Imagenes } from './imagenes';
+import { ascensores, botones, cajas, cintas, cintasDe, compuertas, pisos, plataformas, puentes, tamanos } from './mecanismos';
+import { banderines, escudos, poderes, portal, postasDe, relojes, semillas } from './objetos';
+import { Niebla, Oscuridad } from './oscuridad';
+import { bichos, canones, fantasmas, rayos, rocas } from './peligros';
+import { dianas, pelotas, pintadas, rompibles } from './pelotas';
+import { Personajes } from './personajes';
+import { Reproductor } from './reproductor';
+import { COLORES, crearSprites } from './sprites';
+import { vehiculo } from './vehiculo';
+
+export class Escena extends Phaser.Scene {
+  private nivel: Nivel | null = null;
+  private yo = 0;
+  private gente: ReadonlyMap<number, Quien> = new Map();
+  private fotos = new Reproductor();
+  /** Hasta qué foto ya se escuchó. */
+  private oida: Foto | null = null;
+  private cuadros: number[] = [];
+  private cintas: ReturnType<typeof cintasDe> = [];
+  private postas: ReturnType<typeof postasDe> = [];
+
+  // Todo lo que sigue se crea al arrancar Phaser.
+  private im!: Imagenes;
+  private fondo!: Fondo;
+  private camara!: Camara;
+  private personajes!: Personajes;
+  private niebla!: Niebla;
+  private oscuridad!: Oscuridad;
+  private farol!: Phaser.GameObjects.Image;
+  private movil!: Phaser.GameObjects.Graphics;
+  private detras!: Phaser.GameObjects.Graphics;
+  private frente!: Phaser.GameObjects.Graphics;
+
+  constructor() { super('juego'); }
+
+  create(): void {
+    crearSprites(this);
+    this.cameras.main.setBackgroundColor(0xdff3ea);
+    // A igual profundidad, lo que se agrega después tapa a lo de antes: este orden importa.
+    this.im = new Imagenes(this);
+    this.fondo = new Fondo(this, this.im);
+    this.movil = this.add.graphics();
+    this.detras = this.add.graphics().setDepth(-1.4);
+    this.frente = this.add.graphics().setDepth(4);
+    this.niebla = new Niebla(this);
+    this.farol = this.add.image(0, 0, 'farol').setOrigin(0).setDepth(3).setVisible(false);
+    this.oscuridad = new Oscuridad(this);
+    this.personajes = new Personajes(this);
+    this.camara = new Camara(this.cameras.main);
+    if (this.nivel) this.armar(this.nivel);
+  }
+
+  ponerNivel(n: Nivel, yo: number): void {
+    this.nivel = n; this.yo = yo; this.reanudar();
+    // Puede llegar antes de que Phaser arranque.
+    if (this.fondo) this.armar(n);
+  }
+
+  ponerGente(g: ReadonlyMap<number, Quien>): void { this.gente = g; }
+
+  /** Después de un corte los tiempos viejos ya no sirven. */
+  reanudar(): void { this.fotos.limpiar(); this.oida = null; }
+
+  ponerFoto(f: Foto): void { this.fotos.agregar(f, performance.now()); }
+
+  private armar(n: Nivel): void {
+    this.personajes.limpiar();
+    this.fondo.armar(n);
+    this.cintas = cintasDe(n.mapa);
+    this.postas = postasDe(n.mapa);
+    this.camara.soltar();
+  }
+
+  /** Lo que muestra F3. */
+  medir(): string {
+    const c = [...this.cuadros].sort((a, b) => a - b);
+    if (!c.length) return 'sin datos';
+    const media = c.reduce((a, b) => a + b, 0) / c.length;
+    return `${Math.round(1000 / media)} fps\npeor cuadro ${c[c.length - 1].toFixed(0)} ms\natraso ${this.fotos.atraso().toFixed(0)} ms`;
+  }
+
+  update(): void {
+    this.cuadros.push(this.game.loop.rawDelta);
+    if (this.cuadros.length > 240) this.cuadros.shift();
+    const ahora = performance.now(), v = this.fotos.mirar(ahora);
+    if (!v || !this.nivel) return;
+    const { a, b: f, k } = v;
+    const c: Cuadro = {
+      a, f, ahora, nivel: this.nivel, yo: this.yo, im: this.im, camara: this.cameras.main,
+      mezcla: (p, q) => (Math.abs(q - p) > 48 ? q : p + (q - p) * k),
+      foco: f.js.find((j) => j.id === this.yo) ?? f.js[0],
+      g: this.movil.clear(), detras: this.detras.clear(), frente: this.frente.clear(),
+      color: (id) => (this.gente.get(id)?.color ?? id - 1) % COLORES.length,
+    };
+    this.im.empezar();
+    this.dibujar(c);
+    this.im.terminar();
+    this.oir(f, this.nivel);
+  }
+
+  /** Las etapas de un cuadro. Lo que va después tapa a lo de antes. */
+  private dibujar(c: Cuadro): void {
+    portal(c);
+    pintadas(c);
+    encastrar(c);
+    cintas(c, this.cintas);
+    puentes(c);
+    plataformas(c);
+    canones(c);
+    bichos(c);
+    zonas(c);
+    impulsores(c);
+    giros(c);
+    vientos(c);
+    rayos(c);
+    tamanos(c);
+    dianas(c);
+    rompibles(c);
+    poderes(c);
+    vehiculo(c);
+    fantasmas(c);
+    pelotas(c);
+    relojes(c);
+    escudos(c);
+    rocas(c);
+    semillas(c);
+    compuertas(c);
+    botones(c);
+    cajas(c);
+    ascensores(c);
+    pisos(c);
+    banderines(c, this.postas);
+    this.personajes.dibujar(c, this.gente, this.camara.lejos);
+    // La cámara va detrás de los jugadores ya puestos, y el fondo, detrás de la cámara.
+    this.fondo.mover(this.camara.enfocar(c, this.personajes.tukis, this.game.loop.rawDelta), c.f.tick);
+    this.alumbrar(c);
+    this.niebla.acechar(c);
+    this.oscuridad.cubrir(c, c.foco && this.personajes.tukis.get(c.foco.id), this.farol);
+  }
+
+  /** El farol desaparece al abrir el portal y mientras quien lo lleva espera reaparecer. */
+  private alumbrar({ a, f, mezcla, ahora }: Cuadro): void {
+    const flota = f.farol.de < 0 ? Math.sin(ahora / 300) * 2 : 0;
+    const oculto = f.abierto || f.farol.oculto || f.js.find((j) => j.id === f.farol.de)?.muerto;
+    this.farol.setVisible(!oculto).setPosition(mezcla(a.farol.x, f.farol.x), mezcla(a.farol.y, f.farol.y) + flota);
+  }
+
+  /** Hace sonar lo que cambió desde la última foto escuchada. */
+  private oir(f: Foto, nivel: Nivel): void {
+    if (this.oida && this.oida.tick < f.tick) {
+      const c = this.cameras.main.worldView;
+      escuchar(this.oida, f, !!nivel.reglas?.vuelo, (x) => x > c.x - T && x < c.right + T).forEach(sonar);
+    }
+    if (this.oida?.tick !== f.tick || this.oida.fase !== f.fase) this.oida = f;
+  }
+}

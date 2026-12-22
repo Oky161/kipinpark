@@ -1,0 +1,144 @@
+// Los tukis: cuerpo, nombre, reloj propio, lo que llevan puesto, la cuerda que los une y la caída de quien muere.
+import Phaser from 'phaser';
+import { ALTO, ANCHO, T } from '../../sim/mundo';
+import { Cuadro, JugadorFoto, Quien } from './cuadro';
+import { lienzoTexto } from './fuente';
+import { COLORES, colorNombre } from './sprites';
+
+type Imagen = Phaser.GameObjects.Image;
+interface Punto { x: number; y: number }
+interface Caida extends Punto { t: number; dir: number }
+
+/** Tamaño de los nombres: píxeles del juego por punto de la letra, y píxeles de la textura por punto. */
+const LETRA = 0.5, FINO = 4;
+/** Cuánto dura la caída de quien murió, en ms. */
+const CAIDA = 1100;
+
+export class Personajes {
+  /** La imagen de cada uno: la cámara y la luz van con ella. */
+  readonly tukis = new Map<number, Imagen>();
+  private nombres = new Map<number, Imagen>();
+  private caidas = new Map<number, Caida>();
+
+  constructor(private escena: Phaser.Scene) {}
+
+  limpiar(): void {
+    for (const m of [this.tukis, this.nombres]) { m.forEach((i) => i.destroy()); m.clear(); }
+    this.caidas.clear();
+  }
+
+  /** `lejos`: cuánto más ancho que lo normal ve la cámara. */
+  dibujar(c: Cuadro, gente: ReadonlyMap<number, Quien>, lejos: number): void {
+    const { a, f, mezcla, ahora, color } = c;
+    if (c.nivel.reglas?.cuerda) this.atar(c, c.nivel.reglas.cuerda * T);
+    f.js.forEach((j) => {
+      let s = this.tukis.get(j.id);
+      if (!s) this.tukis.set(j.id, s = this.escena.add.image(0, 0, 'farol').setOrigin(0).setDepth(2));
+      const p = a.js.find((q) => q.id === j.id) ?? j;
+      const dormido = !j.activo && j.piso;
+      const pose = dormido ? 'dormido' : !j.piso || j.resbala ? 'aire' : j.andando && Math.floor(ahora / 110) % 2 ? 'paso' : 'quieto';
+      s.setTexture(`tuki${color(j.id)}-${pose}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
+      // Quien va guardado por otro se ve chiquito arriba de su cabeza.
+      const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), y = mezcla(p.y, j.y);
+      s.setScale(k, j.en ? k : j.h / ALTO).setAlpha(j.activo ? 1 : 0.75)
+        .setPosition(j.en ? x + 2 : x, j.en ? y - 12 : j.s > 0 ? y - 3 * j.h / ALTO : y);
+      if (!j.muerto) this.caidas.delete(j.id);
+      else if (!this.caidas.has(j.id)) {
+        this.caidas.set(j.id, { t: ahora, x: p.x + j.w / 2, y: Math.max(8, Math.min(p.y, c.nivel.mapa.length * T - 4)), dir: j.dir });
+      }
+      vestir(c, j, x, y);
+      this.nombrar(c, j, x, y, gente.get(j.id), lejos);
+      this.contar(c, j, x, y);
+    });
+    this.caidas.forEach((q, id) => caer(c, q, color(id)));
+  }
+
+  /** Nombre chico sobre cada uno; se corre si lleva la lámpara y se esconde si tiene a alguien parado encima. */
+  private nombrar({ f, im, nivel, yo }: Cuadro, j: JugadorFoto, x: number, y: number, quien: Quien | undefined, lejos: number): void {
+    const { textures } = this.escena;
+    let t = this.nombres.get(j.id);
+    if (!t) this.nombres.set(j.id, t = this.escena.add.image(0, 0, 'farol').setOrigin(0.5, 1).setDepth(5));
+    const tapado = f.js.some((q) => q !== j && !q.dentro && !q.muerto && !q.en && q.s === j.s
+      && Math.abs(j.s > 0 ? q.y + q.h - j.y : j.y + j.h - q.y) < 3 && q.x < j.x + j.w && j.x < q.x + q.w);
+    const lampara = f.farol.de === j.id && !f.abierto && !f.farol.oculto, guarda = f.js.some((q) => q.en === j.id);
+    t.setVisible(!j.dentro && !j.muerto && !j.en && !tapado && !!quien && (!j.auto || j.id === yo));
+    if (!t.visible || !quien) return;
+    // En fila, los nombres se alternan en dos alturas para no taparse.
+    const fila = f.js.filter((q) => !q.dentro && !q.muerto && !q.en && Math.abs(q.y - j.y) < 9).sort((p, q) => p.x - q.x || p.id - q.id);
+    // Su puesto entre los que están pegados, contando desde la punta: así alterna aunque la fila sea larga.
+    let puesto = 0;
+    for (let i = fila.indexOf(j); i > 0 && fila[i].x - fila[i - 1].x < 24; i--) puesto++;
+    const apretado = puesto % 2 > 0;
+    // En el vehículo, arriba de todos: solo se ve el propio.
+    if (j.auto) y = Math.min(y, ...f.js.filter((q) => q.auto).map((q) => q.y + y - j.y));
+    const aire = 3 + (apretado && !j.auto ? 5 : 0) + (lampara ? 11 : guarda ? 9 : 0);
+    const clave = `nombre-${quien.color}-${quien.nombre}`;
+    if (!textures.exists(clave)) {
+      textures.addCanvas(clave, lienzoTexto(quien.nombre, colorNombre(quien.color), '#1b1730', FINO))!.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+    // Si la cámara se aleja, crece un poco para que se siga leyendo.
+    t.setTexture(clave).setScale(LETRA / FINO * Math.min(1.6, lejos)).setAlpha(j.activo ? 1 : 0.5);
+    // El de quien va por el techo queda debajo, del lado de la cabeza.
+    const alto = j.s > 0 ? y - aire : y + j.h + aire + t.displayHeight;
+    t.setPosition(x + j.w / 2, alto);
+    const puntos = f.marcador.find((m) => m.id === j.id), duelo = nivel.reglas?.duelo;
+    if (puntos && duelo !== 'reloj' && duelo !== 'ultimo') im.numero(x + j.w / 2, alto - 12, puntos.p, 'ocre', 1);
+  }
+
+  /** Reloj propio sobre la cabeza; al lado, si tiene a alguien parado encima o va guardado. */
+  private contar({ im }: Cuadro, j: JugadorFoto, x: number, y: number): void {
+    if (j.queda < 0 || j.dentro || j.muerto) return;
+    const color = j.queda <= 5 ? 'rojo' : 'blanco', t = this.nombres.get(j.id);
+    if (t?.visible) im.numero(t.x, j.s > 0 ? t.y - t.displayHeight - 4 : t.y + 6, j.queda, color, 1);
+    else im.numero(j.en ? x + j.w + 8 : j.dir > 0 ? x - 8 : x + j.w + 8, j.en ? y - 6 : y + j.h / 2, j.queda, color, 1);
+  }
+
+  /** La cuerda une a cada uno con el que sigue. */
+  private atar({ a, f, mezcla, g }: Cuadro, largo: number): void {
+    const puntas = f.js.map((j) => {
+      const p = a.js.find((q) => q.id === j.id) ?? j;
+      return { fuera: j.dentro || j.muerto, x: mezcla(p.x, j.x) + ANCHO / 2, y: mezcla(p.y, j.y) + 9 };
+    });
+    puntas.slice(1).forEach((q, i) => { if (!q.fuera && !puntas[i].fuera) cuerda(g, puntas[i], q, largo); });
+  }
+}
+
+/** Lo que lleva puesto por su habilidad. */
+function vestir({ f, im, ahora }: Cuadro, j: JugadorFoto, x: number, y: number): void {
+  const da = f.poderes.find((p) => p.de === j.id)?.da;
+  if (!da || j.dentro || j.muerto || j.en) return;
+  // Con otro tamaño, todo crece o se achica con el cuerpo.
+  const k = j.w / ANCHO, atras = j.dir < 0;
+  const poner = (clave: string, dx: number, dy: number, ancho: number, espejo: boolean) => {
+    const q = im.figura(clave, x + (espejo ? ANCHO - dx - ancho : dx) * k, y + dy * k, espejo).setScale(k).setDepth(2.5);
+    if (j.s < 0) q.setFlipY(true).setY(y + j.h - dy * k - q.displayHeight);
+  };
+  if (da === 'salto') poner('lleva-salto', 0, 10, 13, atras);
+  else if (da === 'fuerza') for (const dx of [-3, 10]) poner('lleva-fuerza', dx, j.andando && Math.floor(ahora / 110) % 2 ? 6 : 7, 5, atras);
+  else if (da === 'techo') poner('lleva-techo', 0, 12, 12, false);
+  else if (da === 'romper') poner('lleva-romper', 0, -2, 12, atras);
+  else for (const lado of [false, true]) {
+    if (j.planea) poner('lleva-planear-abre', -10, 3 + (Math.floor(ahora / 150) % 2), 11, lado); else poner('lleva-planear', -4, 5, 5, lado);
+  }
+}
+
+/** Muerte: salta dando vueltas con el ojo en cruz y cae fuera de la pantalla, entre gotas de su color. */
+function caer({ im, g, ahora }: Cuadro, c: Caida, color: number): void {
+  const t = (ahora - c.t) / 1000;
+  if (t * 1000 > CAIDA) return;
+  const quieto = Math.max(0, t - 0.12);
+  im.figura(`tuki${color}-golpe`, c.x - c.dir * quieto * 30, c.y + 5 - 170 * quieto + 330 * quieto * quieto, c.dir < 0)
+    .setOrigin(0.5).setAngle(-c.dir * quieto * 420).setScale(t < 0.12 ? 1.25 : 1).setDepth(5);
+  g.fillStyle(COLORES[color]);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2, d = 46 * Math.min(t, 0.5), lado = Math.max(0, 3 - t * 5);
+    if (lado) g.fillRect(c.x + Math.cos(a) * d - 1, c.y + 7 + Math.sin(a) * d + 60 * t * t, lado, lado);
+  }
+}
+
+function cuerda(g: Phaser.GameObjects.Graphics, p: Punto, q: Punto, largo: number): void {
+  const caida = Math.max(0, largo - Math.hypot(q.x - p.x, q.y - p.y)) * 0.12;
+  const punto = (t: number) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t + Math.sin(Math.PI * t) * caida });
+  g.lineStyle(2, 0x8d6249);
+  for (let i = 0; i < 8; i++) { const m = punto(i / 8), n = punto((i + 1) / 8); g.lineBetween(m.x, m.y, n.x, n.y); }
+}

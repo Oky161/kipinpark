@@ -1,0 +1,58 @@
+// Volumen y teclas. Son los mismos controles en el inicio y en la pausa: se mudan al cartel de pausa mientras se usan.
+import { ponerVolumen, silenciar, sonar, suena, volumenActual } from '../sonido/sonidos';
+import { ACCIONES, noReasignar, nombreTecla, reasignar } from '../teclas';
+import { $ } from './comun';
+import { lienzoParlante } from './interfaz';
+
+const volumen = $<HTMLInputElement>('volumen');
+
+function pintarVolumen(): void {
+  // El tramo lleno de la barra lo pinta el estilo con --v.
+  volumen.style.setProperty('--v', String(Number(volumen.value) / 100));
+  volumen.classList.toggle('callado', !suena());
+  $('silenciar').replaceChildren(lienzoParlante(suena()));
+  $('silenciar').setAttribute('aria-label', suena() ? 'Silenciar' : 'Activar el sonido');
+}
+
+function pintarTeclas(): void {
+  $('teclas').replaceChildren(...ACCIONES.flatMap((a) => {
+    const b = document.createElement('button');
+    const texto = document.createElement('span');
+    texto.textContent = a.nombre[0].toUpperCase() + a.nombre.slice(1);
+    b.type = 'button';
+    b.textContent = nombreTecla(a.id);
+    b.setAttribute('aria-label', `${a.nombre}: ${b.textContent}`);
+    b.onclick = () => { b.textContent = 'Apretá una'; b.setAttribute('aria-pressed', 'true'); b.blur(); reasignar(a.id, pintarTeclas); };
+    return [texto, b];
+  }));
+}
+/** Deja de esperar una tecla nueva. */
+export function soltarTeclas(): void { noReasignar(); pintarTeclas(); }
+
+/** Si está abierta en la pausa. */
+export const ajustando = () => !$('en-ajustes').hidden;
+export function ajustar(abrir: boolean): void {
+  if (abrir === ajustando()) return;
+  soltarTeclas();
+  // Si la barra de volumen quedara marcada, se comería las teclas del juego.
+  volumen.blur();
+  $('en-ajustes').hidden = !abrir;
+  $('en-pausa').hidden = abrir;
+  $('pausado').textContent = abrir ? 'Configuración' : 'Pausa';
+  (abrir ? $('en-ajustes') : document.querySelector('[data-de=config]')!).prepend($('ajustes'));
+}
+
+export function prepararConfiguracion(): void {
+  $('silenciar').onclick = () => {
+    $('silenciar').blur();
+    // Con la barra en cero ya está en silencio: no hay nada que prender.
+    if (!volumenActual()) return;
+    silenciar(suena());
+    pintarVolumen();
+    sonar('clic');
+  };
+  volumen.value = String(volumenActual());
+  volumen.oninput = () => { ponerVolumen(Number(volumen.value)); pintarVolumen(); sonar('semilla'); };
+  pintarTeclas();
+  pintarVolumen();
+}
