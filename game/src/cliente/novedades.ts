@@ -5,6 +5,9 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.11.2', cambios: [
+    ['ui', 'La bandera del punto de control se pinta del color que elegiste. Cada uno ve la suya.'],
+  ] },
   { v: '1.11.1', cambios: [
     ['cambio', 'Agarrar a un compañero ya no es instantáneo: sale un brote que se estira, trae al primero que toca y puede errar.'],
     ['cambio', 'De quien te lleva te soltás con Interactuar, ya no saltando. El lanzado hace una curva chica.'],

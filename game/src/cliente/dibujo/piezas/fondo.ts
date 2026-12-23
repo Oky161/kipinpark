@@ -55,8 +55,9 @@ export const NUBE = { w: 36, h: 12 };
 
 export const pintarNube: Pintor = (g) => { for (const [x, y, w] of [[0, 6, 36], [5, 3, 24], [10, 0, 12]]) r(g, '#f0f9f5', x, y, w, y ? 6 : 3); };
 
-export const pintarBandera = (prendida: boolean, onda: number): Pintor => (g) => { // 16x22
-  const [base, , sombra]: Tonos = prendida ? tonos(COLORES[0]) : ['#a9c4be', '', '#86a49f'];
+/** `color`: el de quien la tocó, o -1 si está apagada. */
+export const pintarBandera = (color: number, onda: number): Pintor => (g) => { // 16x22
+  const [base, , sombra]: Tonos = color >= 0 ? tonos(COLORES[color]) : ['#a9c4be', '', '#86a49f'];
   r(g, MADERA[2], 3, 0, 2, 22);
   r(g, base, 5, 1, 5, 7); r(g, base, 10, 1 + onda, 4, 7); r(g, sombra, 5, 7, 5); r(g, sombra, 10, 7 + onda, 4);
 };

@@ -66,7 +66,7 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
     else if (c === '_') { en(pintarProhibido, x, techo ? y : y + 10, T, 6, false, techo); suelto('calavera', x + 3, techo ? y + 8 : y); }
     else if (c === '=') en(pintarLosa, x, y, T, 8);
     else if (c === '-') en(pintarPasable, x, y, T, 8);
-    else if (c === '!') en(pintarBandera(false, 0), x, y - 6, T, 22);
+    else if (c === '!') en(pintarBandera(-1, 0), x, y - 6, T, 22);
   }));
   for (const v of f.vientos) if (v.dir === 'arriba') en(pintarVentilador(true, 0), v.x, v.y + v.h - 8, v.w, 8);
   for (const q of f.rayos) {

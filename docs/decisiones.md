@@ -142,6 +142,7 @@ Tomadas el 2026-12-22 después de jugar la prueba de bots. Donde contradicen a u
 | Última fase de El Rodador | Sin rayos: embiste de los dos lados, más rápido y con bichos |
 | Al vencer a un jefe | La cámara muestra cómo se abre la salida y queda una flecha hacia ella |
 | Cuántos faltan | El número sobre jefes, pelotas y vehículo lleva un tuki al lado |
+| Banderas de punto de control | Del color de quien las toca, y cada uno ve la suya en su pantalla. Con un personaje para todos, del color que cada uno eligió en la sala, no blanca |
 
 ## Derivadas (elegidas por Claude, revisables)
 

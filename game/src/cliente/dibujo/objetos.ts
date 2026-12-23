@@ -42,12 +42,12 @@ export function escudos({ a, f, mezcla, im, ahora }: Cuadro): void {
   }
 }
 
-/** Puntos de control: encendido el banderín en el que te toca reaparecer. */
+/** Puntos de control: encendido, y del color que elegiste, el banderín en el que te toca reaparecer. Cada uno ve el suyo. */
 export const postasDe = (mapa: string[]) =>
   mapa.flatMap((fila, f) => [...fila].flatMap((c, k) => (c === '!' ? [{ x: k * T, y: f * T }] : []))).sort((a, b) => a.x - b.x);
-export function banderines({ im, ahora, foco }: Cuadro, postas: ReturnType<typeof postasDe>): void {
+export function banderines({ im, ahora, foco, yo, elegido }: Cuadro, postas: ReturnType<typeof postasDe>): void {
   postas.forEach((p, i) => {
-    const mia = foco?.posta === i, onda = Math.floor(ahora / 220) % 2;
-    im.pieza(`bandera-${mia}-${onda}`, T, 22, () => pintarBandera(mia, onda), p.x, p.y - 6);
+    const color = foco?.posta === i ? elegido(yo) : -1, onda = Math.floor(ahora / 220) % 2;
+    im.pieza(`bandera-${color}-${onda}`, T, 22, () => pintarBandera(color, onda), p.x, p.y - 6);
   });
 }

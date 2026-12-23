@@ -39,8 +39,10 @@ export interface Cuadro {
   frente: Phaser.GameObjects.Graphics;
   /** Lo que muestra la cámara, en píxeles del juego. */
   camara: Phaser.Cameras.Scene2D.Camera;
-  /** Color de cada jugador, por su número. */
+  /** Color de cada jugador, por su número. Si manejan todos al mismo, el blanco. */
   color(id: number): number;
+  /** El color que cada uno eligió en la sala, aunque manejen todos al mismo. */
+  elegido(id: number): number;
   /** Con qué empieza el nombre de sus imágenes: `tuki3`, o `robot3` si es un bot. */
   cuerpo(id: number): string;
 }

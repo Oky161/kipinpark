@@ -118,14 +118,14 @@ export class Escena extends Phaser.Scene {
       if (sigue) this.efectos.cambiarFase(antes, this.visto, v.a, f, ahora, this.cameras.main);
     }
     // El personaje que manejan entre todos es blanco: el mismo para todos, y de nadie.
-    const entreTodos = !!this.nivel.reglas?.compartido;
+    const entreTodos = !!this.nivel.reglas?.compartido, elegido = (id: number) => (this.gente.get(id)?.color ?? id - 1) % COLORES.length;
     const c: Cuadro = {
       a, f, ahora, nivel: this.visto, yo: this.yo, im: this.im, camara: this.cameras.main,
       mezcla: (p, q) => (Math.abs(q - p) > 48 ? q : p + (q - p) * k),
       foco: f.js.find((j) => j.id === this.yo) ?? f.js[0],
       g: this.movil.clear(), detras: this.detras.clear(), frente: this.frente.clear(),
-      color: (id) => (entreTodos ? BLANCO : (this.gente.get(id)?.color ?? id - 1) % COLORES.length),
-      cuerpo: (id) => (entreTodos ? `tuki${BLANCO}` : `${this.gente.get(id)?.bot ? 'robot' : 'tuki'}${(this.gente.get(id)?.color ?? id - 1) % COLORES.length}`),
+      elegido, color: (id) => (entreTodos ? BLANCO : elegido(id)),
+      cuerpo: (id) => (entreTodos ? `tuki${BLANCO}` : `${this.gente.get(id)?.bot ? 'robot' : 'tuki'}${elegido(id)}`),
     };
     this.im.empezar();
     this.dibujar(c);
