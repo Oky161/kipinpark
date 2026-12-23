@@ -151,6 +151,7 @@ Tomadas el 2026-12-22 para mejorar los bots, después de la 1.11.2. Donde contra
 | Arranque de los bots | Se acomodan solos: arrancan enseguida y van hasta el primer obstáculo, pero no lo resuelven sin las personas |
 | Papeles de los bots | El bot mira qué papel toma la persona y hace el otro. Si ella cambia de idea, suelta el suyo y cambia. Si no elige, espera |
 | Escaleras y torres de bots | Cuando la persona lo muestra: si salta contra una pared alta, se apilan de a uno hasta que llegue; si se queda quieta contra ella, se le suben. No dan la pista antes |
+| Punto de control de "Botón de caja" | El segundo se agranda hasta arriba de todo, para que no se pueda saltar: quien caía sin tocarlo quedaba abajo, con el ascensor trabado |
 | Orden para sumar niveles con bots | Los más fáciles primero, de cualquier mundo |
 
 ## Derivadas (elegidas por Claude, revisables)
@@ -257,7 +258,8 @@ Tomadas el 2026-12-22 para mejorar los bots, después de la 1.11.2. Donde contra
 - Al ganar con bots se pasa al próximo que saben jugar; si no hay más, a la sala.
 - Un bot deja su papel cuando la persona lleva un tercio de segundo haciéndolo, para no cambiar por un roce.
 - Con un personaje para todos, el bot avanza solo hasta el primer obstáculo, y nada más si le tocó la tecla de avanzar.
-- La escalera de bots usa uno para una pared de tres casillas, cuatro para una de cuatro y seis para una de cinco. En los seis niveles con bots solo hace falta uno; el resto queda listo para los que se sumen.
+- Los bots no tocan una caja hasta que la empuja una persona, salvo la de su color, que empujan cuando alguna ya anda cerca. Con dos botones, van al que la persona no eligió.
+- La escalera de bots usa uno para una pared de tres casillas, cuatro para una de cuatro y seis para una de cinco. En los niveles con bots que hay hasta ahora solo hace falta uno; el resto queda listo para los que se sumen.
 - Expulsar no impide volver a entrar con el código.
 - La medalla "Práctica" es una tuerca. Se guarda aparte de lo ganado sin bots, y por eso no toca logros, medallas ni tiempos.
 - Los tukis parpadean y los robots no. El párpado baja desde arriba hasta la curva del dormido y vuelve a subir, en 0,3 segundos; cada tuki sortea su tiempo, entre 4 y 10 segundos en los niveles y entre 20 y 60 en el inicio y la sala, donde tiene que ser algo raro.

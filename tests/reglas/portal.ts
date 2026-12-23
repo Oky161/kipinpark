@@ -34,6 +34,14 @@ prueba('la lámpara no pasa antes de que termine la espera', () => {
   b.x = a.x + 12; correr(m, 1, nada);
   assert.strictEqual(m.farol.de, 2);
 });
+prueba('un punto de control apilado es uno solo, no se puede saltar y se vuelve abajo de todo', () => {
+  const alto = pozo.map((f, y) => (y < 4 ? f.slice(0, 5) + '!' + f.slice(6) : f)), m = new Mundo(mini(alto, {}, { reaparecer: true }), [1]), j = m.jugadores[0];
+  assert.strictEqual(m.postas.length, 1);
+  j.x = 5 * T + 2; j.y = -3 * T; j.piso = false; correr(m, 1, nada);
+  assert.strictEqual(j.posta, 0);
+  j.x = 6 * T + 2; correr(m, 200, nada);
+  assert.deepStrictEqual([m.fase, j.x, j.y], ['jugando', 5 * T + 2, 4 * T - 14]);
+});
 prueba('quien cae al vacío vuelve cayendo del cielo en su punto de control', () => {
   const m = new Mundo(mini(pozo, {}, { reaparecer: true }), [1, 2]);
   m.jugadores[1].x = 5 * T + 2; correr(m, 2, nada);

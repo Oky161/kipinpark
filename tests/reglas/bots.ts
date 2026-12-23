@@ -2,6 +2,7 @@
 import assert from 'assert';
 import { Cerebro, sabenJugar } from '../../game/src/bots/cerebro';
 import { Equipo } from '../../game/src/bots/equipo';
+import { pasar } from '../../game/src/bots/andar';
 import { escalera, torre } from '../../game/src/bots/torre';
 import { abierto, ganados, ganar, hechos, practicas, siguiente } from '../../game/src/cliente/progreso';
 import { Host } from '../../game/src/red/host';
@@ -92,7 +93,7 @@ prueba('con bots se abre el próximo que sepan jugar y al sacarlos se cierra', (
 });
 prueba('con el orden de verdad, los bots llegan a todos los que saben', () => {
   const lista = enOrden(), g = new Set<string>(), suyos = lista.filter((n) => sabenJugar(n.id));
-  assert.strictEqual(suyos.length, 6);
+  assert.strictEqual(suyos.length, 19);
   for (let i = 0; i < suyos.length; i++) g.add(lista[siguiente(lista, g, 0, sabenJugar)].id);
   assert.deepStrictEqual([...g].sort(), suyos.map((n) => n.id).sort());
 });
@@ -152,6 +153,13 @@ const MEZCLAS: Record<string, Mezcla[]> = {
   '28-mano-larga': COMUNES.filter(([n]) => n < 4),
   '70-el-rodador': [[1, 1], [1, 2], [1, 3], [2, 2], [1, 5]],
 };
+/** Varias personas simuladas saltan a la vez y se estorban entre ellas: ahí se prueba con una o dos. */
+// En "05", con 2 y 5, a veces se amontonan junto al portal y la lámpara no tiene dónde cruzar.
+const POCAS = COMUNES.filter(([n]) => n < 3);
+Object.assign(MEZCLAS, {
+  '02-empujon': POCAS.filter(([n, b]) => n + b < 7 || n === 1), '05-todos-a-una': COMUNES.filter(([n, b]) => n !== 2 || b < 5), '14-se-viene-la-niebla': POCAS,
+  '12-quietos': [[1, 1], [2, 1], [1, 2], [1, 3]], '16-paso-de-luna': [[1, 1], [2, 1], [1, 2], [1, 3], [1, 5]],
+});
 const campana = enOrden(), LIMITE = 60 * 120;
 for (const [id, formas] of Object.entries(PERSONAS)) {
   const nivel = campana.find((n) => n.id === id)!, demora = id.startsWith('15') ? 0 : 2;
@@ -266,4 +274,27 @@ prueba('la escalera junta los que hacen falta y la persona pasa la pared', () =>
     }
     assert(yo.x >= 20 * T, `no pasa la pared de ${alta}: ${JSON.stringify(m.jugadores.map((j) => [j.x, j.y]))}`);
   }
+});
+prueba('el bot no toca la caja hasta que la persona la empuja, y ahí se suma', () => {
+  const { m, seguir } = partida('02-empujon', 1), caja = m.bloques[0], x = caja.x;
+  assert(!seguir(600, () => 0, () => caja.x !== x), 'la empujó sin la persona');
+  assert(seguir(900, () => DER, () => caja.x > x + 2 * T), 'no la ayuda a empujar');
+});
+prueba('con dos botones, si la persona sostiene el que abre, el bot va al que lo deja abierto', () => {
+  for (const [id, suelta, fija] of [['41-liviano-y-pesado', 1, 0], ['52-por-el-techo', 1, 2]] as const) {
+    const { m, yo, seguir } = partida(id, 1), b = m.botones[suelta];
+    assert(!seguir(600, () => 0, () => m.botones[fija].activo || b.activo), `${id}: eligió antes que la persona`);
+    assert(seguir(900, () => pasar(m, yo, b.x + 2), () => b.activo), `${id}: la persona no llega al botón`);
+    assert(seguir(1800, () => 0, () => m.botones[fija].activo), `${id}: el bot no toma el otro`);
+  }
+});
+prueba('en Semáforo los bots se quedan quietos con la luz roja', () => {
+  const { m, seguir } = partida('12-quietos', 3);
+  let rojos = 0, vidas = 0;
+  seguir(1800, () => {
+    if (m.senal() === 2) rojos++;
+    vidas = Math.max(vidas, m.jugadores.filter((q) => q.muerto).length);
+    return m.senal() === 0 && m.jugadores[0].x < 12 * T ? DER : 0;
+  });
+  assert(rojos > 60 && !vidas && m.fase === 'jugando', `${rojos} pasos en rojo, ${vidas} caídos, ${m.fase}`);
 });

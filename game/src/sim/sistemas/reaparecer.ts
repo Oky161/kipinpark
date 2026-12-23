@@ -23,7 +23,10 @@ export function morir(w: Mundo, j: Jugador, vacio: boolean): boolean {
 /** Su punto de control; con la cámara que avanza, el primer lugar con piso dentro del cuadro. */
 function lugarDeVuelta(w: Mundo, j: Jugador): { x: number; y: number } {
   const c = w.camara();
-  if (c < 0) return w.postas[j.posta] ?? w.inicio;
+  if (c < 0) {
+    const p = w.postas[j.posta];
+    return p ? { x: p.x, y: p.y + p.h - T } : w.inicio;
+  }
   for (let k = Math.ceil(c / T) + 3; k < (c + ANCHO_VISTA) / T - 1; k++)
     for (let f = 1; f < w.nivel.mapa.length; f++) if (solido(w, f, k)) return { x: k * T, y: (f - 1) * T };
   return w.inicio;

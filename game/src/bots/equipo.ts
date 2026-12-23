@@ -27,10 +27,16 @@ export class Equipo {
   private cede = new Map<number, { s: number; queda: number }>();
   /** Para qué lado se está bajando cada bot de quien pisa, y desde cuándo. */
   private baja = new Map<number, { s: number; desde: number }>();
+  /** Por qué lado se bajó la última vez, y cuándo. */
+  private bajo = new Map<number, { s: number; desde: number }>();
   /** Papeles que hace uno solo: si lo tiene una persona, y desde cuándo parece lo contrario. */
   private papeles = new Map<string, { suyo: boolean; duda: number }>();
+  /** Los que están volviendo de una caída, hasta que hacen pie. */
+  private vuelve = new Set<number>();
   /** Alguna persona ya usó la tecla Acción sobre un compañero: recién ahí los bots también la usan. */
   mano = false;
+  /** Cerca de los pozos no salta por encima de nadie ni le tapa la carrera a la persona. */
+  cuidado = false;
   /** Quién cumple cada tarea que dura varios pasos. */
   readonly tareas = new Map<string, number>();
 
@@ -44,6 +50,7 @@ export class Equipo {
   mirar(m: Mundo, entradas: ReadonlyMap<number, number>): void {
     // Se vence aunque el bot esté en otra cosa: si no, ninguno más cedería el paso.
     for (const [id, c] of this.cede) if (--c.queda <= 0 || m.jugadores.some((j) => j.id === id && !vivo(j))) this.cede.delete(id);
+    for (const j of m.jugadores) if (j.muerto) this.vuelve.add(j.id); else if (j.piso) this.vuelve.delete(j.id);
     const ids = m.mandos.length ? m.mandos.map((q) => q.id) : m.jugadores.map((j) => j.id);
     for (const id of ids) {
       if (this.bots.has(id)) continue;
@@ -91,8 +98,10 @@ export class Equipo {
     // Con alguien parado encima no se mueve: lo está usando de escalón.
     if (lleva(m, j)) return 0;
     // Del lado en que ya está, salvo que adelante no pueda ir.
-    const lado = adelanta || j.x < guia.x || guia.x + AIRE > hasta ? -1 : 1;
-    const antes = this.suyos(m).filter((q) => q !== j && (adelanta || q.x < guia.x || guia.x + AIRE > hasta ? -1 : 1) === lado && this.cerca(q, guia) < this.cerca(j, guia)).length;
+    // Antes de un pozo se queda atrás de la persona, para no taparle la carrera.
+    const pozo = this.cuidado && this.carrera(m, guia.x + AIRE);
+    const lado = adelanta || pozo || j.x < guia.x || guia.x + AIRE > hasta ? -1 : 1;
+    const antes = this.suyos(m).filter((q) => q !== j && (adelanta || pozo || q.x < guia.x || guia.x + AIRE > hasta ? -1 : 1) === lado && this.cerca(q, guia) < this.cerca(j, guia)).length;
     const quiere = adelanta ? this.lugarLibre(m, previa, antes) : Math.min(hasta, guia.x + lado * AIRE) + lado * AIRE * antes;
     const x = this.apoyo(m, j, Math.max(desde, quiere)), falta = Math.abs(x - j.x);
     // Parado sobre alguien se baja, para no trabarle el salto.
@@ -115,6 +124,9 @@ export class Equipo {
     if (j.piso && falta < 26 && m.jugadores.some((q) => q !== j && vivo(q) && q.piso && !this.iba.has(q.id) && Math.abs(q.x - x) < 12 && Math.abs(q.y - j.y) < 10)) { this.camina.delete(j.id); this.iba.delete(j.id); return 0; }
     if (falta > ARRANCA || j.x < desde || j.x > hasta) this.camina.add(j.id); else if (falta <= 2) this.camina.delete(j.id);
     // Sobre un pozo sigue para donde iba.
+    // Cae justo antes de un pozo: ahí se queda, y lo salta desde el piso.
+    const va = x > j.x ? 1 : -1;
+    if (!j.piso && j.vy * j.s > 0 && this.suelo(m, j.x) && !this.suelo(m, j.x + va * 8)) return 0;
     if (!j.piso) return this.suelo(m, j.x) || !this.iba.get(j.id) ? hacia(j, x, 2) : this.iba.get(j.id)! > 0 ? DER : IZQ;
     if (this.camina.has(j.id)) return this.pasar(m, j, x);
     this.iba.delete(j.id);
@@ -133,20 +145,27 @@ export class Equipo {
   /** El lugar `k` de la fila que termina en `x`, salteando donde haya una persona parada. */
   lugarLibre(m: Mundo, x: number, k: number): number {
     for (;; x -= AIRE) {
-      while (this.gente(m).some((q) => Math.abs(q.x - x) < 14)) x -= 2;
+      while (this.gente(m).some((q) => (!this.cuidado || this.quieto(q) > 15) && Math.abs(q.x - x) < 14)) x -= 2;
       if (k-- <= 0) return x;
     }
   }
   private cerca(j: Jugador, q: { x: number }): number { return Math.abs(j.x - q.x) * 10 + j.id; }
   /** ¿Hay piso abajo de alguien parado en `x`? */
   private suelo(m: Mundo, x: number): boolean {
-    return [x, x + 11].every((q) => { const c = Math.floor(q / T); return c < 0 || m.nivel.mapa.some((f, y) => y * T > m.alto / 3 && f[c] === '#'); });
+    return [x, x + 11].every((q) => { const c = Math.floor(q / T); return c < 0 || (m.nivel.mapa.some((f, y) => y * T > m.alto / 3 && f[c] === '#') && !m.nivel.mapa.some((f) => f[c] === '^' || f[c] === '~')); });
   }
   /** El lugar con piso más cercano a `x`, del lado del que viene. */
   private apoyo(m: Mundo, j: Jugador, x: number): number {
     const s = j.x < x ? -1 : 1;
     for (let k = 0; k < 8 * T && !this.suelo(m, x); k += 2) x += 2 * s;
     return x;
+  }
+  /** Parado en el piso o sobre otro, con un pozo adelante: no es lugar para ir por encima de los demás. */
+  alBorde(m: Mundo, j: Jugador): boolean { return j.piso && this.suelo(m, j.x) && this.carrera(m, j.x); }
+  /** ¿Hay un pozo poco después de `x`? Con poca gravedad se mira más lejos. */
+  private carrera(m: Mundo, x: number): boolean {
+    for (let d = 0; d <= 40 / Math.min(1, m.reglas.gravedad ?? 1); d += 8) if (!this.suelo(m, x + d)) return this.suelo(m, x - AIRE);
+    return false;
   }
   private hayPiso(m: Mundo, j: Jugador, s: 1 | -1): boolean {
     const c = Math.floor((s > 0 ? j.x + j.w + 4 : j.x - 5) / T);
@@ -168,7 +187,10 @@ export class Equipo {
   /** Con otro adelante y un pozo enseguida no lo salta: caería justo en el borde. Espera que cruce. */
   private antesDelPozo(m: Mundo, j: Jugador, s: 1 | -1, x: number): boolean {
     const tapa = m.jugadores.some((q) => q !== j && vivo(q) && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 20 && q.y < j.y + j.h && j.y < q.y + q.h);
-    return tapa && [16, 28, 40, 52].some((d) => d < (x - j.x) * s && !this.suelo(m, j.x + s * d));
+    // Con poca gravedad el salto por encima de otro llega más lejos.
+    const largo = 64 / Math.min(1, m.reglas.gravedad ?? 1);
+    for (let d = 16; tapa && d <= largo && (this.cuidado || d < (x - j.x) * s); d += 12) if (!this.suelo(m, j.x + s * d)) return true;
+    return false;
   }
   /** Como `pasar`, sin que dos bots que van para lados opuestos salten a la vez y se traben: uno espera. */
   pasar(m: Mundo, j: Jugador, x: number): number {
@@ -187,14 +209,26 @@ export class Equipo {
     const va = (s: number) => (s > 0 ? DER : IZQ) | (this.choca(m, j, s) ? pulso(m, SALTAR) : 0);
     const era = this.baja.get(j.id);
     if (era && m.tick - era.desde <= BAJA) return va(era.s);
-    const elige = (s: number) => { this.baja.set(j.id, { s, desde: m.tick }); return va(s); };
+    const elige = (s: number) => { this.baja.set(j.id, { s, desde: m.tick }); this.bajo.set(j.id, { s, desde: m.tick }); return va(s); };
     const libre = (x: number) => x >= 0 && this.suelo(m, x) && !this.pared(m, x, q) && !m.jugadores.some((p) => p !== j && vivo(p) && Math.abs(p.x - x) < p.w && Math.abs(p.y - q.y) < 10);
     const lados = new Set([-1, 1]);
-    for (let d = 2; d < 14 * T; d += 2) for (const s of [...lados]) if (!this.suelo(m, j.x + s * d)) lados.delete(s); else if (libre(j.x + s * d)) return elige(s);
-    return elige(j.x < q.x ? -1 : 1);
+    const caja = (x: number) => m.bloques.some((b) => b.x < x + j.w && x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
+    // Se bajó hace poco por un lado y volvió a subir: quería pasar, así que ahora sigue por el otro.
+    const antes = this.bajo.get(j.id);
+    if (this.cuidado && antes && m.tick - antes.desde < 120) for (let d = 2; d < 6 * T; d += 2) {
+      const x = j.x - antes.s * d;
+      if (!this.suelo(m, x) || caja(x)) break;
+      if (libre(x)) return elige(-antes.s);
+    }
+    for (let d = 2; d < 14 * T; d += 2) for (const s of [...lados]) if (!this.suelo(m, j.x + s * d) || caja(j.x + s * d)) lados.delete(s); else if (libre(j.x + s * d)) return elige(s);
+    return elige((j.x < q.x) !== caja(j.x + (j.x < q.x ? -14 : 14)) ? -1 : 1);
   }
+  /** Eligió un lado para bajarse hace poco: sigue con eso. */
+  seBaja(m: Mundo, j: Jugador): boolean { const b = this.baja.get(j.id); return !!b && j.piso && m.tick - b.desde <= BAJA; }
   /** Ya dejó a quien pisaba: sigue para el mismo lado hasta tocar el piso. Si no, acompañar lo devolvería arriba, y así sin fin. */
   bajando(m: Mundo, j: Jugador): number | null {
+    // Al reaparecer cae derecho: si camina en el aire, vuelve a caer en el mismo pozo.
+    if (this.vuelve.has(j.id) && this.suelo(m, j.x)) return 0;
     const b = this.baja.get(j.id);
     if (!b) return null;
     if (m.tick - b.desde > BAJA || j.en || j.tiro || j.auto > 0 || (j.piso && !this.sobre(m, j))) { this.baja.delete(j.id); return null; }
@@ -206,6 +240,15 @@ export class Equipo {
   private pared(m: Mundo, x: number, q: Jugador): boolean {
     const f = m.nivel.mapa[Math.floor((q.y + 6) / T)] ?? '';
     return [x, x + 11].some((v) => f[Math.floor(v / T)] === '#') || m.compuertas.some((c) => !c.abierta && c.x < x + 12 && x < c.x + c.w && c.y < q.y + q.h && q.y < c.y + c.h);
+  }
+
+  /** Está entre quien trae la lámpara y el portal, con un pozo adelante: cruza, para que el otro pueda saltar. */
+  abrePaso(m: Mundo, j: Jugador): number | null {
+    const c = this.suyos(m).find((q) => q.id === m.farol.de), x = m.portal.x + 2;
+    if (m.abierto || !c || c === j || (j.x - c.x) * (x - j.x) <= 0 || !this.gente(m).some((q) => Math.abs(q.x - x) < 5 * T)) return null;
+    const s = x > j.x ? 1 : -1;
+    for (let d = 0; d < (x - j.x) * s; d += 8) if (!this.suelo(m, j.x + s * d)) return this.pasar(m, j, x);
+    return null;
   }
 
   /** Con el portal a mano: quien lleva la lámpara la acerca cuando ya hay una persona ahí, y con el portal abierto, entra. */

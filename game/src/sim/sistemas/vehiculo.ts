@@ -17,7 +17,7 @@ export function manejar(w: Mundo): void {
   if (v.muerto) {
     if (--v.muerto) return;
     const p = w.postas[v.posta];
-    Object.assign(v, { x: p ? p.x : v.x0, y: p ? p.y + T - v.h : v.y0, vx: 0, vy: 0, restoX: 0, restoY: 0, buffer: 0, coyote: 0 });
+    Object.assign(v, { x: p ? p.x : v.x0, y: p ? p.y + p.h - v.h : v.y0, vx: 0, vy: 0, restoX: 0, restoY: 0, buffer: 0, coyote: 0 });
   }
   for (const j of w.presentes()) {
     const cerca = toca(j, v);

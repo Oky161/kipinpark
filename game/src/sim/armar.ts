@@ -45,8 +45,11 @@ function ponerJugadores(w: Mundo, ids: number[]): void {
 function ponerSimbolo(w: Mundo, c: string, f: number, k: number): void {
   const x = k * T, y = f * T, techo = () => cuelga(w.nivel, f, k);
   if (c === 'P') w.inicio = { x, y };
-  else if (c === '!') w.postas.push({ x, y, w: T, h: T });
-  else if (c === 'L') w.farol = { x: x + 3, y: y + 3, de: -1 };
+  else if (c === '!') {
+    // Varios apilados son uno solo, alto, para que no se pueda saltar; desde la primera fila sigue por encima del cuadro.
+    const columna = w.postas.find((p) => p.x === x && p.y + p.h === y), alto = f ? 0 : 8 * T;
+    if (columna) columna.h += T; else w.postas.push({ x, y: y - alto, w: T, h: T + alto });
+  } else if (c === 'L') w.farol = { x: x + 3, y: y + 3, de: -1 };
   else if (c === 'G') w.portal = { x, y: y - T, w: T, h: T * 2 };
   else if (c === '^') w.espinas.push({ x: x + 2, y: techo() ? y : y + 8, w: T - 4, h: 8 });
   else if (c === 'S') w.resortes.push({ x: x + 1, y: techo() ? y : y + 9, w: T - 2, h: 7, s: techo() ? -1 : 1 });
