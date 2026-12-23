@@ -1,10 +1,10 @@
 // La sala: código para compartir, colores, quiénes están y, para los invitados, el nivel que marcó el host.
 import { pintarMiniatura } from '../dibujo/piezas/miniatura';
-import { colorNombre, colorTexto, lienzoTuki } from '../dibujo/sprites';
+import { colorTexto, lienzoTuki, pintarMini } from '../dibujo/sprites';
 import { agregarBot, laSala, losNiveles, pedirColor, sacar, soyHost } from '../partida';
 import { MAX, Persona, Sala } from '../../red/sala';
 import { $ } from './comun';
-import { lienzoCalavera, lienzoCorona, lienzoCruz, lienzoFlecha } from './interfaz';
+import { lienzoCalavera, lienzoCorona, lienzoCruz, lienzoFlecha, lienzoMas } from './interfaz';
 import { loMio, pintarEmpezar, revisarNiveles, rotulo } from './niveles';
 
 const NOMBRES_COLOR = ['naranja', 'turquesa', 'amarillo', 'violeta', 'celeste', 'rosa', 'verde', 'gris'];
@@ -35,13 +35,21 @@ function cuentaMuertes(n: number): HTMLSpanElement {
   s.append(lienzoCalavera(), String(n));
   return s;
 }
-/** Durante el nivel, debajo del título: las muertes de cada uno en este nivel y, entre paréntesis, desde que entró a la sala. */
+/** La carita con el color de cada uno. */
+function mini(color: number, bot: boolean): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = 7; c.height = 8; c.style.width = '21px';
+  pintarMini(c.getContext('2d')!, color, bot, 0, 0);
+  return c;
+}
+/** Durante el nivel, en columna: la calavera y, por jugador, su carita, sus muertes en este nivel y, entre paréntesis, desde que entró a la sala. */
 export function pintarMuertes(sala: Sala): void {
-  $('muertes').replaceChildren(lienzoCalavera(), ...sala.gente.map((g) => {
+  $('muertes').replaceChildren(lienzoCalavera(3, '#ffffff'), ...sala.gente.map((g) => {
     const li = document.createElement('li');
     li.setAttribute('aria-label', `${g.bot ? `Bot ${NOMBRES_COLOR[g.color]}` : g.nombre}: ${cuantasMuertes(g.aca)} en este nivel, ${g.muertes} en la sala`);
-    li.style.color = colorNombre(g.color);
-    li.textContent = `${g.aca} (${g.muertes})`;
+    const total = document.createElement('span');
+    total.className = 'sala'; total.textContent = `(${g.muertes})`;
+    li.append(mini(g.color, !!g.bot), String(g.aca), total);
     return li;
   }));
 }
@@ -63,6 +71,26 @@ function integrante(g: Persona, sala: Sala): HTMLLIElement {
   b.onclick = () => sacar(g.id);
   li.append(b);
   return li;
+}
+/** El lugar libre al final de la fila, para sumar un bot. Es siempre el mismo elemento: la fila se rehace con cada cambio y no tiene que perder el foco. */
+const lugar = document.createElement('li');
+function prepararLugar(): void {
+  const b = document.createElement('button'), hueco = document.createElement('span'), robot = lienzoTuki(7, true), mas = lienzoMas();
+  lugar.id = 'lugar';
+  b.type = 'button'; b.id = 'agregar-bot';
+  b.setAttribute('aria-label', 'Agregar bot');
+  hueco.className = 'hueco'; robot.className = 'robot'; mas.classList.add('mas');
+  hueco.append(robot, mas);
+  b.append('Agregar bot', hueco);
+  // Con el puntero no se queda con el foco; con el teclado sí, para sumar varios.
+  b.onclick = (e) => { if (e.detail) b.blur(); agregarBot(); };
+  lugar.append(b);
+}
+/** Los que están y, si hay lugar, dónde sumar un bot. */
+function pintarGente(sala: Sala): void {
+  const b = lugar.querySelector('button')!, tenia = document.activeElement === b, hay = soyHost() && sala.gente.length < MAX;
+  $('gente').replaceChildren(...sala.gente.map((g) => integrante(g, sala)), ...(hay ? [lugar] : []));
+  if (hay && tenia) b.focus();
 }
 /** Los ocho del inicio, sin nombre. */
 export const pintarPortada = () => $('gente').replaceChildren(...Array.from({ length: 8 }, (_, i) => figura(i)));
@@ -105,12 +133,11 @@ export function pintarSala(sala: Sala): void {
   pintarMuertes(sala);
   // Solo si cambió: volver a escribirlo borraría lo seleccionado.
   if ($('codigo').textContent !== sala.codigo) $('codigo').textContent = sala.codigo;
-  $('gente').replaceChildren(...sala.gente.map((g) => integrante(g, sala)));
+  pintarGente(sala);
   document.body.classList.toggle('host', soyHost());
-  $<HTMLButtonElement>('agregar-bot').disabled = sala.gente.length >= MAX;
   if (soyHost()) revisarNiveles();
   pintarEmpezar();
-  $('espera').textContent = sala.gente.length < 2 ? soyHost() ? 'Hace falta otro jugador o un bot.' : 'Hace falta al menos otro jugador.' : soyHost() ? '' : 'Esperando a que el host empiece…';
+  $('espera').textContent = sala.gente.length < 2 ? soyHost() ? 'Hace falta otro jugador: pasá el código o agregá un bot abajo.' : 'Hace falta al menos otro jugador.' : soyHost() ? '' : 'Esperando a que el host empiece…';
 }
 
 let descopiar = () => {};
@@ -129,7 +156,7 @@ function botonCopiar(id: string, texto: () => string): void {
   };
 }
 export function prepararSala(): void {
-  $('agregar-bot').onclick = () => { $('agregar-bot').blur(); agregarBot(); };
+  prepararLugar();
   botonCopiar('copiar-codigo', () => laSala()?.codigo ?? '');
   botonCopiar('copiar-link', () => new URL(`?sala=${laSala()?.codigo}`, location.href.split(/[?#]/)[0]).href);
 }

@@ -1,5 +1,6 @@
 // El canal rápido con una red simulada: pérdidas, demoras parejas y desparejas, paquetes desordenados y repetidos. El host es el de verdad, con otro reloj.
 import assert from 'assert';
+import { Eco } from '../../game/src/red/eco';
 import { Host, Paquete } from '../../game/src/red/host';
 import { Anfitrion, Canal, Lector } from '../../game/src/red/sala';
 import { VERSION } from '../../game/src/red/version';
@@ -90,6 +91,7 @@ class Simulacion {
 
 class Invitado {
   visitante: Visitante;
+  readonly eco: Eco;
   dentro = false; cortado = false; rapidoAnda = true;
   yo = 0; partida = 0; nivel = -1; pausa = 0; esperando = false;
   ultima: Foto | null = null;
@@ -101,11 +103,12 @@ class Invitado {
   constructor(private sim: Simulacion, nombre: string, conRapido: boolean) {
     const { anfitrion: a } = sim, abierto = () => conRapido && this.rapidoAnda && !this.cortado;
     const baja = sim.confiable((m) => {
-      if (m.t === 'sala') { this.dentro = true; this.yo = m.s.yo; } else if (m.t === 'host' && this.dentro) this.leer(m.d);
+      if (m.t === 'sala') { this.dentro = true; this.yo = m.s.yo; } else if (m.t === 'host' && this.dentro) this.leer(m.d); else this.eco.leer(m, sim.ahora);
     });
     const bajaRapido = sim.rapido((m) => { if (!abierto()) return; this.visitante.llegoRapido(sim.ahora); if (m.t === 'host' && this.dentro) this.leer(m.d); });
     this.canal = { enviar: (m) => { baja(m); return true; }, cerrar: () => { this.cortado = true; }, rapido: { abierto, enviar: bajaRapido } };
     this.mandar = sim.confiable((m) => a.recibir(this.canal, m, sim.ahora));
+    this.eco = new Eco(this.mandar);
     const subeRapido = sim.rapido((m) => { if (abierto()) a.recibirRapido(this.canal, m, sim.ahora); });
     this.visitante = new Visitante(sim.lista.length, this.mandar, { abierto, enviar: subeRapido });
     a.abrir(this.canal, sim.ahora);
@@ -114,7 +117,7 @@ class Invitado {
     sim.cadaMs.push((t) => {
       if (this.cortado) return;
       if (t % REPETIR === 0) this.visitante.repetir();
-      if (t % 1000 === 0) { this.mandar({ t: 'vivo' }); this.visitante.latido(); }
+      if (t % 1000 === 0) { this.mandar({ t: 'vivo' }); this.visitante.latido(); if (this.dentro) this.eco.latido(t); }
     });
   }
 
@@ -196,6 +199,16 @@ prueba('con pérdidas se cambia de nivel, se pausa, se entra con la partida empe
   assert.strictEqual(a.ultima!.js.length, 2);
   sim.host.esperar(); sim.pasar(1500);
   assert(a.esperando && !a.cortado);
+});
+
+prueba('el ping mide la ida y vuelta con la partida andando, en directo y sin canal rápido', () => {
+  const dice: string[] = [];
+  for (const rapido of [true, false]) for (const varia of [0, 80]) {
+    const { sim, g } = partida({ pierde: 0, varia, rapido }), ping = g.eco.ping(sim.ahora)!, ideal = 2 * DEMORA + varia;
+    assert(Math.abs(ping - ideal) <= (varia ? 45 : 3), `${ping} ms en vez de ${ideal}`);
+    dice.push(ping.toFixed(0));
+  }
+  return `(${dice.join(', ')} ms)`;
 });
 
 prueba('la última foto de la partida llega aunque se pierda casi todo', () => {

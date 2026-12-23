@@ -66,8 +66,8 @@
     <div id="copiar"><button id="copiar-codigo">Copiar código</button><button id="copiar-link">Copiar link</button></div>
     <h2>Tu color</h2>
     <div id="colores" role="group" aria-label="Tu color"></div>
-    <div id="extras"><button id="agregar-bot" class="chico solo-host">Agregar bot</button><button class="chico ver-logros" aria-haspopup="dialog">Logros</button></div>
     <p id="espera" role="status"></p>
+    <button class="chico ver-logros" aria-haspopup="dialog">Logros</button>
   </section>
   <section class="isla solo-host">
     <div id="mundos">
@@ -91,22 +91,30 @@
 <ul id="gente" aria-label="Jugadores"></ul>
 
 <header id="barra">
-  <strong id="titulo"></strong>
-  <span id="tiempo" aria-label="Tiempo del intento" hidden></span>
-  <button id="pausar">Pausa</button>
-  <span class="solo-host"><button id="reiniciar">Reiniciar</button><button id="volver">Sala</button></span>
+  <div id="cual">
+    <strong id="titulo"></strong>
+    <span id="tiempo" aria-label="Tiempo del intento" hidden></span>
+  </div>
+  <canvas id="estado" role="img" hidden></canvas>
+  <div id="mando">
+    <dl id="red"><dt>fps</dt><dd id="fps">-</dd><dt>ping</dt><dd id="ping">-</dd></dl>
+    <button id="pausar">Pausa</button>
+  </div>
 </header>
 <ul id="muertes" aria-label="Muertes de cada uno: en este nivel y en la sala"></ul>
-<canvas id="estado" role="img" hidden></canvas>
 <button id="salir">Menú</button>
 <div id="pausa" role="dialog" aria-labelledby="pausado" hidden>
   <div class="isla">
     <h2 id="pausado">Pausa</h2>
     <div id="en-pausa">
       <p id="pausador"></p>
-      <p id="accion" hidden></p>
       <button id="seguir" class="grande coral">Seguir</button>
-      <button id="configurar" class="chico">Configuración</button>
+      <div id="otras">
+        <button id="reiniciar" class="chico solo-host">Reiniciar</button>
+        <button id="configurar" class="chico">Configuración</button>
+        <button id="volver" class="chico solo-host">Sala</button>
+        <button id="menu" class="chico">Menú</button>
+      </div>
     </div>
     <div id="en-ajustes" hidden>
       <button id="cerrar-ajustes" class="chico">Volver</button>

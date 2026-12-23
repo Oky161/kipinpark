@@ -1,5 +1,6 @@
 // La sala y lo que viaja por la red.
 import assert from 'assert';
+import { Eco } from '../../game/src/red/eco';
 import { Reproductor } from '../../game/src/cliente/dibujo/reproductor';
 import { ColaTeclas } from '../../game/src/red/cola';
 import { Anfitrion, Canal, codigoPegado, Lector, leerPaquete, leerSala, limpiarCodigo, rechazo, Sala } from '../../game/src/red/sala';
@@ -116,6 +117,40 @@ prueba('cualquiera pausa, sin poder abusar', () => {
   assert.deepStrictEqual(s.pausas, [1, 2, 2]);
   assert.deepStrictEqual(leerPaquete({ k: 'pausa', de: 3 }, 5), { k: 'pausa', de: 3 });
   assert.strictEqual(leerPaquete({ k: 'pausa', de: 99 }, 5), null);
+});
+prueba('el host devuelve el eco tal cual, y solo a quien está en la sala', () => {
+  const s = sala(), g = s.sumar(), afuera = { recibido: [] as any[], enviar(m: unknown) { this.recibido.push(m); return true; }, cerrar() {} };
+  g.recibido.length = 0;
+  s.a.recibir(g as Canal, { t: 'eco', n: 7, extra: 'x' }, 0);
+  assert.deepStrictEqual(g.recibido, [{ t: 'eco', n: 7 }]);
+  for (const n of [0, -1, 1.5, NaN, 2 ** 60, '7', null, undefined, [7], { n: 7 }]) s.a.recibir(g as Canal, { t: 'eco', n }, 0);
+  assert.strictEqual(g.recibido.length, 1);
+  s.a.abrir(afuera as Canal, 0);
+  s.a.recibir(afuera as Canal, { t: 'eco', n: 1 }, 0);
+  assert.deepStrictEqual(afuera.recibido, []);
+});
+prueba('el ping se suaviza, va de a uno y no se deja engañar', () => {
+  const salen: any[] = [], e = new Eco((m) => salen.push(m)), vuelta = (sale: number, tarda: number) => { e.latido(sale); e.leer({ ...salen[salen.length - 1] }, sale + tarda); };
+  assert.strictEqual(e.ping(0), null);
+  vuelta(0, 40);
+  assert.strictEqual(e.ping(500), 40);
+  // Una demora suelta mueve poco el número.
+  vuelta(1000, 80);
+  assert.strictEqual(e.ping(1500), 50);
+  for (let i = 2; i < 40; i++) vuelta(i * 1000, 80);
+  assert(Math.abs(e.ping(39500)! - 80) < 1);
+  // Mientras no vuelve no sale otro, y el número crece con la espera.
+  e.latido(40000); e.latido(41000); e.latido(42000);
+  assert.strictEqual(salen.length, 41);
+  assert.strictEqual(e.ping(42000), 2000);
+  // Uno viejo, inventado o roto no cuenta.
+  for (const m of [salen[0], { t: 'eco', n: 99 }, { t: 'eco' }, { t: 'eco', n: 'x' }, null, 5]) e.leer(m, 42000);
+  assert.strictEqual(e.ping(42000), 2000);
+  e.leer(salen[40], 40080);
+  assert(e.ping(42000)! < 81);
+  // Repetido, tampoco.
+  e.leer(salen[40], 49000);
+  assert(e.ping(49000)! < 81);
 });
 prueba('los nombres quedan cortos y sin signos raros', () => {
   const s = sala();

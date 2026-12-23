@@ -5,7 +5,7 @@ import * as tunel from '../red/tunel';
 import { VERSION, VERSION_PUBLICA } from '../red/version';
 import { cargarFuente } from './dibujo/fuente';
 import { prepararChangelog } from './pantallas/changelog';
-import { $, avisar, mostrar } from './pantallas/comun';
+import { $, alTocar, avisar, mostrar } from './pantallas/comun';
 import { prepararConfiguracion } from './pantallas/configuracion';
 import { anotar } from './logros/guardado';
 import { actualizar, prepararInicio, revisarCodigo, ver } from './pantallas/inicio';
@@ -31,7 +31,8 @@ escucharPartida({
 escuchar(teclear);
 addEventListener('pagehide', () => { dejarCuenta(); cortar(); });
 document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) sonar('clic'); }, true);
-$('salir').onclick = () => { salir(''); ver('principal'); };
+// En la sala y en la pausa.
+for (const id of ['salir', 'menu']) alTocar(id, () => { salir(''); ver('principal'); });
 
 void cargarFuente();
 vestir();

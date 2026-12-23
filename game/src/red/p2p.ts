@@ -1,6 +1,7 @@
 // Conexión directa entre navegadores. PeerJS solo presenta a los jugadores; la partida no pasa por él.
 import { Peer, DataConnection } from 'peerjs';
 import { COLA_MAX, Conexion, ESPERA, Eventos, SILENCIO } from './conexion';
+import { Eco } from './eco';
 import { abrirRapido } from './rapido';
 import { Anfitrion, Canal, CanalRapido, LARGO_CODIGO, LETRAS, leerSala, limpiarCodigo, rechazo } from './sala';
 import { VERSION } from './version';
@@ -72,6 +73,7 @@ export function crear(nombre: string, ev: Eventos, intento = 0): Conexion {
     elegir: (n) => (otra ?? anfitrion).elegir(n),
     agregarBot: () => (otra ?? anfitrion).agregarBot(),
     sacar: (id) => (otra ?? anfitrion).sacar(id),
+    ping: () => null,
     publicar: (p) => (otra ? otra.publicar(p) : anfitrion.publicar(p, performance.now())),
     cerrar,
   };
@@ -86,10 +88,12 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
   let rapido: CanalRapido | null = null;
   const mandar = (m: unknown) => { if (con?.open) con.send(m); };
   const visitante = new Visitante(niveles, mandar, { abierto: () => !!rapido?.abierto(), enviar: (m) => !!rapido?.enviar(m) });
+  const eco = new Eco(mandar);
   const repeticion = setInterval(() => visitante.repetir(), REPETIR);
   const latido = setInterval(() => {
     mandar({ t: 'vivo' });
     visitante.latido();
+    if (dentro) eco.latido(performance.now());
     if (dentro && performance.now() - visto > SILENCIO) fallar('Se cortó la conexión con el host.');
   }, 1000);
   const limite = setTimeout(() => { if (!dentro) fallar('No se pudo conectar directo con el host. Puede que una de las dos redes lo bloquee.'); }, ESPERA);
@@ -116,6 +120,7 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
       if (no) fallar(no);
       else if (m.t === 'sala') { const s = leerSala(m.s); if (s) { dentro = true; ev.sala(s); } }
       else if (m.t === 'host' && dentro) partida(m.d);
+      else eco.leer(m, visto);
     });
     c.on('close', () => fallar('El host cerró la sala.'));
     c.on('error', () => fallar('Se cortó la conexión con el host.'));
@@ -125,6 +130,7 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
     teclas: (b) => { if (con?.open) visitante.teclas(b, performance.now()); },
     color: (c) => mandar({ t: 'color', c }),
     pausa: () => mandar({ t: 'pausa' }),
+    ping: () => eco.ping(performance.now()),
     elegir() {}, publicar() {}, agregarBot() {}, sacar() {}, cerrar,
   };
 }

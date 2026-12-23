@@ -1,4 +1,4 @@
-// La partida en pantalla: el lienzo de Phaser, el cartel del final, la pausa y el medidor de F3.
+// La partida en pantalla: el lienzo de Phaser, el cartel del final, la pausa, los fps y el ping, y el medidor de F3.
 import Phaser from 'phaser';
 import { Foto, jefeDe, Nivel } from '../../sim/mundo';
 import type { Sala } from '../../red/sala';
@@ -6,11 +6,11 @@ import { medidas } from '../dibujo/cuadro';
 import { Escena } from '../dibujo/escena';
 import { limpiarHud, pintarHud } from '../dibujo/hud';
 import { colorTexto } from '../dibujo/sprites';
-import { conBots, esElUltimo, jugando, laSala, losNiveles, pausar, persona, reiniciar, volverALaSala } from '../partida';
-import { nombreTecla } from '../teclas';
+import { conBots, esElUltimo, jugando, laSala, losNiveles, pausar, persona, ping, reiniciar, soyHost, volverALaSala } from '../partida';
 import { ganar, recordDe } from '../progreso';
 import { $, alTocar, mostrar } from './comun';
 import { ajustando, ajustar } from './configuracion';
+import { lienzoSenal } from './interfaz';
 import { rotulo } from './niveles';
 import { contarFoto, empezarCuenta } from './premio';
 
@@ -53,20 +53,6 @@ function resultado(f: Foto, n: Nivel): string {
   return `${ganan.length > 1 ? 'Empataron' : 'Ganó'} ${ganan.join(', ')}${tiempo}`;
 }
 
-/** Qué hace la tecla Acción en este nivel; vacío si no se usa. */
-function usoDeAccion({ reglas }: Nivel): string {
-  const gira = reglas?.girar === 'todos' ? 'dar vuelta a todos' : reglas?.girar ? 'darse vuelta' : '';
-  return !reglas?.mano ? gira : gira ? `agarrar, lanzar o ${gira}` : 'agarrar y lanzar';
-}
-/** En la pausa. En el juego lo dicen el tallo y, la primera vez de cada mundo, un cartel. */
-function explicarAccion(): void {
-  const n = jugando(), uso = n ? usoDeAccion(n) : '', baja = !!n?.mapa.some((f) => f.includes('-'));
-  const vuela = n?.reglas?.vuelo, suelta = n?.reglas?.mano;
-  const textos = [...(vuela ? [`${nombreTecla('saltar')}: aletear, también en el aire`] : []), ...(uso ? [`${nombreTecla('accion')}: ${uso}`] : []), ...(baja || suelta ? [`${nombreTecla('bajar')}: ${[baja && 'bajar', suelta && 'soltarse'].filter(Boolean).join(' o ')}`] : [])];
-  $('accion').hidden = !textos.length;
-  $('accion').textContent = textos.join('\n');
-}
-
 /** Cuánto queda el cartel de la fase nueva, en pasos. */
 const CARTEL_FASE = 110;
 /** La última fase vista y en qué paso empezó, si se la vio empezar. */
@@ -85,7 +71,6 @@ export function mostrarNivel(i: number): void {
   fase = { n: 0, desde: -CARTEL_FASE };
   limpiarHud(hud);
   $('cartel').textContent = '';
-  explicarAccion();
   mostrar('juego');
 }
 export function mostrarFoto(f: Foto): void {
@@ -100,9 +85,9 @@ export function mostrarFoto(f: Foto): void {
 /** Nombres y colores de los que juegan. */
 export const mostrarGente = (s: Sala) => escena.ponerGente(new Map(s.gente.map((g) => [g.id, g])));
 
-export function mostrarPausa(de: number, habia: boolean): void {
+export function mostrarPausa(de: number): void {
   // En la pausa se pueden cambiar las teclas.
-  if (!de) { ajustar(false); explicarAccion(); }
+  if (!de) ajustar(false);
   // Frena y suelta el reloj del dibujo: la pausa no cuenta como demora de la red.
   escena.pausar(!!de);
   $('pausa').hidden = !de;
@@ -110,6 +95,18 @@ export function mostrarPausa(de: number, habia: boolean): void {
   nombre.textContent = quien?.nombre ?? '';
   if (quien) nombre.style.color = colorTexto(quien.color);
   $('pausador').replaceChildren(...(quien ? ['La pidió ', nombre] : []));
+}
+
+/** Hasta cuántos ms de ping es bueno y hasta cuántos se aguanta. */
+const PING = [80, 160];
+/** En la barra: cuadros por segundo y ping. Lo bueno que es el ping se ve en el color y en cuántas rayitas tiene. */
+function pintarRed(): void {
+  const cuadros = escena.fps(), ms = ping(), nivel = ms === null ? 0 : ms <= PING[0] ? 3 : ms <= PING[1] ? 2 : 1;
+  $('fps').textContent = cuadros ? String(cuadros) : '-';
+  $('ping').textContent = soyHost() ? 'host' : ms === null ? '-' : String(Math.min(999, Math.round(ms)));
+  $('ping').dataset.nivel = String(nivel);
+  $('ping').title = soyHost() ? 'La partida corre en tu navegador' : 'Milisegundos de ida y vuelta hasta el host';
+  if (nivel) $('ping').append(lienzoSenal(nivel));
 }
 
 export function prepararJuego(): void {
@@ -124,7 +121,7 @@ export function prepararJuego(): void {
   alTocar('pausar', pausar);
   alTocar('seguir', pausar);
   alTocar('reiniciar', reiniciar);
-  $('volver').onclick = volverALaSala;
+  alTocar('volver', volverALaSala);
   // F3: medidor de rendimiento.
   const medidor = $('medidor');
   addEventListener('keydown', (e) => {
@@ -132,5 +129,5 @@ export function prepararJuego(): void {
     e.preventDefault();
     medidor.hidden = !medidor.hidden;
   });
-  setInterval(() => { if (!medidor.hidden) medidor.textContent = escena.medir(); }, 500);
+  setInterval(() => { if (!medidor.hidden) medidor.textContent = escena.medir(); if (document.body.dataset.pantalla === 'juego') pintarRed(); }, 500);
 }

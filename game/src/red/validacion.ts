@@ -63,6 +63,9 @@ export function leerSala(m: unknown): Sala | null {
   };
 }
 
+/** El número de un eco, o null si no es uno. Lo usan los dos lados. */
+export const leerEco = (m: unknown): number | null => (esObjeto(m) && m.t === 'eco' && entero(m.n, 1, Number.MAX_SAFE_INTEGER) ? m.n : null);
+
 export function leerPaquete(p: unknown, niveles: number): Paquete | null {
   if (!esObjeto(p)) return null;
   if (p.k === 'espera') return { k: 'espera' };
