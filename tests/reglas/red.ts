@@ -66,6 +66,23 @@ prueba('la sala admite 8, rechaza al noveno y reusa lugares', () => {
   s.sumar();
   assert.deepStrictEqual(s.gente().map((g) => g.id).sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
 });
+prueba('cada muerte se cuenta una vez, a quien murió, y se avisa en la pausa y al volver a la sala', () => {
+  const s = sala(), c = s.sumar(), n = niveles.find((q) => q.id.startsWith('01-'))!, m = new Mundo(n, [1, 2]);
+  const muertes = () => s.gente().map((g) => g.muertes), foto = (...muertos: number[]) => {
+    const f = m.foto();
+    s.a.publicar({ k: 'foto', f: { ...f, js: f.js.map((j) => ({ ...j, muerto: muertos.includes(j.id) })) } });
+  };
+  s.a.publicar({ k: 'nivel', n: 0 });
+  foto(); foto(2); foto(2); foto(2);
+  // Durante la partida no se manda.
+  assert.deepStrictEqual(muertes(), [0, 0]);
+  s.a.publicar({ k: 'pausa', de: 1 });
+  assert.deepStrictEqual(muertes(), [0, 1]);
+  assert.strictEqual(leerSala(c.recibido.filter((q) => q.t === 'sala').pop().s)!.gente[1].muertes, 1);
+  // Vuelve y cae otra vez; al reiniciar, quien seguía muerto arranca de cero.
+  foto(); foto(2); s.a.publicar({ k: 'nivel', n: 0 }); foto(1, 2); s.a.publicar({ k: 'espera' });
+  assert.deepStrictEqual(muertes(), [1, 3]);
+});
 prueba('el código se entiende pegado de cualquier forma', () => {
   for (const s of ['CAYCA2', 'cayca2', ' C A Y C A 2 ', 'C\nA\nY\nC\nA\n2', 'https://ejemplo.com/juego/?v=1&sala=CAYCA2#x',
     'CAYhttps://ejemplo.com/?sala=cayca2']) {

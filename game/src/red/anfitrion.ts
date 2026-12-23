@@ -46,10 +46,13 @@ export class Anfitrion {
   private elegido = -1;
   /** Cambia con cada nivel que empieza: una foto demorada de la partida anterior no se confunde con las nuevas. */
   private partida = 0;
+  /** Quiénes estaban muertos en la última foto, y si hay muertes que los demás todavía no saben. */
+  private muertos = new Set<number>();
+  private porContar = false;
 
   constructor(readonly codigo: string, nombre: string,
     private alCambiar: (s: Sala) => void, private alTeclear: (id: number, b: number) => void, private alPausar: (id: number) => void = () => {}) {
-    this.yo = { id: 1, nombre: limpiarNombre(nombre) || tukiAlAzar(), color: 0 };
+    this.yo = { id: 1, nombre: limpiarNombre(nombre) || tukiAlAzar(), color: 0, muertes: 0 };
   }
 
   private get gente(): Persona[] { return [this.yo, ...this.dentro.map((i) => i.persona!), ...this.bots]; }
@@ -78,7 +81,7 @@ export class Anfitrion {
   agregarBot(): void {
     const color = this.colorAlAzar();
     if (this.gente.length >= MAX || color === undefined) return;
-    this.bots.push({ id: this.idLibre(), nombre: NOMBRE_BOT, color, bot: true });
+    this.bots.push({ id: this.idLibre(), nombre: NOMBRE_BOT, color, muertes: 0, bot: true });
     this.anunciar();
   }
   /** Saca un bot o expulsa a una persona, que se entera por qué. */
@@ -125,7 +128,7 @@ export class Anfitrion {
       const id = this.idLibre();
       let color = 0;
       while (this.gente.some((g) => g.color === color)) color++;
-      i.persona = { id, nombre: nombre || this.nombreLibre(), color };
+      i.persona = { id, nombre: nombre || this.nombreLibre(), color, muertes: 0 };
       this.anunciar();
     } else if (m.t === 'teclas') this.teclear(i, m);
     else if (m.t === 'entera') i.base = i.confirmada = null;
@@ -178,8 +181,22 @@ export class Anfitrion {
     }
   }
 
+  /** Suma una a cada uno que murió desde la foto anterior. */
+  private contarMuertes(f: Foto): void {
+    for (const { id, muerto } of f.js) {
+      if (!muerto) { this.muertos.delete(id); continue; }
+      if (this.muertos.has(id)) continue;
+      this.muertos.add(id);
+      const g = this.gente.find((q) => q.id === id);
+      if (g) { g.muertes++; this.porContar = true; }
+    }
+  }
+
   publicar(p: Paquete, ahora = 0): void {
-    if (p.k === 'nivel') this.partida++;
+    if (p.k === 'nivel') { this.partida++; this.muertos.clear(); }
+    if (p.k === 'foto') this.contarMuertes(p.f);
+    // La cuenta se ve en la pausa y en la sala: mientras se juega no hace falta mandarla.
+    else if (this.porContar) { this.porContar = false; this.anunciar(); }
     if (p.k !== 'foto') {
       const d = p.k === 'nivel' ? { ...p, p: this.partida } : p;
       for (const i of this.dentro) {

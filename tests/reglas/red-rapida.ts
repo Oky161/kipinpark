@@ -229,7 +229,7 @@ prueba('el canal rápido frena abusos y datos inválidos', () => {
   a.abrir(c, 0);
   a.recibirRapido(c, { t: 'va', f: 0, s: 1, b: [1] }, 0); // todavía no se presentó
   a.recibir(c, { t: 'hola', nombre: 'Ana', v: VERSION }, 0);
-  for (const m of [{}, { t: 'va' }, { t: 'va', f: 'x', s: -1, b: [1] }, { t: 'va', f: 9, s: 1.5, b: [1] }, { t: 'va', f: 0, s: 1, b: [32] },
+  for (const m of [{}, { t: 'va' }, { t: 'va', f: 'x', s: -1, b: [1] }, { t: 'va', f: 9, s: 1.5, b: [1] }, { t: 'va', f: 0, s: 1, b: [64] },
     { t: 'va', f: 0, s: 40, b: Array(17).fill(1) }, { t: 'color', c: 5 }]) a.recibirRapido(c, m, 0);
   assert.deepStrictEqual(teclas, []);
   // Repetidos y desordenados: cada cambio cuenta una sola vez.

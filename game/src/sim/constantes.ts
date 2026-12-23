@@ -24,6 +24,9 @@ export const NIEBLA_ESPERA = 180;
 export const REAPARECE = 60;
 export const CEDE = 60;
 export const CAMARA_ESPERA = 180;
+/** La cámara que avanza se apura si están todos a menos de `borde` píxeles de su borde derecho. `tope`: casillas por segundo, menos de lo que se camina.
+ * `sube` y `baja`: en cuántos pasos llega a ese tope y vuelve a lo normal. */
+export const PRISA = { borde: 128, tope: 4.5, sube: 60, baja: 20 };
 /** Ancho de lo que se ve sin alejar la cámara. */
 export const ANCHO_VISTA = 384;
 /** Pasos que tiene que esperar la lámpara entre un pase y otro. */

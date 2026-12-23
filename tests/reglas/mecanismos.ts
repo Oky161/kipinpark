@@ -1,6 +1,6 @@
 // Botones, paredes, puentes, ascensores, plataformas, cintas y pisos.
 import assert from 'assert';
-import { DER, IZQ, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { BAJAR, DER, IZQ, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
 import { hacia, nada, pulso } from '../bots';
 import { mini } from '../escenas';
 import { correr, niveles, prueba } from '../marco';
@@ -82,6 +82,49 @@ prueba('el piso traspasable deja subir desde abajo y sostiene al que cae, a la c
     { B: { tipo: 'bloque', empuje: 1 }, O: { tipo: 'diana', canal: 'a' } }), [1]);
   correr(c, 200, nada);
   assert.deepStrictEqual([c.bloques[0].y + 32, c.pelotas[0].y + 10], [3 * T, 3 * T]);
+});
+prueba('Bajar cruza un piso traspasable por toque, y nada más', () => {
+  const m = new Mundo(mini(['..........LG', '............', 'P.----......', '............', '..----#.....', '............', '############']), [1, 2]);
+  const [j, q] = m.jugadores, pies = () => j.y + j.h;
+  Object.assign(j, { x: 3 * T, y: 2 * T - 14 }); Object.assign(q, { x: 9 * T, y: 6 * T - 14 });
+  correr(m, 5, nada);
+  assert.strictEqual(pies(), 2 * T);
+  // Mantenida baja uno solo; hay que volver a apretar.
+  correr(m, 60, (_m, _j, i) => (i ? 0 : BAJAR));
+  assert.deepStrictEqual([pies(), j.piso], [4 * T, true]);
+  correr(m, 1, nada); correr(m, 60, (_m, _j, i) => (i ? 0 : BAJAR));
+  assert.strictEqual(pies(), 6 * T);
+  // En el suelo no hace nada, y tampoco si lo sostiene además algo firme.
+  correr(m, 1, nada); correr(m, 20, () => BAJAR);
+  assert.strictEqual(pies(), 6 * T);
+  Object.assign(j, { x: 5 * T + 8, y: 4 * T - 14 });
+  correr(m, 1, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : BAJAR));
+  assert.strictEqual(pies(), 4 * T);
+});
+prueba('en "Ida y vuelta", con la pared abierta no se vuelve por la escalera', () => {
+  const nivel = niveles.find((n) => n.id.startsWith('64-'))!;
+  for (const abierta of [false, true]) {
+    const m = new Mundo(nivel, [1, 2]), pies = (i: number) => m.jugadores[i].y + m.jugadores[i].h;
+    m.jugadores.forEach((j, i) => Object.assign(j, { x: 2 * T + i * 14, y: 10 * T - j.h }));
+    if (abierta) for (const b of m.botones) if (b.canal === 'a') b.activo = true;
+    for (let t = 0; t < 400; t++) m.paso(new Map([1, 2].map((id) => [id, t % 20 ? 0 : BAJAR])));
+    assert.strictEqual(pies(0) > 12 * T, !abierta);
+  }
+});
+prueba('el ventilador muestra cuánto aire le queda después de soltar un botón con tiempo', () => {
+  const m = new Mundo(mini(['.....W....LG', 'P.b..W......', '############'],
+    { b: { tipo: 'boton', canal: 'a', requiere: 1, modo: 'tiempo', segundos: 2 }, W: { tipo: 'viento', dir: 'arriba', canal: 'a' } }), [1]);
+  const queda = () => m.foto().vientos[0].queda;
+  assert.strictEqual(queda(), null);
+  correr(m, 30, (_m, j) => hacia(j, 2 * T));
+  assert(m.vientos[0].activo && queda() === null);
+  correr(m, 40, () => IZQ);
+  const antes = queda()!;
+  assert(antes > 4 && antes <= 8);
+  correr(m, 60, nada);
+  assert.strictEqual(queda(), antes - 4);
+  correr(m, 60, nada);
+  assert(!m.vientos[0].activo && queda() === null);
 });
 prueba('se puede saltar al piso traspasable de encima y caer del cielo debajo de uno', () => {
   const m = new Mundo(mini(['..........LG', '............', '.---........', 'P...........', '.!..........', '####.#######'], {}, { reaparecer: true }), [1]);

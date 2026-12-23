@@ -316,7 +316,8 @@ export interface Foto {
   brotes: { de: number; dir: number; largo: number; trae: number }[] | null;
   /** `quieto`: alguien lo está mirando. */
   fantasmas: { x: number; y: number; quieto: boolean }[];
-  vientos: { x: number; y: number; w: number; h: number; dir: string; activo: boolean }[];
+  /** `queda`: cuánto le falta para apagarse, de 8 a 1, si lo prende un botón con tiempo que ya soltaron. */
+  vientos: { x: number; y: number; w: number; h: number; dir: string; activo: boolean; queda: number | null }[];
   gravedades: { x: number; y: number; w: number; h: number; fuerza: number; activo: boolean }[];
   impulsores: { x: number; y: number; w: number; h: number; dir: number; techo: boolean }[];
   giros: { x: number; y: number; w: number; h: number; arriba: boolean }[];

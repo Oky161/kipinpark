@@ -40,7 +40,7 @@ const apretado = (m: Mundo, canal: string) => m.botones.some((b) => b.canal === 
 const enIsla = (m: Mundo, j: Jugador) => {
   const isla = m.jugadores.filter((q) => q.x >= 41 * T).sort((a, b) => b.x - a.x), n = m.jugadores.length - 1;
   const lugares = [850, 837, 824, 771, 706, 693, 680];
-  if (n < 4) lugares[n - 1] = 771;
+  if (n < 5) lugares[n - 1] = 706;
   const x = lugares[isla.indexOf(j)];
   if (j.piso && pies(j) < 6 * T) return IZQ;
   return j.x < x - 20 ? brincar(m, j) : hacia(j, x);
@@ -140,12 +140,12 @@ const planes: Planes = {
     }, hasta: (m) => m.jugadores.slice(1).every((j) => j.piso && j.x >= 41 * T && !enIsla(m, j)) },
     { bot: (m, j, i) => {
       if (!i) return j.x >= 41 * T + 2 ? 0 : !j.piso ? DER : j.x < 34 * T + 2 ? DER : apretado(m, 'b') && j.x > 33 * T ? DER | pulso(m, SALTAR) : 0;
-      return j === cerca(m, 771) ? asomar(m, j, 771, 1, m.jugadores[0].piso && m.jugadores[0].x > 34 * T) : 0;
+      return j === cerca(m, 706) ? asomar(m, j, 706, 1, m.jugadores[0].piso && m.jugadores[0].x > 34 * T) : 0;
     }, hasta: (m) => m.jugadores[0].piso && m.jugadores[0].x >= 41 * T + 2 },
     { bot: (m, j) => {
       const [punta] = [...m.jugadores].sort((a, b) => b.x - a.x);
       if (j === punta) return j.x >= 60 * T ? hacia(j, 64 * T + 4) : !j.piso ? DER : j.x < 849 ? brincar(m, j) : apretado(m, 'c') ? DER | pulso(m, SALTAR) : 0;
-      return j === cerca(m, 706) ? asomar(m, j, 706, 1, punta.piso && punta.x >= 848) : 0;
+      return j !== [...m.jugadores].filter((q) => q !== punta).sort((p, q) => Math.abs(p.x - 771) - Math.abs(q.x - 771))[0] ? 0 : j.x < 47 * T - 4 ? brincar(m, j) : asomar(m, j, 771, 1, punta.piso && punta.x >= 848);
     }, hasta: (m) => m.botones.some((b) => b.fijo && b.activo) },
     { bot: (m, j, i) => (m.abierto || j.x > 53 * T ? avanzar(m, j, i) : brincar(m, j)), hasta: fin.hasta }],
   // Uno sostiene el botón, los demás cruzan y uno de ellos lo busca con el otro. En el segundo pozo se pasa de una plataforma a la otra.

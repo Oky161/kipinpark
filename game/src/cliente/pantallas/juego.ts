@@ -59,9 +59,10 @@ function usoDeAccion({ reglas }: Nivel): string {
   return !reglas?.mano ? gira : gira ? `agarrar, lanzar o ${gira}` : 'agarrar y lanzar';
 }
 function explicarAccion(): void {
-  const n = jugando(), uso = n ? usoDeAccion(n) : '';
-  $('accion').hidden = !uso;
-  $('accion').textContent = uso && `${nombreTecla('accion')}: ${uso}`;
+  const n = jugando(), uso = n ? usoDeAccion(n) : '', baja = !!n?.mapa.some((f) => f.includes('-'));
+  const textos = [...(uso ? [`${nombreTecla('accion')}: ${uso}`] : []), ...(baja ? [`${nombreTecla('bajar')}: bajar`] : [])];
+  $('accion').hidden = !textos.length;
+  $('accion').textContent = textos.join(' · ');
 }
 
 /** Cuánto queda el cartel de la fase nueva, en pasos. */

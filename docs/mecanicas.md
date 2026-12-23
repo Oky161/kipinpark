@@ -4,10 +4,11 @@ Ideas del género; no es un inventario verificado de ningún juego. El objetivo 
 
 ## Teclas
 
-Izquierda (A), derecha (D), saltar (Espacio), Interactuar (W) y Acción (E). Se cambian en Configuración.
+Izquierda (A), derecha (D), saltar (Espacio), Interactuar (W), Acción (E) y Bajar (S). Se cambian en Configuración.
 
 - **Interactuar:** entrar y salir del portal, soltar la habilidad, soltarse de quien lo lleva, bajar del vehículo y bajar rápido en `encastre`.
 - **Acción:** atraer y lanzar (`mano`) y dar vuelta la gravedad (`girar`). Con las dos reglas: si lleva a alguien, lo lanza; si hay alguien enfrente al alcance, lo atrae; si no, gira (con `mano` sola, el brote sale igual y erra). Si lleva a alguien y no hay lugar para lanzarlo, no pasa nada.
+- **Bajar:** cruzar hacia abajo el piso traspasable. Con la luz roja cuenta como moverse.
 
 ## Implementadas (v0.1)
 
@@ -47,7 +48,7 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 | `niebla` | casillas por segundo | el tragón, un monstruo que avanza desde la izquierda a partir de los 3 s y frena antes del portal |
 | `tiempo` | segundos | límite para terminar |
 | `reaparecer` | `true` | quien cae al vacío vuelve al segundo, cayendo del cielo sobre el último `!` que tocó, y conserva el farol. Las demás muertes reinician igual. Pide un pozo sin fondo. No se combina con `niebla` |
-| `camara` | `"grupo"`, `"propia"` o `{"avance": casillas por segundo}` | `grupo` es la normal: todos ven lo mismo y se aleja para que entren todos. `propia` sigue a cada uno; a oscuras siempre es así. `avance` se mueve sola desde los 3 s: nadie sale de cuadro, empuja al que se atrasa y espera al que está trabado. Con `reaparecer` se vuelve dentro del cuadro. No se combina con `oscuro` |
+| `camara` | `"grupo"`, `"propia"` o `{"avance": casillas por segundo}` | `grupo` es la normal: todos ven lo mismo y se aleja para que entren todos. `propia` sigue a cada uno; a oscuras siempre es así. `avance` se mueve sola desde los 3 s: nadie sale de cuadro, empuja al que se atrasa y espera al que está trabado. Si están todos cerca del borde de adelante acelera de a poco, hasta 4,5 casillas por segundo, y afloja apenas uno se atrasa. Con `reaparecer` se vuelve dentro del cuadro. No se combina con `oscuro` |
 | `compartido` | `true` | un solo personaje; las teclas se reparten y con más de 4 jugadores se repiten. Acción se reparte solo en los niveles con `mano` o `girar`: con 2 y 3 jugadores la lleva quien tiene Interactuar; con 4 o más, el cuarto y el octavo |
 
 ## Implementadas (tanda 3)
@@ -58,7 +59,7 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 | Erizo | `&` | invencible y mata siempre |
 | Fantasma | `?` | atraviesa todo hacia el más cercano; se queda quieto mientras alguien lo mire |
 | Caja de color | `bloque` con `dueno` | solo la empuja ese jugador (1 es el primero; si hay menos, se repiten) |
-| Ventilador | letra + `viento` | `dir`: `arriba`, `izq` o `der`; con `canal`, sopla solo si está activo |
+| Ventilador | letra + `viento` | `dir`: `arriba`, `izq` o `der`; con `canal`, sopla solo si está activo. Si lo prende un botón con tiempo, al soltarlo una barra muestra cuánto aire queda |
 | Rayo | letra + `rayo` | `prendido` y `apagado` en segundos, avisa medio segundo antes; o `canal` que lo apaga. Va a lo largo de su zona: acostado si es más ancha que alta. El zigzag quema solo la franja del medio, de 8 px. Acostado y sin parámetros queda siempre prendido |
 | Escudo | `)` | lo lleva quien lo toca; frena los tiros del lado al que mira |
 | Cambio de tamaño | letra + `tamano` | `a`: `chico`, `normal` o `grande`. Chico pasa por los huecos `=`; grande pesa y empuja por dos |
@@ -101,7 +102,7 @@ Se usa en Desde abajo, junto con el rayo acostado.
 
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
-| Piso traspasable | `-` | se cruza saltando desde abajo o de costado y sostiene a quien cae encima; no se puede bajar a través. También sostiene cajas, pelotas y bichos. Los tiros, ascensores y plataformas lo atraviesan. Uno a 2 casillas del suelo se alcanza de un salto. No cambia con la cantidad de jugadores ni al desconectarse alguien |
+| Piso traspasable | `-` | se cruza saltando desde abajo o de costado y sostiene a quien cae encima; Bajar lo cruza hacia abajo, un piso por toque, salvo que algo más lo sostenga. También sostiene cajas, pelotas y bichos. Los tiros, ascensores y plataformas lo atraviesan. Uno a 2 casillas del suelo se alcanza de un salto. No cambia con la cantidad de jugadores ni al desconectarse alguien |
 
 ## Implementadas (tanda 6)
 

@@ -25,13 +25,15 @@ export class Camara {
   get lejos(): number { return (this.vista?.w ?? VISTA.w) / VISTA.w; }
 
   /** `delta`: milisegundos reales desde el cuadro anterior. */
-  enfocar({ a, f, mezcla, nivel, foco, ahora }: Cuadro, dibujados: ReadonlyMap<number, Phaser.GameObjects.Image>, delta: number): Encuadre {
+  enfocar({ a, f, mezcla, nivel, foco, ahora }: Cuadro, lugares: ReadonlyMap<number, { x: number; y: number }>, delta: number): Encuadre {
     const { mapa, reglas } = nivel, avance = mezcla(a.camara, f.camara);
     const w = mapa[0].length * T, h = mapa.length * T;
     const propia = reglas?.camara === 'propia' || !!reglas?.oscuro;
-    const visibles = f.js.filter((j) => (propia ? j.id === foco?.id : !j.dentro && !j.muerto)).map((j) => dibujados.get(j.id)!);
+    const visibles = f.js.filter((j) => (propia ? j.id === foco?.id : !j.dentro && !j.muerto)).map((j) => lugares.get(j.id)!);
     let meta = this.vista ?? { x: w / 2, y: h / 2, w: VISTA.w };
-    if (avance >= 0) meta = { x: avance + VISTA.w / 2, y: h / 2, w: VISTA.w };
+    // Perdida la partida se queda donde estaba: tiene que verse quién murió.
+    if (f.fase === 'derrota' && this.vista) meta = this.vista;
+    else if (avance >= 0) meta = { x: avance + VISTA.w / 2, y: h / 2, w: VISTA.w };
     else if (visibles.length) {
       const xs = visibles.map((s) => s.x + ANCHO / 2), ys = visibles.map((s) => s.y + ALTO / 2);
       const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys);

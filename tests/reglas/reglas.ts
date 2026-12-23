@@ -1,7 +1,7 @@
 // Reglas que valen para todo el nivel.
 import assert from 'assert';
-import { ACCION, DER, IZQ, mando, Mundo, T, TECLAS } from '../../game/src/sim/mundo';
-import { nada } from '../bots';
+import { ACCION, BAJAR, DER, IZQ, mando, Mundo, T, TECLAS } from '../../game/src/sim/mundo';
+import { Bot, nada } from '../bots';
 import { mini } from '../escenas';
 import { correr, prueba } from '../marco';
 
@@ -19,9 +19,10 @@ prueba('la niebla y el tiempo hacen perder', () => {
   correr(niebla, 60, nada); correr(tiempo, 1, nada);
   assert.deepStrictEqual([niebla.fase, tiempo.fase], ['derrota', 'derrota']);
 });
+// Los pisos traspasables no se bajan con un personaje para todos: esa tecla no se reparte.
 prueba('con control compartido cada uno maneja solo sus teclas', () => {
   for (const accion of [false, true]) for (let n = 2; n <= 8; n++) {
-    const juntas = Array.from({ length: n }, (_, i) => mando(i, n, accion)), todas = accion ? TECLAS : TECLAS & ~ACCION;
+    const juntas = Array.from({ length: n }, (_, i) => mando(i, n, accion)), todas = TECLAS & ~BAJAR & ~(accion ? 0 : ACCION);
     assert.strictEqual(juntas.reduce((a, b) => a | b, 0), todas);
     assert(juntas.every((b) => b && b !== todas));
   }
@@ -72,6 +73,16 @@ prueba('la cámara que avanza frena al que se adelanta y empuja al que se atrasa
   // Hacia atrás tampoco se sale.
   correr(espera, 60, () => IZQ);
   assert(espera.fase === 'jugando' && espera.jugadores.every((j) => j.x >= espera.camara()));
+});
+prueba('la cámara se apura si están todos adelante y afloja si uno se atrasa', () => {
+  const armar = () => new Mundo(mini(['.'.repeat(158) + 'LG', 'P' + '.'.repeat(159), '#'.repeat(160)], {}, { camara: { avance: 1 } }), [1, 2]);
+  const avanza = (m: Mundo, bot: Bot) => { const antes = m.camara(); correr(m, 60, bot); return (m.camara() - antes) / T; };
+  const juntos = armar(), separados = armar();
+  correr(juntos, 500, () => DER); correr(separados, 500, (_m, _j, i) => (i ? DER : 0));
+  assert(avanza(juntos, () => DER) > 4 && Math.abs(avanza(separados, (_m, _j, i) => (i ? DER : 0)) - 1) < 0.01);
+  // Si se paran, vuelve sola a lo de siempre y nadie se cae del cuadro.
+  correr(juntos, 240, nada);
+  assert(Math.abs(avanza(juntos, nada) - 1) < 0.01 && juntos.jugadores.every((j) => j.x >= juntos.camara()));
 });
 prueba('si la cámara tira a alguien al pozo, vuelve dentro del cuadro', () => {
   const m = new Mundo(mini(['.'.repeat(58) + 'LG', 'P' + '.'.repeat(59), '#'.repeat(10) + '..' + '#'.repeat(48)], {},

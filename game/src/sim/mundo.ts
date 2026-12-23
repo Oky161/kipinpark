@@ -29,7 +29,7 @@ import type {
   Plataforma, Poder, Puente, Rampa, Rayo, Reglas, Roca, Tamano, Tiro, Vehiculo, Viento, Zona,
 } from './tipos';
 
-export { ACCION, DER, ENTRAR, IZQ, SALTAR, TECLAS } from './teclas';
+export { ACCION, BAJAR, DER, ENTRAR, IZQ, SALTAR, TECLAS } from './teclas';
 export { ALTO, ANCHO, ANCHO_VISTA, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 export { acostado } from './geometria';
 export { enFase, jefeDe } from './fases';
@@ -142,6 +142,8 @@ export class Mundo {
   extra = 0;
   /** Borde izquierdo de la cámara que avanza sola. */
   encuadre = 0;
+  /** Cuánto se apuró, de 0 (lo que dice el nivel) a 1 (lo más rápido). */
+  prisa = 0;
   mandos: Foto['mandos'] = [];
   encastre: Encastre | null = null;
 

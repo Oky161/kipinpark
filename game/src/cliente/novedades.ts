@@ -5,7 +5,7 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
-  { v: '1.11.4', cambios: [
+  { v: '1.11.5', cambios: [
     ['nuevo', 'Los bots saben jugar 17 niveles más, 36 en total: "Ascensor", "Pisos frágiles", "Puente con tiempo", "Cintas", "Plataforma con botón", "Puntos de control", "Ventiladores", "Escudo", "Pelota", "Una para cada uno", "Un reloj cada uno", "Cañones", "Rayos", "Aleteo", "No tocar", "El imán" y "Un tuki por el techo".'],
     ['nuevo', 'En "Ascensor" los bots salen cuando salís vos y, si te quedás abajo, vuelven a buscarte.'],
     ['nuevo', 'En "Aleteo" los bots vuelan por donde volaste vos.'],
@@ -13,6 +13,19 @@ export const NOVEDADES: Version[] = [
     ['nuevo', 'Los bots patean su pelota y agarran su reloj, sin tocar el tuyo.'],
     ['cambio', 'Cuando hay que juntarse en un botón o en un ascensor, los bots se acomodan en fila sin saltarse por encima.'],
     ['fix', 'Los bots ya no se quedan esperando antes de los pisos frágiles si entrás primero al portal.'],
+  ] },
+  { v: '1.11.4', cambios: [
+    ['nuevo', 'Los pisos finos ahora se bajan, con la S. Un piso por toque, y la tecla se cambia en Configuración.'],
+    ['nuevo', 'Contador de muertes de cada uno, en la sala y en la pausa.'],
+    ['nuevo', 'En la sala de otro ves tu medalla y tu mejor tiempo del nivel que elige el host.'],
+    ['cambio', 'Donde la cámara avanza sola, acelera si están todos cerca del borde de adelante y afloja si alguien se atrasa. Los tiempos de medalla de esos niveles se ajustaron.'],
+    ['cambio', '"Trasbordo en marcha" va un poco más rápido.'],
+    ['cambio', 'En "Relevo de aire" una barra muestra cuánto aire queda, y en el segundo tramo el primer botón prende el ventilador de atrás y el segundo, el de adelante.'],
+    ['cambio', 'En "Ida y vuelta" la escalera del principio se cierra al abrir la pared: hay que volver por otro lado.'],
+    ['ui', 'Si el nivel se reinicia caen todos: primero quien murió y enseguida el resto.'],
+    ['ui', 'Los enemigos derrotados pegan un salto y caen al vacío.'],
+    ['ui', 'Quien vuelve después de caerse entra desde el borde de arriba.'],
+    ['ui', 'El cañón apagado se ve apagado: gris, con el caño caído.'],
   ] },
   { v: '1.11.3', cambios: [
     ['nuevo', 'Los bots saben jugar 13 niveles más, 19 en total: "Caja pesada", "Botón de caja", "Semáforo", "A oscuras", "El tragón", "Poca gravedad", "Cruce largo", "Cámara en movimiento", "Cajas de colores", "Chicos y grandes", "Por turnos", "Liviano y pesado" y "Por el techo".'],

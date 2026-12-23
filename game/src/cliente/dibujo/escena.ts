@@ -5,6 +5,7 @@ import { escuchar } from '../sonido/oido';
 import { sonar } from '../sonido/sonidos';
 import { Camara } from './camara';
 import { Cuadro, Quien } from './cuadro';
+import { Bajas } from './bajas';
 import { Efectos } from './efectos';
 import { encastrar } from './encastrar';
 import { Fondo } from './fondo';
@@ -30,6 +31,7 @@ export class Escena extends Phaser.Scene {
   private gente: ReadonlyMap<number, Quien> = new Map();
   private fotos = new Reproductor();
   private efectos = new Efectos();
+  private bajas = new Bajas();
   /** Hasta qué foto ya se escuchó. */
   private oida: Foto | null = null;
   private cuadros: number[] = [];
@@ -83,6 +85,7 @@ export class Escena extends Phaser.Scene {
   private armar(n: Nivel): void {
     this.personajes.limpiar();
     this.efectos.limpiar();
+    this.bajas.limpiar();
     this.armarFase(n, 1, 2);
     this.camara.soltar();
   }
@@ -167,12 +170,14 @@ export class Escena extends Phaser.Scene {
     ascensores(c);
     pisos(c);
     banderines(c, this.postas);
-    this.personajes.dibujar(c, this.gente, this.camara.lejos);
+    const todos = this.personajes.caen(c);
+    this.personajes.dibujar(todos, this.gente, this.camara.lejos);
     // La cámara va detrás de los jugadores ya puestos, y el fondo, detrás de la cámara.
-    this.fondo.mover(this.camara.enfocar(c, this.personajes.tukis, this.game.loop.rawDelta), c.f.tick);
+    this.fondo.mover(this.camara.enfocar(todos, this.personajes.lugares, this.game.loop.rawDelta), c.f.tick);
+    this.bajas.dibujar(c);
     this.efectos.dibujar(c);
     flecha(c);
-    this.alumbrar(c);
+    this.alumbrar(todos);
     this.niebla.acechar(c);
     this.oscuridad.cubrir(c, c.foco && this.personajes.tukis.get(c.foco.id), this.farol);
   }

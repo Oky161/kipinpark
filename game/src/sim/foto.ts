@@ -3,7 +3,7 @@ import { PISO_AUSENTE, PISO_AVISO, T } from './constantes';
 import { cx } from './geometria';
 import { parte } from './nivel';
 import { Fino, fraccion, posado, quieta } from './sistemas/dibujo';
-import { quedan } from './sistemas/mecanismos';
+import { octavos, quedan } from './sistemas/mecanismos';
 import { leToca, oculto, resta } from './sistemas/reglas';
 import { fotoJefe } from './sistemas/jefe';
 import { pisaCarro } from './sistemas/vehiculo';
@@ -44,7 +44,7 @@ export function sacarFoto(m: Mundo): Foto {
     bichos: m.bichos.map((b) => ({ id: b.id, x: b.x + corre(b).x, y: b.y, dir: b.dir, clase: b.clase })),
     brotes: m.reglas.mano ? m.brotes.map(({ de, dir, largo, trae }) => ({ de, dir, largo, trae })) : null,
     fantasmas: m.fantasmas.map(({ x, y, quieto }) => ({ x, y, quieto })),
-    vientos: m.vientos.map(({ x, y, w, h, dir, activo }) => ({ x, y, w, h, dir, activo })),
+    vientos: m.vientos.map(({ x, y, w, h, dir, activo, canal }) => ({ x, y, w, h, dir, activo, queda: octavos(m, canal) || null })),
     gravedades: m.gravedades.map(({ x, y, w, h, fuerza, activo }) => ({ x, y, w, h, fuerza, activo })),
     impulsores: m.impulsores.map(({ x, y, w, h, vx, s }) => ({ x, y, w, h, dir: Math.sign(vx), techo: s < 0 })),
     giros: m.giros.map(({ x, y, w, h, arriba }) => ({ x, y, w, h, arriba })),

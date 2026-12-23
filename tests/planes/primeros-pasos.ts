@@ -91,9 +91,9 @@ const planes: Planes = {
     // El último en llegar quedó más cerca del ascensor.
     { bot: vuelta((m, j, k) => (pies(j) > 16 * T && j.x < 43 * T + 4 ? hacia(j, 43 * T + 2) || pulso(m, SALTAR) : hacia(j, 39 * T + 2 + k * 13)), nada), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope },
     { bot: vuelta((m, j, k) => hacia(j, 36 * T + 6 - (mitad(m) - 1 - k) * 13),
-      (m, j, k) => (m.puentes[1].firme ? hacia(j, 19 * T + 10 + k * 13) : 0)),
-      hasta: (m) => m.puentes[0].firme && m.jugadores.every((j) => pies(j) < 15 * T || j.x < 23 * T) },
-    { bot: vuelta(() => IZQ, (m, j, k) => (m.puentes[1].firme || j.x < 23 * T ? hacia(j, 19 * T + 10 + k * 13) : 0)), hasta: (m) => m.jugadores.every((j) => pies(j) > 15 * T || j.x < 29 * T) },
+      (m, j, k) => (m.puentes[2].firme ? hacia(j, 19 * T + 10 + k * 13) : 0)),
+      hasta: (m) => m.puentes[1].firme && m.jugadores.every((j) => pies(j) < 15 * T || j.x < 23 * T) },
+    { bot: vuelta(() => IZQ, (m, j, k) => (m.puentes[2].firme || j.x < 23 * T ? hacia(j, 19 * T + 10 + k * 13) : 0)), hasta: (m) => m.jugadores.every((j) => pies(j) > 15 * T || j.x < 29 * T) },
     { bot: (m, j, i) => {
       if (m.abierto) return avanzar(m, j, i);
       const [ultimo] = [...m.jugadores].sort((a, b) => a.x - b.x);

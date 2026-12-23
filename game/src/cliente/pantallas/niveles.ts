@@ -3,7 +3,8 @@ import { pintarMiniatura } from '../dibujo/piezas/miniatura';
 import { sabenJugar } from '../../bots/cerebro';
 import { lienzoTuki } from '../dibujo/sprites';
 import { conBots, empezar, laSala, losNiveles, marcarNivel } from '../partida';
-import { abierto, hechos, practicas, siguiente } from '../progreso';
+import { abierto, ganados, hechos, practicas, siguiente } from '../progreso';
+import type { Marca } from '../logros/datos';
 import { guardado } from '../logros/guardado';
 import { justo, NOMBRES } from '../logros/medallas';
 import { $ } from './comun';
@@ -26,6 +27,17 @@ export function rotulo(i: number): string {
   const n = losNiveles()[i];
   return n.modo ? n.nombre : `${numero(i)} ${n.nombre}`;
 }
+
+/** La medalla propia, si hay, y el mejor tiempo del nivel `i`. Nada si todavía no se ganó. */
+export function loMio(i: number): (Node | string)[] {
+  const n = losNiveles()[i];
+  if (!n || n.modo) return [];
+  const marca = guardado().marcas[n.id];
+  if (ganados().has(n.id)) return marca ? [...(marca.m ? [lienzoMedalla(marca.m)] : []), mejorDe(marca)] : ['Ya lo ganaste'];
+  return practicas().has(n.id) ? [lienzoPractica(), 'Práctica'] : [];
+}
+/** "Plata, 0:32,1 con 3": la medalla y el mejor tiempo, con cuántos eran. */
+const mejorDe = (marca: Marca) => `${marca.m ? `${NOMBRES[marca.m]}, ` : ''}${justo(marca.t)} con ${marca.n}`;
 
 /** En lugar del candado, en los que los bots no saben jugar. */
 function sinRobot(): HTMLCanvasElement { const c = lienzoTuki(7, true); c.className = 'sin-robot'; return c; }
@@ -63,8 +75,7 @@ function verMundo(m: number): void {
   }
   $('niveles').replaceChildren(...suyos.map((i) => {
     const b = document.createElement('button'), marca = marcas[niveles[i].id], libre = libres.includes(i), ganado = g.has(niveles[i].id), texto = document.createElement('span');
-    // La medalla y el mejor tiempo, con cuántos eran.
-    const mejor = marca && ganado ? `${marca.m ? `${NOMBRES[marca.m]}, ` : ''}${justo(marca.t)} con ${marca.n}` : '';
+    const mejor = marca && ganado ? mejorDe(marca) : '';
     const sinBots = !!saben && !saben(niveles[i].id), motivo = sinBots ? 'Todavía no se juega con bots' : 'Se abre al ganar el anterior';
     b.type = 'button';
     b.disabled = !libre;

@@ -1,6 +1,6 @@
 // Cuánto tarda el bot en cada nivel y qué límites pone el nivel. Lo corre `tools/tiempos.js`, repartido en varios hilos.
 import { ANCHO_VISTA, jefeDe, Mundo, Nivel, T, Tiempos } from '../game/src/sim/mundo';
-import { CAMARA_ESPERA, RELOJ_SUMA, VEL } from '../game/src/sim/constantes';
+import { CAMARA_ESPERA, PRISA, RELOJ_SUMA, VEL } from '../game/src/sim/constantes';
 import { CANTIDADES, limites } from '../game/src/cliente/logros/medallas';
 import type { Etapa } from './bots';
 import { completar, encastrarTodo } from './completar';
@@ -28,7 +28,7 @@ export function medir(id: string, n: number): number {
 function minimo(nivel: Nivel, n: number): number {
   const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1)), { camara, semaforo, turnos } = m.reglas;
   const camina = Math.abs(m.portal.x - m.inicio.x) / VEL / 60, esperas = [camina];
-  if (typeof camara === 'object') esperas.push(CAMARA_ESPERA / 60 + Math.max(0, m.portal.x - ANCHO_VISTA) / T / camara.avance);
+  if (typeof camara === 'object') esperas.push(CAMARA_ESPERA / 60 + Math.max(0, m.portal.x - ANCHO_VISTA) / T / Math.max(camara.avance, PRISA.tope));
   // Justo al terminar un verde ya no hace falta esperar el rojo.
   if (semaforo) esperas.push(camina + Math.max(0, Math.ceil(camina / semaforo.verde) - 1) * semaforo.rojo);
   if (turnos) {

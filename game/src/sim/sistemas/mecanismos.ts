@@ -31,10 +31,18 @@ export function activo(w: Mundo, canal: string): boolean {
     || (w.jefe !== null && prende(w.jefe, canal));
 }
 
+/** Los botones con tiempo de un canal, si los soltaron todos y todavía corren. */
+function corriendo(w: Mundo, canal: string): Boton[] {
+  const bs = w.botones.filter((b) => b.canal === canal && b.activo);
+  return bs.every((b) => b.dura && b.hay < b.pide) ? bs : [];
+}
 /** Segundos que le quedan a lo que depende de un botón con tiempo; 0 si no está corriendo. */
 export function quedan(w: Mundo, canal: string): number {
-  const bs = w.botones.filter((b) => b.canal === canal && b.activo);
-  return bs.length && bs.every((b) => b.dura && b.hay < b.pide) ? Math.ceil(Math.max(...bs.map((b) => b.queda)) / 60) : 0;
+  return Math.ceil(Math.max(0, ...corriendo(w, canal).map((b) => b.queda)) / 60);
+}
+/** Lo mismo en octavos de lo que dura, para lo que se apaga en menos de un segundo. */
+export function octavos(w: Mundo, canal: string): number {
+  return Math.ceil(Math.max(0, ...corriendo(w, canal).map((b) => b.queda / b.dura)) * 8);
 }
 
 function apretar(w: Mundo, b: Boton): void {
