@@ -16,6 +16,7 @@ Izquierda (A), derecha (D), saltar (Espacio), Acción (E) y Bajar (S). Se cambia
 |---|---|---|
 | Salto | siempre | un toque sube 1 casilla; manteniendo la tecla, 1,6, con 0,6 s en el aire. Se camina a 3,75 casillas por segundo |
 | Apilarse | siempre | quien lleva a otro encima no salta |
+| Altura que crece | `crece` en el nivel, no en `objetos` | una lista de `{"de", "a", "fila"}`: entre esas columnas se repite la fila, y lo que esté arriba (lámpara, semillas, compuerta) sube junto. Mide lo que se alcanza cuando todos menos uno hacen de escalera: 2 casillas con 2 o 3 jugadores, 3 con 4 a 6 y 4 con 7 u 8, bots incluidos. Uno solo no llega nunca. Si alguien se va, el nivel arranca de nuevo con la altura de los que quedan |
 | Farol y portal | `L` y `G` | el portal abre cuando llega el farol, que ahí desaparece; se entra y se sale con Saltar. El farol pasa al chocar con otro, con medio segundo de espera; si quedan pegados no vuelve a pasar hasta que se separen |
 | Botón | letra + `boton` | `canal`, `requiere`, `modo`: `mantener` o `fijo`. Muestra cuántos faltan. Con `requiere: "bloque"` solo lo aprieta una caja y muestra su dibujo; en los demás, la caja cuenta como uno |
 | Compuerta | letra + `compuerta` | `canal`. Con un botón `mantener` vuelve al soltarlo; con uno `fijo` (dos topes a los costados) queda abierta. No se cierra encima de nadie |

@@ -67,7 +67,7 @@ const planes: Planes = {
     }, hasta: (m) => !m.grietas.some((g) => g.y === 10 * T) },
     { bot: (m, j, i) => pasar(m, j, lugar(24, i)), hasta: (m) => m.compuertas[0].abierta },
     // El del casco rompe la ventana desde los hombros de otro.
-    escalar(42, (m) => m.compuertas[1].abierta, { meta: 48 * T + 8, quien: (m) => m.jugadores[m.jugadores.length - 1], espera: 3, lejos: true }), fin],
+    ...acompanan([escalar(42, (m) => m.compuertas[1].abierta, { meta: 48 * T + 8, quien: (m) => m.jugadores[m.jugadores.length - 1], espera: 3, lejos: true })]), fin],
   '48-todos-al-carro': [
     { bot: manejar([borde(32), [52 * T - 48 - 50, 52 * T - 48 - 36], borde(70)]), hasta: (m) => m.vehiculo!.x === 81 * T && !m.vehiculo!.vx },
     { bot: bajen, hasta: (m) => m.fase === 'victoria' }],

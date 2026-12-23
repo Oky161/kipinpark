@@ -104,13 +104,13 @@ export const brinca = (m: Mundo, j: Jugador, c: number, fin: number, rebota: boo
   const alto = pies(j) - 14;
   return SALTAR | ((j.vy < 0 && alto < 9 * T && j.x > (fin - 2.6) * T) || (alto < 7 * T - 10 && j.x > (fin - 2) * T) ? DER : hacia(j, b.x));
 };
-/** Pasan de a uno, cuando ya pasó una persona. */
+/** Pasan de a uno detrás de una persona: entran cuando el de adelante ya casi salió, y mientras tanto se acercan. */
 export const corral = (c: number, fin: number, rebota: boolean): Tramo => (m, j, e) => {
   if (j.x >= fin * T) return null;
-  const x = c * T, adentro = (q: Jugador) => q !== j && vivo(q) && q.x >= x + 1 && q.x < fin * T;
+  const x = c * T, casi = (rebota ? fin : fin - 2) * T, adentro = (q: Jugador) => q !== j && vivo(q) && q.x >= x + 1 && q.x < casi;
   if (j.x < x + 1) {
     const espera = x - 5 * T;
-    if (!m.abierto && !e.gente(m).some((q) => q.x > fin * T)) return e.seguir(m, j, 0, espera, Math.min(previa(m), espera));
+    if (!m.abierto && !e.gente(m).some((q) => q.x > casi)) return e.seguir(m, j, 0, espera, Math.min(previa(m), espera));
     if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
     const fila = m.jugadores.filter((q) => q !== j && vivo(q) && q.x < x + 1 && (q.x > j.x || (q.x === j.x && q.id < j.id))).length;
     // Tampoco entra si quedó alguien tan atrás que el borde lo frenaría en el medio.

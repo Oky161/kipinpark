@@ -17,6 +17,7 @@ import './reglas/sonidos';
 import './reglas/parpadeo';
 import './reglas/validar';
 import './reglas/saltos';
+import './reglas/escalera';
 import './reglas/habilidades';
 import './reglas/vehiculo';
 import './reglas/gravedad';

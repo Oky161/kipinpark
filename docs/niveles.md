@@ -7,6 +7,14 @@ Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `m
 - Una `rampa` ocupa un rectángulo tan ancho como alto (empinada) o del doble de ancho (suave), con suelo en toda su base.
 - Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad) o `"cuarto"` (y `"bloque"` en botones); se ajustan a los jugadores presentes.
 
+Lo que se pasa haciendo escalera va en `crece`, al lado de `mapa`, y el mapa lo dibuja para 2 jugadores (dos casillas de alto); con más, sube solo:
+
+```json
+"crece": [{"de": 48, "a": 51, "fila": 9}]
+```
+
+`de` y `a` son las columnas y `fila` la que se repite, contando desde 0: en una pared, la de abajo de todo; en una plataforma, la de aire de abajo. Hacen falta dos filas libres arriba en esas columnas. No se combina con pisos ni techos que sigan de largo por las columnas de al lado: la altura solo cambia ahí. Se revisa con 2, 4 y 8.
+
 Un jefe es un objeto más, `jefe`, con su lista `fases`. Con jefe, cualquier otro objeto puede llevar `fases` (en cuáles existe, contando desde 1), y una lista en un parámetro es un valor por fase. El detalle, en `mecanicas.md`. Cada fase se revisa como un nivel aparte. La forma de perder va en `muerte`: `"todo"`, `"fase"` o vidas del equipo, `{"vidas": 4, "mas": "mitad"}`.
 
 ```json
@@ -41,6 +49,8 @@ Dos trozos separados con la misma letra son un solo objeto, del rectángulo que 
 Al diseñar:
 - La cámara no se aleja: el grupo va junto, a 22 casillas como mucho de punta a punta, y ocho en fila ya ocupan unas 6. Un botón que se sostiene va a menos de 15 casillas de donde lo esperan los demás. Después de un paso que se hace de a uno, dejar lugar en piso firme para esperar al último. La regla `"camara": "grupo"` es solo para los niveles que separan al equipo a propósito; tienen que ser menos de un tercio de la campaña.
 - Si una pelota puede caer a un pozo, ponerlo cerca de donde empieza: vuelve al principio y hay que ir a buscarla.
+- Si algo se pasa por arriba y los demás también tienen que pasar, que sea con `crece`, y quien subió les abre desde el otro lado (una compuerta, un puente): los de la escalera no pueden subir. Si arriba solo está la lámpara o una semilla, no hace falta.
+- Una plataforma que crece va de piso fino (`-`), así no traba a nadie abajo, con lo de arriba a dos casillas y 12 de piso firme antes: la escalera de ocho ocupa tres y los que esperan, el resto. Después, tres casillas libres antes del portal.
 - `nombre` y `pista` dicen qué hay o qué hacer, en una frase simple. Sin frases motivacionales ni chistes.
 - Un botón de `mantener` no va en el camino hacia lo que activa: lo aprietan sin querer los que pasan.
 - No terminar la línea de tiro de un cañón donde el grupo hace fila.

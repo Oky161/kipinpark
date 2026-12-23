@@ -8,7 +8,7 @@ import { abierto, ganados, ganar, hechos, practicas, siguiente } from '../../gam
 import { Host } from '../../game/src/red/host';
 import { Anfitrion, Canal, hayBots, leerSala, MAX, rechazo, Sala } from '../../game/src/red/sala';
 import { VERSION } from '../../game/src/red/version';
-import { DER, IZQ, Mundo, Nivel, SALTAR, T } from '../../game/src/sim/mundo';
+import { DER, IZQ, Jugador, Mundo, Nivel, SALTAR, T } from '../../game/src/sim/mundo';
 import { enOrden, prueba } from '../marco';
 import { jugar, Persona, PERSONAS } from '../personas';
 
@@ -161,7 +161,7 @@ Object.assign(MEZCLAS, {
 });
 // Un rayo o una calavera reinicia a todos, y entre varias personas simuladas se empujan justo ahí.
 Object.assign(MEZCLAS, {
-  '24-rayos': COMUNES.filter(([n, b]) => n + b < 7 && n < 3 && !(n === 2 && b === 2)), '13-a-oscuras': COMUNES.filter(([n]) => n < 4), '07-la-ronda': COMUNES.filter(([n, b]) => n !== 2 || b !== 5), '33-no-tocar': COMUNES.filter(([n, b]) => n < 3 && n + b < 7 || n === 1),
+  '24-rayos': POCAS, '13-a-oscuras': COMUNES.filter(([n]) => n < 4), '33-no-tocar': COMUNES.filter(([n, b]) => n < 3 && n + b < 7 || n === 1),
   '73-un-tuki-por-el-techo': COMUNES.filter(([n]) => n < 4), '34-todo-junto': COMUNES.filter(([n]) => n < 3),
 });
 // Pasan de a uno: con tantos no alcanzan los tres minutos.
@@ -359,4 +359,16 @@ prueba('en Semáforo los bots se quedan quietos con la luz roja', () => {
     return m.senal() === 0 && m.jugadores[0].x < 12 * T ? DER : 0;
   });
   assert(rojos > 60 && !vidas && m.fase === 'jugando', `${rojos} pasos en rojo, ${vidas} caídos, ${m.fase}`);
+});
+
+prueba('en Desde abajo el bot sube detrás de la persona, sin esperar a que llegue ni adelantarse', () => {
+  const nivel = enOrden().find((n) => n.id === '38-desde-abajo')!, por = PERSONAS[nivel.id]['sostiene el botón'];
+  let juntos = 0;
+  jugar(nivel, nivel.id, por, 1, 1, 1, 2000, 2, (m) => {
+    const [yo, bot] = m.jugadores, sube = (j: Jugador) => j.x > 11 * T && j.x < 17 * T - 8 && j.y + j.h < 10 * T;
+    if (sube(yo) && bot.x > 13 * T) juntos++;
+    // Dos escalones atrás, y nunca primero.
+    if (sube(yo) && sube(bot) && yo.piso && bot.piso) assert(yo.y < bot.y, `el bot la pasó en el tick ${m.tick}`);
+  });
+  assert(juntos > 20, `subieron a la vez ${juntos} pasos`);
 });

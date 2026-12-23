@@ -150,7 +150,8 @@ export const bichos: Tramo = (m, j, e) => {
     const [a, c] = corral(m, b);
     if (j.x + j.w > a - T && j.x < c) return cazar(m, j);
     if (j.x >= c) continue;
-    if (e.gente(m).some((q) => q.x > c) && e.toma('caza', j, e.suyos(m).filter((q) => q.x < c).sort((p, q) => q.x - p.x))) return cazar(m, j);
+    // O lo dejó atrás sin pisarlo: con los dos en un corral largo, no va a volver.
+    if (e.gente(m).some((q) => q.x > c || (q.piso && q.x > b.x + 4 * T && q.x > a + 4 * T)) && e.toma('caza', j, e.suyos(m).filter((q) => q.x < c).sort((p, q) => q.x - p.x))) return cazar(m, j);
     if (e.gente(m).some((q) => q.x > a - 6 * T)) return e.seguir(m, j, 0, a - 3 * T);
   }
   return null;

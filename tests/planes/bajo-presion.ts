@@ -47,7 +47,7 @@ const planes: Planes = {
       if (j.piso && ((borde - j.x < 2.5 * T && borde < m.ancho) || (pozo && lleno))) return 0;
       return avanzar(m, j, i);
     }), hasta: fin.hasta }],
-  '13-a-oscuras': acompanan([{ bot: (m, j, i) => llegar(m, j, lugar(32, i)), hasta: (m) => m.compuertas[0].abierta }, escalar(63, (m) => m.farol.de >= 0), fin]),
+  '13-a-oscuras': [...acompanan([{ bot: (m, j, i) => llegar(m, j, lugar(32, i)), hasta: (m) => m.compuertas[0].abierta }]), ...acompanan([escalar(63, (m) => m.farol.de >= 0)], 14, 43), fin],
   '31-contra-reloj': acompanan([...escalon(31), fin]),
   // Uno se sube a otro para pasar la puerta, y el último sostiene el puente.
   '14-se-viene-la-niebla': [

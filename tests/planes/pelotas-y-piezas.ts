@@ -153,7 +153,7 @@ const planes: Planes = {
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? (j.x < 16 * T + 4 ? DER : 0) : 0), hasta: (m) => m.botones[0].activo },
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? 0 : pasar(m, j, (31 + i) * T)), hasta: (m) => m.jugadores.slice(0, -1).every((j) => j.x > 29 * T && j.piso) },
     { bot: (m, j, i) => (i === m.jugadores.length - 1 && m.pelotas[0].x < 27 * T ? conducir(m, j, m.pelotas[0], 1) : 0), hasta: (m) => m.pelotas[0].x > 27 * T && m.pelotas[0].vy === 0 },
-    { bot: (m, j, i) => (i === m.jugadores.length - 2 && m.pelotas[0] ? conducir(m, j, m.pelotas[0], 1) : 0), hasta: (m) => m.dianas[0].activo }, escalar(48, (m) => m.farol.de >= 0), fin],
+    { bot: (m, j, i) => (i === m.jugadores.length - 2 && m.pelotas[0] ? conducir(m, j, m.pelotas[0], 1) : 0), hasta: (m) => m.dianas[0].activo }, ...acompanan([escalar(48, (m) => m.farol.de >= 0)]), fin],
   // Uno solo patea.
   '35-ladrillos': acompanan([{ bot: (m, j, i) => (i === m.jugadores.length - 1 ? patear(m, j, m.pelotas[0], 1) : 0),
     hasta: (m) => m.ladrillos.filter((l) => l.grupo === 'b').length < 2 },
