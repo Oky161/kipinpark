@@ -1,12 +1,12 @@
 // El nivel en chiquito, para elegirlo en la sala.
-import { Mundo, Nivel, T, acostado, cuelga, jefeDe, rampasDe } from '../../../sim/mundo';
+import { CINTAS, Mundo, Nivel, T, acostado, cuelga, jefeDe, rampasDe } from '../../../sim/mundo';
 import { LADO } from '../../../sim/encastre';
 import { SUELTOS, hex, pintarEn, tinte } from '../sprites';
 import { G, Pintor, r } from './comun';
 import { pintarCelda, pintarTablero } from './encastrar';
 import { ARBOL, FONDO, pintarArbol, pintarBandera, pintarLomas, pintarRampa, pintarTerreno } from './fondo';
 import { TONO_GRAVEDAD, flechasGravedad, pintarGiro, pintarGravedad, pintarImpulsor, pintarVentilador } from './gravedad';
-import { pintarAscensor, pintarBoton, pintarCajon, pintarCinta, pintarCompuerta, pintarHongo, pintarLosa, pintarMarco,
+import { pintarAscensor, pintarBoton, pintarCajon, pintarCinta, pintarCompuerta, pintarHongo, pintarLosa, pintarMarco, PUNTO,
   pintarPasable, pintarPiso, pintarPlataforma, pintarPuente } from './mecanismos';
 import { pintarBicho, pintarCanon, pintarEmisor, pintarProhibido, zigzag } from './peligros';
 import { pintarMuro, pintarOjo, pintarRodador } from './jefe';
@@ -60,7 +60,7 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   for (const q of f.giros) en(pintarGiro(q.arriba), q.x, q.y, q.w, q.h);
   mapa.forEach((fila, a) => [...fila].forEach((c, b) => {
     const x = b * T, y = a * T, techo = '^S_'.includes(c) && cuelga(n, a, b);
-    if (c === '<' || c === '>') en(pintarCinta(0), x, y, T, 7);
+    if (c in CINTAS) { en(pintarCinta, x, y, T, 7); for (const k of [0, PUNTO.cada]) r(g, hex(PUNTO.color), x + k, y + 2, PUNTO.lado, PUNTO.lado); }
     else if (c === '^') en((h) => pintarEn(h, SUELTOS.espina, 0, 0), x, techo ? y : y + 8, T, 8, false, techo);
     else if (c === 'S') en(pintarHongo, x, techo ? y : y + 6, T, 10, false, techo);
     else if (c === '_') { en(pintarProhibido, x, techo ? y : y + 10, T, 6, false, techo); suelto('calavera', x + 3, techo ? y + 8 : y); }

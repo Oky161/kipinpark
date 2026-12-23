@@ -2,7 +2,7 @@
 // Nada de esto empieza sin una persona: ella empuja primero, pisa el botón primero o elige de qué lado va.
 import { contacto } from '../sim/sistemas/bloques';
 import { PISO_AUSENTE, PISO_AVISO } from '../sim/constantes';
-import { Jugador, Mundo, SOLIDOS, turnoDe } from '../sim/mundo';
+import { CINTAS, Jugador, Mundo, SOLIDOS, turnoDe } from '../sim/mundo';
 import type { Bloque, Caja } from '../sim/tipos';
 import { hacia, lleva, pulso } from './andar';
 import { escalera, torre } from './torre';
@@ -236,7 +236,7 @@ function obedece(m: Mundo, j: Jugador, pide: number): number {
   const s = m.senal(), celda = (x: number) => m.nivel.mapa[Math.floor((pies(j) + 2) / T)]?.[Math.floor(x / T)] ?? '.';
   const fragil = m.pisos.some((p) => p.y === pies(j) && p.x < j.x + j.w && j.x < p.x + T);
   // Los pisos frágiles y las cintas no esperan: ahí sigue hasta el último momento.
-  if (s === 2 || (s === 1 && j.piso && !fragil && !'<>'.includes(celda(j.x + 6)))) return 0;
+  if (s === 2 || (s === 1 && j.piso && !fragil && !(celda(j.x + 6) in CINTAS))) return 0;
   const s1 = pide & IZQ ? -1 : 1, pie = celda(s1 < 0 ? j.x : j.x + j.w - 1), sigue = celda(s1 < 0 ? j.x - 6 : j.x + j.w + 6);
   // Los pisos frágiles, enteros y sin saltar por encima de nadie: si no, cae por donde pasó otro.
   if (sigue === '~' && j.piso && pide & (IZQ | DER) && pie !== '~') {
@@ -271,7 +271,8 @@ export const resorte: NonNullable<Propio['antes']> = (m, j) => {
 export const plataforma = (borde: number, otra: number): NonNullable<Propio['antes']> => (m, j, e) => {
   const p = m.plataformas[0], fin = borde * T;
   if (j.x > otra * T) return null;
-  if (!e.gente(m).some((q) => q.x > fin - 4)) return e.seguir(m, j, 0, fin - 34, previa(m));
+  // Con la puerta abierta cruza igual: las personas pueden haber entrado ya.
+  if (!m.abierto && !e.gente(m).some((q) => q.x > fin - 4)) return e.seguir(m, j, 0, fin - 34, previa(m));
   if (j.piso && j.x + j.w < fin && e.sobre(m, j)) return e.despejar(m, j);
   const arribaDe = m.jugadores.filter((q) => q !== j && q.x + q.w > p.x && q.x < p.x + p.w && q.x + q.w > fin && q.x < otra * T);
   if (j.x + j.w > fin + 4) {

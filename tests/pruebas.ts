@@ -9,6 +9,7 @@ import './reglas/reglas';
 import './reglas/accion';
 import './reglas/brote';
 import './reglas/movimiento';
+import './reglas/cintas';
 import './reglas/red';
 import './reglas/red-rapida';
 import './reglas/sonidos';

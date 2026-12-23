@@ -94,7 +94,8 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
   const si = (mal: boolean, que: string) => (mal ? [que] : []);
   switch (o.tipo) {
     case 'plataforma': return si(!o.dx === !o.dy, 'necesita dx o dy, uno solo');
-    case 'canon': return si(area !== 1 || !(o.cada > 0), 'tiene que ocupar una casilla y tener cada > 0');
+    case 'canon': return [...si(area !== 1 || !(o.cada > 0), 'tiene que ocupar una casilla y tener cada > 0'),
+      ...si(o.vel !== undefined && !(o.vel >= 0.5 && o.vel <= 3), 'necesita vel de 0.5 a 3')];
     case 'rayo': return si(!o.canal && !o.apagado && z.h >= z.w, 'necesita apagado o canal: si no, nunca se puede cruzar');
     case 'tamano': return si(!TAMANOS[o.a], 'tiene un tamaño desconocido');
     case 'semilla': return si(!(Number.isInteger(o.dueno) && o.dueno >= 1 && o.dueno <= 8), 'necesita dueno, de 1 a 8');

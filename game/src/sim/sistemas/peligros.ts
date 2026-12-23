@@ -1,5 +1,5 @@
 // Bichos, tiros, rayos, fantasmas y obstáculos de la oleada: cómo se mueven y qué mata a quien lo toca.
-import { ANCHO_VISTA, HUECO, LENTO, NIEBLA_ESPERA, T, TIRO } from '../constantes';
+import { ANCHO_VISTA, HUECO, LENTO, NIEBLA_ESPERA, T } from '../constantes';
 import { cx, cy, filo, toca } from '../geometria';
 import { cosas, paredEn, sigue } from './choques';
 import { cinta } from './cintas';
@@ -35,7 +35,7 @@ function moverBichos(w: Mundo, objetos: Movil[]): void {
     if (b.vuelo) continue;
     if (va) { if (sigue(w, b, b.dir, objetos)) correrDibujo(w, b, b.dir * va); continue; }
     // Si lo frena algo sobre una cinta que lo empuja para ahí, se queda: dándose vuelta no llegaría a ningún lado.
-    if (!sigue(w, b, b.dir, objetos)) { if (cinta(w, b) !== b.dir) b.dir = -b.dir; } else b.x += b.dir;
+    if (!sigue(w, b, b.dir, objetos)) { if (Math.sign(cinta(w, b)) !== b.dir) b.dir = -b.dir; } else b.x += b.dir;
   }
 }
 
@@ -43,9 +43,9 @@ function moverBichos(w: Mundo, objetos: Movil[]): void {
 function dispararCanones(w: Mundo, cerrado: (c: Caja) => boolean): void {
   for (const c of w.canones) {
     c.apagado = !!c.canal && activo(w, c.canal);
-    if (!c.apagado && w.tick % c.cada === 0) w.tiros.push({ id: w.tirados++, dir: c.dir, x: c.dir > 0 ? c.x + c.w : c.x - 8, y: c.y + 5, w: 8, h: 6 });
+    if (!c.apagado && w.tick % c.cada === 0) w.tiros.push({ id: w.tirados++, dir: c.dir, x: c.dir > 0 ? c.x + c.w : c.x - 8, y: c.y + 5, w: 8, h: 6, vel: c.vel });
   }
-  for (const t of w.tiros) t.x += t.dir * (t.vel ?? TIRO);
+  for (const t of w.tiros) t.x += t.dir * t.vel;
   const escudos = w.escudos.filter((e) => e.de);
   w.tiros = w.tiros.filter((t) => !cerrado(t) && !escudos.some((e) => toca(t, e)));
 }

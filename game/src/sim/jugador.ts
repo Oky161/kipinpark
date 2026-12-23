@@ -5,6 +5,7 @@ import {
 import { cx, toca } from './geometria';
 import { viene } from './sistemas/brote';
 import { enCuadro } from './sistemas/camara';
+import { impulso } from './sistemas/cintas';
 import { afuera, apoya, libre, ocupado } from './sistemas/choques';
 import { cuerdaDeja } from './sistemas/cuerda';
 import { alcanzaFarol } from './sistemas/farol';
@@ -132,6 +133,8 @@ function caminar(w: Mundo, j: Jugador, llevado: boolean): void {
   const s = llevado || j.cuelga || j.tiro || j.envion ? 0 : (e & DER ? 1 : 0) - (e & IZQ ? 1 : 0);
   if (w.reglas.energia && s) w.gasto++;
   j.andando = s !== 0;
+  // Recién apoyado ya no: ahí manda lo que pisa.
+  if (j.inercia && !llevado && !j.cuelga && (j.vy * j.s < 0 || libre(w, j, 0, j.s))) { derivar(w, j, s); return; }
   if (s) {
     j.dir = s;
     j.restoX += s * VEL;
@@ -150,10 +153,23 @@ function caminar(w: Mundo, j: Jugador, llevado: boolean): void {
   } else j.restoX = 0;
 }
 
+/** En el aire, a lo que camina se le suma lo que trae de la cinta. Una pared o un compañero se lo sacan. */
+function derivar(w: Mundo, j: Jugador, s: number): void {
+  if (s) j.dir = s;
+  j.restoX += s * VEL + j.inercia;
+  while (Math.abs(j.restoX) >= 1) {
+    const d = Math.sign(j.restoX);
+    if (!enCuadro(w, j, d) || !cuerdaDeja(w, j, d, 0)) { j.restoX = 0; return; }
+    if (!moverX(w, j, d)) { if (s === d) golpear(w, j, s, 0); j.restoX = 0; j.inercia = 0; return; }
+    j.restoX -= d;
+  }
+}
+
 /** ¿Está en el piso, y puede saltar? */
 function apoyarse(w: Mundo, j: Jugador, yaSeSabe: boolean): void {
   j.piso = j.vy * j.s >= 0 && !libre(w, j, 0, j.s);
   if (j.piso || j.cuelga) j.envion = 0;
+  if (w.cintas && (j.piso || j.cuelga)) j.inercia = j.cuelga ? 0 : impulso(w, j);
   // Recién apoyado en la resbalosa todavía no se sabe si algo lo frena: tampoco puede saltar.
   if (!yaSeSabe && w.rampas.length && resbalon(w, j)) j.resbala = true;
   j.coyote = j.resbala ? 0 : j.piso ? COYOTE : Math.max(0, j.coyote - 1);
@@ -176,6 +192,7 @@ function saltar(w: Mundo, j: Jugador, envion: number): void {
   j.salto = vuelo ? 0 : Math.abs(j.vy);
   // Quien salta desde arriba de uno que vuela conserva el envión; un aleteo lo corta.
   j.envion = envion;
+  if (envion || vuelo) j.inercia = 0;
   if (energia) w.gasto += SALTO_CUESTA;
 }
 
@@ -211,7 +228,7 @@ function pisarBicho(w: Mundo, j: Jugador): Bicho | undefined {
   if (!b.clase) w.bichos = w.bichos.filter((q) => q !== b);
   else while (toca(j, b) && subir(w, j));
   j.vy = b.clase && w.teclas(j) & SALTAR ? -REBOTE_ALTO : -REBOTE;
-  j.restoY = 0; j.coyote = 0; j.buffer = 0; j.envion = 0; j.salto = 0;
+  j.restoY = 0; j.coyote = 0; j.buffer = 0; j.envion = 0; j.inercia = 0; j.salto = 0;
   return b;
 }
 
@@ -239,9 +256,9 @@ function juntar(w: Mundo, j: Jugador, nuevo: number): void {
 
 /** Resortes e impulsores. */
 function despegar(w: Mundo, j: Jugador): void {
-  if (j.vy * j.s >= 0 && w.resortes.some((r) => r.s === j.s && toca(j, r))) { j.vy = -RESORTE * j.s; j.restoY = 0; j.coyote = 0; j.envion = 0; j.salto = 0; }
+  if (j.vy * j.s >= 0 && w.resortes.some((r) => r.s === j.s && toca(j, r))) { j.vy = -RESORTE * j.s; j.restoY = 0; j.coyote = 0; j.envion = 0; j.inercia = 0; j.salto = 0; }
   const lanza = j.vy * j.s >= 0 ? w.impulsores.find((q) => q.s === j.s && toca(j, q) && cx(j) >= q.x && cx(j) <= q.x + q.w) : undefined;
-  if (lanza) Object.assign(j, { vy: -lanza.vy * j.s, envion: lanza.vx, dir: Math.sign(lanza.vx),
+  if (lanza) Object.assign(j, { vy: -lanza.vy * j.s, envion: lanza.vx, inercia: 0, dir: Math.sign(lanza.vx),
     restoX: 0, restoY: 0, coyote: 0, buffer: 0, tiro: 0, salto: 0 });
 }
 
@@ -252,6 +269,6 @@ function entrar(w: Mundo, j: Jugador, nuevo: number): boolean {
   if (!w.abierto || !(nuevo & SALTAR) || w.jugadores.some((q) => q.en === j.id)) return false;
   soltarPoder(w, j);
   // El salto que abrió la puerta no sigue: adentro queda quieto.
-  Object.assign(j, { dentro: true, envion: 0, vy: 0, salto: 0, buffer: 0, coyote: 0, restoX: 0, restoY: 0 });
+  Object.assign(j, { dentro: true, envion: 0, inercia: 0, vy: 0, salto: 0, buffer: 0, coyote: 0, restoX: 0, restoY: 0 });
   return true;
 }

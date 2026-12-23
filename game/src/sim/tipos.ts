@@ -15,7 +15,9 @@ type Pieza =
   | { tipo: 'ascensor'; carga: Cantidad; sube: number; traba?: boolean }
   | { tipo: 'puente'; canal: string }
   | { tipo: 'plataforma'; dx?: number; dy?: number; canal?: string }
-  | { tipo: 'canon'; dir: 'izq' | 'der'; cada: number; canal?: string }
+  | { tipo: 'canon'; dir: 'izq' | 'der'; cada: number; canal?: string;
+    /** Píxeles por paso de sus tiros con 2 jugadores; con más afloja un poco. */
+    vel?: number }
   | { tipo: 'viento'; dir: 'arriba' | 'izq' | 'der'; canal?: string }
   | { tipo: 'rayo'; prendido?: number; apagado?: number; canal?: string }
   | { tipo: 'tamano'; a: Tamano }
@@ -182,6 +184,8 @@ export interface Jugador extends Cuerpo {
   lejos: number; alza: number;
   /** Píxeles por paso hacia un costado mientras vuela por un impulsor; 0 si no. */
   envion: number;
+  /** Píxeles por paso que se lleva en el aire de la cinta de la que salió; en el piso, los de lo que lo lleva. */
+  inercia: number;
   /** Pasos que le quedan a su reloj (regla `relojes`). */
   queda: number;
   /** Va arriba del vehículo; -1 si se bajó y todavía lo está tocando. */
@@ -216,9 +220,9 @@ export interface Boton extends Caja {
 export interface Compuerta extends Caja { canal: string; abierta: boolean }
 export interface Puente extends Caja { canal: string; firme: boolean }
 export interface Plataforma extends Caja { tipo: 'plataforma'; eje: 'x' | 'y'; desde: number; hasta: number; canal: string; ida: boolean; pausa: number }
-export interface Canon extends Caja { dir: number; cada: number; canal: string; apagado: boolean }
-/** `vel`: píxeles por paso, si no es la de siempre. */
-export interface Tiro extends Caja { id: number; dir: number; vel?: number }
+export interface Canon extends Caja { dir: number; cada: number; vel: number; canal: string; apagado: boolean }
+/** `vel`: píxeles por paso. */
+export interface Tiro extends Caja { id: number; dir: number; vel: number }
 /** Clase 0: se lo pisa y desaparece. 1: gomoso, invencible, rebota al pisarlo. 2: erizo, invencible y mortal por todos lados. */
 export interface Bicho extends Caja { id: number; dir: number; clase: number;
   /** Viene por el aire, soltado por el jefe. */

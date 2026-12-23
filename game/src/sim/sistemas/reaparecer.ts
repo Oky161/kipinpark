@@ -46,7 +46,7 @@ export function revivir(w: Mundo): void {
     const c = { x: p.x + 2, y: p.y + T - ALTO, w: ANCHO, h: ALTO };
     alCielo(w, c);
     if (ocupado(w, c, [j])) { j.muerto = 1; continue; }
-    Object.assign(j, { ...c, vy: 0, restoX: 0, restoY: 0, buffer: 0, coyote: 0, piso: false, cuelga: false, tiro: 0, envion: 0,
+    Object.assign(j, { ...c, vy: 0, restoX: 0, restoY: 0, buffer: 0, coyote: 0, piso: false, cuelga: false, tiro: 0, envion: 0, inercia: 0,
       resbala: false, salto: 0, s: 1, vuelta: w.volteado });
   }
 }

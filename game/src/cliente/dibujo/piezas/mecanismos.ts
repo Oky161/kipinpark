@@ -50,10 +50,9 @@ export const pintarPasable: Pintor = (g, w) => { // 16x8
   for (let x = 2; x < w; x += 8) r(g, PASTO_SOMBRA, x, 5, 4, 2);
 };
 
-export const pintarCinta = (paso: number): Pintor => (g, w) => { // hacia la derecha
-  r(g, METAL[0], 0, 0, w, 6); r(g, METAL[2], 0, 5, w, 2);
-  for (let i = 0; i < 2; i++) r(g, '#ffd76a', (i * 8 + paso) % 16, 2, 2, 2);
-};
+/** Los puntos de la cinta. Van aparte porque se mueven. */
+export const PUNTO = { lado: 2, cada: 8, color: 0xffd76a };
+export const pintarCinta: Pintor = (g, w) => { r(g, METAL[0], 0, 0, w, 6); r(g, METAL[2], 0, 5, w, 2); };
 
 export const pintarHongo: Pintor = (g) => { // 16x10
   r(g, '#fff7e6', 5, 5, 6, 5); r(g, '#e0cba8', 9, 5, 2, 5);

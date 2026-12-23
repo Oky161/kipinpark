@@ -13,7 +13,7 @@ export class Oscuridad {
   }
 
   /** Tapa todo menos lo que ilumina el jugador `yo` y, más grande, el farol. */
-  cubrir({ nivel, camara }: Cuadro, yo: Phaser.GameObjects.Image | undefined, farol: Phaser.GameObjects.Image): void {
+  cubrir({ a, f, mezcla, nivel, camara }: Cuadro, yo: Phaser.GameObjects.Image | undefined, farol: Phaser.GameObjects.Image): void {
     const radio = (nivel.reglas?.oscuro ?? 0) * T;
     this.noche.setVisible(!!radio && !!yo);
     if (!radio || !yo) return;
@@ -26,6 +26,8 @@ export class Oscuridad {
     };
     alumbrar(yo.x + ANCHO / 2, yo.y + ALTO / 2, radio);
     if (farol.visible) alumbrar(farol.x + 4, farol.y + 4, radio * 1.4);
+    // Los tiros brillan: así se ven venir antes de que lleguen a la luz.
+    for (const t of f.tiros) alumbrar(mezcla(a.tiros.find((q) => q.id === t.id)?.x ?? t.x, t.x) + 4, t.y + 3, 18);
   }
 }
 

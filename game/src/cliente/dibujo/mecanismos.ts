@@ -1,16 +1,38 @@
 // Mecanismos: cintas, puentes, plataformas, compuertas, botones, cajas, ascensores, pisos frágiles y marcos de tamaño.
-import { jefeDe, T } from '../../sim/mundo';
+import { CINTAS, jefeDe, T } from '../../sim/mundo';
 import { pintarLengua } from './piezas/jefes-finales';
 import { Cuadro, hastaElCielo } from './cuadro';
 import { TONOS } from './sprites';
 import { pintarAscensor, pintarBoton, pintarCajon, pintarCinta, pintarCompuerta, pintarMarco, pintarPiso,
-  pintarPlataforma, pintarPuente } from './piezas/mecanismos';
+  pintarPlataforma, pintarPuente, PUNTO } from './piezas/mecanismos';
 
-export const cintasDe = (mapa: string[]) =>
-  mapa.flatMap((fila, f) => [...fila].flatMap((c, k) => (c === '<' || c === '>' ? [{ x: k * T, y: f * T, izq: c === '<' }] : [])));
-export function cintas({ im, ahora }: Cuadro, cuales: ReturnType<typeof cintasDe>): void {
-  const paso = Math.floor(ahora / 22) % 8;
-  for (const c of cuales) im.pieza(`cinta-${paso}`, T, 7, () => pintarCinta(paso), c.x, c.y, c.izq);
+/** Cada tramo seguido de casillas iguales es una sola cinta. `vel`: píxeles por paso, con signo. */
+export const cintasDe = (mapa: string[]) => mapa.flatMap((fila, f) => {
+  const tramos: { x: number; y: number; w: number; vel: number }[] = [];
+  [...fila].forEach((c, k) => {
+    const u = tramos[tramos.length - 1], x = k * T;
+    if (!(c in CINTAS)) return;
+    if (u && u.x + u.w === x && u.vel === CINTAS[c]) u.w += T; else tramos.push({ x, y: f * T, w: T, vel: CINTAS[c] });
+  });
+  return tramos;
+});
+/**
+ * Los puntos van a la misma velocidad que la gente y se trazan sobre el tramo entero: pintados en cada casilla, se cortaban al pasar de una a otra.
+ * Miden una cantidad entera de píxeles de la pantalla: si no, cambiarían de tamaño mientras avanzan.
+ */
+export function cintas({ im, g, ahora, camara }: Cuadro, cuales: ReturnType<typeof cintasDe>): void {
+  const z = camara.zoom, lado = Math.max(1, Math.round(PUNTO.lado * z)) / z;
+  for (const c of cuales) {
+    const fin = c.x + c.w;
+    im.pieza('cinta', c.w, 7, () => pintarCinta, c.x, c.y).setDepth(-0.4);
+    g.fillStyle(PUNTO.color);
+    const fase = ((ahora * 60 / 1000 * c.vel) % PUNTO.cada + PUNTO.cada) % PUNTO.cada;
+    // Todos, aunque no se vean: la cámara de este cuadro todavía no se movió y al saltar faltarían.
+    for (let x = c.x - PUNTO.cada + fase; x < fin; x += PUNTO.cada) {
+      const a = Math.max(c.x, x), b = Math.min(fin, x + lado);
+      if (b > a) g.fillRect(a, c.y + 2, b - a, lado);
+    }
+  }
 }
 
 export function puentes({ f, im, camara }: Cuadro): void {
