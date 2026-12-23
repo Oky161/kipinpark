@@ -62,7 +62,9 @@ export function hombro(m: Mundo, j: Jugador, e: Equipo, desde = 0): number | nul
     const visto = pared(m, g, sueloDe(m, e, g)), contra = visto ? visto.x - g.x - g.w : 99;
     const libre = !gente.some((q) => q !== g && e.sobre(m, q) === g);
     // Se ofrece de escalón, y nadie más quiere subir.
-    if (visto && g.piso && contra <= 3 && e.quieto(g) > OFRECE && e.salto(g) > 90) {
+    // Arriba de una caja no hace falta que esté justo contra la pared: con que esté cerca, desde sus hombros se llega igual.
+    const sobreCaja = m.bloques.some((b) => pies(g) === b.y && g.x + g.w > b.x && g.x < b.x + b.w);
+    if (visto && g.piso && contra <= (sobreCaja ? 9 : 3) && e.quieto(g) > OFRECE && e.salto(g) > 90) {
       if ((!libre && !visto.varios) || [...suyos].some(([id, p]) => id !== g.id && p.muro.x === visto.x)) continue;
       const va = sube(m, j, e, visto, g, desde);
       if (va !== null) return va;

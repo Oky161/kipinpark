@@ -61,7 +61,7 @@ const planes: Planes = {
       if (j === ultimo) return llegar(m, j, 49 * T + 4);
       return j.x > 55 * T - 8 || j.x + j.w < 54 * T + 8 || (m.puentes[0].firme && ultimo.x > Math.min(49 * T - 12, 54 * T - 13 * m.jugadores.length)) ? ir(m, j, 1) : 0;
     }, hasta: (m) => m.botones.some((b) => b.x > 60 * T && b.activo) }, fin],
-  '34-todo-junto': acompanan([{ bot: rayos((m, j) => empujaSolo(m, j, 2, 15)), hasta: (m) => m.bloques[0].x === 24 * T },
+  '34-todo-junto': acompanan([{ bot: rayos((m, j, i) => (j.id !== 2 && m.bloques[0].x > 20 * T ? hacia(j, 4 * T + i * 13) : empujaSolo(m, j, 2, 14))), hasta: (m) => m.bloques[0].x + m.bloques[0].w === 26 * T },
     ...ventilador(38, 49, 46).map((e) => ({ ...e, bot: rayos(e.bot) })),
     { bot: (m, j, i) => (j.x < 56 * T ? ir(m, j, 1) : saltarBicho(61, 71, false)(m, j, i)), hasta: (m) => m.jugadores.every((j) => j.x > 71 * T) },
     { bot: (m, j, i) => (j.x < 74 * T + 2 + i * 13 ? ir(m, j, 1) : 0), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope }, fin], 18),

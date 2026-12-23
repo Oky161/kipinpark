@@ -5,6 +5,19 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.12.3', cambios: [
+    ['nuevo', 'Si faltan semillas, la puerta está cerrada con un portón que tiene un hueco para cada una. Con la última, se abre.'],
+    ['nuevo', 'Animación al entrar y al salir de la puerta.'],
+    ['nuevo', 'Los botones bajan de a poco: si hacen falta dos y hay uno, baja la mitad.'],
+    ['cambio', 'El ancho de las cajas depende de cuántos las tienen que mover.'],
+    ['cambio', 'Los pisos que caen se rompen en pedazos, y los pedazos se vuelven a juntar justo cuando se pueden pisar.'],
+    ['cambio', 'Los rayos ya no quedan flotando: bajan del cielo o se agarran del techo, el suelo o la pared.'],
+    ['ui', 'Caras en vez de números para mostrar cuántos faltan: adentro de cajas y ascensores, y flotando en botones, dianas, jefes, pelotas y el carro.'],
+    ['ui', 'Barra de tiempo en puentes, compuertas y en el reloj de cada uno.'],
+    ['ui', 'Cada explicación del cielo aparece una sola vez, y sus dibujos son iguales a lo que se ve en el juego.'],
+    ['fix', 'Los bots ya no giran sin parar si te parás encima, y te usan de escalón cuando estás arriba de una caja.'],
+    ['fix', 'La lámpara queda en el medio de su plataforma.'],
+  ] },
   { v: '1.12.2', cambios: [
     ['nuevo', 'Explicaciones dibujadas en el cielo: cada mecánica se muestra sin texto en el primer nivel que la usa. Ahora también gravedad baja, escudo, gomosos, imán y muchas más.'],
     ['nuevo', 'Animación y sonido al achicarte, al agrandarte y al volver a tu tamaño.'],

@@ -19,6 +19,14 @@ const BAJA = 60, CAMBIA = 20;
 
 export const vivo = (j: Jugador) => !j.dentro && !j.muerto;
 
+/** ¿Quedó alguien abajo de un ascensor que pide a más de los que faltan subir? Hasta que vuelvan a buscarlo no puede salir. */
+export const quedaAbajo = (m: Mundo): boolean => m.ascensores.some((a) => {
+  if (a.trabado || m.portal.x < a.x + a.w || m.portal.y > a.base - T) return false;
+  const viaja = (q: Jugador) => a.y <= a.tope + 2 * T && q.x + q.w > a.x && q.y + q.h <= a.y + 2;
+  const faltan = m.jugadores.filter((q) => vivo(q) && q.x < a.x + a.w && q.y + q.h > a.tope + T + 4 && !viaja(q)).length;
+  return faltan > 0 && faltan < a.pide;
+});
+
 export class Equipo {
   private visto = new Map<number, Visto>();
   private camina = new Set<number>();
@@ -265,14 +273,16 @@ export class Equipo {
     const libre = (x: number) => x >= 0 && this.suelo(m, x) && !this.pared(m, x, q) && !m.jugadores.some((p) => p !== j && vivo(p) && Math.abs(p.x - x) < p.w && Math.abs(p.y - q.y) < 10);
     const lados = new Set([-1, 1]);
     const caja = (x: number) => m.bloques.some((b) => b.x < x + j.w && x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
+    // Tampoco para el lado de un ascensor que se está yendo: quedaría solo abajo.
+    const seVa = (x: number) => m.ascensores.some((a) => !a.trabado && a.x < x + j.w && x < a.x + a.w && a.y > q.y + q.h + 4);
     // Se bajó hace poco por un lado y volvió a subir: quería pasar, así que ahora sigue por el otro.
     const antes = this.bajo.get(j.id);
     if (this.cuidado && antes && m.tick - antes.desde < 120) for (let d = 2; d < 6 * T; d += 2) {
       const x = j.x - antes.s * d;
-      if (!this.suelo(m, x) || caja(x)) break;
+      if (!this.suelo(m, x) || caja(x) || seVa(x)) break;
       if (libre(x)) return elige(-antes.s);
     }
-    for (let d = 2; d < 14 * T; d += 2) for (const s of [...lados]) if (!this.suelo(m, j.x + s * d) || caja(j.x + s * d)) lados.delete(s); else if (libre(j.x + s * d)) return elige(s);
+    for (let d = 2; d < 14 * T; d += 2) for (const s of [...lados]) if (!this.suelo(m, j.x + s * d) || caja(j.x + s * d) || seVa(j.x + s * d)) lados.delete(s); else if (libre(j.x + s * d)) return elige(s);
     return elige((j.x < q.x) !== caja(j.x + (j.x < q.x ? -14 : 14)) ? -1 : 1);
   }
   /** Está parado sobre otro a propósito: ya no se baja. */
@@ -310,7 +320,7 @@ export class Equipo {
   /** Con el portal a mano: quien lleva la lámpara la acerca cuando ya hay una persona ahí, y con el portal abierto, entra. */
   final(m: Mundo, j: Jugador): number | null {
     const x = m.portal.x + 2, llego = this.gente(m).some((q) => Math.abs(q.x - x) < 5 * T);
-    if (m.abierto) return Math.abs(j.x - x) < 8 && j.piso ? alPortal(m, j) : this.pasar(m, j, x);
+    if (m.abierto) return Math.abs(j.x - x) < 8 && j.piso ? quedaAbajo(m) ? 0 : alPortal(m, j) : this.pasar(m, j, x);
     return m.farol.de === j.id && llego ? this.pasar(m, j, x) : null;
   }
 }

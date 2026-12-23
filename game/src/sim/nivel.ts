@@ -54,6 +54,43 @@ export function zonasDe(nivel: Nivel): Map<string, Caja> {
   return zonas;
 }
 
+/**
+ * De dónde se agarra cada punta de un rayo, para que no quede en el aire: el soporte que va de la punta al suelo, el techo o la pared, o `null` si no llega.
+ * `z`, su zona en casillas. Primero busca siguiendo el rayo, también detrás de espinas o de otro rayo, y si no, pegado a un costado.
+ */
+export function soportesDe({ mapa, objetos }: Nivel, z: Caja): (Caja | null)[] {
+  const ac = z.w > z.h, dx = ac ? 1 : 0, dy = ac ? 0 : 1;
+  // Más allá del borde sigue la pared, y lo que toca el cielo sigue para arriba.
+  const que = (x: number, y: number) => mapa[y]?.[x] ?? '#';
+  const firme = (x: number, y: number) => `${SOLIDOS}-=`.includes(que(x, y)) || objetos[que(x, y)]?.tipo === 'compuerta';
+  const estorba = (x: number, y: number) => '^_'.includes(que(x, y)) || objetos[que(x, y)]?.tipo === 'rayo';
+  return [-1, 1].map((s) => {
+    const x = s < 0 ? z.x : z.x + z.w - 1, y = s < 0 ? z.y : z.y + z.h - 1;
+    for (let k = 1; k < 4; k++) {
+      const a = x + s * k * dx, b = y + s * k * dy;
+      if (firme(a, b)) return s < 0 ? { x: a + dx, y: b + dy, w: ac ? k - 1 : 1, h: ac ? 1 : k - 1 } : { x: x + dx, y: y + dy, w: ac ? k - 1 : 1, h: ac ? 1 : k - 1 };
+      if (!estorba(a, b)) break;
+    }
+    // De costado, medio soporte: del medio de la casilla a lo que tiene pegado.
+    for (const c of [-1, 1]) if (firme(x + c * dy, y + c * dx)) {
+      return ac ? { x, y: c < 0 ? y : y + 0.5, w: 1, h: 0.5 } : { x: c < 0 ? x : x + 0.5, y, w: 0.5, h: 1 };
+    }
+    return null;
+  });
+}
+
+/** Medio de la lámpara, en píxeles. Sobre una plataforma chica con una cantidad par de casillas va al medio, entre dos, y no pegada a una. */
+export function medioDeLampara({ mapa, objetos }: Nivel, f: number, k: number): number {
+  const sostiene = (c = '.') => `${SOLIDOS}-=`.includes(c) || ['ascensor', 'plataforma', 'puente', 'viento'].includes(objetos[c]?.tipo);
+  const abajo = mapa.slice(f + 1, f + 4).find((r) => sostiene(r[k]));
+  if (!abajo) return k * T + T / 2;
+  let a = k, b = k;
+  while (sostiene(abajo[a - 1])) a--;
+  while (sostiene(abajo[b + 1])) b++;
+  const medio = (a + b + 1) * T / 2, x = k * T + T / 2;
+  return b - a < 8 && Math.abs(medio - x) <= T / 2 ? medio : x;
+}
+
 /** Las rampas no cambian en todo el nivel: el dibujo las saca de acá y no de la foto. */
 export function rampasDe(nivel: Nivel): Rampa[] {
   return [...zonasDe(nivel)].flatMap(([letra, z]) => {

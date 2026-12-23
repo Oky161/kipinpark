@@ -6,7 +6,8 @@ import { nombreTecla } from '../teclas';
 import { brotes, Punta } from './brote';
 import { lienzoTexto } from './fuente';
 import { Parpadeos } from './parpadeo';
-import type { postasDe } from './objetos';
+import { lugarDelPortal, postasDe } from './objetos';
+import { barra, parados, ROJO, VERDE } from './marcas';
 import { colorNombre, subir, TONOS } from './sprites';
 import { Brillo, brillar, brotar, esAire } from './vueltas';
 
@@ -26,6 +27,8 @@ const CONTAGIO = 220;
 const LLEGADA = 450, ASOMA = 180;
 /** Cuánto tarda en brotar del piso cada uno al arrancar el nivel, y en desaplastarse quien volvió, en ms. */
 const ENTRA = 340, REBOTA = 240;
+/** Cuánto tarda en meterse en la puerta y en salir, en ms: va hacia el medio del hueco dando una vuelta y media mientras se achica. */
+const CRUZA = 380;
 /** Cuánto tarda en cambiar de tamaño, en ms, y de qué color brilla al hacerse chico, normal o grande. */
 const CAMBIA = 420, TONO_TAMANO = [0x7cc6ff, 0x8ccb3f, 0xff8a5c];
 
@@ -48,6 +51,8 @@ export class Personajes {
   private pisadas = new Map<number, number>();
   /** El último tamaño de cada uno, desde cuál cambió y cuándo. */
   private medidas = new Map<number, { w: number; h: number; w0: number; h0: number; t: number }>();
+  /** Si cada uno está adentro de la puerta y desde cuándo. */
+  private cruces = new Map<number, { dentro: boolean; t: number }>();
   private aviso: Imagen | null = null;
   private parpadeos = new Parpadeos();
 
@@ -56,7 +61,7 @@ export class Personajes {
   limpiar(): void {
     for (const m of [this.tukis, this.nombres]) { m.forEach((i) => i.destroy()); m.clear(); }
     this.caidas.clear(); this.llegadas.clear(); this.pisadas.clear(); this.lugares.clear();
-    this.entran.clear(); this.vuelven.clear(); this.brillos.clear(); this.medidas.clear();
+    this.entran.clear(); this.vuelven.clear(); this.brillos.clear(); this.medidas.clear(); this.cruces.clear();
     this.perdida = 0;
     this.parpadeos.limpiar();
     this.aviso?.destroy(); this.aviso = null;
@@ -92,7 +97,7 @@ export class Personajes {
       // En vuelo, la hélice gira.
       const vuela = pose === 'aire' && !!c.nivel.reglas?.vuelo && Math.floor(ahora / 60) % 2 > 0;
       // Con el ojo cerrado del todo es el mismo dibujo que dormido.
-      s.setTexture(`${ropa}-${ojo === 'cerrado' ? 'dormido' : ojo || (vuela ? 'gira' : pose)}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
+      s.setOrigin(0).setAngle(0).setTexture(`${ropa}-${ojo === 'cerrado' ? 'dormido' : ojo || (vuela ? 'gira' : pose)}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
       // Quien va guardado por otro se ve chiquito arriba de su cabeza.
       const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), real = mezcla(p.y, j.y);
       this.lugares.set(j.id, { x, y: real });
@@ -109,6 +114,7 @@ export class Personajes {
         this.caidas.set(j.id, { t: ahora, x: p.x + j.w / 2, y: Math.max(8, Math.min(p.y, c.nivel.mapa.length * T - 4)), dir: j.dir });
       }
       if (!v) vestir(c, j, x, y);
+      this.cruzar(c, j, s);
       this.nombrar(c, j, x, y, gente.get(j.id), lejos);
       this.contar(c, j, x, y);
     });
@@ -118,6 +124,19 @@ export class Personajes {
       if (j) brotar(c, j, ahora - q.t, postas);
     });
     this.brillos.forEach((b, id) => { if (!brillar(c, b, color(id))) this.brillos.delete(id); });
+  }
+
+  /** Entrar a la puerta y salir: lo mismo, al revés. */
+  private cruzar({ ahora, nivel }: Cuadro, j: JugadorFoto, s: Imagen): void {
+    let q = this.cruces.get(j.id);
+    if (!q || j.muerto) this.cruces.set(j.id, q = { dentro: j.dentro, t: ahora - CRUZA });
+    // Quien sale a mitad de camino vuelve desde donde estaba.
+    if (q.dentro !== j.dentro) this.cruces.set(j.id, q = { dentro: j.dentro, t: ahora - Math.max(0, CRUZA - (ahora - q.t)) });
+    const t = (ahora - q.t) / CRUZA, puerta = t < 1 && lugarDelPortal(nivel.mapa);
+    if (!puerta) return;
+    const k = j.dentro ? t : 1 - t, va = k * k * (3 - 2 * k), { x, y } = s.getCenter();
+    s.setVisible(true).setOrigin(0.5).setScale(s.scaleX * (1 - va), s.scaleY * (1 - va)).setAngle(540 * va * j.dir)
+      .setPosition(x + (puerta.x + T / 2 - x) * va, y + (puerta.y + T + 2 - y) * va);
   }
 
   /** Al arrancar el nivel brota del piso; al volver baja estirado y se aplasta al llegar. En los dos casos brilla con su color. */
@@ -221,12 +240,14 @@ export class Personajes {
     if (puntos && duelo !== 'reloj' && duelo !== 'ultimo') im.numero(x + j.w / 2, alto - 12, puntos.p, 'ocre', 1);
   }
 
-  /** Reloj propio sobre la cabeza; al lado, si tiene a alguien parado encima o va guardado. */
-  private contar({ im }: Cuadro, j: JugadorFoto, x: number, y: number): void {
+  /** Reloj propio, en una barra sobre la cabeza; al lado, si tiene a alguien parado encima o va guardado. Con más tiempo que al empezar, la barra es más larga. */
+  private contar(c: Cuadro, j: JugadorFoto, x: number, y: number): void {
     if (j.queda < 0 || j.dentro || j.muerto) return;
-    const color = j.queda <= 5 ? 'rojo' : 'blanco', t = this.nombres.get(j.id);
-    if (t?.visible) im.numero(t.x, j.s > 0 ? t.y - t.displayHeight - 4 : t.y + 6, j.queda, color, 1);
-    else im.numero(j.en ? x + j.w + 8 : j.dir > 0 ? x - 8 : x + j.w + 8, j.en ? y - 6 : y + j.h / 2, j.queda, color, 1);
+    const color = j.queda <= 5 ? ROJO : VERDE, t = this.nombres.get(j.id), k = j.queda / (c.nivel.reglas?.relojes ?? j.queda);
+    const w = 2 + 12 * Math.max(1, Math.min(2, k)), lleno = Math.min(1, k), tapado = parados(c, { x: j.x, y: j.y, w: j.w, h: j.h }, j.s).length > 0;
+    if (t?.visible) barra(c, t.x, j.s > 0 ? t.y - t.displayHeight - 7 : t.y + 2, lleno, color, w);
+    else if (!tapado && !j.en) barra(c, x + j.w / 2, j.s > 0 ? y - 9 : y + j.h + 4, lleno, color, w);
+    else barra(c, (j.en || j.dir < 0) ? x + j.w + 2 + w / 2 : x - 2 - w / 2, j.en ? y - 8 : y + j.h / 2 - 2, lleno, color, w);
   }
 
   /** La cuerda une a cada uno con el que sigue. */

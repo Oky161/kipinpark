@@ -17,27 +17,27 @@ Izquierda (A), derecha (D), saltar (Espacio), Acción (E) y Bajar (S). Se cambia
 | Salto | siempre | un toque sube 1 casilla; manteniendo la tecla, 1,6, con 0,6 s en el aire. Se camina a 3,75 casillas por segundo |
 | Apilarse | siempre | quien lleva a otro encima no salta |
 | Altura que crece | `crece` en el nivel, no en `objetos` | una lista de `{"de", "a", "fila"}`: entre esas columnas se repite la fila, y lo que esté arriba (lámpara, semillas, compuerta) sube junto. Mide lo que se alcanza cuando todos menos uno hacen de escalera: 2 casillas con 2 o 3 jugadores, 3 con 4 a 6 y 4 con 7 u 8, bots incluidos. Uno solo no llega nunca. Si alguien se va, el nivel arranca de nuevo con la altura de los que quedan |
-| Farol y portal | `L` y `G` | el portal abre cuando llega el farol, que ahí desaparece; se entra y se sale con Saltar. El farol pasa al chocar con otro, con medio segundo de espera; si quedan pegados no vuelve a pasar hasta que se separen |
-| Botón | letra + `boton` | `canal`, `requiere`, `modo`: `mantener` o `fijo`. Muestra cuántos faltan. Con `requiere: "bloque"` solo lo aprieta una caja y muestra su dibujo; en los demás, la caja cuenta como uno |
+| Farol y portal | `L` y `G` | el portal abre cuando llega el farol, que ahí desaparece; se entra y se sale con Saltar. Quien entra se achica y gira hasta el medio de la puerta, y al salir es al revés. El farol pasa al chocar con otro, con medio segundo de espera; si quedan pegados no vuelve a pasar hasta que se separen. Sobre una plataforma de hasta 8 casillas se centra solo, si está a media casilla del medio |
+| Botón | letra + `boton` | `canal`, `requiere`, `modo`: `mantener` o `fijo`. Flota una carita por cada uno que hace falta, gris hasta que lo pisa y después de su color, y el botón baja en proporción a cuántos lo pisan. Con `requiere: "bloque"` solo lo aprieta una caja y muestra su dibujo; en los demás, la caja cuenta como uno |
 | Compuerta | letra + `compuerta` | `canal`. Con un botón `mantener` vuelve al soltarlo; con uno `fijo` (dos topes a los costados) queda abierta. No se cierra encima de nadie |
-| Bloque pesado | letra + `bloque` | `empuje`. Muestra una marquita por cada uno que hace falta, que se llena con el color de quien empuja. Cuenta toda la fila en contacto que empuja, aunque haya alguien quieto en el medio; las fuerzas opuestas se restan. Quien va parado sobre los que empujan no cuenta y, si camina, pasa a la caja. El chico no empuja |
-| Ascensor por carga | letra + `ascensor` | `carga`, `sube` (casillas), `traba`: con traba queda arriba al llegar (muestra dos topes); sin traba baja cuando falta carga, al doble de lento de lo que sube. Si hay algo debajo, sube un momento para dejarlo salir |
+| Bloque pesado | letra + `bloque` | `empuje` y `entera`. Es más ancha cuantos más la tienen que mover: de 1 casilla con uno a 2 con ocho, al medio de su zona del mapa, que es el máximo; el alto es el de la zona. Con `entera: true` la llena siempre, para tapar un pozo. Adentro lleva un ojo por cada uno que hace falta, que se pinta con el color de quien empuja. Cuenta toda la fila en contacto que empuja, aunque haya alguien quieto en el medio; las fuerzas opuestas se restan. Quien va parado sobre los que empujan no cuenta y, si camina, pasa a la caja. El chico no empuja |
+| Ascensor por carga | letra + `ascensor` | `carga`, `sube` (casillas), `traba`: adentro lleva un ojo por cada uno que tiene que subir; con traba queda arriba al llegar (muestra dos topes); sin traba baja cuando falta carga, al doble de lento de lo que sube. Si hay algo debajo, sube un momento para dejarlo salir |
 | Hongo resorte | `S` | — |
-| Piso frágil | `~` | se cae a los 0,75 s; el contorno se llena hasta que vuelve |
+| Piso frágil | `~` | se rompe en tres pedazos a los 0,75 s; antes de volver, los pedazos suben y, cuando encajan, ya se puede pisar |
 | Espinas | `^` | hacen morir |
 
 ## Implementadas (tanda 2)
 
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
-| Botón con tiempo | letra + `boton` | `modo: "tiempo"` y `segundos`; la cuenta empieza al soltarlo y se ve en el puente o la compuerta |
+| Botón con tiempo | letra + `boton` | `modo: "tiempo"` y `segundos`; la cuenta empieza al soltarlo y se ve en una barra sobre el puente o la compuerta |
 | Puente | letra + `puente` | `canal`; existe mientras el botón está activo, no aparece encima de nadie |
 | Plataforma móvil | letra + `plataforma` | `dx` o `dy` en casillas. Con `canal` va si está activo y vuelve si no; sin `canal` va y viene sola, y espera 1,5 s en cada punta |
 | Cañón | letra + `canon` | `dir`, `cada` (segundos), `canal` opcional que lo apaga y `vel` opcional, los píxeles por paso del tiro (si falta, 1.35; de 0.5 a 3). Con más de 2 jugadores el tiro va un poco más lento, en proporción, hasta 15 % menos con 8. Los tiros mueren contra bloques y paredes; en los niveles a oscuras brillan |
 | Cinta | `>` y `<`, normal; `›` y `‹`, lenta; `»` y `«`, rápida | es suelo; lleva jugadores, bloques y bichos. La lenta va a un cuarto de la velocidad de caminar, la normal a la mitad y la rápida a la misma: caminando en contra de la rápida uno queda en el lugar. Se ven iguales: la velocidad es la de los puntos. El bicho que va en contra se da vuelta |
 | Envión de la cinta | al saltar o caerse de una cinta | en el aire se suma la velocidad de la cinta, hasta tocar suelo, pared u otro jugador. Parado sobre otro o sobre una caja, vale la cinta que los lleva. De una cinta a otra vale la última que se pisó. Bicho, resorte, impulsor, portal, cuerda y vuelo lo cortan; con planeo y con gravedad baja o invertida sigue. Cajas, bichos y pelotas no lo tienen |
 | Bicho | `%` | patrulla entre paredes y bordes; se elimina pisándolo o con un bloque, de costado hace perder |
-| Semillas | `*` | son del equipo; el portal no abre hasta juntarlas todas |
+| Semillas | `*` | son del equipo; el portal tiene un portón cerrado con un hueco por semilla (una barra, con más de 12), que se llena al juntarla. Con la última se abre |
 
 Reglas de nivel, en `reglas`; se pueden combinar:
 
@@ -62,7 +62,7 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 | Fantasma | `?` | atraviesa todo hacia el más cercano; se queda quieto mientras alguien lo mire |
 | Caja de color | `bloque` con `dueno` | solo la empuja ese jugador (1 es el primero; si hay menos, se repiten) |
 | Ventilador | letra + `viento` | `dir`: `arriba`, `izq` o `der`; con `canal`, sopla solo si está activo. Si lo prende un botón con tiempo, al soltarlo una barra muestra cuánto aire queda |
-| Rayo | letra + `rayo` | `prendido` y `apagado` en segundos, avisa medio segundo antes; o `canal` que lo apaga. Va a lo largo de su zona: acostado si es más ancha que alta. El zigzag quema solo la franja del medio, de 8 px. Acostado y sin parámetros queda siempre prendido |
+| Rayo | letra + `rayo` | `prendido` y `apagado` en segundos, avisa medio segundo antes; o `canal` que lo apaga. Va a lo largo de su zona: acostado si es más ancha que alta. El zigzag quema solo la franja del medio, de 8 px. Acostado y sin parámetros queda siempre prendido. Cada punta tiene que llegar al suelo, al techo o a una pared, aunque sea detrás de espinas o de otro rayo: ahí se dibuja un caño que lo sostiene. Desde la primera fila baja del cielo |
 | Escudo | `)` | lo lleva quien lo toca; frena los tiros del lado al que mira |
 | Cambio de tamaño | letra + `tamano` | `a`: `chico`, `normal` o `grande`. Chico pasa por los huecos `=`; el chico no empuja, ni siquiera por uno; grande pesa y empuja por dos, y llena dos marquitas de la caja. Todos saltan lo mismo: el grande se aplasta y levanta polvo al caer, y suena más grave |
 | Pelota y diana | `(` y letra + `diana` | caminando se la lleva, quieto se la frena, saltando de costado se la patea (alta si se sube, rasante si se baja) y abajo se cabecea; al tocar la diana activa su `canal`. En el vacío o las espinas vuelve al principio |
@@ -87,7 +87,7 @@ Se usan en Ladrillos, Una para cada uno, A encastrar, Encastrar, Volar atados y 
 |---|---|---|
 | Ladrillo | letra + `ladrillo` | cada casilla se rompe aparte. `golpes`: 1 a 3 (las franjas claras son los de más). Solo lo gasta la pelota y tiene que llegar con envión. Con `canal`, se activa al romper todos los de esa letra. No vuelven hasta reiniciar |
 | Varias pelotas | varios `(` | se empujan entre ellas y cada una vuelve a su propio lugar. Regla `pelotas`: cuántas de las del mapa se usan, de izquierda a derecha |
-| Diana de varias | `diana` con `pide` | cuántas pelotas necesita; muestra las que faltan. Al completarse deja de llevarse pelotas |
+| Diana de varias | `diana` con `pide` | cuántas pelotas necesita; muestra una carita gris por cada una que falta. Al completarse deja de llevarse pelotas |
 
 | Regla | Valor | Efecto |
 |---|---|---|
@@ -106,7 +106,7 @@ Un `cartel` (letra, una casilla) explica algo con un dibujo en el cielo, encima 
 
 Con `muestra`, una escena en bucle de cómo se usa una mecánica: los nombres están en `MUESTRAS`, en `constantes.ts`, y los dibujos en `explicaciones.ts`. Va en el primer nivel de la campaña que usa la mecánica; una prueba lo cuida en las principales. No tienen los jefes, las piezas que caen ni la oscuridad, que taparía el dibujo.
 
-Con `tecla`, arriba la tecla que eligió cada uno y debajo un tuki que hace la acción en bucle: `mover`, `saltar` (o aletear, con `vuelo`), `bajar` (un piso fino o, en un nivel con habilidades sueltas y sin pisos finos, soltar la que lleva) o `accion` (agarrar y lanzar, darse vuelta o las dos cosas, según las reglas). Solo se dibuja: necesita unas cinco casillas de alto libres. El de tecla va en el primer nivel que enseña la tecla y en el primero de cada mundo que usa la habilidad.
+Con `tecla`, arriba la tecla que eligió cada uno y debajo un tuki que hace la acción en bucle: `mover`, `saltar` (o aletear, con `vuelo`), `bajar` (un piso fino o, en un nivel con habilidades sueltas y sin pisos finos, soltar la que lleva) o `accion` (agarrar y lanzar, darse vuelta o las dos cosas, según las reglas). Solo se dibuja: necesita unas cinco casillas de alto libres. Cada explicación, de tecla o de mecánica, va una sola vez en toda la campaña, antes de donde hace falta: una prueba cuida que no se repita. Los dibujos usan las mismas piezas que el juego.
 
 ## Implementadas (tanda 5)
 
@@ -128,7 +128,7 @@ Se usan en el mundo A saltos: Cada uno la suya, Liviano y pesado, Un reloj cada 
 
 | Regla | Valor | Efecto |
 |---|---|---|
-| `relojes` | segundos por jugador | cada uno tiene su cuenta sobre la cabeza; si una llega a cero, pierden todos. El `@` suma 15 s solo a quien lo toca y desaparece. En el portal se frena y al salir sigue; corre también esperando reaparecer o guardado por otro. Solo campaña; no se combina con `tiempo` |
+| `relojes` | segundos por jugador | cada uno tiene su cuenta en una barra sobre la cabeza, roja en los últimos 5 segundos y más larga si junta más tiempo del que tenía al empezar; si una llega a cero, pierden todos. El `@` suma 15 s solo a quien lo toca y desaparece. En el portal se frena y al salir sigue; corre también esperando reaparecer o guardado por otro. Solo campaña; no se combina con `tiempo` |
 
 ## Implementadas (tanda 7)
 
@@ -197,7 +197,7 @@ Objeto `jefe`, uno por nivel y solo en campaña. Se combina con las reglas `pelo
 |---|---|
 | `golpes` | cuántos aguanta, de 1 a 5. Se ven en la barra de arriba, con un tramo por fase |
 | `debil` | `pisar`: caerle en la panza cuando quedó tirado. `pelota`: un pelotazo en los ojos o, si tiene boca, adentro mientras aspira. `caras`: caerle por arriba y por abajo con menos de 1 s entre el primero y el último; pide la regla `girar: "propia"`. `caja`: que se trague una caja mientras aspira. `grieta`: romperle todos los dientes, que son bloques agrietados |
-| `pide` | cantidad de jugadores distintos: que lo pisen en el mismo mareo, que le caigan entre las dos caras (al menos uno por lado) o que toquen la pelota antes de que sirva. No va con `caja` ni con `grieta`. Se ve el número, con un tuki al lado, sobre el jefe o sobre la pelota |
+| `pide` | cantidad de jugadores distintos: que lo pisen en el mismo mareo, que le caigan entre las dos caras (al menos uno por lado) o que toquen la pelota antes de que sirva. No va con `caja` ni con `grieta`. Se ve una carita gris por cada uno que falta, sobre el jefe o sobre la pelota |
 | `ritmo` | segundos entre un ataque y otro |
 | `patron` | lista de ataques, que se repite. Con `caras` puede ir vacía: se queda quieto |
 | `boca` | `alto` (casillas del piso a su borde de abajo) y `mide`. Mientras aspira está abierta y mata a quien la toca |

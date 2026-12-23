@@ -3,7 +3,7 @@ import { jefeDe } from './fases';
 import { ALTO, ANCHO, ARCO, GRAVEDAD, T, TIRO, TIRO_AFLOJA } from './constantes';
 import { Encastre, LADO } from './encastre';
 import { nacer } from './sistemas/jefe';
-import { cuelga, escalar, repartirTeclas, zonasDe } from './nivel';
+import { cuelga, escalar, medioDeLampara, repartirTeclas, zonasDe } from './nivel';
 import type { Mundo } from './mundo';
 import type { Caja, Objeto } from './tipos';
 
@@ -50,7 +50,7 @@ function ponerSimbolo(w: Mundo, c: string, f: number, k: number): void {
     // Varios apilados son uno solo, alto, para que no se pueda saltar; desde la primera fila sigue por encima del cuadro.
     const columna = w.postas.find((p) => p.x === x && p.y + p.h === y), alto = f ? 0 : 8 * T;
     if (columna) columna.h += T; else w.postas.push({ x, y: y - alto, w: T, h: T + alto });
-  } else if (c === 'L') w.farol = { x: x + 3, y: y + 3, de: -1 };
+  } else if (c === 'L') w.farol = { x: medioDeLampara(w.nivel, f, k) - 5, y: y + 3, de: -1 };
   else if (c === 'G') w.portal = { x, y: y - T, w: T, h: T * 2 };
   else if (c === '^') w.espinas.push({ x: x + 2, y: techo() ? y : y + 8, w: T - 4, h: 8 });
   else if (c === 'S') w.resortes.push({ x: x + 1, y: techo() ? y : y + 9, w: T - 2, h: 7, s: techo() ? -1 : 1 });
@@ -70,6 +70,9 @@ function ponerSimbolo(w: Mundo, c: string, f: number, k: number): void {
 
 /** A cuánto van los tiros de un cañón según cuántos juegan: con más gente en el camino, un poco más lento. */
 export const velocidadTiro = (n: number, vel = TIRO): number => vel * (1 - TIRO_AFLOJA * Math.max(0, Math.min(6, n - 2)) / 6);
+
+/** Ancho de una caja según cuántos la mueven: una casilla para uno, y crece de a poco hasta dos con ocho. */
+export const anchoDeCaja = (pide: number): number => (pide > 1 ? Math.min(2 * T, T + 2 * pide) : T);
 
 const segundos = (s: number) => Math.round(s * 60);
 /** Esquina de cada casilla de la zona, por filas. */
@@ -93,9 +96,11 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
       break;
     }
     case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: false }); break;
-    case 'bloque':
-      w.bloques.push({ ...z, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, pide: escalar(o.empuje, n), hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0 });
+    case 'bloque': {
+      const pide = escalar(o.empuje, n), ancho = o.entera ? z.w : Math.min(z.w, anchoDeCaja(pide));
+      w.bloques.push({ ...z, x: z.x + (z.w - ancho) / 2, w: ancho, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, pide, hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0 });
       break;
+    }
     case 'ascensor':
       w.ascensores.push({ ...z, h: 8, tipo: 'ascensor', base: z.y, tope: z.y - o.sube * T,
         pide: escalar(o.carga, n), hay: 0, traba: !!o.traba, trabado: false, cede: 0 });

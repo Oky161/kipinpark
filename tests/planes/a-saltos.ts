@@ -108,7 +108,7 @@ const planes: Planes = {
   '41-liviano-y-pesado': [
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? pasar(m, j, 10 * T + 4) : m.botones.some((b) => !b.fijo && b.activo) ? pasar(m, j, 29 * T - 6) : 0),
       hasta: (m) => m.botones.some((b) => b.fijo && b.activo) },
-    { bot: (m, j) => (j.x < 44 * T - 20 ? ir(m, j, 1) : DER), hasta: (m) => m.bloques[0].x === 50 * T }, fin],
+    { bot: (m, j) => (j.x < 44 * T - 20 ? ir(m, j, 1) : DER), hasta: (m) => m.bloques[0].x + m.bloques[0].w === 52 * T }, fin],
   '40-un-reloj-cada-uno': [
     { bot: (m, j, i) => { // cada uno el suyo, el de adelante el más lejano
       const n = m.jugadores.length;

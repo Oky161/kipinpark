@@ -4,10 +4,10 @@ import { LADO } from '../../../sim/encastre';
 import { SUELTOS, hex, pintarEn, tinte } from '../sprites';
 import { G, Pintor, r } from './comun';
 import { pintarCelda, pintarTablero } from './encastrar';
-import { ARBOL, FONDO, pintarArbol, pintarBandera, pintarLomas, pintarRampa, pintarTerreno } from './fondo';
+import { ARBOL, FONDO, HOJA, pintarArbol, pintarBandera, pintarHoja, pintarLomas, pintarRampa, pintarTerreno } from './fondo';
 import { TONO_GRAVEDAD, flechasGravedad, pintarGiro, pintarGravedad, pintarImpulsor, pintarVentilador } from './gravedad';
-import { pintarAscensor, pintarBoton, pintarCajon, pintarCinta, pintarCompuerta, pintarHongo, pintarLosa, pintarMarco, PUNTO,
-  pintarPasable, pintarPiso, pintarPlataforma, pintarPuente } from './mecanismos';
+import { pintarAscensor, pintarBase, pintarCajon, pintarCinta, pintarCompuerta, pintarHongo, pintarLosa, pintarMarco, PUNTO,
+  pintarPasable, pintarPiso, pintarPlataforma, pintarPuente, pintarTapa, TAPA } from './mecanismos';
 import { pintarBicho, pintarCanon, pintarEmisor, pintarProhibido, zigzag } from './peligros';
 import { pintarMuro, pintarOjo, pintarRodador } from './jefe';
 import { pintarCara, pintarTragon } from './jefes-finales';
@@ -50,7 +50,9 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   // Un tablero vacío no dice nada: se dejan caer unas piezas.
   if (n.reglas?.encastre) for (let i = 0; i < 1500; i++) mundo.paso(new Map([[1, i % 90 < 45 ? 0 : 1], [2, i % 70 < 40 ? 0 : 2]]));
   const f = mundo.foto();
-  mapa.forEach((fila, a) => { const b = fila.indexOf('G'); if (b >= 0) en(pintarArbol(false), b * T + ARBOL.x, (a - 1) * T + ARBOL.y, ARBOL.w, ARBOL.h); });
+  mapa.forEach((fila, a) => { const b = fila.indexOf('G'); if (b >= 0) en(pintarArbol(false), b * T + ARBOL.x, (a - 1) * T + ARBOL.y, ARBOL.w, ARBOL.h);
+    if (b >= 0 && f.total) for (const der of [false, true]) en(pintarHoja, b * T + ARBOL.x + HOJA.x + (der ? HOJA.w : 0), (a - 1) * T + ARBOL.y + HOJA.y, HOJA.w, HOJA.h, der);
+  });
   for (const q of f.gravedades) {
     en(pintarGravedad(q.fuerza, true), q.x, q.y, q.w, q.h);
     g.globalAlpha = 0.6; flechasGravedad(q.w, q.h, q.fuerza, 12, (x, y) => r(g, hex(TONO_GRAVEDAD(q.fuerza)), q.x + x, q.y + y)); g.globalAlpha = 1;
@@ -84,10 +86,13 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   for (const q of f.plataformas) en(pintarPlataforma, q.x, q.y, q.w, q.h);
   for (const q of f.ascensores) en(pintarAscensor(q.traba, false), q.x, q.y, q.w, q.h);
   for (const q of f.compuertas) en(pintarCompuerta, q.x, q.y, q.w, q.h);
-  for (const q of f.bloques) en(pintarCajon(q.de ? q.de - 1 : -1), q.x, q.y, q.w, q.h);
+  for (const q of f.bloques) en(pintarCajon(q.de ? q.de - 1 : -1, !q.de && q.pide > 1), q.x, q.y, q.w, q.h);
   for (const q of f.pisos) en(pintarPiso(false), q.x, q.y, T, 6);
   for (const q of f.canones) en(pintarCanon(false), q.x, q.y, T, T, q.dir < 0);
-  for (const q of f.botones) en(pintarBoton(false, q.fijo), q.x - 1, q.techo ? q.y : q.y - 4, q.w + 2, 8, false, q.techo);
+  for (const q of f.botones) {
+    en(pintarTapa(false), q.x + 2, q.techo ? q.y : q.y - 2, q.w - 4, TAPA, false, q.techo);
+    en(pintarBase(false, q.fijo), q.x - 1, q.techo ? q.y : q.y - 4, q.w + 2, 8, false, q.techo);
+  }
   if (f.jefe) {
     const q = f.jefe, { aspecto, fases } = jefeDe(n)!, { boca } = fases[0];
     if (aspecto === 'doble') for (const i of [0, 1]) en(pintarCara('calmo', !i, false), q.x, q.y + i * q.h / 2, q.w, q.h / 2);

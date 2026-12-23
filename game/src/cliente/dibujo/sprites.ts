@@ -206,10 +206,22 @@ const metal = (i: number) => {
 export const pintarMini = (g: CanvasRenderingContext2D, color: number, bot: boolean, x: number, y: number): void =>
   pintarEn(g, bot ? MINI.robot : MINI.tuki, x, y, bot ? metal(color) : tinte(color));
 
-/** La carita de 7x8 que flota sobre las cajas. Con color -1, gris: todavía falta. */
-export const pintarCarita = (g: CanvasRenderingContext2D, color: number, bot: boolean): void => (color < 0
-  ? pintarEn(g, MINI.tuki, 0, 0, { c: '#9fb0c0', d: '#8496a8', b: '#c9d5de', n: '#8496a8', v: '#8496a8', V: '#8496a8' })
-  : pintarMini(g, color, bot, 0, 0));
+/** Una marca por cada uno que hace falta: la carita entera si hay lugar, solo el ojo o un punto. */
+export const MARCAS = { carita: { w: 7, h: 8 }, ojo: { w: 5, h: 5 }, punto: { w: 3, h: 3 } };
+export type Talla = keyof typeof MARCAS;
+const DIBUJO: Record<Talla, { tuki: string[]; robot: string[] }> = {
+  carita: MINI,
+  ojo: { tuki: ['.ccc.', 'cbbbc', 'cbnbc', 'cbbbc', '.ccc.'], robot: ['.ccc.', 'cnnnc', 'cnbnc', 'cnnnc', '.ccc.'] },
+  punto: { tuki: ['ccc', 'cbc', 'ccc'], robot: ['ccc', 'cnc', 'ccc'] },
+};
+/** Lo que falta: un hueco un poco más oscuro que la pieza o, flotando, gris. */
+const HUECO: Record<string, [borde: string, ojo: string]> = { madera: ['#855d45', '#a47a55'], ascensor: ['#2c8f86', '#7ad9c8'], aire: ['#8496a8', '#c9d5de'] };
+/** Con color -1 todavía falta. */
+export const pintarMarca = (g: CanvasRenderingContext2D, talla: Talla, color: number, bot: boolean, material: string): void => {
+  const filas = DIBUJO[talla], [borde, ojo] = HUECO[material];
+  if (color < 0) pintarEn(g, filas.tuki, 0, 0, { c: material === 'aire' ? '#9fb0c0' : borde, d: borde, b: ojo, n: borde, v: borde, V: borde });
+  else pintarEn(g, bot ? filas.robot : filas.tuki, 0, 0, bot ? metal(color) : tinte(color));
+};
 
 /** El mismo color, oscurecido para leerse sobre fondo claro. */
 export const colorTexto = (i: number) => mezclar(hex(COLORES[i % COLORES.length]), '#21484c', [0.25, 0.45, 0.4, 0.15, 0.4, 0.25, 0.45, 0][i % 8]);
@@ -261,11 +273,6 @@ export function crearSprites(s: Phaser.Scene): void {
     pintarNumero(t.getContext(), c, 0, 0, color);
     t.refresh();
   }
-  // Uno cualquiera: acompaña al número de los que faltan.
-  const uno = s.textures.createCanvas('uno', 9, 10)!, u = uno.getContext();
-  for (const [a, b] of [[0, 1], [2, 1], [1, 0], [1, 2]]) pintarEn(u, MINI.tuki.map((f) => f.replace(/[^.]/g, 'n')), a, b);
-  pintarEn(u, MINI.tuki, 1, 1, { c: '#b9c6dc', d: FIJOS.g });
-  uno.refresh();
   // Borde del tragón: gelatina con ondas que se repite hacia arriba y abajo.
   const cuerpo = s.textures.createCanvas('tragon', 64, 64)!, b = cuerpo.getContext();
   // Con aire a los dos lados: al repetirse, el borde de la textura asomaba como una raya vertical.

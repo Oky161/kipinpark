@@ -2,6 +2,7 @@
 import { jefeDe, T } from '../../sim/mundo';
 import type { Cuadro } from './cuadro';
 import { dientes } from './jefe';
+import { flotando } from './marcas';
 import { pintarGrieta, pintarLadrillo, pintarManchada } from './piezas/pelotas';
 
 /** Suelo del color de quien lo pintó. */
@@ -13,10 +14,10 @@ export function pintadas({ f, im, nivel, color }: Cuadro): void {
   }
 }
 
-export function dianas({ f, im }: Cuadro): void {
-  for (const d of f.dianas) {
-    im.figura('diana', d.x, d.y).setScale(d.w / 10, d.h / 10).setAlpha(d.activo ? 0.35 : 1);
-    if (d.faltan > 1) im.numero(d.x + d.w / 2, d.y - 12, d.faltan);
+export function dianas(c: Cuadro): void {
+  for (const d of c.f.dianas) {
+    c.im.figura('diana', d.x, d.y).setScale(d.w / 10, d.h / 10).setAlpha(d.activo ? 0.35 : 1);
+    if (d.faltan > 1) flotando(c, d.x + d.w / 2, d.y - 4, d.faltan);
   }
 }
 

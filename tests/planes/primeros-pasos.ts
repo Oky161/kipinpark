@@ -38,11 +38,11 @@ const vuelta = (sube: Bot, queda: Bot): Bot => (m, j, i) => {
 const planes: Planes = {
   // La caja hace de escalón contra la puerta y uno se sube al otro; después, lo mismo para la lámpara, sin caja.
   '02-empujon': acompanan([
-    { bot: () => DER, hasta: (m) => m.bloques[0].x === 17 * T },
+    { bot: () => DER, hasta: (m) => m.bloques[0].x + m.bloques[0].w === 19 * T },
     { bot: (m, j, i) => {
       const n = m.jugadores.length, abajo = m.jugadores[n - 1], x = 19 * T - 12;
       if (i < n - 2) return 0;
-      if (j === abajo) return j.x < 17 * T && j.piso ? pasar(m, j, x) : hacia(j, x, 0);
+      if (j === abajo) return j.x < 17 * T + 4 && j.piso ? pasar(m, j, x) : hacia(j, x, 0);
       if (j.x > 20 * T) return DER;
       return j.y + j.h <= abajo.y && j.x > x - 10 ? DER | pulso(m, SALTAR) : abajo.x === x && abajo.piso ? montar(m, j, abajo) : 0;
     }, hasta: (m) => m.compuertas[0].abierta },

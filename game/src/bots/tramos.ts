@@ -4,7 +4,7 @@ import type { Jugador, Mundo } from '../sim/mundo';
 import type { Bicho, Pelota } from '../sim/tipos';
 import { cazar, conducir, hacia, pasar, patear, pulso } from './andar';
 import { enFila, huecos, pies, pisa, previa, Propio, salta } from './comun';
-import { DER, BAJAR, IZQ, SALTAR, T, vivo } from './equipo';
+import { DER, BAJAR, IZQ, quedaAbajo, SALTAR, T, vivo } from './equipo';
 
 type Tramo = NonNullable<Propio['antes']>;
 /** El primero de estos tramos al que le toque. */
@@ -18,6 +18,9 @@ const bajan = new WeakSet<Mundo>(), salen = new WeakSet<Mundo>();
 /** Arriba del ascensor, salen todos juntos cuando arranca una persona: baja al ratito de que se va el primero. */
 export const sube: Tramo = (m, j, e) => {
   const a = m.ascensores[0], fin = a.x + a.w, vivos = m.jugadores.filter(vivo);
+  // Se metió en el hueco, abajo del ascensor: sale por donde entró. Y si no está abajo, lo espera antes del hueco.
+  if (j.x < fin && j.x + j.w > a.x && pies(j) > a.base && a.y < a.base) return IZQ | (j.piso ? pulso(m, SALTAR) : 0);
+  if (j.piso && a.y < a.base - 2 && pies(j) === a.base && j.x + j.w > a.x - 4 && j.x < a.x) return j.x + j.w > a.x - 2 ? IZQ : 0;
   // También cuenta el que está en el aire, un poco más arriba.
   const encima = (q: Jugador) => q.x + q.w > a.x && q.x < fin && pies(q) <= a.y + 2 && pies(q) > a.y - 3 * T;
   if (a.y === a.tope && e.gente(m).some((q) => encima(q) && e.teclas(q.id) & DER)) bajan.add(m);
@@ -25,8 +28,8 @@ export const sube: Tramo = (m, j, e) => {
   const faltan = vivos.filter(encima).map((q) => q.x).sort((p, q) => q - p);
   if (!bajan.has(m)) return null;
   // Alguien no llegó a salir: vuelven a buscarlo, que solo no puede subir.
-  const abajo = vivos.some((q) => q.x < fin && pies(q) > a.tope + 2 * T);
-  if (abajo && j.x + j.w > fin && pies(j) <= a.tope && j.x < fin + 8 * T) return IZQ;
+  const abajo = quedaAbajo(m);
+  if (abajo && j.x + j.w > fin && pies(j) <= a.tope + 2 * T && j.x < fin + 8 * T) return IZQ;
   if (abajo || !faltan.length) return null;
   if (encima(j)) {
     if (a.y > a.tope + 2 * T) return null;

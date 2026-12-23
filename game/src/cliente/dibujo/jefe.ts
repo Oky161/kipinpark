@@ -4,6 +4,7 @@ import { PANZA } from '../../sim/constantes';
 import type { Cuadro } from './cuadro';
 import { Animo, pintarBoca, pintarMuro, pintarOjo, pintarRodador } from './piezas/jefe';
 import type { Imagenes } from './imagenes';
+import { flotando } from './marcas';
 import { pintarCara, pintarDiente, pintarEncia, pintarTragon } from './piezas/jefes-finales';
 
 type FotoJefe = NonNullable<Foto['jefe']>;
@@ -19,7 +20,7 @@ export function jefe(c: Cuadro): void {
   else if (o.aspecto === 'doble') doble(c, q, x, y); else tragon(c, q, o, x, y);
   if (q.vencido) return;
   // Cuántos más lo tienen que pisar. En Doble Cara, recién cuando ya le cayó alguno.
-  if (o.aspecto === 'doble' ? q.ojos.some((e) => e.cerrado) && q.faltan : q.faltan) c.im.faltan(x + q.w / 2, o.aspecto === 'doble' ? y - 12 : y + PANZA - 16, q.faltan);
+  if (o.aspecto === 'doble' ? q.ojos.some((e) => e.cerrado) && q.faltan : q.faltan) flotando(c, x + q.w / 2, o.aspecto === 'doble' ? y - 6 : y + PANZA - 10, q.faltan);
 }
 
 /** Dónde está la compuerta que abre al vencerlo. */
@@ -113,10 +114,11 @@ export function dientes(im: Imagenes, q: FotoJefe, enteros: Foto['grietas']): vo
 }
 
 /** Sobre cada pelota, cuántos más la tienen que tocar para que sirva contra el jefe. */
-export function pases({ a, f, mezcla, im }: Cuadro): void {
+export function pases(c: Cuadro): void {
+  const { a, f, mezcla } = c;
   if (!f.jefe || f.jefe.vencido) return;
   f.jefe.pases.forEach((n, i) => {
     const p = f.pelotas[i], q = a.pelotas[i] ?? p;
-    if (n && p) im.faltan(mezcla(q.x, p.x) + 5, mezcla(q.y, p.y) - 6, n, 1);
+    if (n && p) flotando(c, mezcla(q.x, p.x) + 5, mezcla(q.y, p.y) - 2, n);
   });
 }

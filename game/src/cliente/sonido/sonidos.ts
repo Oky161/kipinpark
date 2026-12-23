@@ -27,6 +27,7 @@ const EFECTOS = {
   aprieta: { onda: 'square', notas: [[260, 200, 0.05], [390, 390, 0.06]], vol: 0.6 },
   suelta: { onda: 'square', notas: [[300, 200, 0.07]], vol: 0.5 },
   abre: { onda: 'square', notas: [[130, 200, 0.07], [200, 260, 0.09]], vol: 0.35 },
+  porton: { onda: 'triangle', notas: [[196, 262, 0.09], [262, 392, 0.1], [523, 523, 0.07], [784, 784, 0.16]] },
   cierra: { onda: 'square', notas: [[260, 180, 0.07], [180, 90, 0.09]], vol: 0.35 },
   sube: { onda: 'triangle', notas: [[190, 210, 0.05]], vol: 0.5 },
   traba: { onda: 'square', notas: [[330, 330, 0.04], [495, 495, 0.08]], vol: 0.45 },

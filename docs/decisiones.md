@@ -196,6 +196,21 @@ Tomadas el 2026-12-23, después de probar la 1.12.0. Donde contradicen a una de 
 | Pausa | Frena todo, también las animaciones |
 | Bots | No esperan a que la persona termine un tramo de plataformas para hacerlo ellos |
 
+Tomadas el 2026-12-23, al probar la 1.12.2 con bots hasta el 3-1. Valen para todo el juego y, donde contradicen a una de arriba, mandan estas.
+
+| Tema | Decisión |
+|---|---|
+| Tamaño de las cajas | Según cuántos la tienen que mover: el ancho crece poco, para que una caja baja no quede larga. Es alta solo donde el nivel necesita que haga de escalera |
+| Cuántos faltan | Un solo formato: una cara por cada uno que hace falta, apagada hasta que está y después de su color. Adentro de la pieza donde entra (cajas y ascensores); flotando en botones, dianas, jefes, pelotas y vehículo. Sin números |
+| Tiempo que queda | Una barra, igual en el ejemplo y en el juego: puentes, compuertas y el reloj de cada uno |
+| Botones | Bajan en proporción a cuántos los pisan |
+| Pisos que caen | Se rompen en pedazos, y los pedazos suben y encajan cuando vuelven |
+| Puerta con semillas | Cerrada con un portón de madera que tiene un hueco por semilla. Con la última se abre, con animación y sonido, y queda oscura hasta que llega la lámpara |
+| Entrar y salir de la puerta | El tuki se achica girando hacia el medio, y al salir, al revés |
+| Rayos | Nunca quedan volando, aunque haya que alargarlos o ponerles un soporte |
+| Explicaciones | Cada una, una sola vez en toda la campaña, sin repetir por mundo ni para quien juega con bots. El dibujo tiene que ser igual a lo que se ve en el juego. La del pase de la lámpara se saca: no ayudaba a resolver |
+| Bots | Si la persona se ofrece de escalón arriba de una caja, el bot la usa. Con alguien parado encima, se queda quieto |
+
 ## Pedidos después de jugar con amigos
 
 - Contador de muertes por jugador: se ve en la sala y en la pausa, nunca mientras se juega. Dura lo que la sala. Si el nivel se reinicia, suma solo quien lo causó.
@@ -352,3 +367,8 @@ Tomadas el 2026-12-23, después de probar la 1.12.0. Donde contradicen a una de 
 - Una habilidad que queda arriba de una compuerta cerrada vuelve a su lugar, y en "El imán" el botón del techo quedó más ancho.
 - Un puente o un piso no aparece encima de una pelota, igual que con los tukis; si algo la encierra, sale por el lado más cercano.
 - Quien camina sobre los que empujan sube solo los dos píxeles que le faltan para pasar a la caja.
+- Las cajas miden de 1 a 2 casillas de ancho, siempre al medio de su lugar en el mapa. Las que tapan un pozo no cambian de tamaño (`entera`).
+- La caja de "El Rodador" y la de "Mudanza por el techo" siguen altas: sin eso no se llega al jefe ni a las flechas del techo.
+- Los rayos de "Desde abajo" y "Todo junto" ahora bajan del cielo. Los de "Vuelo rasante" y "Doble cara" conservan su lugar y se agarran con un caño del techo o del suelo.
+- Con más de 12 semillas los huecos no entran en el portón: va una barra.
+- El puntaje de los duelos sigue siendo un número.

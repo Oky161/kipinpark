@@ -4,7 +4,6 @@ import { enFase, Foto, Nivel, T, talloDe } from '../../sim/mundo';
 import { escuchar } from '../sonido/oido';
 import { sonar } from '../sonido/sonidos';
 import { Camara } from './camara';
-import { Caritas } from './caritas';
 import { Cortina } from './cortina';
 import { Cuadro, Quien } from './cuadro';
 import { Bajas } from './bajas';
@@ -17,6 +16,7 @@ import { Imagenes } from './imagenes';
 import { flecha, jefe, pases } from './jefe';
 import { Juntadas } from './juntadas';
 import { carteles, cartelesDe } from './carteles';
+import { Suaves } from './marcas';
 import { ascensores, botones, cajas, cintas, cintasDe, compuertas, pisos, plataformas, puentes, tamanos } from './mecanismos';
 import { banderines, escudos, poderes, portal, postasDe, relojes, semillas } from './objetos';
 import { Niebla, Oscuridad } from './oscuridad';
@@ -41,7 +41,7 @@ export class Escena extends Phaser.Scene {
   private efectos = new Efectos();
   private bajas = new Bajas();
   private juntadas = new Juntadas();
-  private caritas = new Caritas();
+  private suaves = new Suaves();
   private reloj = new Reloj();
   /** Hasta qué foto ya se escuchó. */
   private oida: Foto | null = null;
@@ -117,7 +117,7 @@ export class Escena extends Phaser.Scene {
     this.fase = fase; this.cuantos = cuantos;
     this.visto = enFase(n, fase, cuantos);
     this.fondo.armar(this.visto);
-    this.caritas.limpiar();
+    this.suaves.limpiar();
     this.cintas = cintasDe(this.visto.mapa);
     this.postas = postasDe(this.visto.mapa);
     this.carteles = cartelesDe(this.visto);
@@ -161,6 +161,7 @@ export class Escena extends Phaser.Scene {
       cuerpo: (id) => (entreTodos ? `tuki${BLANCO}-${tallo}` : `${this.gente.get(id)?.bot ? 'robot' : 'tuki'}${elegido(id)}-${tallo}`),
     };
     this.im.empezar();
+    this.suaves.empezar(ahora);
     this.dibujar(c);
     this.im.terminar();
     this.oir(f, this.nivel);
@@ -168,7 +169,7 @@ export class Escena extends Phaser.Scene {
 
   /** Las etapas de un cuadro. Lo que va después tapa a lo de antes. */
   private dibujar(c: Cuadro): void {
-    portal(c);
+    portal(c, this.suaves);
     carteles(c, this.carteles);
     pintadas(c);
     encastrar(c);
@@ -196,8 +197,8 @@ export class Escena extends Phaser.Scene {
     rocas(c);
     semillas(c);
     compuertas(c);
-    botones(c);
-    cajas(c, this.caritas);
+    botones(c, this.suaves);
+    cajas(c);
     ascensores(c);
     pisos(c);
     banderines(c, this.postas);

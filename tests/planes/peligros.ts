@@ -106,7 +106,7 @@ const planes: Planes = {
     { bot: (m, j) => (j.x > 33 * T ? 0 : ir(m, j, 1)), hasta: (m) => m.jugadores.every((j) => j.x > 27 * T) }, fin], 10, 7.4),
   // Detrás del bloque; después uno corre a apagar el último cañón.
   '08-detras-del-escudo': [
-    { bot: () => DER, hasta: (m) => m.bloques[0].x === 40 * T },
+    { bot: () => DER, hasta: (m) => m.bloques[0].x + m.bloques[0].w === 42 * T },
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? (j.piso && j.x > 52 * T && j.x < 54.5 * T && m.tiros.some((t) => t.x > 54 * T && t.x < 60 * T) ? 0 : llegar(m, j, 60 * T + 2)) : j.x < 45 * T + i * 13 ? ir(m, j, 1) : 0),
       hasta: (m) => m.botones[1].activo && !m.tiros.length }, fin],
   '24-rayos': [{ bot: rayos((m, j, i) => (i ? (j.x < 42 * T + i * 13 ? ir(m, j, 1) : 0) : llegar(m, j, 33 * T + 6))),
@@ -123,7 +123,7 @@ const planes: Planes = {
       return j === ultimo && j.x - f.x < 7 * T && f.x < j.x ? (j.dir > 0 ? IZQ : 0) : b(m, j, i);
     };
     return [
-      { bot: (m: Mundo, j: Jugador, i: number) => (i ? DER : j.dir > 0 ? IZQ : 0), hasta: (m: Mundo) => m.bloques[0].x === 27 * T },
+      { bot: (m: Mundo, j: Jugador, i: number) => (i ? DER : j.dir > 0 ? IZQ : 0), hasta: (m: Mundo) => m.bloques[0].x + m.bloques[0].w === 29 * T },
       { bot: (m: Mundo, j: Jugador, i: number) => (j.x < 38 * T + 2 + i * 13 ? ir(m, j, 1) : i ? 0 : j.dir > 0 ? IZQ : 0),
         hasta: (m: Mundo) => m.ascensores[0].y === m.ascensores[0].tope },
       { bot: mirar(avanzar), hasta: fin.hasta }];

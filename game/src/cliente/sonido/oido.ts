@@ -46,6 +46,8 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   if (b.farol.de !== a.farol.de && b.farol.de > 0) s.add(a.farol.de > 0 ? 'pase' : 'lampara');
   if (b.abierto && !a.abierto) s.add('portal');
   if (b.semillas.length < a.semillas.length || (b.semillas.length > 0 && b.marcador.some((m, i) => m.p > (a.marcador[i]?.p ?? 0)))) s.add('semilla');
+  // Con la última, se abre el portón de la salida.
+  if (b.total && !b.semillas.length && a.semillas.length) s.add('porton');
   if (b.relojes.length < a.relojes.length) s.add('reloj');
   const [p, q] = [a.jefe, b.jefe], golpeado = !!p && !!q && q.golpes < p.golpes;
   if (p && q) alJefe(p, q).forEach((n) => s.add(n));

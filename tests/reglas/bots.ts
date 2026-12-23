@@ -162,7 +162,7 @@ Object.assign(MEZCLAS, {
 // Un rayo o una calavera reinicia a todos, y entre varias personas simuladas se empujan justo ahí.
 Object.assign(MEZCLAS, {
   '24-rayos': POCAS, '13-a-oscuras': COMUNES.filter(([n]) => n < 4), '33-no-tocar': COMUNES.filter(([n, b]) => n < 3 && n + b < 7 || n === 1),
-  '73-un-tuki-por-el-techo': COMUNES.filter(([n]) => n < 4), '34-todo-junto': COMUNES.filter(([n]) => n < 3),
+  '73-un-tuki-por-el-techo': COMUNES.filter(([n]) => n < 4), '34-todo-junto': COMUNES.filter(([n, b]) => n < 3 && n + b < 7 || n < 2), '21-cajas-de-colores': COMUNES.filter(([n]) => n < 4),
 });
 // Pasan de a uno: con tantos no alcanzan los tres minutos.
 Object.assign(MEZCLAS, { '20-gomosos-y-erizos': COMUNES.filter(([n]) => n < 4), '39-cada-uno-la-suya': COMUNES.filter(([n, b]) => !(n === 2 && b === 5)) });
@@ -171,6 +171,30 @@ Object.assign(MEZCLAS, {
   '03-subida-completa': COMUNES.filter(([n, b]) => n < 2 || (n < 4 && n + b < 7)), '04-pisos-timidos': COMUNES.filter(([n, b]) => n < 3 && n + b < 7),
   '06-puente-apurado': COMUNES.filter(([n]) => n < 3), '10-el-transbordador': COMUNES.filter(([n]) => n < 4),
   '17-puntos-de-control': COMUNES.filter(([n]) => n < 4), '32-pelota': COMUNES.filter(([n, b]) => n < 2 || n + b < 4), '36-una-para-cada-uno': COMUNES.filter(([n]) => n < 4), '40-un-reloj-cada-uno': COMUNES.filter(([n]) => n < 4),
+});
+/** Una persona y `n` bots en un nivel, para mirar algo puntual. */
+const conBots = (id: string, n: number) => {
+  const ids = Array.from({ length: n + 1 }, (_, i) => i + 1), m = new Mundo(enOrden().find((q) => q.id === id)!, ids), c = new Cerebro(id, ids.slice(1));
+  return { m, yo: m.jugadores[0], paso: (teclas: number) => { const e = new Map([[1, teclas]]); c.pensar(m, e).forEach((v, k) => e.set(k, v)); m.paso(e); } };
+};
+prueba('con una persona parada encima en el ascensor, el bot se queda quieto', () => {
+  for (const n of [1, 2, 5]) {
+    const { m, yo, paso } = conBots('03-subida-completa', n), a = m.ascensores[0], abajo = m.jugadores[1];
+    for (let t = 0; t < 900 && a.y > a.base - 24; t++) paso(yo.x < a.x + 40 ? DER : 0);
+    yo.x = abajo.x + 3; yo.y = abajo.y - yo.h; yo.vy = 0;
+    let giros = 0;
+    for (let t = 0; t < 400; t++) { const antes = abajo.dir; paso(0); if (abajo.dir !== antes) giros++; }
+    assert(giros < 3, `con ${n} bots cambió de lado ${giros} veces`);
+  }
+});
+prueba('con una persona de escalón arriba de la caja, un bot sube y aprieta el botón', () => {
+  for (const n of [1, 2]) for (const lejos of [0, 4]) {
+    const { m, yo, paso } = conBots('02-empujon', n), caja = m.bloques[0], pared = 19 * T, meta = pared - yo.w - lejos;
+    for (let t = 0; t < 1500 && caja.x + caja.w < pared; t++) paso(DER);
+    yo.x = meta; yo.y = caja.y - yo.h; yo.vy = 0;
+    for (let t = 0; t < 900 && !m.botones[0].activo; t++) paso(0);
+    assert(m.botones[0].activo, `con ${n} bots y a ${lejos} de la pared, nadie llegó al botón`);
+  }
 });
 const compartido = (id: string) => !!enOrden().find((n) => n.id === id)!.reglas?.compartido;
 const campana = enOrden(), LIMITE = 60 * 180;

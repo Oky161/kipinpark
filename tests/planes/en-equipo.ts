@@ -158,7 +158,7 @@ const turnos: Bot = (m, j, i) => {
 };
 
 const planes: Planes = {
-  '21-cajas-de-colores': acompanan([{ bot: (m, j) => empujaSolo(m, j, 1, 10), hasta: (m) => m.bloques[0].x === 18 * T },
+  '21-cajas-de-colores': acompanan([{ bot: (m, j) => empujaSolo(m, j, 1, 10), hasta: (m) => m.bloques[0].x + m.bloques[0].w === 20 * T },
     { bot: (m, j) => empujaSolo(m, j, 2, 28), hasta: (m) => m.compuertas[0].abierta }, escalar(54, (m) => m.farol.de >= 0), fin]),
   // Saltan de a uno, con el de atrás cerca; el que cuelga trepa.
   '11-atados': (() => {

@@ -68,7 +68,7 @@ export const PODERES = ['salto', 'fuerza', 'romper', 'planear', 'techo'] as cons
 /** Las mecánicas que un `cartel` sabe explicar con un dibujo en el cielo. */
 export const MUESTRAS = [
   'hombro', 'boton', 'caja', 'resorte', 'ascensor', 'puente', 'espinas', 'piso-fragil', 'caja-boton',
-  'banderin', 'rayo', 'semillas', 'bicho', 'cinta', 'plataforma', 'viento', 'lampara', 'tiros',
+  'banderin', 'rayo', 'semillas', 'bicho', 'cinta', 'plataforma', 'viento', 'tiros',
   'camara', 'turnos', 'gomoso', 'erizo', 'prohibido', 'caja-escudo', 'fantasma', 'escudo', 'caja-color',
   'cuerda', 'energia', 'compartido', 'semaforo', 'liviana', 'zona', 'tamanos', 'pelota',
   'ladrillos', 'semilla-propia', 'relojes', 'impulsor', 'botas', 'guantes', 'casco', 'alas', 'carro',

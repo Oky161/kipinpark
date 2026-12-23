@@ -75,7 +75,8 @@ export const saltarBicho = (c: number, fin: number, rebota: boolean): Bot => (m,
 };
 /** El dueño de la caja pasa por encima de los demás y la empuja; el resto espera. */
 export const empujaSolo = (m: Mundo, j: Jugador, dueno: number, desde: number) =>
-  (j.id !== dueno ? 0 : j.x < desde * T ? ir(m, j, 1) | (m.jugadores.some((q) => q !== j && q.x > j.x && q.x - j.x < 16) ? pulso(m, SALTAR) : 0) : DER);
+  // Si pasó de largo su caja, vuelve atrás de ella.
+  (j.id !== dueno ? 0 : m.bloques.some((b) => b.de === j.id && j.x + j.w > b.x + 2) ? IZQ | pulso(m, SALTAR) : j.x < desde * T ? ir(m, j, 1) | (m.jugadores.some((q) => q !== j && q.x > j.x && q.x - j.x < 16) ? pulso(m, SALTAR) : 0) : DER);
 /** Frena antes de un rayo prendido o por prenderse. */
 export const rayos = (b: Bot): Bot => (m, j, i) => {
   const r = m.rayos.find((q) => q.x >= j.x + j.w && q.x - j.x - j.w < 8);

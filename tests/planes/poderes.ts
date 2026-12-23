@@ -122,7 +122,7 @@ const planes: Planes = {
     { bot: (m, j, i) => (j.w === 20 ? (j.x < 48.5 * T + i * 21 ? DER : 0) : j.x > 44 * T ? hacia(j, 43 * T) : j.w === 7 && m.jugadores.some((q) => q !== j && q.w === 7 && q.x > j.x && q.x - j.x < 14) ? 0 : ir(m, j, 1)),
       hasta: (m) => m.jugadores.every((j) => j.w === 20 && j.piso) },
     { bot: (m, j, i) => pasar(m, j, m.bloques[0].x - 21 - (m.jugadores.length - 1 - i) * 21), hasta: (m) => m.jugadores.every((j) => j.piso && j.x + j.w <= m.bloques[0].x) },
-    { bot: () => DER, hasta: (m) => m.bloques[0].x === 58 * T }, fin],
+    { bot: () => DER, hasta: (m) => m.bloques[0].x + m.bloques[0].w === 60 * T }, fin],
   // Apunta al hueco de la próxima columna.
   '27-aleteo': [{ bot: (m, j) => {
     if (j.dentro) return 0;

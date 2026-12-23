@@ -4,6 +4,7 @@ import { nombreTecla } from '../teclas';
 import type { Cuadro } from './cuadro';
 import { Como, ESCENA, escenaDeTecla, MECANICAS, Pintor, SIN_PISO } from './explicaciones';
 import { lienzoTexto } from './fuente';
+import { adentro } from './marcas';
 import { G, r } from './piezas/comun';
 
 /** Lo que ocupan las teclas, a qué altura de su casilla se apoya la escena y qué tan suave se ve: es cielo, no una pieza del nivel. */
@@ -18,14 +19,15 @@ export const cartelesDe = (n: Nivel): Cartel[] => n.mapa.flatMap((fila, f) => [.
   return ['muestra' in o ? { ...lugar, tecla: '', pintor: MECANICAS[o.muestra], hueco: SIN_PISO.includes(o.muestra) } : { ...lugar, tecla: o.tecla, pintor: escenaDeTecla(o.tecla, n) }];
 }));
 
-export function carteles({ im, detras, nivel, ahora, elegido, color, yo, camara }: Cuadro, cuales: Cartel[]): void {
+export function carteles(c: Cuadro, cuales: Cartel[]): void {
+  const { im, detras, nivel, ahora, elegido, color, yo, camara } = c;
   if (!cuales.length) return;
   const tallo = talloDe(nivel.reglas), mio = color(yo), otro = nivel.reglas?.compartido ? mio : (elegido(yo) + 1) % 8, { worldView: v } = camara;
   for (const { x: x0, y: piso, tecla, pintor, hueco } of cuales) {
     // Los que no se ven no se dibujan.
     if (x0 < v.x - 60 || x0 > v.right + 60) continue;
-    const como = (q: ReturnType<typeof im.figura>, { giro = 0, k = 1, alfa = 1, dado = false }: Como, pie: number) =>
-      q.setOrigin(0.5, dado ? 1 - pie : pie).setFlipY(dado).setScale(k).setAngle(giro).setAlpha(SUAVE * alfa).setDepth(HONDO);
+    const como = (q: ReturnType<typeof im.figura>, { giro = 0, k = 1, alfa = 1, dado = false, centro = false }: Como, pie: number) =>
+      q.setOrigin(0.5, centro ? 0.5 : dado ? 1 - pie : pie).setFlipY(dado).setScale(k).setAngle(giro).setAlpha(SUAVE * alfa).setDepth(HONDO);
     if (!hueco) detras.fillStyle(0x9fd6b9, 0.7).fillRect(x0 - 30, piso, 60, 2);
     const apretadas = pintor({
       t: ahora,
@@ -41,6 +43,10 @@ export function carteles({ im, detras, nivel, ahora, elegido, color, yo, camara 
       },
       pieza: (clave, w, h, que, x, y, q = {}) => { como(im.pieza(clave, w, h, que, x0 + x, piso - y, q.izq), q, 1); },
       bloque: (x, y, w, h, tono = 0x9fd6b9, alfa = 0.7) => { if (w > 0 && h > 0 && alfa > 0) detras.fillStyle(tono, alfa * 0.8).fillRect(x0 + x, piso - y - h, w, h); },
+      ojos: (x, y, w, h, pide, hay, material) => {
+        // Acá no hay jugadores: cada uno es su color, más uno.
+        adentro({ ...c, color: (q) => q - 1, cuerpo: () => 'tuki' }, x0 + x, piso - y, w, h, pide, hay.map((q) => (q === 'mio' ? mio : otro) + 1), material, 0, (q) => q.setAlpha(SUAVE).setDepth(HONDO));
+      },
     });
     if (!tecla) continue;
     const nombres = tecla === 'mover' ? [nombreTecla('izquierda'), nombreTecla('derecha')] : [nombreTecla(tecla)];

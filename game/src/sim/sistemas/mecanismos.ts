@@ -39,13 +39,9 @@ function corriendo(w: Mundo, canal: string): Boton[] {
   const bs = w.botones.filter((b) => b.canal === canal && b.activo);
   return bs.every((b) => b.dura && b.hay < b.pide) ? bs : [];
 }
-/** Segundos que le quedan a lo que depende de un botón con tiempo; 0 si no está corriendo. */
-export function quedan(w: Mundo, canal: string): number {
-  return Math.ceil(Math.max(0, ...corriendo(w, canal).map((b) => b.queda)) / 60);
-}
-/** Lo mismo en octavos de lo que dura, para lo que se apaga en menos de un segundo. */
-export function octavos(w: Mundo, canal: string): number {
-  return Math.ceil(Math.max(0, ...corriendo(w, canal).map((b) => b.queda / b.dura)) * 8);
+/** Cuánto le queda a lo que depende de un botón con tiempo, en `partes` de lo que dura; 0 si no está corriendo. */
+export function quedan(w: Mundo, canal: string, partes: number): number {
+  return Math.ceil(Math.max(0, ...corriendo(w, canal).map((b) => b.queda / b.dura)) * partes);
 }
 
 function apretar(w: Mundo, b: Boton): void {

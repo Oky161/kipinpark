@@ -7,7 +7,7 @@ import { agachate, alPortal, cazar, conducir, hacia, ir, montar, pasar, patear, 
 import { apuro, queda, resorte } from '../game/src/bots/comun';
 import { cuida } from '../game/src/bots/rastro';
 import { Hace, porElTecho } from '../game/src/bots/compartido';
-import { Equipo } from '../game/src/bots/equipo';
+import { Equipo, quedaAbajo } from '../game/src/bots/equipo';
 import { brinca, esAlta, junto, pisoDe, sube } from '../game/src/bots/saltos';
 import { rodador } from '../game/src/bots/rodador';
 import { armada, escalera, muroEn, trepar } from '../game/src/bots/torre';
@@ -150,15 +150,17 @@ const camino = (...tramos: Tramo[]): Persona => (m, j, yo, bots) => {
 /** Espera en su lugar del ascensor y, cuando llega arriba o ve que otro ya salió, camina hacia la derecha. */
 const ascensor: Tramo = (m, j, yo) => {
   const a = m.ascensores[0], fin = a.x + a.w, x = a.x + 16 + yo * 26, sale = a.y === a.tope || vivos(m).some((q) => q.x + q.w > fin && q.y < a.tope);
+  // Alguien no llegó a salir y solo no puede subir: vuelve a buscarlo.
+  if (quedaAbajo(m) && j.x > a.x + a.w / 2 && j.y + j.h < a.y - T) return IZQ;
   if (j.x >= fin) return null;
   if (sale && j.y < a.tope + T && j.y + j.h > a.tope - 3 * T) return DER | (a.y > a.tope && j.x + j.w > fin - 6 ? pulso(m, SALTAR) : 0);
   return Math.abs(j.x - x) < 5 ? 0 : pasar(m, j, x);
 };
 const baja = new WeakSet<Jugador>();
-/** Empuja la caja `k` hasta `x`, o hasta que apriete su botón. */
+/** Empuja la caja `k` hasta que su borde de adelante llegue a dos casillas de `x`, o hasta que apriete su botón. */
 const empuja = (k: (m: Mundo) => number, x: number, listo: (m: Mundo) => boolean = () => false): Tramo => (m, j) => {
   const b = m.bloques[k(m)];
-  if (b.x >= x || listo(m)) return null;
+  if (b.x + b.w >= x + 2 * T || listo(m)) return null;
   if (j.piso && j.y + j.h === b.y && j.x < b.x + b.w && j.x + j.w > b.x) return pasar(m, j, b.x - j.w - 40);
   if (j.x > b.x - 6) return pasar(m, j, b.x - 40);
   // Quedó parada sobre otro: se baja para atrás.
@@ -179,7 +181,7 @@ const papel = (x: number, listo: (m: Mundo) => boolean): Tramo => (m, j, yo, b) 
 const suya: Tramo = (m, j, yo) => {
   for (const [k, x] of [[0, 18 * T], [1, 39 * T + 8]]) {
     const b = m.bloques[k];
-    if (b.x < x && !(k && abre(m))) return b.de !== j.id ? pasar(m, j, b.x - 60 - yo * 22) : empuja(() => k, x)(m, j, 0, new Set());
+    if (b.x + b.w < x + 2 * T && !(k && abre(m))) return b.de !== j.id ? pasar(m, j, b.x - 60 - yo * 22) : empuja(() => k, x)(m, j, 0, new Set());
   }
   return null;
 };
@@ -365,7 +367,7 @@ const trepan: Tramo = (m, j, yo) => {
 /** La caja de color: la empuja su dueña, o espera del otro lado del rayo a que la empuje un bot. */
 const deColor: Tramo = (m, j, yo) => {
   const b = m.bloques[0];
-  return b.x >= 24 * T ? null : b.de === j.id ? empuja(() => 0, 24 * T)(m, j, yo, new Set()) : pasar(m, j, b.x - 60 - yo * 20);
+  return b.x + b.w >= 26 * T ? null : b.de === j.id ? empuja(() => 0, 24 * T)(m, j, yo, new Set()) : pasar(m, j, b.x - 60 - yo * 20);
 };
 /** En el pozo de los pisos finos usa Bajar. */
 const conBajar = (p: Persona): Persona => (m, j, yo, bots) => soltarse(m, j, p(m, j, yo, bots), 27, 30);

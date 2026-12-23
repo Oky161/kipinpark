@@ -1,22 +1,34 @@
 // Cajas.
 import assert from 'assert';
-import { DER, IZQ, Mundo, Nivel, T, TAMANOS } from '../../game/src/sim/mundo';
+import { Cantidad, DER, IZQ, Mundo, Nivel, T, TAMANOS } from '../../game/src/sim/mundo';
 import { nada } from '../bots';
 import { mini } from '../escenas';
 import { correr, niveles, prueba } from '../marco';
 
 prueba('el bloque no se mueve si falta alguien', () => {
   const m = new Mundo(niveles[1], [1, 2, 3]);
+  const [{ x }] = m.bloques;
   correr(m, 400, (_m, _j, i) => (i > 0 ? DER : 0));
-  assert.strictEqual(m.bloques[0].x, 11 * T);
+  assert.strictEqual(m.bloques[0].x, x);
 });
 const piso6 = ['...................LG', '....................', '.........BB.........', 'P........BB.........', '####################'];
 const conCaja = (empuje: number, xs: number[]) => {
-  const m = new Mundo(mini(piso6, { B: { tipo: 'bloque', empuje } }), xs.map((_, i) => i + 1));
+  const m = new Mundo(mini(piso6, { B: { tipo: 'bloque', empuje, entera: true } }), xs.map((_, i) => i + 1));
   xs.forEach((x, i) => { m.jugadores[i].x = x; });
   return m;
 };
 const izqCaja = 9 * T, derCaja = 11 * T;
+prueba('la caja es más ancha cuantos más la tienen que mover, sin pasarse de su lugar en el mapa', () => {
+  const caja = (n: number, empuje: Cantidad, entera?: boolean) =>
+    new Mundo(mini(piso6, { B: { tipo: 'bloque', empuje, entera } }), Array.from({ length: n }, (_, i) => i + 1)).bloques[0];
+  const anchos = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => caja(n, 'todos').w);
+  assert.deepStrictEqual([anchos[0], anchos[7]], [T, 2 * T]);
+  assert(anchos.every((w, i) => !i || w > anchos[i - 1]), String(anchos));
+  // Cuenta a los que empujan, no a los que juegan.
+  assert.strictEqual(caja(8, 6).w, caja(6, 'todos').w);
+  for (const n of [1, 2, 8]) { const b = caja(n, 'todos'); assert.strictEqual(b.x + b.w / 2, 10 * T); }
+  assert.strictEqual(caja(1, 1, true).w, 2 * T);
+});
 prueba('la caja cuenta a quien empuja detrás de otro que está quieto', () => {
   const m = conCaja(2, [izqCaja - 12, izqCaja - 24]);
   correr(m, 5, (_m, _j, i) => (i ? DER : 0));
@@ -41,7 +53,7 @@ prueba('dos fuerzas opuestas se anulan y gana la diferencia', () => {
   assert(tres.bloques[0].x > izqCaja + 20);
 });
 prueba('el botón de caja ignora a los jugadores', () => {
-  const objetos: Nivel['objetos'] = { b: { tipo: 'boton', canal: 'a', requiere: 'bloque', modo: 'mantener' }, B: { tipo: 'bloque', empuje: 1 } };
+  const objetos: Nivel['objetos'] = { b: { tipo: 'boton', canal: 'a', requiere: 'bloque', modo: 'mantener' }, B: { tipo: 'bloque', empuje: 1, entera: true } };
   const m = new Mundo(mini(['.........LG', '...........', 'P.....B....', '..bb..B....', '###########'], objetos), [1]);
   m.jugadores[0].x = 2 * T; m.jugadores[0].y = 4 * T - 14;
   correr(m, 5, nada);
@@ -52,7 +64,7 @@ prueba('el botón de caja ignora a los jugadores', () => {
 });
 prueba('la caja de color solo la mueve su dueño', () => {
   for (const [quien, mueve] of [[1, false], [2, true]] as const) {
-    const m = new Mundo(mini(piso6, { B: { tipo: 'bloque', empuje: 1, dueno: 2 } }), [1, 2]);
+    const m = new Mundo(mini(piso6, { B: { tipo: 'bloque', empuje: 1, dueno: 2, entera: true } }), [1, 2]);
     m.jugadores[quien - 1].x = izqCaja - 12; m.jugadores[2 - quien].x = 0;
     correr(m, 30, (_m, j) => (j.id === quien ? DER : 0));
     assert.strictEqual(m.bloques[0].x > izqCaja, mueve);
@@ -79,7 +91,7 @@ prueba('el chico no empuja ni suma, y el grande cuenta por dos', () => {
 });
 prueba('en una cinta en contra, los que se ven empujando la caja no titilan', () => {
   for (const cinta of ['<', '>']) {
-    const m = new Mundo(mini([...piso6.slice(0, 4), cinta.repeat(20)], { B: { tipo: 'bloque', empuje: 2 } }), [1, 2]);
+    const m = new Mundo(mini([...piso6.slice(0, 4), cinta.repeat(20)], { B: { tipo: 'bloque', empuje: 2, entera: true } }), [1, 2]);
     m.jugadores[0].x = izqCaja - 12; m.jugadores[1].x = izqCaja - 24;
     correr(m, 10, () => DER);
     for (let t = 0; t < 40; t++) { correr(m, 1, () => DER); assert.strictEqual(m.bloques[0].empujan.length, 2, `cinta ${cinta}, paso ${t}`); }

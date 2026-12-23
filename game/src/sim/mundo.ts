@@ -34,7 +34,7 @@ export { ALTO, ANCHO, ANCHO_VISTA, CINTAS, MUESTRAS, PINTABLES, PODERES, SOLIDOS
 export { acostado } from './geometria';
 export { altoDeEscalera, crecer, enFase, jefeDe } from './fases';
 export { alcanza } from './sistemas/camara';
-export { cuelga, escalar, invertible, rampasDe, repartirTeclas, talloDe, turnoDe, usaAccion, vaJunto } from './nivel';
+export { cuelga, escalar, invertible, rampasDe, soportesDe, repartirTeclas, talloDe, turnoDe, usaAccion, vaJunto } from './nivel';
 export type { Tallo } from './nivel';
 export { validar } from './validar';
 export type { Caja, Cantidad, Da, Fase, Foto, Jugador, Muestra, Nivel, Objeto, ObjetoJefe, Rampa, Reglas, Tamano, Tiempos } from './tipos';

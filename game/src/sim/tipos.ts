@@ -12,7 +12,7 @@ export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto'
 type Pieza =
   | { tipo: 'boton'; canal: string; requiere: Cantidad | 'bloque'; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number }
   | { tipo: 'compuerta'; canal: string }
-  | { tipo: 'bloque'; empuje: Cantidad; dueno?: number }
+  | { tipo: 'bloque'; empuje: Cantidad; dueno?: number; entera?: boolean }
   | { tipo: 'ascensor'; carga: Cantidad; sube: number; traba?: boolean }
   | { tipo: 'puente'; canal: string }
   | { tipo: 'plataforma'; dx?: number; dy?: number; canal?: string }

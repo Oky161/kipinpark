@@ -83,10 +83,10 @@ const planes: Planes = {
     { bot: (m, j) => mudar(m, j, 16), hasta: (m) => m.bloques[0].x > 34 * T && m.bloques[0].s > 0 },
     { bot: (m, j) => mudar(m, j, m.bloques[0].x < 45 * T ? 37 : 55), hasta: (m) => m.bloques[0].x > 77 * T && m.bloques[0].s > 0 },
     { bot: (m, j) => mudar(m, j, 80), hasta: (m) => m.bloques[0].x > 86 * T && m.bloques[0].s < 0 },
-    { bot: (m, j, i) => { // el último lleva el imán y frena la caja; los demás esperan antes del puente
+    { bot: (m, j, i) => { // el último lleva el imán y frena la caja; los demás esperan antes del puente, sin taparle la vuelta a la caja si se cayó
       const n = m.jugadores.length;
-      if (i === n - 1) return j.s < 0 ? (j.x > 99 * T - 2 || m.botones[0].activo ? IZQ : DER) : pasar(m, j, 103 * T);
-      return j.s < 0 ? hacia(j, 80 * T + 1, 2) | (Math.abs(j.x - 80 * T - 1) < 8 ? pulso(m, SALTAR) : 0) : m.botones[0].activo && j.x > 100 * T ? DER : m.poder(m.jugadores[n - 1]) ? pasar(m, j, 108 * T - i * 13) : hacia(j, 86 * T - i * 13);
+      if (i === n - 1) return j.s < 0 ? (j.x > 98 * T - 2 + m.bloques[0].w / 2 || m.botones[0].activo ? IZQ : DER) : pasar(m, j, 103 * T);
+      return j.s < 0 ? hacia(j, 80 * T + 1, 2) | (Math.abs(j.x - 80 * T - 1) < 8 ? pulso(m, SALTAR) : 0) : m.botones[0].activo && j.x > 100 * T ? DER : m.poder(m.jugadores[n - 1]) && !(m.bloques[0].s > 0 && j.x < m.bloques[0].x) ? pasar(m, j, 108 * T - i * 13) : hacia(j, 86 * T - i * 13);
     }, hasta: (m) => m.botones[0].activo && m.jugadores.slice(0, -1).every((j) => j.x > 120 * T) },
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? IZQ : j.x < 125 * T ? DER : 0), hasta: (m) => m.botones[2].activo },
     { bot: (m, j, i) => (i < m.jugadores.length - 1 ? j.x < 127 * T ? DER : 0 : !m.poder(j) ? DER : j.x > 104 * T ? pulso(m, BAJAR) : DER),

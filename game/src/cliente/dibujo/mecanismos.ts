@@ -2,9 +2,9 @@
 import { CINTAS, jefeDe, T } from '../../sim/mundo';
 import { pintarLengua } from './piezas/jefes-finales';
 import { Cuadro, hastaElCielo } from './cuadro';
-import type { Caritas } from './caritas';
-import { pintarAscensor, pintarBoton, pintarCajon, pintarCinta, pintarCompuerta, pintarMarco, pintarPiso,
-  pintarPlataforma, pintarPuente, PUNTO } from './piezas/mecanismos';
+import { adentro, barra, flotando, parados, Suaves } from './marcas';
+import { altoDeTapa, pintarAscensor, pintarBase, pintarCajon, pintarCinta, pintarCompuerta, pintarMarco, pintarPiso,
+  pintarPlataforma, pintarPuente, pintarTapa, pintarTrozo, PUNTO, TAPA, trozo } from './piezas/mecanismos';
 
 /** Cada tramo seguido de casillas iguales es una sola cinta. `vel`: píxeles por paso, con signo. */
 export const cintasDe = (mapa: string[]) => mapa.flatMap((fila, f) => {
@@ -35,11 +35,12 @@ export function cintas({ im, g, ahora, camara }: Cuadro, cuales: ReturnType<type
   }
 }
 
-export function puentes({ f, im, camara }: Cuadro): void {
+export function puentes(c: Cuadro): void {
+  const { f, im, camara } = c;
   for (const p of f.puentes) {
     if (p.queda) { // en el medio del puente, o en la parte que se ve
-      const c = camara.worldView, medio = Math.max(c.x + 16, Math.min(c.right - 16, p.x + p.w / 2));
-      im.numero(Math.max(p.x + 8, Math.min(p.x + p.w - 8, medio)), p.y - 30, p.queda, 'ocre', 1.75);
+      const v = camara.worldView, medio = Math.max(v.x + 16, Math.min(v.right - 16, p.x + p.w / 2));
+      barra(c, Math.max(p.x + 13, Math.min(p.x + p.w - 13, medio)), p.y - 34, p.queda);
     }
     im.pieza(`puente-${p.firme}`, p.w, p.h, () => pintarPuente(p.firme), p.x, p.y).setAlpha(p.firme ? 1 : 0.55);
   }
@@ -69,59 +70,63 @@ export function tamanos({ f, g, im, ahora }: Cuadro): void {
   }
 }
 
-export function compuertas({ f, im }: Cuadro): void {
-  for (const q of f.compuertas) {
+export function compuertas(c: Cuadro): void {
+  for (const q of c.f.compuertas) {
     const d = hastaElCielo(q);
-    im.pieza('compuerta', d.w, d.h, () => pintarCompuerta, d.x, d.y).setAlpha(d.abierta ? 0.18 : 1);
-    if (d.queda) im.numero(d.x + d.w / 2, d.y + d.h - 28, d.queda, 'ocre');
+    c.im.pieza('compuerta', d.w, d.h, () => pintarCompuerta, d.x, d.y).setAlpha(d.abierta ? 0.18 : 1);
+    if (d.queda) barra(c, d.x + d.w / 2, d.y + d.h - 34, d.queda);
   }
 }
 
-export function botones({ f, g, im }: Cuadro): void {
-  for (const b of f.botones) {
-    im.pieza(`boton-${b.activo}-${b.fijo}`, b.w + 2, 8, () => pintarBoton(b.activo, b.fijo), b.x - 1, b.techo ? b.y : b.y - 4).setFlipY(b.techo);
-    if (b.activo) continue;
+export function botones(c: Cuadro, suaves: Suaves): void {
+  const { f, g, im } = c;
+  f.botones.forEach((b, i) => {
+    const pie = b.techo ? b.y : b.y + 4, alto = suaves.ir(`boton${i}`, altoDeTapa(b.hay, b.pide, b.activo));
+    im.pieza(`tapa-${b.activo}`, b.w - 4, TAPA, () => pintarTapa(b.activo), b.x + 2, pie).setOrigin(0, b.techo ? 0 : 1).setScale(1, alto / TAPA).setFlipY(b.techo);
+    im.pieza(`base-${b.activo}-${b.fijo}`, b.w + 2, 8, () => pintarBase(b.activo, b.fijo), b.x - 1, b.techo ? b.y : b.y - 4).setFlipY(b.techo);
+    if (b.activo) return;
     if (!b.caja) {
-      if (b.pide > 1) im.numero(b.x + b.w / 2, b.techo ? b.y + 24 : b.y - 20, b.pide - b.hay);
-      continue;
+      if (b.pide > 1) flotando(c, b.x + b.w / 2, b.techo ? b.y + 28 : b.y - 25, b.pide, b.hay ? parados(c, { x: b.x, y: b.y, w: b.w, h: 4 }, b.techo ? -1 : 1, 4) : [], b.techo);
+      return;
     }
     // Solo sirve la caja: se dibuja su silueta, con una flecha que apunta al botón, esté en el piso o en el techo.
     const x = b.x + b.w / 2 - 6, y = b.techo ? b.y + 22 : b.y - 30;
     im.pieza('cajon', 12, 12, () => pintarCajon(), x, y);
     g.fillStyle(0x8d6249);
-    const hacia = (d: number, alto: number) => (b.techo ? y + 12 - d - alto : y + d);
+    const hacia = (d: number, largo: number) => (b.techo ? y + 12 - d - largo : y + d);
     g.fillRect(x + 5, hacia(14, 3), 2, 3);
-    for (let i = 0; i < 4; i++) g.fillRect(x + 2 + i, hacia(17 + i, 1), 8 - i * 2, 1);
-  }
+    for (let k = 0; k < 4; k++) g.fillRect(x + 2 + k, hacia(17 + k, 1), 8 - k * 2, 1);
+  });
 }
 
-export function cajas(c: Cuadro, caritas: Caritas): void {
+export function cajas(c: Cuadro): void {
   const { a, f, mezcla, im, color } = c;
   f.bloques.forEach((b, i) => {
     const p = a.bloques[i], x = mezcla(p.x, b.x), y = mezcla(p.y, b.y), giro = Math.atan(mezcla(p.inclina, b.inclina));
-    // La caja de color lleva el del único que la puede empujar.
-    const tono = b.de ? color(b.de) : -1;
-    im.pieza(b.de ? `cajon-${tono}` : 'cajon', b.w, b.h, () => pintarCajon(tono), x + b.w / 2, y + b.h).setOrigin(0.5, 1).setRotation(giro);
-    // Las caritas van sobre el eje de la caja, que gira sobre el medio de su base.
-    if (!b.de && b.pide > 1) caritas.dibujar(c, i, b, x + b.w / 2 + Math.sin(giro) * b.h, y + b.h - Math.cos(giro) * b.h);
+    // La caja de color lleva el del único que la puede empujar. La que pide a varios, un ojo por cada uno en vez de las tablas.
+    const tono = b.de ? color(b.de) : -1, marcas = !b.de && b.pide > 1;
+    im.pieza(b.de ? `cajon-${tono}` : `cajon${marcas ? '-liso' : ''}`, b.w, b.h, () => pintarCajon(tono, marcas), x + b.w / 2, y + b.h).setOrigin(0.5, 1).setRotation(giro);
+    if (marcas) adentro(c, x + b.w / 2, y + b.h, b.w, b.h, b.pide, b.empujan, 'madera', giro);
   });
-  caritas.terminar(c.ahora);
 }
 
-export function ascensores({ a, f, mezcla, im }: Cuadro): void {
+export function ascensores(c: Cuadro): void {
+  const { a, f, mezcla, im } = c;
   f.ascensores.forEach((b, i) => {
     const y = mezcla(a.ascensores[i].y, b.y);
     im.pieza(`ascensor-${b.traba}-${b.trabado}`, b.w, b.h, () => pintarAscensor(b.traba, b.trabado), b.x, y);
-    if (!b.trabado && b.hay < b.pide) im.numero(b.x + b.w / 2, y - 30, b.pide - b.hay);
+    // Con trabas a los costados, los ojos van entre las dos.
+    if (!b.trabado && b.pide > 1) adentro(c, b.x + b.w / 2, y + b.h, b.w - (b.traba ? 16 : 0), b.h, b.pide, b.hay ? parados(c, b) : [], 'ascensor');
   });
 }
 
-export function pisos({ f, g, im, ahora }: Cuadro): void {
+export function pisos({ f, im, ahora }: Cuadro): void {
   for (const p of f.pisos) {
-    if (p.e >= 2) { // contorno que se va llenando hasta que vuelve
-      const lleno = Math.round((T - 3) * (p.e - 2));
-      g.fillStyle(0x8a6a4f, 0.5).fillRect(p.x, p.y, T - 1, 1).fillRect(p.x, p.y + 5, T - 1, 1).fillRect(p.x, p.y, 1, 6).fillRect(p.x + T - 2, p.y, 1, 6);
-      g.fillStyle(0xd9b98a, 0.8).fillRect(p.x + 1, p.y + 1, lleno, 4);
+    if (p.e >= 2) { // se cae a pedazos y, al volver, los pedazos se juntan
+      for (let i = 0; i < 3; i++) {
+        const q = trozo(i, p.e - 2);
+        if (q) im.pieza(`trozo-${i}`, 5, 6, () => pintarTrozo(i), p.x + i * 5 + 2.5 + q.x, p.y + 3 + q.y).setOrigin(0.5).setAngle(q.giro).setAlpha(q.alfa);
+      }
       continue;
     }
     const tiembla = p.e === 1 ? Math.floor(ahora / 40) % 2 : 0;

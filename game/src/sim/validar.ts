@@ -3,7 +3,7 @@ import { ANCHO_VISTA, ARCO, CARRO, MUESTRAS, PINTABLES, PODERES, SOLIDOS, T, TAM
 import { crecer, enFase, jefeDe } from './fases';
 import { toca } from './geometria';
 import { canalesDe } from './sistemas/cuerpo';
-import { escalar, invertible } from './nivel';
+import { escalar, invertible, soportesDe } from './nivel';
 import { revisarJefe } from './validar-jefe';
 import type { Caja, Nivel, Objeto } from './tipos';
 
@@ -111,7 +111,9 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
     case 'plataforma': return si(!o.dx === !o.dy, 'necesita dx o dy, uno solo');
     case 'canon': return [...si(area !== 1 || !(o.cada > 0), 'tiene que ocupar una casilla y tener cada > 0'),
       ...si(o.vel !== undefined && !(o.vel >= 0.5 && o.vel <= 3), 'necesita vel de 0.5 a 3')];
-    case 'rayo': return si(!o.canal && !o.apagado && z.h >= z.w, 'necesita apagado o canal: si no, nunca se puede cruzar');
+    case 'rayo': return [
+      ...si(!o.canal && !o.apagado && z.h >= z.w, 'necesita apagado o canal: si no, nunca se puede cruzar'),
+      ...si(soportesDe(n, z).includes(null), 'tiene una punta en el aire: tiene que llegar al suelo, al techo o a una pared')];
     case 'tamano': return si(!TAMANOS[o.a], 'tiene un tamaño desconocido');
     case 'semilla': return si(!(Number.isInteger(o.dueno) && o.dueno >= 1 && o.dueno <= 8), 'necesita dueno, de 1 a 8');
     case 'giro': return si(o.a !== 'arriba' && o.a !== 'abajo', 'necesita a: arriba o abajo');

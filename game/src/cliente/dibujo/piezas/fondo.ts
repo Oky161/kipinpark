@@ -22,6 +22,12 @@ export function pintarTerreno(g: G, mapa: string[], arriba = 0, objetos: Nivel['
   }
 }
 
+/** Un pedazo de suelo suelto, con pasto arriba y las puntas redondeadas. */
+export const pintarSuelo: Pintor = (g, w, h) => {
+  r(g, TIERRA, 0, 0, w, h); r(g, PASTO, 1, 0, w - 2); r(g, PASTO, 0, 1, w, 3); r(g, PASTO_SOMBRA, 0, 4, w, Math.min(2, h - 4));
+  g.clearRect(0, 0, 1, 1); g.clearRect(w - 1, 0, 1, 1);
+};
+
 /** Tapa de la rampa resbalosa: hielo, para que no se confunda con el pasto. */
 const HIELO: Tonos = ['#a9e2ff', '#e6f7ff', '#6fb7e0'];
 
@@ -71,4 +77,38 @@ export const pintarArbol = (abierto: boolean): Pintor => (g) => {
   hueco(abierto ? '#ffd76a' : TINTA, 0);
   if (abierto) hueco('#fff3c4', 4);
   bloque(g, 0, 4, 40, 14, [PASTO, '#8fe0a6', PASTO_SOMBRA], 4); bloque(g, 8, 0, 24, 8, [PASTO, '#8fe0a6', PASTO]);
+};
+
+/** El portón que cierra el hueco del árbol mientras falten semillas: dónde va cada hoja, respecto del árbol. */
+export const HOJA = { x: 10, y: 22, w: 10, h: 26 };
+/** Una hoja del portón, con la bisagra a la izquierda. La otra es la misma, espejada. */
+export const pintarHoja: Pintor = (g) => {
+  for (let x = 0; x < 10; x++) { // sigue la curva del hueco
+    const y = 8 - Math.round(8 * Math.sqrt(1 - ((9.5 - x) / 10.4) ** 2));
+    r(g, MADERA[0], x, y, 1, 26 - y); r(g, MADERA[1], x, y);
+  }
+  r(g, MADERA[2], 9, 0, 1, 26); r(g, MADERA[2], 0, 24, 10, 2);
+};
+/** El hueco de una semilla: lleno, o vacío con el borde del color de quien la tiene que juntar. */
+export const pintarHueco = (lleno: boolean, borde = MADERA[2]): Pintor => (g, w) => {
+  r(g, lleno ? '#ff9f43' : borde, 1, 0, w - 2, w); r(g, lleno ? '#ff9f43' : borde, 0, 1, w, w - 2);
+  if (lleno) { r(g, '#ffd76a', 1, 1, 1, w - 3); r(g, '#3d8f56', w >> 1, 0, 1, 1); } else r(g, '#4b3437', 1, 1, w - 2, w - 2);
+};
+/** Dónde va el hueco `i` de `n`, desde el medio del portón y desde su borde de arriba, y cuánto mide. Con más de 12 no entran. */
+export const MAX_HUECOS = 12;
+export function hueco(i: number, n: number): { x: number; y: number; w: number } {
+  const w = n > 8 ? 4 : 5, cols = n > 8 ? 4 : n > 1 ? 2 : 1, filas = Math.ceil(n / cols), fila = Math.floor(i / cols), hay = Math.min(cols, n - fila * cols), paso = w + 1;
+  const x = ((i % cols) - (hay - 1) / 2) * (n > 8 ? paso - 0.5 : 9) - w / 2;
+  return { x, y: 15 + (fila - (filas - 1) / 2) * paso - w / 2, w };
+}
+/** El árbol entero, con el portón por la mitad si hace falta: `abre`, de 0 a 1. Para los ejemplos. */
+export const pintarPuerta = (total: number, van: number, abre: number): Pintor => (g, w, h) => {
+  pintarArbol(false)(g, w, h);
+  const ancho = 1 - 0.8 * abre;
+  g.save(); g.translate(HOJA.x, HOJA.y); g.scale(ancho, 1); pintarHoja(g, HOJA.w, HOJA.h); g.restore();
+  g.save(); g.translate(HOJA.x + HOJA.w * 2, HOJA.y); g.scale(-ancho, 1); pintarHoja(g, HOJA.w, HOJA.h); g.restore();
+  for (let i = 0; i < total && !abre; i++) {
+    const q = hueco(i, total);
+    g.save(); g.translate(HOJA.x + HOJA.w + Math.round(q.x), HOJA.y + Math.round(q.y)); pintarHueco(i < van)(g, q.w, q.w); g.restore();
+  }
 };

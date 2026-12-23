@@ -1,5 +1,5 @@
 // Peligros: cañones y sus tiros, bichos, rayos, fantasmas y rodillos.
-import { T, acostado } from '../../sim/mundo';
+import { T, acostado, soportesDe } from '../../sim/mundo';
 import { CIELO, Cuadro, hastaElCielo } from './cuadro';
 import { pintarBicho, pintarCanon, pintarEmisor, pintarTiro, pintarTronco, zigzag } from './piezas/peligros';
 
@@ -23,7 +23,7 @@ export function bichos({ a, f, mezcla, im, ahora }: Cuadro): void {
   }
 }
 
-export function rayos({ f, g, im, ahora }: Cuadro): void {
+export function rayos({ f, g, im, ahora, nivel }: Cuadro): void {
   for (const q of f.rayos) {
     const ac = acostado(q), r = ac ? q : hastaElCielo(q);
     const on = r.e > 0, largo = ac ? r.w : r.h, medio = ac ? r.y + r.h / 2 : r.x + r.w / 2;
@@ -31,6 +31,13 @@ export function rayos({ f, g, im, ahora }: Cuadro): void {
       const e = im.pieza(`emisor-${on}`, T, 7, () => pintarEmisor(on), 0, 0).setOrigin(0.5), d = punta ? largo - 3.5 : 3.5;
       if (ac) e.setAngle(punta ? 90 : -90).setPosition(r.x + d, medio); else e.setAngle(punta ? 180 : 0).setPosition(medio, r.y + d);
     }
+    // Las puntas que no tocan el suelo, el techo o la pared se agarran con un caño. Al que llega al cielo no le hace falta.
+    soportesDe(nivel, { x: q.x / T, y: q.y / T, w: q.w / T, h: q.h / T }).forEach((s, punta) => {
+      if (!s || !s.w || !s.h) return;
+      const costado = ac ? s.h < 1 : s.w < 1, x = s.x * T, y = s.y * T, w = s.w * T, h = s.h * T, d = punta ? largo - 3.5 : 3.5;
+      g.fillStyle(0x414e6b);
+      if (ac === costado) g.fillRect((costado ? r.x + d : x + w / 2) - 2, y, 4, h); else g.fillRect(x, (costado ? r.y + d : y + h / 2) - 2, w, 4);
+    });
     // Un tramo del rayo, a `i` de la punta y corrido `d` del medio.
     const tramo = (i: number, d: number, l: number, ancho: number) =>
       (ac ? g.fillRect(r.x + i, medio + d - ancho / 2, l, ancho) : g.fillRect(medio + d - ancho / 2, r.y + i, ancho, l));

@@ -38,15 +38,9 @@ export class Imagenes {
     return f.setTexture(clave).setOrigin(0).setScale(1).setAngle(0).setAlpha(1).setDepth(1).setPosition(x, y).setFlip(espejo, false).setVisible(true);
   }
 
-  /** Número centrado en `x`, `y`: cuántos faltan o cuántos segundos quedan. */
+  /** Número centrado en `x`, `y`. */
   numero(x: number, y: number, n: number, color: ColorNumero = 'blanco', escala = 1.25): void {
     const s = String(n), ancho = (CIFRA - 2) * escala;
     [...s].forEach((c, i) => this.figura(`n${c}-${color}`, x + (i - s.length / 2) * ancho, y - 4.5 * escala).setScale(escala).setDepth(5));
-  }
-
-  /** Cuántos jugadores más hacen falta: el número con un tuki al lado. */
-  faltan(x: number, y: number, n: number, escala = 1.25): void {
-    this.numero(x - 6 * escala, y, n, 'blanco', escala);
-    this.figura('uno', x - (5 - 3 * String(n).length) * escala, y - 5 * escala).setScale(escala).setDepth(5);
   }
 }

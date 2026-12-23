@@ -1,16 +1,16 @@
 // Cada mecánica explicada con un dibujo en movimiento, para el cielo del primer nivel donde aparece. Sin texto.
 import type { Muestra, Nivel } from '../../sim/mundo';
 import type { Pintor as Pieza } from './piezas/comun';
-import { pintarBandera, pintarRampa } from './piezas/fondo';
+import { ARBOL, pintarBandera, pintarPuerta, pintarRampa, pintarSuelo } from './piezas/fondo';
 import { pintarGiro, pintarGravedad, pintarImpulsor, pintarVentilador } from './piezas/gravedad';
 import * as M from './piezas/mecanismos';
-import { pintarBicho, pintarCanon, pintarEmisor, pintarProhibido, pintarTiro } from './piezas/peligros';
+import { pintarBicho, pintarCanon, pintarEmisor, pintarProhibido, pintarTiro, zigzag } from './piezas/peligros';
 import { pintarGrieta, pintarLadrillo } from './piezas/pelotas';
 import { pintarCarro } from './piezas/vehiculo';
 
 /** Alto de una escena, en píxeles del juego. */
 export const ESCENA = 42;
-export interface Como { izq?: boolean; techo?: boolean; otro?: boolean; k?: number; giro?: number; color?: number; dado?: boolean; alfa?: number }
+export interface Como { izq?: boolean; techo?: boolean; otro?: boolean; k?: number; giro?: number; color?: number; dado?: boolean; alfa?: number; centro?: boolean }
 /** Con qué se dibuja una escena: `x` desde el medio, `y` desde el piso, siempre el pie de la pieza; `t`, en milisegundos. */
 export interface Escena {
   t: number;
@@ -18,6 +18,8 @@ export interface Escena {
   cosa(clave: string, x: number, y: number, como?: Como): void;
   pieza(clave: string, w: number, h: number, pintor: () => Pieza, x: number, y: number, como?: Como): void;
   bloque(x: number, y: number, w: number, h: number, color?: number, alfa?: number): void;
+  /** Un ojo por cada uno que pide la pieza, adentro de ella, igual que en el juego: `hay`, quiénes están ('mio' o 'otro'). `x`, el medio. */
+  ojos(x: number, y: number, w: number, h: number, pide: number, hay: ('mio' | 'otro')[], material: 'madera' | 'ascensor'): void;
 }
 /** Devuelve qué teclas están apretadas. */
 export type Pintor = (e: Escena) => boolean[] | void;
@@ -29,7 +31,18 @@ const entre = (t: number, a: number, b: number) => Math.max(0, Math.min(1, (t - 
 const arco = (k: number, alto: number) => 4 * alto * k * (1 - k);
 const anda = (k: number) => k > 0 && k < 1;
 const CAJA = { x: 0, y: 0, w: 0, h: 0 };
+const ALTO_RAYO = 40;
 const ROJO = 0xff4d6d, VERDE = 0x63c98a, OCRE = 0xffd76a, LILA = 0xa07bf0;
+
+/** Suelo o pared, con el mismo pasto que en el nivel: `x`, su borde izquierdo. */
+const suelo = (e: Pick<Escena, 'pieza'>, x: number, y: number, w: number, h: number) =>
+  e.pieza('muestra-suelo', w, h, () => pintarSuelo, x + w / 2, y);
+/** Muere como en el juego: salta dando vueltas, con el ojo en cruz, y cae. `t`, milisegundos desde que lo tocaron. */
+const muere = (e: Escena, x: number, y: number, t: number, izq = false, como: Como = {}) => {
+  if (t < 0 || t > 1100) return;
+  const s = Math.max(0, t / 1000 - 0.12), d = izq ? -1 : 1;
+  e.tuki(x - d * s * 30, y + 9 + 170 * s - 330 * s * s, 'golpe', { izq, giro: -d * s * 420, centro: true, ...como });
+};
 
 // ---------- Lo que hace cada tecla ----------
 
@@ -38,9 +51,9 @@ const mover: Pintor = ({ t: hora, tuki }) => {
   tuki((der ? 1 : -1) * (-20 + 40 * k), 0, anda(k) ? camina(t) : 'quieto', { izq: !der });
   return [anda(k) && !der, anda(k) && der];
 };
-const saltar: Pintor = ({ t: hora, tuki, bloque }) => {
+const saltar: Pintor = ({ t: hora, tuki, pieza }) => {
   const t = hora % 2600, va = entre(t, 200, 700), k = entre(t, 800, 1350);
-  bloque(8, 0, 22, 12);
+  suelo({ pieza }, 8, 0, 22, 12);
   tuki(-24 + 14 * va + 28 * k, k < 1 ? 12 * k + arco(k, 14) : 12, anda(k) ? 'aire' : anda(va) ? camina(t) : 'quieto');
   return [k > 0 && k < 0.6];
 };
@@ -100,23 +113,33 @@ export function escenaDeTecla(tecla: string, { reglas, mapa, objetos }: Nivel): 
 
 // ---------- Mecánicas ----------
 
-const boton = (e: Escena, x: number, activo: boolean, fijo = false, y = 0) => e.pieza(`boton-${activo}-${fijo}`, 18, 8, () => M.pintarBoton(activo, fijo), x, y);
-const cajon = (e: Escena, x: number, y = 0, lado = 16, color = -1) => e.pieza(color < 0 ? 'cajon' : `cajon-${color}`, lado, lado, () => M.pintarCajon(color), x, y);
-const puerta = (e: Escena, x: number, abierta: boolean) => e.pieza('compuerta', 8, 30, () => M.pintarCompuerta, x, 0, { alfa: abierta ? 0.15 : 1 });
+const boton = (e: Escena, x: number, activo: boolean, fijo = false, y = 0) => {
+  e.pieza(`tapa-${activo}`, 14, M.altoDeTapa(0, 1, activo), () => M.pintarTapa(activo), x, y);
+  e.pieza(`base-${activo}-${fijo}`, 18, 8, () => M.pintarBase(activo, fijo), x, y);
+};
+const cajon = (e: Escena, x: number, y = 0, lado = 16) => e.pieza('cajon', lado, lado, () => M.pintarCajon(), x, y);
+/** La caja que piden entre dos: más ancha y con un ojo por cada uno. */
+const cajaDeDos = (e: Escena, x: number, hay: ('mio' | 'otro')[], y = 0) => {
+  e.pieza('cajon-liso', 20, 16, () => M.pintarCajon(-1, true), x, y); e.ojos(x, y, 20, 16, 2, hay, 'madera');
+};
+const puerta = (e: Escena, x: number, abierta: boolean) => e.pieza('compuerta', 8, 30, () => M.pintarCompuerta, x, 0, { alfa: abierta ? 0.18 : 1 });
 const canon = (e: Escena, x: number, apagado = false) => e.pieza(`canon-${apagado}`, 16, 16, () => pintarCanon(apagado), x, 0, { izq: true });
 const tiro = (e: Escena, x: number, y = 6) => e.pieza('tiro', 8, 6, () => pintarTiro, x, y);
 /** Una barra de tiempo que se vacía: `k`, lo que queda. */
 const barra = (e: Escena, x: number, y: number, k: number, color = OCRE, w = 26) => { e.bloque(x - w / 2, y, w, 5, 0x7f9fa0, 0.7); e.bloque(x - w / 2 + 1, y + 1, (w - 2) * k, 3, color, 1); };
-/** Un golpe: el tuki da un respingo con el ojo en cruz. */
-const golpe = (e: Escena, x: number, k: number, como: Como = {}) => e.tuki(x - 6 * k, arco(k, 10), 'golpe', como);
 /** Flecha de bloques, para arriba o para abajo. */
 const flecha = (e: Escena, x: number, y: number, arriba: boolean, color: number) => {
   for (let i = 0; i < 4; i++) e.bloque(x - i - 1, y + (arriba ? 7 - i : i), i * 2 + 2, 1, color);
   e.bloque(x - 1, y + (arriba ? 0 : 4), 2, 4, color);
 };
-const rayo = (e: Escena, x: number, on: boolean) => {
-  e.pieza(`emisor-${on}`, 16, 7, () => pintarEmisor(on), x, 33);
-  if (on) for (let y = 0; y < 33; y += 3) e.bloque(x - 1.5 + ((Math.floor(e.t / 60) + y / 3) % 2 ? 1 : -1), y, 3, 3, ROJO);
+/** Rayo entre el piso y un techo. `estado`: 0 apagado, 1 avisa, 2 prendido. */
+const rayo = (e: Escena, x: number, estado: number) => {
+  const on = estado > 0;
+  suelo(e, x - 12, ALTO_RAYO, 24, 4);
+  e.pieza(`emisor-${on}`, 16, 7, () => pintarEmisor(on), x, ALTO_RAYO - 7);
+  e.pieza(`emisor-${on}`, 16, 7, () => pintarEmisor(on), x, 7, { dado: true });
+  if (estado === 1 && Math.floor(e.t / 60) % 2) for (let y = 6; y < ALTO_RAYO - 6; y += 6) e.bloque(x - 0.5, y, 1, 3, ROJO);
+  if (estado === 2) zigzag(ALTO_RAYO - 10, Math.floor(e.t / 60) * 2, (i, d) => e.bloque(x + d - 1.5, ALTO_RAYO - 7 - i, 3, 2, ROJO, 1));
 };
 
 /** Las que muestran un pozo: sin la línea del piso. */
@@ -124,7 +147,7 @@ export const SIN_PISO: readonly Muestra[] = ['puente', 'banderin', 'cuerda', 'pi
 export const MECANICAS: Record<Muestra, Pintor> = {
   hombro: (e) => {
     const t = e.t % 3000, a = entre(t, 300, 750), b = entre(t, 1000, 1500), alto = 26;
-    e.bloque(14, 0, 18, alto);
+    e.pieza('compuerta', 14, alto, () => M.pintarCompuerta, 23, 0);
     e.tuki(5, 0, 'quieto', { otro: true });
     e.tuki(b > 0 ? 5 + 18 * b : -18 + 23 * a, b > 0 ? 14 + (alto - 14) * b + arco(b, 9) : 14 * a + arco(a, 9), anda(a) || anda(b) ? 'aire' : 'quieto');
   },
@@ -137,24 +160,25 @@ export const MECANICAS: Record<Muestra, Pintor> = {
   caja: (e) => {
     // Uno solo no puede; entre dos, sí.
     const t = e.t % 3600, llega = entre(t, 900, 1300), va = entre(t, 1300, 2800), x = -4 + 20 * va;
-    cajon(e, x + 8, 0);
+    cajaDeDos(e, x + 10, t < 200 ? [] : llega < 1 ? ['mio'] : va < 1 ? ['mio', 'otro'] : []);
     e.tuki(x - 6, 0, t > 200 && va < 1 ? camina(t) : 'quieto');
     e.tuki(x - 18 - 14 * (1 - llega), 0, va < 1 && t > 900 ? camina(t) : 'quieto', { otro: true });
   },
   resorte: (e) => {
     const t = e.t % 2400, va = entre(t, 200, 600), k = entre(t, 700, 1600);
-    e.bloque(14, 0, 18, 24); e.pieza('hongo', 16, 10, () => M.pintarHongo, -8, 0);
+    suelo(e, 14, 0, 18, 24); e.pieza('hongo', 16, 10, () => M.pintarHongo, -8, 0);
     e.tuki(-28 + 20 * va + 30 * k, k > 0 ? 9 + 15 * k + arco(k, 24) : 9 * va, k > 0 && k < 1 ? 'aire' : anda(va) ? camina(t) : 'quieto');
   },
   ascensor: (e) => {
     const t = e.t % 3600, sube1 = entre(t, 200, 700), sube2 = entre(t, 1000, 1500), y = 22 * (entre(t, 1600, 2400) - entre(t, 3100, 3500));
     e.pieza('ascensor-false-false', 32, 8, () => M.pintarAscensor(false, false), 8, y);
+    e.ojos(8, y, 32, 8, 2, sube2 >= 1 ? ['mio', 'otro'] : sube1 >= 1 ? ['mio'] : [], 'ascensor');
     e.tuki(-28 + 30 * sube1, sube1 < 1 ? 8 * sube1 : 8 + y, anda(sube1) ? camina(t) : 'quieto');
     e.tuki(-28 + 44 * sube2, sube2 < 1 ? 8 * sube2 : 8 + y, anda(sube2) ? camina(t) : 'quieto', { otro: true });
   },
   puente: (e) => {
     const t = e.t % 3800, pisa = t > 500 && t < 1100, queda = t < 500 ? 0 : 1 - entre(t, 1100, 3300), va = entre(t, 1300, 2700);
-    e.bloque(-34, -3, 22, 3); e.bloque(18, -3, 16, 3);
+    suelo(e, -34, -8, 22, 8); suelo(e, 18, -8, 16, 8);
     e.pieza(`puente-${queda > 0}`, 30, 5, () => M.pintarPuente(queda > 0), 3, -5);
     boton(e, -24, pisa); if (queda > 0) barra(e, 3, 24, queda);
     e.tuki(-24 + 50 * va, pisa ? 2 : 0, anda(va) ? camina(t) : 'quieto');
@@ -165,12 +189,17 @@ export const MECANICAS: Record<Muestra, Pintor> = {
     e.tuki(-28 + 14 * va + 34 * k, arco(k, 18), anda(k) ? 'aire' : anda(va) ? camina(t) : 'quieto');
   },
   'piso-fragil': (e) => {
-    const t = e.t % 3200, va = entre(t, 100, 2000);
+    // Se rompe un rato después de pisarlo y, cuando los pedazos se juntan, vuelve.
+    const t = e.t % 4800, va = entre(t, 100, 2000);
     for (const [i, x] of [-16, 0, 16].entries()) {
-      const cae = entre(t, 700 + i * 500, 1000 + i * 500), aviso = t > 350 + i * 500;
-      if (t > 2900 || cae < 1) e.pieza(`piso-${aviso && t < 2900}`, 16, 6, () => M.pintarPiso(aviso && t < 2900), x, 12 - (t < 2900 ? 14 * cae * cae : 0), { alfa: t < 2900 ? 1 - cae : 1 });
+      const roto = entre(t, 750 + i * 500, 3300 + i * 500), aviso = t > 350 + i * 500 && !roto;
+      if (!anda(roto)) { e.pieza(`piso-${aviso}`, 16, 6, () => M.pintarPiso(aviso), x + (aviso ? Math.floor(t / 40) % 2 : 0), 12); continue; }
+      for (let k = 0; k < 3; k++) {
+        const q = M.trozo(k, roto);
+        if (q) e.pieza(`trozo-${k}`, 5, 6, () => M.pintarTrozo(k), x + (k - 1) * 5 + q.x, 15 - q.y, { giro: q.giro, alfa: q.alfa, centro: true });
+      }
     }
-    e.bloque(-34, 0, 10, 18); e.bloque(24, 0, 10, 18);
+    suelo(e, -34, 0, 10, 18); suelo(e, 24, 0, 10, 18);
     e.tuki(-29 + 58 * va, 18, anda(va) ? camina(t) : 'quieto');
   },
   'caja-boton': (e) => {
@@ -180,28 +209,32 @@ export const MECANICAS: Record<Muestra, Pintor> = {
   },
   banderin: (e) => {
     // Toca el banderín, se cae y vuelve ahí.
-    const t = e.t % 3600, va = entre(t, 100, 1000), k = entre(t, 1000, 1600), vuelve = entre(t, 2100, 2600), toco = t > 550;
-    e.bloque(-34, -3, 44, 3); e.bloque(26, -3, 8, 3);
+    const t = e.t % 4200, va = entre(t, 100, 1000), k = entre(t, 1000, 1600), vuelve = entre(t, 2700, 3150), toco = t > 550;
+    suelo(e, -34, -8, 44, 8); suelo(e, 26, -8, 8, 8);
     e.pieza(`bandera-${toco ? 6 : -1}-0`, 16, 22, () => pintarBandera(toco ? 6 : -1, 0), -10, 0);
     if (t < 1000) e.tuki(-28 + 32 * va, 0, camina(t));
     else if (t < 1600) e.tuki(4 + 14 * k, arco(Math.min(1, k * 0.6), 12) - 26 * k * k, 'aire', { alfa: 1 - k * k });
-    else if (t > 2100) e.tuki(-10, 26 * (1 - vuelve * vuelve), vuelve < 1 ? 'aire' : 'quieto', { alfa: vuelve });
+    else if (t < 2700) muere(e, 18, -26, t - 1600);
+    else e.tuki(-10, 26 * (1 - vuelve * vuelve), vuelve < 1 ? 'aire' : 'quieto', { alfa: vuelve });
   },
   rayo: (e) => {
-    const t = e.t % 3000, on = t < 1300, va = entre(t, 1400, 2500);
-    rayo(e, 2, on);
+    const t = e.t % 3400, va = entre(t, 1300, 2300);
+    rayo(e, 2, t < 1200 ? 2 : t < 2700 ? 0 : t < 3100 ? 1 : 2);
     e.tuki(-20 + 46 * va, 0, anda(va) ? camina(t) : 'quieto');
   },
   semillas: (e) => {
-    const t = e.t % 3400, va = entre(t, 200, 1900);
-    [-12, 0, 12].forEach((x, i) => { if (va * 48 < x + 24) e.cosa('semilla', x, 4 + Math.round(Math.sin(t / 260 + i))); });
-    if (va >= 1) e.cosa('farol', 26, 20 + 2 * Math.sin(t / 200), { k: 1.2 }); else e.cosa('semilla-falta', 26, 20);
-    e.tuki(-24 + 40 * va, 0, anda(va) ? camina(t) : 'quieto');
+    // Cada una llena su hueco del portón; con la última, se abre.
+    const t = e.t % 4200, va = entre(t, 200, 1900), xs = [-26, -15, -4], van = xs.filter((x) => -34 + 40 * va > x - 4).length, abre = Math.round(8 * entre(t, 2000, 2350)) / 8;
+    e.pieza(`puerta-${van}-${abre}`, ARBOL.w, ARBOL.h, () => pintarPuerta(3, van, abre), 20, 0, { k: 0.8 });
+    xs.forEach((x, i) => { if (i >= van) e.cosa('semilla', x, 4 + Math.round(Math.sin(t / 260 + i))); });
+    e.tuki(-34 + 36 * va, 0, anda(va) ? camina(t) : 'quieto');
   },
   bicho: (e) => {
-    const t = e.t % 2600, k = entre(t, 400, 1050), b = entre(t, 1050, 1500), y = k < 1 ? arco(k, 22) + 10 * k : 10 * (1 - b) + arco(b, 10), x = 14 - 8 * entre(t, 0, 1050);
-    if (t < 1050) e.pieza(`bicho-${Math.floor(t / 150) % 2}`, 12, 10, () => pintarBicho(Math.floor(t / 150) % 2), x, 0, { izq: true });
-    else if (b < 1) e.pieza('bicho-0', 12, 10, () => pintarBicho(0), 6, 0, { k: 1 - b, alfa: 1 - b });
+    // Si le caen encima, salta patas arriba y se va para abajo.
+    const t = e.t % 2900, k = entre(t, 400, 1050), b = entre(t, 1050, 1500), y = k < 1 ? arco(k, 22) + 10 * k : 10 * (1 - b) + arco(b, 10), x = 14 - 8 * entre(t, 0, 1050);
+    const q = (t - 1050) / 1000, pata = Math.floor(t / 140) % 2;
+    if (q < 0) e.pieza(`bicho-${pata}`, 12, 10, () => pintarBicho(pata), x, 0, { izq: true });
+    else if (q < 1.3) e.pieza('bicho-0', 12, 10, () => pintarBicho(0), 6 + 22 * q, 5 + 150 * q - 380 * q * q, { izq: true, dado: true, giro: 50 * q, centro: true });
     e.tuki(-22 + 28 * k + 12 * b, y, anda(k) || anda(b) ? 'aire' : 'quieto');
   },
   cinta: (e) => {
@@ -221,13 +254,6 @@ export const MECANICAS: Record<Muestra, Pintor> = {
     e.pieza(`ventilador-true-${giro}`, 32, 8, () => pintarVentilador(true, giro), 0, 0);
     for (let i = 0; i < 6; i++) e.bloque(-13 + i * 5, 9 + ((e.t / 25 + i * 13) % 30), 2, 5, 0x7cc6ff, 0.8);
     e.tuki(0, y, 'aire');
-  },
-  lampara: (e) => {
-    // Pasa de uno a otro al tocarse, y así llega más lejos.
-    const t = e.t % 3000, va = entre(t, 200, 900), pasa = entre(t, 900, 1300), sigue = entre(t, 1400, 2400);
-    const x = -26 + 18 * va, x1 = 5 + 22 * sigue;
-    e.tuki(x, 0, anda(va) ? camina(t) : 'quieto'); e.tuki(x1, 0, anda(sigue) ? camina(t) : 'quieto', { otro: true });
-    e.cosa('farol', x + 2 + (x1 - x) * pasa, 17 + arco(pasa, 14), { k: 1 + 0.4 * Math.sin(Math.PI * pasa) });
   },
   tiros: (e) => {
     const t = e.t % 2000, k = entre(t, 500, 1200);
@@ -251,7 +277,7 @@ export const MECANICAS: Record<Muestra, Pintor> = {
   gomoso: (e) => {
     // Desde el piso no llega; rebotando en el gomoso, sí.
     const t = e.t % 4000, a = entre(t, 200, 700), b = entre(t, 1200, 1650), k = entre(t, 1650, 2700), alto = 26, toca = t > 1600 && t < 1780;
-    e.bloque(16, 0, 18, alto);
+    suelo(e, 16, 0, 18, alto);
     e.cosa('gomoso', -4, 0, { k: toca ? 0.85 : 1 });
     for (let i = 0; i < 3 && t > 1650 && t < 2300; i++) flecha(e, -4, 13 + i * 8, true, 0x3d8f6d);
     const y = k > 0 ? 10 + (alto - 10) * k + arco(k, 26) : b > 0 ? 10 * b + arco(b, 12) : arco(a, 12);
@@ -259,9 +285,9 @@ export const MECANICAS: Record<Muestra, Pintor> = {
   },
   erizo: (e) => {
     // Ni encima ni de costado.
-    const t = e.t % 2800, k = entre(t, 400, 900), g = entre(t, 900, 1500);
+    const t = e.t % 2800, k = entre(t, 400, 900);
     e.cosa('erizo', 8, 0);
-    if (g > 0 && g < 1) golpe(e, 6 - 16 * g, g); else if (t < 900) e.tuki(-20 + 28 * k, 10 * k + arco(k, 16), anda(k) ? 'aire' : 'quieto');
+    if (t >= 900) muere(e, 8, 10, t - 900); else e.tuki(-20 + 28 * k, 10 * k + arco(k, 16), anda(k) ? 'aire' : 'quieto');
     if (t > 900 && t < 2400) { for (let i = -4; i <= 4; i++) { e.bloque(20 + i, 26 + i, 2, 2, ROJO, 1); e.bloque(20 + i, 26 - i, 2, 2, ROJO, 1); } }
   },
   prohibido: (e) => {
@@ -271,8 +297,8 @@ export const MECANICAS: Record<Muestra, Pintor> = {
   },
   'caja-escudo': (e) => {
     const t = e.t % 1800, va = (e.t % 5400) / 5400, x = -12 + 14 * va;
-    canon(e, 26); cajon(e, x + 10, 0);
-    const k = t / 1000; if (18 - 40 * k > x + 20) tiro(e, 18 - 40 * k, 5);
+    canon(e, 26); cajaDeDos(e, x + 12, ['mio', 'otro']);
+    const k = t / 1000; if (18 - 40 * k > x + 24) tiro(e, 18 - 40 * k, 5);
     e.tuki(x - 5, 0, camina(e.t)); e.tuki(x - 17, 0, camina(e.t), { otro: true });
   },
   fantasma: (e) => {
@@ -299,7 +325,7 @@ export const MECANICAS: Record<Muestra, Pintor> = {
   cuerda: (e) => {
     // Uno cuelga y el otro, caminando para atrás, lo sube.
     const t = e.t % 3600, k = entre(t, 900, 2600), x = -8 - 16 * k, y = -14 + 16 * k;
-    e.bloque(-34, 14, 34, 3);
+    suelo(e, -34, 9, 34, 8);
     const cx = 6, cy = 12 + y + (k > 0.95 ? 5 : 0);
     e.bloque(x, 24, cx - x, 1.5, 0x8d6249, 1); e.bloque(cx - 1, cy + 10, 1.5, Math.max(1, 15 - y - 10), 0x8d6249, 1);
     e.tuki(x, 17, anda(k) ? camina(t) : 'quieto', { izq: true });
@@ -329,7 +355,7 @@ export const MECANICAS: Record<Muestra, Pintor> = {
   liviana: (e) => {
     // El salto de siempre, y el de este nivel: más alto y más lento.
     const t = e.t % 3600, k = entre(t, 200, 2400), corto = entre(t, 200, 900);
-    e.bloque(-30, 0, 10, 4); e.bloque(20, 0, 10, 4);
+    suelo(e, -30, 0, 10, 4); suelo(e, 20, 0, 10, 4);
     for (let i = 1; i < 9; i++) { const q = i / 9; e.bloque(-26 + 50 * q, 11 + arco(q, 24), 2, 2, LILA, 0.8); }
     for (let i = 1; i < 5; i++) { const q = i / 5; e.bloque(-26 + 22 * q, 8 + arco(q, 9) - 4 * q, 2, 2, 0x7f9fa0, corto < 1 ? 0.8 : 0.5); }
     e.tuki(-25 + 50 * k, 4 + arco(k, 24), anda(k) ? 'aire' : 'quieto');
@@ -380,14 +406,14 @@ export const MECANICAS: Record<Muestra, Pintor> = {
   },
   botas: (e) => {
     const t = e.t % 3000, va = entre(t, 200, 800), k = entre(t, 1000, 1900), x = -26 + 16 * va + 32 * k, y = k * 26 + arco(k, 16);
-    e.bloque(14, 0, 18, 26);
+    suelo(e, 14, 0, 18, 26);
     e.tuki(x, y, anda(k) ? 'aire' : anda(va) ? camina(t) : 'quieto');
     if (va < 0.9) e.cosa('poder-salto', -10, 0); else e.cosa('lleva-salto', x, y);
   },
   guantes: (e) => {
     // Con los guantes puestos, uno solo empuja lo de dos.
     const t = e.t % 3400, va = entre(t, 200, 700), k = entre(t, 900, 2600), x = -28 + 20 * va + 16 * k;
-    cajon(e, 8 + 16 * k, 0, 20);
+    cajaDeDos(e, 8 + 16 * k, anda(k) ? ['mio', 'mio'] : []);
     e.tuki(x, 0, anda(va) || anda(k) ? camina(t) : 'quieto');
     if (va < 0.9) e.cosa('poder-fuerza', -14, 0); else for (const d of [-6, 6]) e.cosa('lleva-fuerza', x + d, 4);
   },
@@ -400,7 +426,7 @@ export const MECANICAS: Record<Muestra, Pintor> = {
   },
   alas: (e) => {
     const t = e.t % 3400, s = entre(t, 300, 800), k = entre(t, 800, 2600), x = -28 + 8 * s + 46 * k, y = 14 * (1 - k) + 14 * Math.sin(s * Math.PI / 2) * (1 - k);
-    e.bloque(-34, 0, 12, 14);
+    suelo(e, -34, 0, 12, 14);
     e.tuki(x, y, k < 1 && s > 0 ? 'aire' : 'quieto');
     for (const izq of [false, true]) e.cosa(anda(k) ? 'lleva-planear-abre' : 'lleva-planear', x + (izq ? 1 : -1) * (anda(k) ? 10 : 7), y + 5, { izq });
   },

@@ -4,7 +4,8 @@ import { NOVEDADES } from '../../game/src/cliente/novedades';
 import { asignar } from '../../game/src/cliente/asignacion';
 import { abierto, siguiente } from '../../game/src/cliente/progreso';
 import { VERSION_PUBLICA } from '../../game/src/red/version';
-import { escalar, Muestra, MUESTRAS, Nivel } from '../../game/src/sim/mundo';
+import { escalar, Muestra, MUESTRAS, Mundo, Nivel, T } from '../../game/src/sim/mundo';
+import { mini } from '../escenas';
 import { enOrden, niveles, prueba } from '../marco';
 
 prueba('cantidades relativas', () => {
@@ -84,4 +85,27 @@ prueba('cada mecánica se explica con un dibujo en el primer nivel que la usa', 
     if (!n || !muestra(n, q)) faltan.push(`${q}: ${n?.id}`);
   }
   assert.deepStrictEqual(faltan, []);
+});
+/** Lo que enseña un cartel: con la misma tecla, agarrar no es lo mismo que darse vuelta. */
+const ensena = ({ objetos, mapa, reglas: r }: Nivel, o: any): string[] => {
+  if (o.muestra) return [o.muestra];
+  if (o.tecla === 'saltar') return [r?.vuelo ? 'aletear' : 'saltar'];
+  if (o.tecla === 'bajar') return [Object.values(objetos).some((q) => q.tipo === 'poder') && !mapa.some((f) => f.includes('-')) ? 'soltar' : 'bajar'];
+  return o.tecla === 'accion' ? [...(r?.mano || !r?.girar ? ['agarrar'] : []), ...(r?.girar ? [`girar ${r.girar}`] : [])] : [o.tecla];
+};
+prueba('cada cosa se explica una sola vez en toda la campaña', () => {
+  const vistas = new Set<string>(), repetidas: string[] = [];
+  for (const n of enOrden().filter((q) => !q.modo)) for (const o of Object.values(n.objetos)) {
+    if (o.tipo !== 'cartel') continue;
+    const que = ensena(n, o);
+    if (que.every((q) => vistas.has(q))) repetidas.push(`${n.id}: ${que}`);
+    que.forEach((q) => vistas.add(q));
+  }
+  assert.deepStrictEqual(repetidas, []);
+});
+prueba('la lámpara va al medio de una plataforma chica, también si mide una cantidad par', () => {
+  const medio = (mapa: string[]) => new Mundo(mini(mapa), [1]).farol.x + 5;
+  assert.strictEqual(medio(['..........G.', '....L.......', '............', 'P..----.....', '############']), 5 * T);
+  assert.strictEqual(medio(['..........G.', '....L.......', '............', 'P..---......', '############']), 4.5 * T);
+  assert.strictEqual(medio(['..........G.', 'P...L.......', '############']), 4.5 * T);
 });

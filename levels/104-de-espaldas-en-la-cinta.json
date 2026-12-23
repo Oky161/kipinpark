@@ -18,9 +18,9 @@
     "##########################################################################################################"
   ],
   "objetos": {
-    "A": {"tipo":"bloque","empuje":"resto"},
-    "B": {"tipo":"bloque","empuje":"resto"},
-    "C": {"tipo":"bloque","empuje":"resto"},
+    "A": {"tipo":"bloque","empuje":"resto","entera":true},
+    "B": {"tipo":"bloque","empuje":"resto","entera":true},
+    "C": {"tipo":"bloque","empuje":"resto","entera":true},
     "a": {"tipo":"boton","canal":"a","requiere":"bloque","modo":"fijo"},
     "D": {"tipo":"compuerta","canal":"a"},
     "b": {"tipo":"boton","canal":"b","requiere":"bloque","modo":"fijo"},

@@ -1,8 +1,10 @@
 import type { Cuadro } from './cuadro';
+import { flotando } from './marcas';
 import { RUEDAS, pintarCarro } from './piezas/vehiculo';
 
 /** El carro: ruedas y cuántos faltan subir. Las teclas van en el cartel de arriba. */
-export function vehiculo({ a, f, mezcla, im }: Cuadro): void {
+export function vehiculo(c: Cuadro): void {
+  const { a, f, mezcla, im } = c;
   const v = f.vehiculo;
   if (!v || v.muerto) return;
   const p = a.vehiculo ?? v, x = mezcla(p.x, v.x), y = mezcla(p.y, v.y);
@@ -15,5 +17,5 @@ export function vehiculo({ a, f, mezcla, im }: Cuadro): void {
       .setOrigin(0.5).setAngle(Math.round(x * 11.5 / 15) * 15).setDepth(2.8);
   }
   const arriba = y - (f.js.length > 4 ? 20 : 12);
-  if (v.faltan) im.faltan(x + v.w / 2, arriba - 10, v.faltan);
+  if (v.faltan) flotando(c, x + v.w / 2, arriba - 5, v.faltan);
 }

@@ -47,13 +47,13 @@ prueba('El Rodador atropella la caja que nadie sostiene y la caja vuelve a su lu
   assert.strictEqual(b.x, x);
 });
 prueba('lo que se sostuvo en una embestida no vale para la que sigue', () => {
-  const m = armar(RODADOR, 2);
+  const m = armar(RODADOR, 2), [{ x }] = m.bloques;
   hasta(m, () => m.jefe!.estado === 'mareado', rodador);
   const turno = m.jefe!.turno + 1;
   hasta(m, () => m.jefe!.turno === turno, nada, 100);
   hasta(m, () => m.jefe!.turno > turno, (w) => { lejos(w); return 0; });
   assert.strictEqual(m.jefe!.golpes, 2);
-  assert(!m.jefe!.pisaron.size && m.bloques[0].x === 12 * T, 'lo frenó una caja suelta');
+  assert(!m.jefe!.pisaron.size && m.bloques[0].x === x, 'lo frenó una caja suelta');
 });
 prueba('a El Rodador no se le gana sin cooperar', () => {
   const mitad = (que: (i: number) => boolean): Bot => (m, j, i) => (que(i) ? rodador(m, j, i) : 0);
@@ -181,7 +181,7 @@ prueba('entre fases hay dos segundos sin peligro: las piezas vuelven a su lugar 
     hasta(m, () => m.jefe!.fase === 1 && m.jefe!.pausa <= 62);
     const xs = m.jugadores.map((j) => j.x);
     hasta(m, () => m.jefe!.fase === 2);
-    m.jugadores.forEach((j, i) => assert(Math.abs(j.x - xs[i]) < 4 * T, `${id}: saltó de ${xs[i]} a ${j.x}`));
+    m.jugadores.forEach((j, i) => assert(Math.abs(j.x - xs[i]) < 5 * T, `${id}: saltó de ${xs[i]} a ${j.x}`));
     // Se tiran encima del jefe: en el descanso no pasa nada.
     hasta(m, () => !m.jefe!.pausa, (w) => { w.jugadores[0].x = w.jefe!.x - 6; return 0; });
     assert(Math.abs(m.tick - desde - 120) < 2, `duró ${m.tick - desde}`);

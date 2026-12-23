@@ -7,19 +7,23 @@ export const pintarCompuerta: Pintor = (g, w, h) => {
   for (let y = h - 9; y > 0; y -= 16) r(g, '#7a56c9', 6, y, w - 12, 2);
 };
 
-/** Mide 2 más que la zona y 8 de alto. */
-export const pintarBoton = (activo: boolean, fijo: boolean): Pintor => (g, w, h) => {
-  const alto = activo ? 3 : 6;
-  bloque(g, 3, h - alto, w - 6, alto + 1, activo ? ['#4cb87a', '#7fdb95', '#318a5d'] : ['#ff8a5c', '#ffb08f', '#d4653c']);
+/** La tapa del botón: mide 4 menos que la zona y, sin nadie, `TAPA` de alto. Se dibuja más baja cuanto más apretado. */
+export const TAPA = 6;
+export const pintarTapa = (activo: boolean): Pintor => (g, w, h) => bloque(g, 0, 0, w, h + 1, activo ? ['#4cb87a', '#7fdb95', '#318a5d'] : ['#ff8a5c', '#ffb08f', '#d4653c']);
+/** Alto de la tapa según cuántos de los que pide lo pisan: con la mitad, baja la mitad. */
+export const altoDeTapa = (hay: number, pide: number, activo: boolean): number => TAPA - (TAPA - 2) * (activo ? 1 : Math.min(1, hay / pide));
+/** La base. Mide 2 más que la zona y 8 de alto. */
+export const pintarBase = (activo: boolean, fijo: boolean): Pintor => (g, w, h) => {
   r(g, METAL[2], 1, h - 1, w - 2);
   // Con dos topes a los costados, queda apretado para siempre.
   if (fijo) for (const x of [0, w - 3]) r(g, activo ? '#ffd76a' : METAL[0], x, h - 6, 3, 6);
 };
 
-/** Cajón. Con `color`, es del único que lo empuja. */
-export const pintarCajon = (color = -1): Pintor => (g, w, h) => {
+/** Cajón. Con `color`, es del único que lo empuja; `liso`, sin tablas: ahí van los ojos. */
+export const pintarCajon = (color = -1, liso = false): Pintor => (g, w, h) => {
   const t = color < 0 ? MADERA : tonos(COLORES[color]);
   bloque(g, 0, 0, w, h, t, 3);
+  if (liso) return;
   if (color < 0) for (const y of [Math.round(h / 3), Math.round((h * 2) / 3)]) r(g, t[2], 3, y, w - 6);
   else r(g, '#ffffff66', 3, 3, w - 6, h - 8);
 };
@@ -41,6 +45,19 @@ export const pintarPiso = (aviso: boolean): Pintor => (g, w, h) => {
   bloque(g, 0, 0, w - 1, h, aviso ? ['#ff9f43', '#ffc58a', '#d4702c'] : ['#dfc091', '#f0dab4', '#b8926a']);
   r(g, aviso ? '#d4702c' : '#b8926a', 7, 1, 1, 3);
 };
+
+/** El piso roto, en tres pedazos de 5 de ancho. */
+export const pintarTrozo = (i: number): Pintor => (g) => { g.save(); g.translate(-5 * i, 0); pintarPiso(false)(g, 16, 6); g.restore(); };
+/** Dónde está el pedazo `i` cuando pasó `t` (de 0 a 1) de lo que tarda en volver: primero caen; al final suben y encajan. `null`: no se ve. */
+export function trozo(i: number, t: number): { x: number; y: number; giro: number; alfa: number } | null {
+  const cae = t / 0.24, lado = i - 1;
+  if (cae < 1) return { x: lado * 5 * cae, y: 34 * cae * cae, giro: (lado || 0.4) * 50 * cae, alfa: 1 - cae * cae };
+  // El del medio llega primero y los de los costados se le suman.
+  const sube = Math.min(1, (t - 0.5 - Math.abs(lado) * 0.08 - (lado > 0 ? 0.08 : 0)) / 0.34);
+  if (sube <= 0) return null;
+  const falta = (1 - sube) ** 2;
+  return { x: lado * 7 * falta, y: 24 * falta, giro: (lado || -0.5) * 60 * falta, alfa: 0.35 + 0.55 * sube };
+}
 
 export const pintarLosa: Pintor = (g, w, h) => { r(g, TIERRA, 0, 0, w, h); r(g, '#264d53', 0, h - 2, w, 2); };
 

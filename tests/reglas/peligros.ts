@@ -70,7 +70,7 @@ prueba('la corriente de aire sube y el rayo se apaga por momentos', () => {
   assert.strictEqual(r.fase, 'derrota');
 });
 prueba('el rayo acostado quema solo en su franja y puede quedar siempre prendido', () => {
-  const n = mini(['...........LG', '.............', '...RRRRRR....', 'P............', '#############'], { R: { tipo: 'rayo' } });
+  const n = mini(['...........LG', '...######....', '...RRRRRR....', 'P............', '#############'], { R: { tipo: 'rayo' } });
   assert.deepStrictEqual(validar(n), []);
   const pasa = new Mundo(n, [1]), salta = new Mundo(n, [1]);
   correr(pasa, 165, () => DER); correr(salta, 165, (w, j) => DER | (j.x > 4 * T ? pulso(w, SALTAR) : 0));
@@ -78,6 +78,15 @@ prueba('el rayo acostado quema solo en su franja y puede quedar siempre prendido
   assert(pasa.jugadores[0].x > 9 * T);
   // Parado sigue necesitando una forma de apagarse.
   assert.strictEqual(validar(mini(['.....R....LG', 'P....R......', '############'], { R: { tipo: 'rayo' } })).length, 1);
+});
+prueba('un rayo no queda en el aire: cada punta llega al suelo, al techo o a una pared', () => {
+  const mal = (mapa: string[]) => validar(mini(mapa, { R: { tipo: 'rayo', prendido: 1, apagado: 1 } })).some((q) => q.includes('en el aire'));
+  assert(mal(['..........LG', '.....R......', 'P....R......', '############']), 'suelto arriba');
+  assert(mal(['.....R....LG', '.....R......', 'P...........', '############']), 'suelto abajo');
+  assert(mal(['..........LG', '...RRRR.....', 'P...........', '############']), 'acostado, suelto');
+  assert(!mal(['.....R....LG', '.....R......', 'P....R......', '############']), 'del cielo al suelo');
+  assert(!mal(['.....R....LG', '.....R......', 'P....^......', '############']), 'detrás de una espina');
+  assert(!mal(['..########..', '..RRRRRRR.LG', 'P...........', '############']), 'acostado, colgado del techo');
 });
 prueba('el botón prohibido reinicia, también con una caja', () => {
   const m = new Mundo(mini(['..........LG', '............', '..BB........', 'P.BB..._....', '############'], { B: { tipo: 'bloque', empuje: 1 } }), [1]);

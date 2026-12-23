@@ -4,7 +4,7 @@ import { contacto } from '../sim/sistemas/bloques';
 import { PISO_AUSENTE, PISO_AVISO } from '../sim/constantes';
 import { CINTAS, Jugador, Mundo, SOLIDOS, turnoDe } from '../sim/mundo';
 import type { Bloque, Caja } from '../sim/tipos';
-import { hacia, pulso } from './andar';
+import { hacia, lleva, pulso } from './andar';
 import { antesDelMuro, hombro } from './hombro';
 import { cuida } from './rastro';
 import { DER, Equipo, IZQ, Juega, SALTAR, T, vivo } from './equipo';
@@ -91,7 +91,13 @@ function juntarse(m: Mundo, j: Jugador, e: Equipo): number | null {
   const z = lugares.find((q) => e.gente(m).some(q.sobre));
   if (!z) return null;
   if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
-  const bots = e.suyos(m).sort((a, b) => b.x - a.x || a.id - b.id), fijas = e.gente(m).filter(z.sobre).map((q) => q.x);
+  // Con alguien parado encima se queda quieto: si se corre, se lo lleva puesto y ninguno de los dos termina de acomodarse.
+  const carga = (q: Jugador) => q.piso && q.x + q.w > z.de && q.x < z.a + j.w && lleva(m, q);
+  if (carga(j)) return 0;
+  // Tampoco le hace lugar a una persona que está arriba de un bot: no ocupa el piso.
+  const encima = (g: Jugador) => e.suyos(m).some((q) => pies(g) <= q.y && g.x < q.x + q.w && q.x < g.x + g.w);
+  const bots = e.suyos(m).filter((q) => !carga(q)).sort((a, b) => b.x - a.x || a.id - b.id);
+  const fijas = [...e.gente(m).filter((g) => z.sobre(g) && !encima(g)), ...e.suyos(m).filter(carga)].map((q) => q.x);
   return enFila(m, j, e, huecos(z.de, z.a, j.w, fijas)[bots.indexOf(j)] ?? z.de);
 }
 
