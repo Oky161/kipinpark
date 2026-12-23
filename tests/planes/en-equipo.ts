@@ -1,6 +1,6 @@
 // Planes de bots del mundo "En equipo".
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR, turnoDe } from '../../game/src/sim/mundo';
-import { alPortal, avanzar, bajarse, Bot, cazar, empujaSolo, encima, Etapa, fin, hacia, ir, lugar, montar, pasar, Planes, pulso, puertas } from '../bots';
+import { acompanan, alPortal, avanzar, bajarse, Bot, cazar, empujaSolo, encima, Etapa, fin, hacia, ir, lugar, montar, pasar, Planes, pulso, puertas } from '../bots';
 import { porElTecho } from '../../game/src/bots/compartido';
 
 /** Regla `mano`: el de más a la derecha de este lado lanza a los demás; uno del otro lado lo trae. */
@@ -158,8 +158,8 @@ const turnos: Bot = (m, j, i) => {
 };
 
 const planes: Planes = {
-  '21-cajas-de-colores': [{ bot: (m, j) => empujaSolo(m, j, 1, 10), hasta: (m) => m.bloques[0].x === 18 * T },
-    { bot: (m, j) => empujaSolo(m, j, 2, 28), hasta: (m) => m.compuertas[0].abierta }, fin],
+  '21-cajas-de-colores': acompanan([{ bot: (m, j) => empujaSolo(m, j, 1, 10), hasta: (m) => m.bloques[0].x === 18 * T },
+    { bot: (m, j) => empujaSolo(m, j, 2, 28), hasta: (m) => m.compuertas[0].abierta }, fin]),
   // Saltan de a uno, con el de atrás cerca; el que cuelga trepa.
   '11-atados': (() => {
     const atado = (m: Mundo, j: Jugador, i: number) => {

@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Peligros".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, cazar, Etapa, fin, hacia, ir, llegar, lugar, montar, nada, pasar, Planes, pulso, rayos, saltarBicho } from '../bots';
+import { acompanan, avanzar, Bot, cazar, Etapa, fin, hacia, ir, llegar, lugar, montar, nada, pasar, Planes, pulso, rayos, saltarBicho } from '../bots';
 
 /** Nivel 68: de un cañón al otro. El primero cubre adelante; el segundo se queda contra el cañón de atrás hasta que pasan todos y cierra la fila. */
 const fuegos = (canon: number, boton: number): Etapa[] => {
@@ -92,7 +92,7 @@ const alcanzar = (x: number, resto: Bot, base = 7): Bot => (m, j, i) => {
 
 const planes: Planes = {
   // Uno limpia los bichos, dos alcanzan la semilla alta.
-  '07-la-ronda': [
+  '07-la-ronda': acompanan([
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? cazar(m, j) : 0), hasta: (m) => !m.bichos.length },
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? (j.x > 30 * T + 3 ? ir(m, j, -1) : llegar(m, j, 30 * T + 2)) : 0),
       hasta: (m) => { const j = m.jugadores[m.jugadores.length - 1]; return j.piso && Math.abs(j.x - 30 * T - 2) < 3; } },
@@ -100,12 +100,14 @@ const planes: Planes = {
       if (i !== m.jugadores.length - 2) return 0;
       const d = 30 * T + 2 - j.x;
       return d > 24 ? ir(m, j, 1) : hacia(j, 30 * T + 2) | pulso(m, SALTAR);
-    }, hasta: (m) => !m.semillas.some((s) => s.y < 7 * T) }, fin],
-  '20-gomosos-y-erizos': [{ bot: saltarBicho(13, 19, true), hasta: (m) => m.jugadores.every((j) => j.x > 19 * T) },
-    { bot: (m, j, i) => (j.x < 28 * T && j.y < 8 * T ? ir(m, j, 1) : saltarBicho(33, 44, false)(m, j, i)),
-      hasta: (m) => m.jugadores.every((j) => j.x > 44 * T) }, fin],
-  '33-no-tocar': [{ bot: (m, j, i) => (i < Math.floor(m.jugadores.length / 2) ? 0 : j.x < 11 * T ? ir(m, j, 1) : DER),
-    hasta: (m) => m.compuertas[0].abierta }, fin],
+    }, hasta: (m) => !m.semillas.some((s) => s.y < 7 * T) }, fin]),
+  '20-gomosos-y-erizos': [...acompanan([{ bot: saltarBicho(13, 19, true), hasta: (m) => m.jugadores.every((j) => j.x > 19 * T) }], 14, 8),
+    ...acompanan([{ bot: (m, j, i) => (j.x < 28 * T && j.y < 8 * T ? ir(m, j, 1) : j.x > 44 * T && j.y < 8.6 * T ? DER : saltarBicho(33, 44, false)(m, j, i)),
+      hasta: (m) => m.jugadores.every((j) => j.x > 44 * T) }], 14, 29), fin],
+  '33-no-tocar': acompanan([{ bot: (m, j, i) => (i < Math.floor(m.jugadores.length / 2) ? 0 : j.x < 11 * T ? ir(m, j, 1) : DER),
+    hasta: (m) => m.compuertas[0].abierta },
+    // Los que empujaron esperan a los demás antes de las calaveras de la salida.
+    { bot: (m, j) => (j.x > 33 * T ? 0 : ir(m, j, 1)), hasta: (m) => m.jugadores.every((j) => j.x > 27 * T) }, fin], 10, 7.4),
   // Detrás del bloque; después uno corre a apagar el último cañón.
   '08-detras-del-escudo': [
     { bot: () => DER, hasta: (m) => m.bloques[0].x === 40 * T },

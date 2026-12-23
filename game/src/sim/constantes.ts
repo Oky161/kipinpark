@@ -36,6 +36,10 @@ export const CAMARA_ESPERA = 180;
 export const PRISA = { borde: 128, tope: 3, sube: 60, baja: 20 };
 /** Ancho de lo que se ve sin alejar la cámara. */
 export const ANCHO_VISTA = 384;
+/** Lo que se estira el grupo antes de frenar, en píxeles de punta a punta: deja aire a los costados para que se vean enteros los dos extremos.
+ * `salto`: lo que se puede pasar en el aire, para que un salto ya empezado termine y nadie quede frenado sobre un pozo.
+ * `cede`: pasos tirando de más, sin que la otra punta se acerque, hasta que el borde afloja. */
+export const JUNTOS = { largo: ANCHO_VISTA - 24, salto: 36, cede: 300 };
 /** Pasos que tiene que esperar la lámpara entre un pase y otro. */
 export const PASE = 30;
 /** Rebote sobre un gomoso: normal y manteniendo saltar. */

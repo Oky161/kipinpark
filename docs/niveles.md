@@ -25,6 +25,7 @@ Con botones prohibidos `_` seguidos, dejar dos casillas libres entre uno y otro 
 Dos trozos separados con la misma letra son un solo objeto, del rectángulo que los encierra: usar letras distintas. Una `pista` que diga segundos hay que revisarla al cambiar los del nivel.
 
 Al diseñar:
+- La cámara no se aleja: el grupo va junto, a 22 casillas como mucho de punta a punta, y ocho en fila ya ocupan unas 6. Un botón que se sostiene va a menos de 15 casillas de donde lo esperan los demás. Después de un paso que se hace de a uno, dejar lugar en piso firme para esperar al último. La regla `"camara": "grupo"` es solo para los niveles que separan al equipo a propósito; tienen que ser menos de un tercio de la campaña.
 - Si una pelota puede caer a un pozo, ponerlo cerca de donde empieza: vuelve al principio y hay que ir a buscarla.
 - `nombre` y `pista` dicen qué hay o qué hacer, en una frase simple. Sin frases motivacionales ni chistes.
 - Un botón de `mantener` no va en el camino hacia lo que activa: lo aprietan sin querer los que pasan.

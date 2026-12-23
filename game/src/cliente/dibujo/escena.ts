@@ -179,10 +179,12 @@ export class Escena extends Phaser.Scene {
     const todos = this.personajes.caen(c);
     this.personajes.dibujar(todos, this.gente, this.camara.lejos);
     // La cámara va detrás de los jugadores ya puestos, y el fondo, detrás de la cámara.
-    this.fondo.mover(this.camara.enfocar(todos, this.personajes.lugares, this.game.loop.rawDelta), c.f.tick);
+    const encuadre = this.camara.enfocar(todos, this.personajes.lugares, this.game.loop.rawDelta);
+    this.fondo.mover(encuadre, c.f.tick);
     this.bajas.dibujar(c);
     this.efectos.dibujar(c);
     flecha(c);
+    this.camara.brillar(c, encuadre, this.game.loop.rawDelta);
     this.alumbrar(todos);
     this.niebla.acechar(c);
     this.oscuridad.cubrir(c, c.foco && this.personajes.tukis.get(c.foco.id), this.farol);

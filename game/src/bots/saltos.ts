@@ -1,6 +1,6 @@
 // Partes que se resuelven saltando: semillas altas que piden un escalón, gomosos y erizos, y pisos finos que se suben de a uno.
 // Como en el resto, primero va una persona o muestra lo que quiere.
-import type { Jugador, Mundo } from '../sim/mundo';
+import { alcanza, Jugador, Mundo } from '../sim/mundo';
 import { encima, hacia, ir, lleva, montar, pasar, pulso } from './andar';
 import { enFila, pies, previa, Propio } from './comun';
 import { DER, Equipo, IZQ, SALTAR, T, vivo } from './equipo';
@@ -113,7 +113,8 @@ export const corral = (c: number, fin: number, rebota: boolean): Tramo => (m, j,
     if (!m.abierto && !e.gente(m).some((q) => q.x > fin * T)) return e.seguir(m, j, 0, espera, Math.min(previa(m), espera));
     if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
     const fila = m.jugadores.filter((q) => q !== j && vivo(q) && q.x < x + 1 && (q.x > j.x || (q.x === j.x && q.id < j.id))).length;
-    if (fila || m.jugadores.some(adentro)) return enFila(m, j, e, espera - fila * 14);
+    // Tampoco entra si quedó alguien tan atrás que el borde lo frenaría en el medio.
+    if (fila || m.jugadores.some(adentro) || !alcanza(m, j, fin * T)) return enFila(m, j, e, espera - fila * 14);
   }
   return brinca(m, j, c, fin, rebota);
 };

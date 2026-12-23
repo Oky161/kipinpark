@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Bajo presión".
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, empujaSolo, encima, Etapa, fin, hacia, ir, llegar, lugar, montar, Planes, pulso, puertas, rayos, saltarBicho, ventilador } from '../bots';
+import { acompanan, avanzar, Bot, empujaSolo, encima, Etapa, fin, hacia, ir, llegar, lugar, montar, Planes, pulso, puertas, rayos, saltarBicho, ventilador } from '../bots';
 
 /** Semillas altas: el último hace de escalón en `c` y el anterior salta desde arriba. */
 const escalon = (c: number): Etapa[] => [
@@ -48,7 +48,7 @@ const planes: Planes = {
       return avanzar(m, j, i);
     }), hasta: fin.hasta }],
   '13-a-oscuras': [{ bot: (m, j, i) => llegar(m, j, lugar(32, i)), hasta: (m) => m.compuertas[0].abierta }, fin],
-  '31-contra-reloj': [...escalon(31), fin],
+  '31-contra-reloj': acompanan([...escalon(31), fin]),
   // Uno se sube a otro para pasar la puerta, y el último sostiene el puente.
   '14-se-viene-la-niebla': [
     { bot: (m, j, i) => {
@@ -61,10 +61,10 @@ const planes: Planes = {
       if (j === ultimo) return llegar(m, j, 49 * T + 4);
       return j.x > 55 * T - 8 || j.x + j.w < 54 * T + 8 || (m.puentes[0].firme && ultimo.x > Math.min(49 * T - 12, 54 * T - 13 * m.jugadores.length)) ? ir(m, j, 1) : 0;
     }, hasta: (m) => m.botones.some((b) => b.x > 60 * T && b.activo) }, fin],
-  '34-todo-junto': [{ bot: rayos((m, j) => empujaSolo(m, j, 2, 15)), hasta: (m) => m.bloques[0].x === 24 * T },
+  '34-todo-junto': acompanan([{ bot: rayos((m, j) => empujaSolo(m, j, 2, 15)), hasta: (m) => m.bloques[0].x === 24 * T },
     ...ventilador(38, 49, 46).map((e) => ({ ...e, bot: rayos(e.bot) })),
     { bot: (m, j, i) => (j.x < 56 * T ? ir(m, j, 1) : saltarBicho(61, 71, false)(m, j, i)), hasta: (m) => m.jugadores.every((j) => j.x > 71 * T) },
-    { bot: (m, j, i) => (j.x < 74 * T + 2 + i * 13 ? ir(m, j, 1) : 0), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope }, fin],
+    { bot: (m, j, i) => (j.x < 74 * T + 2 + i * 13 ? ir(m, j, 1) : 0), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope }, fin], 18),
   '97-que-no-quede-nadie': [{ bot: cadena, hasta: fin.hasta }],
   // En amarillo solo cruza quien llega; después del pozo se corre para dejar lugar.
   '98-la-camara-no-frena': [{ bot: (m, j, i) => {

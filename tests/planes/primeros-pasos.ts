@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Primeros pasos".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, encima, Etapa, fin, hacia, ir, lugar, montar, nada, pasar, Planes, pulso, sostener } from '../bots';
+import { acompanan, avanzar, Bot, encima, Etapa, fin, hacia, ir, lugar, montar, nada, pasar, Planes, pulso, sostener } from '../bots';
 
 const mitad = (m: Mundo) => Math.ceil(m.jugadores.length / 2);
 const pies = (j: Jugador) => j.y + j.h;
@@ -37,7 +37,7 @@ const vuelta = (sube: Bot, queda: Bot): Bot => (m, j, i) => {
 
 const planes: Planes = {
   // La caja hace de escalón contra la puerta y uno se sube al otro; después, lo mismo para la lámpara, sin caja.
-  '02-empujon': [
+  '02-empujon': acompanan([
     { bot: () => DER, hasta: (m) => m.bloques[0].x === 17 * T },
     { bot: (m, j, i) => {
       const n = m.jugadores.length, abajo = m.jugadores[n - 1], x = 19 * T - 12;
@@ -53,7 +53,7 @@ const planes: Planes = {
       if (j.y + j.h <= 8 * T && j.x > x) return ir(m, j, 1);
       if (abajo.x < x - 1) return j.x < 27 * T ? ir(m, j, 1) : 0;
       return j.y + j.h <= abajo.y && j.x > x - 12 ? DER | pulso(m, SALTAR) : montar(m, j, abajo);
-    }, hasta: (m) => m.farol.de >= 0 }, fin],
+    }, hasta: (m) => m.farol.de >= 0 }, fin]),
   '01-un-hombro-amigo': [{ // el de adelante hace de escalón y el siguiente salta la compuerta
     bot: (m, j, i) => {
       const n = m.jugadores.length;
@@ -98,7 +98,7 @@ const planes: Planes = {
       hasta: (m) => pies(m.jugadores[m.jugadores.length - 1]) === 11 * T },
     { bot: (m, j, i) => (i === m.jugadores.length - 2 ? 0 : DER), hasta: (m) => m.compuertas[0].abierta }, fin],
   '63-pisos-que-se-turnan': [
-    { bot: (m, j, i) => hacia(j, i < mitad(m) ? 6 * T + 2 + i * 13 : 28 * T - (m.jugadores.length - 1 - i) * 13), hasta: (m) => m.botones.some((b) => b.activo) },
+    { bot: (m, j, i) => hacia(j, i < mitad(m) ? 6 * T + 2 + i * 13 : 25 * T - (m.jugadores.length - 1 - i) * 13), hasta: (m) => m.botones.some((b) => b.activo) },
     ...[0, 1, 2].flatMap((k) => [turno(true, k), turno(false, k)]),
     { bot: (m, j, i) => (m.farol.de < 0 ? (i ? 0 : ir(m, j, 1)) : m.farol.de === j.id || m.abierto ? avanzar(m, j, i) : 0), hasta: fin.hasta }],
   // Una mitad vuelve por arriba y la otra por abajo.

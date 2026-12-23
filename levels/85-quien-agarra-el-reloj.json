@@ -1,7 +1,7 @@
 {
   "nombre": "¿Quién agarra el reloj?",
   "pista": "Cada uno junta sus semillas. Los relojes se alcanzan subido a otro y suman a uno solo.",
-  "reglas": {"relojes": 67.5},
+  "reglas": {"relojes": 67.5, "camara": "grupo"},
   "mapa": [
     "....................................",
     "....................................",

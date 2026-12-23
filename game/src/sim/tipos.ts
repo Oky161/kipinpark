@@ -103,7 +103,8 @@ export interface Reglas {
   /** Quien cae al vacío vuelve a caer del cielo en su último punto de control. Lo demás siempre reinicia el nivel. */
   reaparecer?: boolean;
   /**
-   * `grupo` (por defecto): todos ven lo mismo y se aleja para que entren todos. `propia`: cada uno se sigue a sí mismo.
+   * Sin esta regla, el tamaño es fijo y el grupo va junto: frena en el borde a quien se aleja del resto.
+   * `grupo`: no frena a nadie y se aleja para que entren todos. `propia`: cada uno se sigue a sí mismo.
    * `avance`: se mueve sola, a tantas casillas por segundo; nadie puede salir de cuadro y al que se atrasa lo empuja.
    */
   camara?: 'grupo' | 'propia' | { avance: number };
@@ -380,6 +381,8 @@ export interface Foto {
   niebla: number;
   /** Borde izquierdo de la cámara que avanza sola; -1 si no es ese tipo. */
   camara: number;
+  /** De qué lado frena el borde a alguien en este paso: 1 izquierda, 2 derecha, 3 los dos; `null` si no frena. */
+  borde: number | null;
   /** Con control compartido o en el vehículo: las teclas de cada uno y, de esas, las que está apretando. */
   mandos: { id: number; b: number; ya: number }[];
 }

@@ -27,6 +27,20 @@ export const avanzar: Bot = (m, j) => {
     return j === [...m.jugadores].sort((a, b) => a.x - b.x)[0] ? ir(m, j, -1) : 0;
   return ir(m, j, 1);
 };
+/** Los que no tienen nada que hacer van detrás del que está más adelante, como la gente: si no, el borde lo frena.
+ * Se quedan a `lejos` casillas y no pasan de la casilla `tope`. */
+export const acompanan = (plan: Etapa[], lejos = 14, tope = Infinity): Etapa[] => {
+  const van = new WeakSet<Jugador>();
+  return plan.map((e) => ({ ...e, bot: (m, j, i) => {
+    const pide = e.bot(m, j, i), punta = Math.max(...m.jugadores.filter((q) => !q.dentro && !q.muerto && !q.en).map((q) => q.x));
+    // El salto que empezó por ir detrás lo termina.
+    if (!pide && !j.piso && van.has(j)) return DER;
+    van.delete(j);
+    if (pide || !j.piso || j.dentro || j.x >= tope * T || m.senal() > 0 || punta - j.x <= lejos * T) return pide;
+    van.add(j);
+    return ir(m, j, 1);
+  } }));
+};
 /** Puertas con un botón de cada lado, `[antes, puerta, después]` en casillas: el último sostiene el de atrás hasta que alguien pisa el de adelante. */
 export const puertas = (cuales: [number, number, number][], sigue: Bot): Bot => (m, j, i) => {
   for (const [b, g, c] of cuales) {

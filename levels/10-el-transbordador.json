@@ -1,7 +1,7 @@
 {
   "nombre": "Plataforma con botón",
   "pista": "La plataforma avanza mientras alguien pisa un botón y vuelve si lo sueltan.",
-  "reglas": {"reaparecer": true},
+  "reglas": {"reaparecer": true, "camara": "grupo"},
   "mapa": [
     "..............................................................................",
     "..............................................................................",

@@ -4,7 +4,7 @@ import {
 } from './constantes';
 import { cx, toca } from './geometria';
 import { viene } from './sistemas/brote';
-import { enCuadro } from './sistemas/camara';
+import { enCuadro, juntos } from './sistemas/camara';
 import { afuera, apoya, libre, ocupado } from './sistemas/choques';
 import { cuerdaDeja } from './sistemas/cuerda';
 import { alcanzaFarol } from './sistemas/farol';
@@ -136,7 +136,7 @@ function caminar(w: Mundo, j: Jugador, llevado: boolean): void {
     j.dir = s;
     j.restoX += s * VEL;
     for (; Math.abs(j.restoX) >= 1; j.restoX -= s) {
-      if (Math.sign(j.restoX) !== s || !enCuadro(w, j, s) || !cuerdaDeja(w, j, s, 0) || !moverX(w, j, s)) { golpear(w, j, s, 0); j.restoX = 0; break; }
+      if (Math.sign(j.restoX) !== s || !enCuadro(w, j, s) || !juntos(w, j, s) || !cuerdaDeja(w, j, s, 0) || !moverX(w, j, s)) { golpear(w, j, s, 0); j.restoX = 0; break; }
     }
   } else if (j.envion) {
     const d = Math.sign(j.envion);

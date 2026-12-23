@@ -1,7 +1,7 @@
 {
   "nombre": "Cargar al dormido",
   "pista": "El viento se lleva a los dormidos. La tecla Acción guarda a un compañero y después lo lanza; el guardado se suelta con Bajar.",
-  "reglas": {"turnos":{"de":"mitad","segundos": 5},"mano":8,"reaparecer":true},
+  "reglas": {"turnos":{"de":"mitad","segundos": 5},"mano":8,"reaparecer":true,"camara":"grupo"},
   "mapa": [
     "..........................................................................................................................D.........",
     "..........................................................................................................................D.........",

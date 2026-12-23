@@ -1,7 +1,7 @@
 {
   "nombre": "Cabezazo desde el techo",
   "pista": "La pelota pateada desde el borde llega a la flecha y sube. Arriba la sigue quien lleva el imán.",
-  "reglas": {"reaparecer":true},
+  "reglas": {"reaparecer":true,"camara":"grupo"},
   "mapa": [
     "#################################################################################..#################################################################",
     "#################################################################################..#################################################################",

@@ -1,7 +1,7 @@
 {
   "nombre": "Que no quede nadie",
   "pista": "La tecla Acción atrae y lanza. En las cintas el tragón gana terreno: no dejen atrás a nadie.",
-  "reglas": {"niebla": 2.13, "mano": 8},
+  "reglas": {"niebla": 2.13, "mano": 8, "camara": "grupo"},
   "mapa": [
     "..............##############.....#########.....##################......########################.....................",
     "..............##############.....#########.....##################......########################.....................",

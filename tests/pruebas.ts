@@ -6,6 +6,7 @@ import './reglas/peligros';
 import './reglas/cuerda';
 import './reglas/portal';
 import './reglas/reglas';
+import './reglas/camara';
 import './reglas/accion';
 import './reglas/brote';
 import './reglas/movimiento';

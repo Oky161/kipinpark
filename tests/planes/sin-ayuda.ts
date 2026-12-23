@@ -7,6 +7,13 @@ type Solo = (m: Mundo, j: Jugador, antes?: number) => number;
 /** `lejos`: casilla que tienen que haber pasado los de adelante; si no se pone, tienen que haber entrado. */
 const deAUno = (solo: Solo, lejos = Infinity): Etapa[] => [{ bot: (m, j, i) =>
   (m.jugadores.slice(i + 1).every((q) => q.dentro || q.x > lejos * T) ? solo(m, j) : 0), hasta: (m) => m.fase === 'victoria' }];
+/** Todos juntos, en fila: cada uno sale cuando el de adelante le sacó `aire` casillas, y de ahí sigue por su cuenta. */
+const enFila = (solo: Solo, aire = 2.5): Etapa[] => [{ bot: (m, j, i) => {
+  const q = m.jugadores[i + 1];
+  // El que pasó de largo antes de que abriera el portal vuelve.
+  if (m.abierto && !j.dentro && j.x > m.portal.x + 9) return IZQ;
+  return !q || q.dentro || q.x - j.x > aire * T || j.x > m.inicio.x + i * 13 + 1 ? solo(m, j) : 0;
+}, hasta: (m) => m.fase === 'victoria' }];
 /** Entra al portal si ya está abierto y lo tiene delante. */
 const llego = (m: Mundo, j: Jugador) => m.abierto && Math.abs(m.portal.x + 2 - j.x) < 8;
 /** Nivel 56: de a uno. Salta apenas antes de cada botón prohibido o escalón, y entra al portal. */
@@ -23,6 +30,8 @@ export const cruzaRayos: Solo = (m, j, antes = 4) => {
   if (llego(m, j)) return alPortal(m, j);
   const r = m.rayos.filter((q) => q.x + 12 > j.x).sort((a, b) => a.x - b.x)[0];
   if (!r || r.x + 4 - j.x - j.w > 2 || j.x + j.w > r.x + 4) return DER;
+  // Del otro lado tiene que haber lugar, y el último no puede haber quedado lejos: el borde lo frenaría justo en el rayo.
+  if (m.jugadores.some((q) => q !== j && !q.dentro && (q.x > r.x - 8 && q.x < r.x + 2 * T || j.x - q.x > 19 * T))) return 0;
   const t = m.tick % (r.prendido + r.apagado);
   return t > 1 && t < r.apagado - 16 - antes ? DER : 0;
 };
@@ -131,12 +140,12 @@ export const eligeLado: Solo = (m, j, antes = 14) => {
 };
 
 const planes: Planes = {
-  '57-rayos-seguidos': deAUno(cruzaRayos),
+  '57-rayos-seguidos': enFila(cruzaRayos),
   '59-piso-que-se-va': deAUno(noFrena),
   '58-rebotes': deAUno(rebota),
-  '56-con-cuidado': deAUno(saltaCalaveras),
-  '60-quietos-y-calaveras': deAUno(enVerde, 40),
-  '61-al-derecho-y-al-reves': deAUno(gira),
+  '56-con-cuidado': enFila(saltaCalaveras),
+  '60-quietos-y-calaveras': enFila(enVerde),
+  '61-al-derecho-y-al-reves': enFila(gira),
   '94-sin-frenar': [{ bot: (m, j) => sinFrenar(m, j), hasta: (m) => m.fase === 'victoria' }],
   '95-vuelo-rasante': deAUno(vuelaBajo, 44),
   '96-elegir-antes-del-rojo': deAUno(eligeLado, 45),

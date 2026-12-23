@@ -1,7 +1,7 @@
 {
   "nombre": "Largo o corto",
   "pista": "El botón prende la zona liviana. Según cuándo se suelta, el que vuela cae más lejos o más cerca.",
-  "reglas": {"reaparecer": true},
+  "reglas": {"reaparecer": true, "camara": "grupo"},
   "mapa": [
     "............g................................h.....................................",
     "...................................................................................",

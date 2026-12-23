@@ -1,7 +1,7 @@
 {
   "nombre": "Mudanza por el techo",
   "pista": "La caja se da vuelta al tocar una flecha: síganla. Quien lleva el imán la frena sobre el botón.",
-  "reglas": {"reaparecer":true},
+  "reglas": {"reaparecer":true,"camara":"grupo"},
   "mapa": [
     "#############################################################...#######################............#########....................................",
     "#############################################################<<<#######################>>>>>>>>>>>>#########....................................",

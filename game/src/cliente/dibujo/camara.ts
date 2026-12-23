@@ -1,6 +1,6 @@
 // Decide qué muestra la cámara, según la regla `camara` del nivel.
 import type Phaser from 'phaser';
-import { ALTO, ANCHO, T } from '../../sim/mundo';
+import { ALTO, ANCHO, T, vaJunto } from '../../sim/mundo';
 import { Cuadro, VISTA } from './cuadro';
 import { salida } from './jefe';
 
@@ -9,6 +9,13 @@ const MIRA = 2200;
 
 /** Cuánto cielo se deja libre arriba para el cartel de las teclas repartidas, que si no tapa el techo. */
 const AIRE = 46;
+
+/** Aire de punta a punta del grupo: apenas cuando va junto, que es lo que deja su freno, y más donde la cámara se aleja. */
+const MARGEN = { junto: 24, grupo: 7 * T - ANCHO };
+/** Cuánto tiene que sobrar para volver a acercarse: así no respira con cada paso. */
+const SOBRA = 24;
+/** El brillo del borde que frena: su color, su ancho en píxeles y en cuántas franjas se apaga. */
+const BRILLO = { color: 0xffc94d, ancho: 20, franjas: 10 };
 
 /** Centro y ancho visible, en píxeles del juego. */
 interface Vista { x: number; y: number; w: number }
@@ -19,11 +26,16 @@ export class Camara {
   private vista: Vista | null = null;
   /** Desde cuándo está vencido el jefe; 0 si todavía no. */
   private vencido = 0;
+  /** Cuánto brillan el borde izquierdo y el derecho, de 0 a 1. */
+  private brillo = [0, 0];
+
+  /** El ancho al que va. */
+  private ancho = VISTA.w;
 
   constructor(private camara: Phaser.Cameras.Scene2D.Camera) {}
 
   /** Con otro nivel arranca directamente donde están los jugadores. */
-  soltar(): void { this.vista = null; this.vencido = 0; }
+  soltar(): void { this.vista = null; this.vencido = 0; this.ancho = VISTA.w; this.brillo = [0, 0]; }
   /** Cuánto más ancho que lo normal se ve. */
   get lejos(): number { return (this.vista?.w ?? VISTA.w) / VISTA.w; }
 
@@ -40,9 +52,10 @@ export class Camara {
     else if (visibles.length) {
       const xs = visibles.map((s) => s.x + ANCHO / 2), ys = visibles.map((s) => s.y + ALTO / 2);
       const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys);
-      // Se aleja lo necesario para que entren todos con margen.
-      const ancho = Math.max(VISTA.w, x2 - x1 + 7 * T, (y2 - y1 + 5 * T) * VISTA.w / VISTA.h);
-      meta = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: ancho };
+      // Se aleja lo necesario para que entren todos con margen; nunca por más alto que el nivel.
+      const pide = Math.max(VISTA.w, x2 - x1 + ANCHO + (vaJunto(nivel) ? MARGEN.junto : MARGEN.grupo), Math.min(h, y2 - y1 + 5 * T) * VISTA.w / VISTA.h);
+      this.ancho = pide > this.ancho || pide === VISTA.w ? pide : Math.min(this.ancho, pide + SOBRA);
+      meta = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: this.ancho };
     }
     // Contra un jefe se ve la arena entera, hasta la compuerta que abre al vencerlo.
     const s = f.jefe && salida(nivel);
@@ -61,5 +74,17 @@ export class Camara {
     const y = alto - aire >= h ? h - alto / 2 : Math.max(alto / 2 - aire, Math.min(h - alto / 2, n.y));
     this.camara.setZoom(this.camara.width / n.w).centerOn(x, y);
     return { x, y, w: n.w, alto, altoNivel: h };
+  }
+
+  /** Un brillo suave en el borde que frena a alguien, del lado para el que tira. */
+  brillar({ f, frente }: Cuadro, { x, y, w, alto }: Encuadre, delta: number): void {
+    const paso = BRILLO.ancho / BRILLO.franjas * w / VISTA.w;
+    this.brillo = this.brillo.map((v, i) => {
+      const va = (f.borde ?? 0) & (i + 1) ? 1 : 0, n = v + (va - v) * (1 - Math.exp(-delta / (va ? 90 : 260)));
+      if (n < 0.02) return 0;
+      for (let k = 0; k < BRILLO.franjas; k++) frente.fillStyle(BRILLO.color, n * 0.55 * (1 - k / BRILLO.franjas) ** 2)
+        .fillRect(i ? x + w / 2 - (k + 1) * paso : x - w / 2 + k * paso, y - alto / 2, paso, alto);
+      return n;
+    });
   }
 }

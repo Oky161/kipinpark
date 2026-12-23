@@ -3,13 +3,13 @@
 
 import { Encastre } from './encastre';
 import { PASE, T } from './constantes';
-import { invertible, rampasDe } from './nivel';
+import { invertible, rampasDe, vaJunto } from './nivel';
 import { armar } from './armar';
 import { enFase } from './fases';
 import { sacarFoto } from './foto';
 import { moverJugadores } from './jugador';
 import { empujarBloques } from './sistemas/bloques';
-import { avanzarCamara } from './sistemas/camara';
+import { aflojar, avanzarCamara } from './sistemas/camara';
 import { enJuego } from './sistemas/choques';
 import { moverBrotes } from './sistemas/brote';
 import { arrastrar } from './sistemas/cintas';
@@ -33,7 +33,8 @@ export { ACCION, BAJAR, DER, IZQ, SALTAR, TECLAS } from './teclas';
 export { ALTO, ANCHO, ANCHO_VISTA, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 export { acostado } from './geometria';
 export { enFase, jefeDe } from './fases';
-export { cuelga, escalar, invertible, rampasDe, repartirTeclas, talloDe, turnoDe, usaAccion } from './nivel';
+export { alcanza } from './sistemas/camara';
+export { cuelga, escalar, invertible, rampasDe, repartirTeclas, talloDe, turnoDe, usaAccion, vaJunto } from './nivel';
 export type { Tallo } from './nivel';
 export { validar } from './validar';
 export type { Caja, Cantidad, Da, Fase, Foto, Jugador, Nivel, Objeto, ObjetoJefe, Rampa, Reglas, Tamano, Tiempos } from './tipos';
@@ -94,6 +95,8 @@ export class Mundo {
   /** Con la regla `girar: "todos"`, si están todos dados vuelta. */
   volteado = false;
   readonly invierte: boolean;
+  /** El grupo va junto: el borde de la pantalla frena a quien se aleja. */
+  readonly junto: boolean;
 
   // Lo que se junta o se lleva.
   semillas: (Caja & { de: number })[] = [];
@@ -147,6 +150,10 @@ export class Mundo {
   encuadre = 0;
   /** Cuánto se apuró, de 0 (lo que dice el nivel) a 1 (lo más rápido). */
   prisa = 0;
+  /** De qué lados frenó el borde a alguien en este paso, como en la foto. */
+  borde = 0;
+  /** Cuánto hace que alguien tira del borde y dónde estaba la otra punta; `cede`: aflojó, hasta que se junten. */
+  tiron = { t: 0, ancla: 0, cede: false };
   mandos: Foto['mandos'] = [];
   /** Con un personaje o un vehículo para todos, qué teclas maneja cada uno. */
   reparto = new Map<number, number>();
@@ -163,6 +170,7 @@ export class Mundo {
     this.reglas = nivel.reglas ?? {};
     this.rampas = rampasDe(nivel);
     this.invierte = invertible(nivel);
+    this.junto = vaJunto(nivel);
     armar(this, ids, azar);
   }
 
@@ -212,6 +220,7 @@ export class Mundo {
     this.accionaron = [];
     revivir(this);
     avanzarCamara(this);
+    aflojar(this);
     mecanismos(this);
     arrastrar(this);
     orientar(this);
