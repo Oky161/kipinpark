@@ -259,6 +259,9 @@ Tomadas el 2026-12-22 para mejorar los bots, después de la 1.11.2. Donde contra
 - Un bot deja su papel cuando la persona lleva un tercio de segundo haciéndolo, para no cambiar por un roce.
 - Con un personaje para todos, el bot avanza solo hasta el primer obstáculo, y nada más si le tocó la tecla de avanzar.
 - Los bots no tocan una caja hasta que la empuja una persona, salvo la de su color, que empujan cuando alguna ya anda cerca. Con dos botones, van al que la persona no eligió.
+- En "Ascensor" los bots esperan a que salga una persona; si ella se queda y baja sola, vuelven, porque el ascensor pide a todos. En "Plataforma con botón" aprietan solo si la plataforma lleva a alguien.
+- En "Una para cada uno" patean de a cuatro como mucho, y nunca contra una persona parada en el camino.
+- "Cuesta arriba" quedó sin bots por ahora: en el hielo se traban con las personas y se ganaba poco más de la mitad de las veces.
 - La escalera de bots usa uno para una pared de tres casillas, cuatro para una de cuatro y seis para una de cinco. En los niveles con bots que hay hasta ahora solo hace falta uno; el resto queda listo para los que se sumen.
 - Expulsar no impide volver a entrar con el código.
 - La medalla "Práctica" es una tuerca. Se guarda aparte de lo ganado sin bots, y por eso no toca logros, medallas ni tiempos.

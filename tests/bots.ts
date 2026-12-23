@@ -1,8 +1,8 @@
 // Ayudas para los bots: caminar, juntarse, subirse a otro, patear. Los planes de cada nivel están en `planes/`.
-import { pulso, ir, hacia, lugar, llegar, pasar, bajarse, cazar, lleva, montar, encima } from '../game/src/bots/andar';
+import { pulso, ir, hacia, lugar, llegar, pasar, patear, bajarse, cazar, lleva, montar, encima } from '../game/src/bots/andar';
 import { DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, T } from '../game/src/sim/mundo';
 
-export { pulso, ir, hacia, lugar, llegar, pasar, bajarse, cazar, lleva, montar, encima };
+export { pulso, ir, hacia, lugar, llegar, pasar, patear, bajarse, cazar, lleva, montar, encima };
 
 /** Qué teclas aprieta cada uno. */
 export type Bot = (m: Mundo, j: Jugador, i: number) => number;
@@ -56,13 +56,6 @@ export const ventilador = (b: number, c: number, borde: number): Etapa[] => [
   { bot: (m, j, i) => (i ? (j.x < (c - 1) * T + i * 13 ? ir(m, j, 1) : 0) : llegar(m, j, b * T + 4)),
     hasta: (m) => m.jugadores.slice(1).every((j) => j.piso && j.x > borde * T) && m.jugadores.slice(1).some((j) => Math.abs(j.x - c * T - 6) < 14) },
   { bot: (_m, _j, i) => (i ? 0 : DER), hasta: (m) => m.jugadores[0].piso && m.jugadores[0].x > borde * T }];
-/** Patea la pelota `q` hacia `s`: primero se pone del otro lado. */
-export const patear = (m: Mundo, j: Jugador, q: { x: number; w: number; vy: number }, s: 1 | -1): number => {
-  const d = (q.x + q.w / 2 - j.x - j.w / 2) * s;
-  if (d > 0) return ir(m, j, s);
-  // Está del lado equivocado: la pasa por arriba.
-  return ir(m, j, s > 0 ? -1 : 1) | (Math.abs(d) < 34 ? pulso(m, SALTAR) : 0);
-};
 export const tiene = (m: Mundo, da: string) => m.jugadores.filter((j) => m.poder(j) === da);
 /** Suelta lo que lleva si no es `sirve`. */
 export const dejar = (m: Mundo, j: Jugador, sirve: string[]) => (m.poder(j) && !sirve.includes(m.poder(j)!) ? pulso(m, ENTRAR) : 0);

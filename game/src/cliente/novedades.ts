@@ -5,6 +5,13 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.11.4', cambios: [
+    ['nuevo', 'Los bots saben jugar 11 niveles más, 30 en total: "Ascensor", "Pisos frágiles", "Puente con tiempo", "Cintas", "Plataforma con botón", "Puntos de control", "Ventiladores", "Escudo", "Pelota", "Una para cada uno" y "Un reloj cada uno".'],
+    ['nuevo', 'En "Ascensor" los bots salen cuando salís vos y, si te quedás abajo, vuelven a buscarte.'],
+    ['nuevo', 'Los bots patean su pelota y agarran su reloj, sin tocar el tuyo.'],
+    ['cambio', 'Cuando hay que juntarse en un botón o en un ascensor, los bots se acomodan en fila sin saltarse por encima.'],
+    ['fix', 'Los bots ya no se quedan esperando antes de los pisos frágiles si entrás primero al portal.'],
+  ] },
   { v: '1.11.3', cambios: [
     ['nuevo', 'Los bots saben jugar 13 niveles más, 19 en total: "Caja pesada", "Botón de caja", "Semáforo", "A oscuras", "El tragón", "Poca gravedad", "Cruce largo", "Cámara en movimiento", "Cajas de colores", "Chicos y grandes", "Por turnos", "Liviano y pesado" y "Por el techo".'],
     ['nuevo', 'Los bots empujan la caja que empujás, van al botón que dejás libre y frenan con la luz roja.'],

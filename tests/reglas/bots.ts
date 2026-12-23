@@ -93,7 +93,7 @@ prueba('con bots se abre el próximo que sepan jugar y al sacarlos se cierra', (
 });
 prueba('con el orden de verdad, los bots llegan a todos los que saben', () => {
   const lista = enOrden(), g = new Set<string>(), suyos = lista.filter((n) => sabenJugar(n.id));
-  assert.strictEqual(suyos.length, 19);
+  assert.strictEqual(suyos.length, 30);
   for (let i = 0; i < suyos.length; i++) g.add(lista[siguiente(lista, g, 0, sabenJugar)].id);
   assert.deepStrictEqual([...g].sort(), suyos.map((n) => n.id).sort());
 });
@@ -154,11 +154,16 @@ const MEZCLAS: Record<string, Mezcla[]> = {
   '70-el-rodador': [[1, 1], [1, 2], [1, 3], [2, 2], [1, 5]],
 };
 /** Varias personas simuladas saltan a la vez y se estorban entre ellas: ahí se prueba con una o dos. */
-// En "05", con 2 y 5, a veces se amontonan junto al portal y la lámpara no tiene dónde cruzar.
 const POCAS = COMUNES.filter(([n]) => n < 3);
 Object.assign(MEZCLAS, {
-  '02-empujon': POCAS.filter(([n, b]) => n + b < 7 || n === 1), '05-todos-a-una': COMUNES.filter(([n, b]) => n !== 2 || b < 5), '14-se-viene-la-niebla': POCAS,
+  '02-empujon': POCAS.filter(([n, b]) => n + b < 7 || n === 1), '05-todos-a-una': COMUNES.filter(([n]) => n < 4), '14-se-viene-la-niebla': POCAS,
   '12-quietos': [[1, 1], [2, 1], [1, 2], [1, 3]], '16-paso-de-luna': [[1, 1], [2, 1], [1, 2], [1, 3], [1, 5]],
+});
+// Los que se juegan apretados: con cuatro personas simuladas, alguna siempre queda afuera del ascensor, del puente o de los pisos.
+Object.assign(MEZCLAS, {
+  '03-subida-completa': COMUNES.filter(([n]) => n < 4), '04-pisos-timidos': COMUNES.filter(([n, b]) => n < 3 && b < 7),
+  '06-puente-apurado': COMUNES.filter(([n]) => n < 3), '10-el-transbordador': COMUNES.filter(([n]) => n < 4),
+  '17-puntos-de-control': COMUNES.filter(([n]) => n < 4), '32-pelota': COMUNES.filter(([n]) => n < 4), '36-una-para-cada-uno': COMUNES.filter(([n]) => n < 4),
 });
 const campana = enOrden(), LIMITE = 60 * 120;
 for (const [id, formas] of Object.entries(PERSONAS)) {
@@ -194,10 +199,15 @@ for (const id of Object.keys(PERSONAS)) {
       assert(primera >= 0 && primera < 30, `con ${b}, el primero se movió en el paso ${primera}`);
     }
   });
+  // En "36" corren pelotas que rebotan para los dos lados: ahí van y vienen con motivo, y se pide menos.
+  const tope = id.startsWith('36') ? 900 : 300;
   if (!id.startsWith('15')) prueba(`los bots no van y vienen sin fin en ${id}`, () => {
     for (const [como, persona] of Object.entries({ ...SUELTAS, ...PERSONAS[id] })) for (const b of [1, 2, 3, 5, 7]) {
       const dir = new Map<number, number>(), vueltas = new Map<number, number[]>(), mal = new Map<number, number>();
-      jugar(nivelDe(id), id, persona, 1, b, 1, 60 * 40, 2, (_m, teclas, paso) => {
+      let mundo: Mundo | null = null;
+      jugar(nivelDe(id), id, persona, 1, b, 1, 60 * 40, 2, (m, teclas, paso) => {
+        // Al reintentar empieza la cuenta de nuevo.
+        if (m !== mundo) { mundo = m; vueltas.clear(); if (Math.max(0, ...mal.values()) < tope) mal.clear(); }
         for (const [i, t] of teclas) {
           const s = t & DER ? 1 : t & IZQ ? -1 : 0;
           if (i === 1 || !s) continue;
@@ -207,7 +217,7 @@ for (const id of Object.keys(PERSONAS)) {
         }
       });
       const peor = Math.max(0, ...mal.values());
-      assert(peor < 300, `${como}, con ${b}: ${peor} pasos yendo y viniendo`);
+      assert(peor < tope, `${como}, con ${b}: ${peor} pasos yendo y viniendo`);
     }
   });
 }
@@ -287,6 +297,21 @@ prueba('con dos botones, si la persona sostiene el que abre, el bot va al que lo
     assert(seguir(900, () => pasar(m, yo, b.x + 2), () => b.activo), `${id}: la persona no llega al botón`);
     assert(seguir(1800, () => 0, () => m.botones[fija].activo), `${id}: el bot no toma el otro`);
   }
+});
+prueba('en Ascensor los bots salen con la persona y, si queda abajo, vuelven a buscarla', () => {
+  const { m, yo, seguir } = partida('03-subida-completa', 3), a = m.ascensores[0], fin = a.x + a.w, bots = m.jugadores.slice(1);
+  assert(seguir(1500, () => (yo.x < a.x + 16 ? DER : 0), () => a.y === a.tope), 'no se juntan en el ascensor');
+  assert(!seguir(180, () => 0, () => bots.some((q) => q.x > fin)), 'salieron antes que la persona');
+  // Amaga y se queda: los bots salen, ella baja sola y no puede volver a subir.
+  assert(seguir(200, () => (yo.x < fin - 60 ? DER : 0), () => bots.some((q) => q.x > fin)), 'no salen con ella');
+  assert(seguir(1200, () => 0, () => a.y > a.tope + 3 * T && bots.every((q) => q.x < fin)), 'la dejaron abajo');
+  assert(seguir(1500, () => 0, () => a.y === a.tope), 'no la vuelven a subir');
+});
+prueba('en Plataforma con botón el bot no manda la plataforma vacía', () => {
+  const { m, yo, bot, seguir } = partida('10-el-transbordador', 1), p = m.plataformas[0];
+  let vacia = 0;
+  assert(seguir(3600, () => { if (p.x !== p.desde && yo.x < 18 * T - 8 && bot.x < 18 * T - 8 && m.botones[0].activo) vacia++; return m.tick < 600 ? 0 : p.x === p.hasta || yo.x < p.x + 60 ? DER : 0; }, () => yo.x >= 36 * T), 'no la cruza');
+  assert.strictEqual(vacia, 0);
 });
 prueba('en Semáforo los bots se quedan quietos con la luz roja', () => {
   const { m, seguir } = partida('12-quietos', 3);

@@ -9,9 +9,9 @@ Al 2026-12-22, con la 1.11.1 publicada. Las decisiones están en `docs/decisione
 | Campaña | 117 niveles en 13 mundos, con 4 jefes; el primero de cada mundo está abierto y los demás se abren de a uno |
 | Aparte | 4 modos sin fin y 5 duelos |
 | Premios | 40 logros y medallas de bronce, plata y oro por tiempo, guardados en cada navegador |
-| Jugadores | 2 a 8, online, directo entre navegadores y sin servidor propio. En seis niveles se puede completar con bots, o jugar solo |
+| Jugadores | 2 a 8, online, directo entre navegadores y sin servidor propio. En 30 niveles se puede completar con bots, o jugar solo |
 | Mecánicas | todas las del catálogo; no queda ninguna pendiente |
-| Pruebas | 1.178, todas bien, en menos de un minuto. Los bots completan la campaña con 2, 3, 5 y 8 |
+| Pruebas | 1.538, todas bien, en menos de un minuto. Los bots completan la campaña con 2, 3, 5 y 8 |
 | Publicación | automática con cada push a `main`, si pasan las pruebas |
 
 **En una frase:** el juego está completo en mecánicas y sólido por dentro. Lo que falta saber es si es divertido y si la dificultad está bien, y eso solo se aprende jugando con gente.
@@ -46,6 +46,7 @@ Al 2026-12-22, con la 1.11.1 publicada. Las decisiones están en `docs/decisione
 | 1.10 | 22/12 | Mundos "Mezclas" y "El último tramo", jefes "Doble Cara" y "El Tragón", 40 logros, medallas por tiempo y reloj chico: 117 niveles |
 | 1.11.0 | 22/12 | Bots en la sala en seis niveles, medalla "Práctica" y expulsar |
 | 1.11.1 | 22/12 | Agarre con brote, jefes más claros y teclas repartidas en una fila |
+| 1.11.3 | 22/12 | Bots en 13 niveles más: arrancan solos y toman el papel que falta |
 
 ### El plan de refactorización, niveles y logros: cumplido
 
@@ -63,7 +64,7 @@ Fueron 16 prompts en 9 pasos. Los prompts se borraron de `docs/plan/` al cerrar 
 En este orden, salvo que el usuario diga otra cosa. Solo los bots en la sala están decididos.
 
 - **Jugar con gente y ajustar.** Dificultad, medallas y metas de los logros salen de bots: es lo primero.
-- **Bots en la sala, el resto de los niveles:** publicados desde la 1.11.0 en seis niveles; los demás avisan que todavía no. La meta es que los jueguen todos. Todo definido en `docs/decisiones.md`.
+- **Bots en la sala, el resto de los niveles:** juegan 30 de los 117; los demás avisan que todavía no. La meta es que los jueguen todos. Todo definido en `docs/decisiones.md`.
 - **Recompensas de los logros**, cosméticas u otras.
 - **Reconexión:** quien se cae vuelve solo a la sala. Postergada. En una prueba de los jefes, a un invitado con la pestaña de fondo se le cortó la conexión una vez; no se investigó.
 - **Copiar el progreso a otro navegador** con un código. Con logros y medallas, perderlo va a doler más.

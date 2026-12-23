@@ -36,6 +36,13 @@ export const pasar = (m: Mundo, j: Jugador, x: number): number => {
     && q.y < j.y + j.h && j.y < q.y + q.h);
   return ir(m, j, s) | (tapa ? pulso(m, SALTAR) : 0);
 };
+/** Patea la pelota `q` hacia `s`: primero se pone del otro lado. */
+export const patear = (m: Mundo, j: Jugador, q: { x: number; w: number; vy: number }, s: 1 | -1): number => {
+  const d = (q.x + q.w / 2 - j.x - j.w / 2) * s;
+  if (d > 0) return ir(m, j, s);
+  // Está del lado equivocado: la pasa por arriba.
+  return ir(m, j, s > 0 ? -1 : 1) | (Math.abs(d) < 34 ? pulso(m, SALTAR) : 0);
+};
 /** Quien quedó parado sobre un compañero se baja. */
 export const bajarse = (m: Mundo, j: Jugador) => (m.jugadores.some((q) => q !== j && !q.dentro && !q.muerto && j.y + j.h === q.y && j.x < q.x + q.w
   && q.x < j.x + j.w) ? IZQ : 0);

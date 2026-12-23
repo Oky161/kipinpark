@@ -4,22 +4,26 @@ import { contacto } from '../sim/sistemas/bloques';
 import { PISO_AUSENTE, PISO_AVISO } from '../sim/constantes';
 import type { Jugador, Mundo } from '../sim/mundo';
 import type { Bloque, Caja } from '../sim/tipos';
-import { pulso } from './andar';
+import { hacia, pulso } from './andar';
 import { DER, Equipo, IZQ, Juega, SALTAR, T } from './equipo';
 
 /** Lo poco que cambia de un nivel a otro. */
 export interface Propio {
-  /** Dos botones, por su lugar en `m.botones`: uno abre el paso mientras lo pisan y el otro lo deja abierto. `va`: cómo se llega al segundo. */
-  par?: { suelta: number; fija: number; va?: (m: Mundo, j: Jugador, e: Equipo) => number };
+  /** Dos botones, por su lugar en `m.botones`: uno abre el paso mientras lo pisan y el otro lo deja abierto. `va`: cómo se llega al segundo. `espera`: entre qué casillas se aprietan los demás, si no hay lugar para acompañar de lejos. */
+  par?: { suelta: number; fija: number; va?: (m: Mundo, j: Jugador, e: Equipo) => number; espera?: [number, number] };
+  /** De dónde no vuelve para atrás cuando acompaña, en casillas: el borde de un puente que se va. */
+  desde?: number;
   /** Un tramo con reglas propias; `null` si no le toca. */
   antes?: (m: Mundo, j: Jugador, e: Equipo) => number | null;
 }
 
 /** Pasos que sigue empujando después de que la persona afloja, y los que espera a que una caja trabada se mueva. */
 const SIGUE = 12, TRABADA = 60;
-const pies = (j: Jugador) => j.y + j.h;
-const pisa = (q: Jugador, b: Caja) => !!q.piso && q.x + q.w > b.x && q.x < b.x + b.w && Math.abs(pies(q) - b.y - b.h) < 4;
-const arriba = (q: Jugador, b: Caja) => !!q.piso && q.x + q.w > b.x && q.x < b.x + b.w && pies(q) === b.y;
+export const pies = (j: Jugador) => j.y + j.h;
+export const pisa = (q: Jugador, b: Caja) => !!q.piso && q.x + q.w > b.x && q.x < b.x + b.w && Math.abs(pies(q) - b.y - b.h) < 4;
+/** Salta en el lugar, justo encima de donde estaba parado: no se fue. */
+export const salta = (q: Jugador, b: Caja, e: Equipo) => !q.piso && !(e.teclas(q.id) & (DER | IZQ)) && q.x + q.w > b.x && q.x < b.x + b.w && pies(q) <= b.y + b.h && pies(q) > b.y - 3 * T;
+export const arriba = (q: Jugador, b: Caja) => !!q.piso && q.x + q.w > b.x && q.x < b.x + b.w && pies(q) === b.y;
 
 /** Lo último que se vio de cada caja: hacia dónde y cuándo la empujó una persona, y desde cuándo no se mueve. */
 interface Vista { s: number; toco: number; x: number; quieta: number; lista: boolean }
@@ -58,46 +62,63 @@ function empujar(m: Mundo, j: Jugador, e: Equipo): number | null {
   return null;
 }
 
+/** Lugares entre `de` y `a`, de derecha a izquierda, salteando donde ya hay alguien. */
+export function huecos(de: number, a: number, w: number, fijas: number[]): number[] {
+  const libres: number[] = [];
+  for (let x = a; x >= de;) {
+    const tapa = fijas.find((q) => Math.abs(q - x) < w);
+    if (tapa !== undefined) { x = tapa - w; continue; }
+    libres.push(x); x -= w + 1;
+  }
+  return libres;
+}
+
+/** Va a su lugar de una fila en la que ya están en orden: entre bots no se saltan, porque el de adelante también se corre. */
+export function enFila(m: Mundo, j: Jugador, e: Equipo, x: number): number {
+  const s = Math.sign(x - j.x), fila = m.jugadores.some((q) => q !== j && e.esBot(q) && !q.dentro && !q.muerto && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 17 && Math.abs(q.y - j.y) < 12);
+  return fila ? hacia(j, x) : e.pasar(m, j, x);
+}
+
 /** Donde hacen falta todos, se acomoda alrededor de la persona que ya está ahí. */
 function juntarse(m: Mundo, j: Jugador, e: Equipo): number | null {
   const lugares = [
-    ...m.botones.filter((b) => !b.caja && b.pide > 1 && !(b.fijo && b.activo)).map((b) => ({ de: b.x - 8, a: b.x + b.w - 4, sobre: (q: Jugador) => pisa(q, b) })),
-    ...m.ascensores.filter((a) => a.pide > 1 && !a.trabado).map((a) => ({ de: a.x, a: a.x + a.w - j.w, sobre: (q: Jugador) => arriba(q, a) }))];
+    ...m.botones.filter((b) => !b.caja && b.pide > 1 && !(b.fijo && b.activo)).map((b) => ({ de: b.x - 8, a: b.x + b.w - 4, sobre: (q: Jugador) => pisa(q, b) || salta(q, b, e) })),
+    ...m.ascensores.filter((a) => a.pide > 1 && !a.trabado).map((a) => ({ de: a.x, a: a.x + a.w - j.w, sobre: (q: Jugador) => q.x + q.w > a.x && q.x < a.x + a.w && pies(q) <= a.y && pies(q) > a.y - 3 * T }))];
   const z = lugares.find((q) => e.gente(m).some(q.sobre));
   if (!z) return null;
   if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
-  const bots = e.suyos(m).sort((a, b) => b.x - a.x || a.id - b.id), fijas = e.gente(m).filter(z.sobre).map((q) => q.x), libres: number[] = [];
-  for (let x = z.a; x >= z.de && libres.length < bots.length;) {
-    const tapa = fijas.find((q) => Math.abs(q - x) < j.w);
-    if (tapa !== undefined) { x = tapa - j.w; continue; }
-    libres.push(x); x -= j.w + 1;
-  }
-  return e.pasar(m, j, libres[bots.indexOf(j)] ?? z.de);
+  const bots = e.suyos(m).sort((a, b) => b.x - a.x || a.id - b.id), fijas = e.gente(m).filter(z.sobre).map((q) => q.x);
+  return enFila(m, j, e, huecos(z.de, z.a, j.w, fijas)[bots.indexOf(j)] ?? z.de);
 }
 
 /** Dos botones: si la persona sostiene uno, un bot va al otro; si ella encara el paso, un bot se lo sostiene. */
-function repartirse(m: Mundo, j: Jugador, e: Equipo, { suelta, fija, va }: NonNullable<Propio['par']>, previa: number): number | null {
+function repartirse(m: Mundo, j: Jugador, e: Equipo, { suelta, fija, va, espera }: NonNullable<Propio['par']>, previa: number, desde: number): number | null {
   const a = m.botones[suelta], b = m.botones[fija], gente = e.gente(m), hasta = a.x - 20;
   if (b.activo) return null;
-  const sostiene = gente.some((q) => pisa(q, a)), pasa = gente.some((q) => q.x > a.x + a.w + T);
-  const cerca = e.suyos(m).sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x));
+  const sostiene = gente.some((q) => pisa(q, a) || salta(q, a, e)), pasa = gente.some((q) => q.x > a.x + a.w + T);
+  const cerca = e.suyos(m).sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x)), punta = espera ? [...cerca].sort((p, q) => q.x - p.x) : cerca;
   if (sostiene) e.tareas.delete('sostiene'); else if (pasa) e.tareas.delete('cruza');
-  if (e.tareas.get('cruza') === j.id && !pasa || (sostiene && e.toma('cruza', j, cerca))) return j.piso && e.sobre(m, j) ? e.despejar(m, j) : va ? va(m, j, e) : e.pasar(m, j, b.x + 4);
+  if (e.tareas.get('cruza') === j.id && !pasa || (sostiene && e.toma('cruza', j, punta))) return j.piso && e.sobre(m, j) ? e.despejar(m, j) : va ? va(m, j, e) : e.pasar(m, j, b.x + 4);
   if (pasa && !sostiene && e.toma('sostiene', j, cerca)) return e.pasar(m, j, a.x + 4);
-  return e.seguir(m, j, 0, hasta, Math.min(previa, hasta));
+  if (espera && j.x > espera[0] * T - 13 && j.x < espera[1] * T) {
+    const bots = e.suyos(m).filter((q) => q.x > espera[0] * T - 13 && q.x < espera[1] * T && q.id !== e.tareas.get('cruza') && q.id !== e.tareas.get('sostiene')).sort((p, q) => q.x - p.x || p.id - q.id);
+    const x = huecos(espera[0] * T, espera[1] * T - 18, j.w, gente.filter((q) => e.quieto(q) > 5).map((q) => q.x))[bots.indexOf(j)];
+    if (x !== undefined) return j.piso && e.sobre(m, j) ? e.despejar(m, j) : e.pasar(m, j, x);
+  }
+  return e.seguir(m, j, desde, hasta, Math.min(previa, hasta));
 }
 
 /** Dónde esperar antes de lo primero que haya que resolver, mirando el mapa desde el inicio. */
 const previas = new WeakMap<Mundo, number>();
-function previa(m: Mundo): number {
+export function previa(m: Mundo): number {
   const ya = previas.get(m);
   if (ya !== undefined) return ya;
   const fila = Math.floor(m.inicio.y / T), { mapa, objetos } = m.nivel;
   let c = Math.floor(m.inicio.x / T) + 1;
   const libre = (k: number) => mapa[fila + 1]?.[k] === '#' && [fila, fila - 1].every((y) => { const q = mapa[y]?.[k] ?? '.'; return '.!*P'.includes(q) || (objetos[q]?.tipo === 'gravedad'); });
   while (c < mapa[0].length && libre(c)) c++;
-  // Con poca gravedad los saltos son largos: más lugar para tomar carrera.
-  const x = Math.max(m.inicio.x, c * T - (m.reglas.gravedad! < 1 ? 7 : 2.5) * T);
+  // Con poca gravedad los saltos son largos: más lugar para tomar carrera. Antes de unas espinas también: si alguien los empuja, caen ahí.
+  const x = Math.max(m.inicio.x, c * T - (m.reglas.gravedad! < 1 ? 7 : mapa[fila][c] === '^' ? 6 : 2.5) * T);
   previas.set(m, x);
   return x;
 }
@@ -118,7 +139,7 @@ function fragiles(m: Mundo, j: Jugador, e: Equipo): number | null {
   while (fila[a - 1] === '~') a--;
   let b = fin;
   while (fila[b] === '~') b++;
-  if (!e.gente(m).some((q) => q.x > b * T - 4)) return null;
+  if (!m.abierto && !e.gente(m).some((q) => q.x > b * T - 4)) return null;
   // Que haya lugar del otro lado: si no, queda parado arriba.
   if (m.jugadores.some((q) => q !== j && !q.dentro && q.piso && !q.andando && q.x > j.x && q.x < b * T + 14)) return 0;
   const llega = (x: number) => Math.max(0, x - j.x) / 1.5;
@@ -150,9 +171,9 @@ function obedece(m: Mundo, j: Jugador, pide: number): number {
 
 export const comun = (propio: Propio = {}): Juega => (m, j, e) => {
   e.cuidado = true;
-  const x = previa(m);
+  const x = previa(m), desde = propio.desde && j.x > propio.desde * T - 13 ? propio.desde * T : 0;
   const pide = bandera(m, j, e) ?? fragiles(m, j, e) ?? propio.antes?.(m, j, e) ?? ((e.alBorde(m, j) || e.seBaja(m, j)) && e.sobre(m, j) ? e.despejar(m, j) : null) ?? (m.abierto ? e.final(m, j) : null) ?? empujar(m, j, e) ?? juntarse(m, j, e)
-    ?? (propio.par ? repartirse(m, j, e, propio.par, x) : null) ?? e.final(m, j) ?? e.abrePaso(m, j) ?? e.seguir(m, j, 0, Infinity, x);
+    ?? (propio.par ? repartirse(m, j, e, propio.par, x, desde) : null) ?? e.final(m, j) ?? e.abrePaso(m, j) ?? e.seguir(m, j, desde, Infinity, x);
   return obedece(m, j, pide);
 };
 

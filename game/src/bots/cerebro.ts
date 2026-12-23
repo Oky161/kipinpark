@@ -6,23 +6,36 @@ import { comun, crecer, plataforma, resorte } from './comun';
 import { acompana, Equipo, Juega } from './equipo';
 import { escalon } from './escalon';
 import { mano } from './mano';
+import { pasar } from './andar';
+import { bichos, cadaUna, corre, detras, montacargas, muelle, primero, puerta, relojes, sube } from './tramos';
 import { rodador } from './rodador';
 import { techo } from './techo';
 
 const JUEGAN: Record<string, Juega | 'compartido'> = {
   '01-un-hombro-amigo': escalon,
   '02-empujon': comun(),
+  '03-subida-completa': comun({ antes: sube }),
+  '04-pisos-timidos': comun({ antes: puerta(0, 1, 17, true) }),
   '05-todos-a-una': comun({ antes: resorte }),
+  '06-puente-apurado': comun({ antes: corre(20, 30, 37), desde: 30, par: { suelta: 1, fija: 2, espera: [30, 37], va: (m, j) => pasar(m, j, m.botones[2].x + 4) } }),
+  '09-contra-la-corriente': comun(),
+  '10-el-transbordador': comun({ antes: primero(muelle(18, 36), montacargas(1)) }),
   '12-quietos': comun(),
   '13-a-oscuras': comun(),
   '14-se-viene-la-niebla': comun({ par: { suelta: 0, fija: 1 } }),
   '15-un-solo-tuki': 'compartido',
   '16-paso-de-luna': comun(),
+  '17-puntos-de-control': comun({ antes: bichos }),
   '18-cruce-largo': comun({ antes: plataforma(25, 39) }),
   '19-camara-en-movimiento': comun(),
   '21-cajas-de-colores': comun(),
+  '22-ventiladores': comun({ par: { suelta: 1, fija: 0 } }),
+  '23-escudo': comun({ antes: detras }),
   '26-chicos-y-grandes': comun({ antes: crecer(29, 50) }),
   '30-por-turnos': comun(),
+  '32-pelota': comun(),
+  '36-una-para-cada-uno': comun({ antes: cadaUna(27) }),
+  '40-un-reloj-cada-uno': comun({ antes: primero(relojes, puerta(0, 1, 48)) }),
   '41-liviano-y-pesado': comun({ par: { suelta: 1, fija: 0 } }),
   '52-por-el-techo': comun({ par: { suelta: 1, fija: 2 } }),
   '28-mano-larga': mano,
