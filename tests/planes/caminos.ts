@@ -111,7 +111,7 @@ const planes: Planes = {
   // Uno sostiene el puente, otro cruza y lo deja puesto.
   '09-contra-la-corriente': [
     { bot: deAUnoEnPozos((m, j, i) => pasar(m, j, i ? lugar(29, i - 1) : 28 * T + 4)), hasta: (m) => m.jugadores.every((j) => j.x > 24 * T) && Math.abs(m.jugadores[0].x - 28 * T - 4) < 3 },
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? pasar(m, j, 49 * T + 4) : 0), hasta: (m) => m.botones[1].activo },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? pasar(m, j, 46 * T + 4) : 0), hasta: (m) => m.botones[1].activo },
     { bot: deAUnoEnPozos(avanzar), hasta: fin.hasta }],
   // El primero sostiene el botón, los demás cruzan y después lo buscan.
   '10-el-transbordador': [

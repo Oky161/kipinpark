@@ -1,6 +1,6 @@
 // El borde de la pantalla mantiene junto al grupo. Lo demás de la cámara es dibujo.
 import assert from 'assert';
-import { DER, IZQ, Jugador, Mundo, Nivel, T, vaJunto } from '../../game/src/sim/mundo';
+import { DER, IZQ, Jugador, Mundo, Nivel, SALTAR, T, vaJunto } from '../../game/src/sim/mundo';
 import { JUNTOS } from '../../game/src/sim/constantes';
 import { niveles, correr, prueba } from '../marco';
 import { Bot, nada } from '../bots';
@@ -58,7 +58,8 @@ prueba('quien reaparece lejos no traba a nadie: se acercan y vuelve a frenar', (
   correr(m, 60, (_m, _j, i) => (i ? 0 : DER));
   assert(a.x > 5 * T);
   correr(m, 60, (_m, _j, i) => (i ? DER : 0));
-  assert.deepStrictEqual([b.x, c.x], [50 * T, 52 * T]);
+  // El del medio llega hasta el de adelante, que no se puede ir.
+  assert.deepStrictEqual([b.x, c.x], [52 * T - b.w, 52 * T]);
   correr(m, 400, (_m, _j, i) => (i ? 0 : DER));
   assert.strictEqual(m.foto().borde, null);
 });
@@ -83,6 +84,20 @@ prueba('una cinta puede estirar al grupo de más', () => {
   const m = tirante(2, llano(undefined, '#'.repeat(48) + '>'.repeat(20) + '#'.repeat(12)));
   correr(m, 60, nada);
   assert(mide(m.jugadores) > JUNTOS.largo);
+});
+prueba('con el grupo ya estirado, el del medio se mueve para los dos lados', () => {
+  const m = armar(3), [a, b, c] = m.jugadores;
+  a.x = 10 * T; b.x = 12 * T; c.x = 45 * T;
+  correr(m, 8, solo(1, IZQ)); assert(b.x < 12 * T && b.x > a.x);
+  correr(m, 8, solo(1, DER)); correr(m, 8, solo(1, DER)); assert(b.x > 12 * T);
+  // Pero no puede pasar a ser la punta.
+  correr(m, 5, solo(0, IZQ)); assert.strictEqual(a.x, 10 * T);
+});
+prueba('un salto con envión de cinta termina aunque pase el borde', () => {
+  const m = armar(2, llano(undefined, '#'.repeat(46) + '»'.repeat(6) + '....' + '#'.repeat(24))), [a, b] = m.jugadores;
+  b.x = 50 * T; a.x = b.x + b.w - JUNTOS.largo + 14;
+  correr(m, 90, (_m, j, i) => (i ? DER | (j.x + j.w > 52 * T - 5 ? SALTAR : 0) : 0));
+  assert(b.piso && b.x > 55 * T, `${b.x / T}, ${b.y}`);
 });
 prueba('no frena con otra cámara, a oscuras, con un jefe ni si el nivel entra en la pantalla', () => {
   assert(vaJunto(llano()) && vaJunto(llano({ reaparecer: true })));

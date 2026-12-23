@@ -95,9 +95,9 @@ const dormir = (m: Mundo, j: Jugador, i: number): number => {
   if (m.farol.de > 0) return avanzar(m, j, i);
   const pie = m.jugadores[0], borde = 94 * T - j.w;
   if (!i) return Math.abs(j.x - borde) < 4 ? hacia(j, borde, 0) : pasar(m, j, borde);
-  // Se acomodan en el orden en que llegan.
+  // Se acomodan en el orden en que llegan, ya a la izquierda del portal: correrse después, dormidos de a ratos, lleva un minuto.
   const orden = 1 + m.jugadores.filter((q, k) => k && k < n - 1 && k !== i && (q.x > j.x || (q.x === j.x && k < i))).length;
-  if (i < n - 1) return j.piso ? bajarse(m, j) || pasar(m, j, (92 - orden * 0.8) * T) : 0;
+  if (i < n - 1) return j.piso ? bajarse(m, j) || pasar(m, j, (88 - orden * 0.8) * T) : 0;
   if (pies <= 7 * T) return DER;
   if (pie.x < borde - 1) return pasar(m, j, 90 * T);
   // Sube al que duerme y de ahí salta.

@@ -50,9 +50,13 @@ const estira = (j: Jugador): boolean => !j.dentro && !j.muerto && !j.en;
 /** ¿Puede `j` moverse un píxel hacia `s` sin que el grupo se estire más de lo que entra en la pantalla? Acercarse se puede siempre.
  * Sale solo de dónde está cada uno, no de lo que muestra cada pantalla. */
 export function cabe(w: Mundo, j: Jugador, s: number): boolean {
-  if (!w.junto || w.tiron.cede || !estira(j)) return true;
+  // El salto con envión de una cinta va más lejos: también termina.
+  if (!w.junto || w.tiron.cede || !estira(j) || (j.inercia && !j.piso)) return true;
+  let x1 = Infinity, x2 = -Infinity;
+  for (const q of w.jugadores) if (q !== j && estira(q)) { x1 = Math.min(x1, q.x); x2 = Math.max(x2, q.x + q.w); }
   const largo = JUNTOS.largo + (j.piso ? 0 : JUNTOS.salto);
-  return w.jugadores.every((q) => q === j || !estira(q) || (s > 0 ? j.x + 1 + j.w - q.x : q.x + q.w - j.x + 1) <= largo);
+  // Solo estira quien queda en la punta: los del medio se mueven libres, aunque una cinta ya los haya separado de más.
+  return s > 0 ? j.x + j.w < x2 || j.x + 1 + j.w - x1 <= largo : j.x > x1 || x2 - j.x + 1 <= largo;
 }
 /** ¿Llega caminando o saltando hasta `x`, a la derecha, con los demás donde están ahora? Es para los bots: que no los frene en medio de un salto.
  * No cuenta que el borde haya aflojado: puede volver a frenar a mitad de camino. */

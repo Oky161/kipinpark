@@ -113,7 +113,7 @@ const planes: Planes = {
   // Detrás del bloque; después uno corre a apagar el último cañón.
   '08-detras-del-escudo': [
     { bot: () => DER, hasta: (m) => m.bloques[0].x === 40 * T },
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? llegar(m, j, 67 * T + 2) : j.x < 45 * T + i * 13 ? ir(m, j, 1) : 0),
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? (j.piso && j.x > 52 * T && j.x < 54.5 * T && m.tiros.some((t) => t.x > 54 * T && t.x < 60 * T) ? 0 : llegar(m, j, 60 * T + 2)) : j.x < 45 * T + i * 13 ? ir(m, j, 1) : 0),
       hasta: (m) => m.botones[1].activo && !m.tiros.length }, fin],
   '24-rayos': [{ bot: rayos((m, j, i) => (i ? (j.x < 42 * T + i * 13 ? ir(m, j, 1) : 0) : llegar(m, j, 33 * T + 6))),
     hasta: (m) => m.jugadores.slice(1).every((j) => j.x > 42 * T) },

@@ -70,6 +70,8 @@ const muro = (m: Mundo, j: Jugador, abajo: Jugador, arriba: Jugador, x: number):
   if (j === abajo) return hacia(j, x);
   if (j === arriba) return hacia(j, abajo.x);
   if (m.tiros.some((t) => t.x < abajo.x && t.x > j.x - 40)) return 0;
+  // Quien va por encima de los que esperan el piso frágil espera también.
+  if (m.pisos.some((p) => p.t && p.x + T > j.x && p.x - j.x < 4 * T) && m.jugadores.some((q) => q !== j && encima(j, q))) return 0;
   const puesto = m.jugadores.filter((q) => q !== abajo && q !== arriba && q.x > j.x).length + 1;
   return j.x < x - puesto * 13 - 1 ? conPozo(m, j, 62) : 0;
 };

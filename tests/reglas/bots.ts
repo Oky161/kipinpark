@@ -164,8 +164,8 @@ Object.assign(MEZCLAS, {
   '24-rayos': COMUNES.filter(([n, b]) => n < 4 && !(n === 2 && b === 2)), '33-no-tocar': COMUNES.filter(([n, b]) => n < 3 && n + b < 7 || n === 1),
   '73-un-tuki-por-el-techo': COMUNES.filter(([n]) => n < 4), '34-todo-junto': COMUNES.filter(([n]) => n < 3),
 });
-// Pasan de a uno: con tantos no alcanzan los tres minutos. Y como nadie se adelanta, la de más adelante espera a la última.
-Object.assign(MEZCLAS, { '20-gomosos-y-erizos': COMUNES.filter(([n]) => n < 3), '39-cada-uno-la-suya': COMUNES.filter(([n, b]) => !(n === 2 && b === 5)) });
+// Pasan de a uno: con tantos no alcanzan los tres minutos.
+Object.assign(MEZCLAS, { '20-gomosos-y-erizos': COMUNES.filter(([n]) => n < 4), '39-cada-uno-la-suya': COMUNES.filter(([n, b]) => !(n === 2 && b === 5)) });
 // Los que se juegan apretados: con cuatro personas simuladas, alguna siempre queda afuera del ascensor, del puente o de los pisos. En la pelota, las que esperan se la traban a la que la lleva.
 Object.assign(MEZCLAS, {
   '03-subida-completa': COMUNES.filter(([n, b]) => n < 2 || (n < 4 && n + b < 7)), '04-pisos-timidos': COMUNES.filter(([n, b]) => n < 3 && n + b < 7),
