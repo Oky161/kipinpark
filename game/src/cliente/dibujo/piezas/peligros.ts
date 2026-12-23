@@ -3,7 +3,12 @@ import { Pintor, METAL, PASTO, PASTO_SOMBRA, TINTA, bloque, r } from './comun';
 
 /** Mira a la derecha; para el otro lado se espeja. */
 export const pintarCanon = (apagado: boolean): Pintor => (g) => {
-  bloque(g, 0, 1, 11, 15, apagado ? METAL : ['#e5486d', '#f27f9a', '#a82c52']);
+  if (apagado) { // el caño caído contra el piso y con la boca tapada
+    bloque(g, 0, 4, 11, 12, ['#8b93a6', '#aab1c1', '#697186']);
+    bloque(g, 6, 9, 8, 7, METAL); r(g, '#c3cbd8', 14, 8, 2, 8);
+    return;
+  }
+  bloque(g, 0, 1, 11, 15, ['#e5486d', '#f27f9a', '#a82c52']);
   bloque(g, 7, 4, 9, 9, METAL); r(g, TINTA, 14, 6, 2, 5);
 };
 

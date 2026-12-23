@@ -48,7 +48,7 @@ Los 11 actuales suman 38 nuevos y los dos mundos nuevos, 18.
 |---|---|---|---|---|
 | `62-la-caja-sirve-dos-veces` | La caja sirve dos veces | bloque, botón de caja, compuerta | La caja es primero el escalón para subir a un estante y después el peso del botón. Se empuja entre la mitad; si la llevan al botón antes de que suba alguien, nadie llega a la lámpara. Hay lugar para traerla de vuelta. *Al armarlo:* el estante es de piso fino, para que se suba desde abajo. | 2 |
 | `63-pisos-que-se-turnan` | Pisos que se turnan | piso traspasable, puente, botón | Dos torres, una por grupo. El botón de cada piso arma el puente del piso siguiente de la otra torre. Nadie sube dos pisos seguidos sin esperar al otro grupo. | 2 |
-| `64-ida-y-vuelta` | Ida y vuelta | `escondido`, semillas, piso traspasable, puente con tiempo, ascensor | La lámpara aparece al principio, cuando ya están todos en la otra punta. Los pisos finos se suben pero no se bajan, así que se vuelve por otro camino: un grupo sostiene el ascensor y el otro le arma el puente. *Al armarlo:* el ascensor queda arriba y no vuelve a bajar. | 3 |
+| `64-ida-y-vuelta` | Ida y vuelta | `escondido`, semillas, piso traspasable, puente con tiempo, ascensor | La lámpara aparece al principio, cuando ya están todos en la otra punta. Al abrir la pared se cierra la escalera del principio, así que se vuelve por otro camino: un grupo sostiene el ascensor y el otro le arma el puente. *Al armarlo:* el ascensor queda arriba y no vuelve a bajar. | 3 |
 
 ### 2. Caminos
 | Archivo | Nombre | Usa | Idea central | Dif. |

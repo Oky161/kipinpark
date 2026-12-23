@@ -159,6 +159,7 @@ export function paisaje(c: HTMLCanvasElement): void {
 const CORONA = ['o..o..o', 'oo.o.oo', 'ooooooo', 'ooooooo'];
 const TILDE = ['.....x', '....xx', 'x..xx.', 'xxxx..', '.xx...'];
 const CRUZ = ['x...x', '.x.x.', '..x..', '.x.x.', 'x...x'];
+const CALAVERA = ['.xxxxx.', 'xxxxxxx', 'x..x..x', 'x..x..x', 'xxx.xxx', '.xxxxx.', '.x.x.x.'];
 const CANDADO = ['.oooo.', '.o..o.', '.o..o.', 'oooooo', 'oooooo', 'oooooo', 'oooooo'];
 const FLECHA = ['xxxxxxx', '.xxxxx.', '..xxx..', '...x...'];
 // Cada medalla tiene su forma: disco, rombo y estrella. Así se distinguen también sin el color.
@@ -184,5 +185,7 @@ export const lienzoMedalla = (m: 1 | 2 | 3, k?: number) => icono(MEDALLAS[m - 1]
 export const lienzoPractica = (k?: number) => icono(TUERCA, { x: '#7fa39b', h: '#bcd3cc', s: '#55786f' }, k);
 /** Para sacar a alguien de la sala. */
 export const lienzoCruz = () => icono(CRUZ, { x: '#ffffff' });
+/** Cuántas veces murió alguien. */
+export const lienzoCalavera = (k = 2) => icono(CALAVERA, { x: '#5d827f' }, k);
 export const lienzoCandado = () => icono(CANDADO, { o: '#a9c4be' });
 export const lienzoFlecha = (color: string) => icono(FLECHA, { x: color });

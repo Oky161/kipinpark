@@ -69,7 +69,7 @@ Se redondea para arriba, a segundos enteros. Más lento que el bronce, no hay me
 
 Cada nivel tiene en `tiempos.json` su `bot` y, si hace falta:
 
-- `minimo`: segundos que nadie puede apurar (cámara que avanza sola, niebla, semáforo, turnos). Las veces se aplican solo a lo que pasa de ahí.
+- `minimo`: segundos que nadie puede apurar (cámara que avanza sola, a su velocidad más alta, niebla, semáforo, turnos). Las veces se aplican solo a lo que pasa de ahí.
 - `tope`: el límite de tiempo del nivel, con lo que suman sus relojes. El bronce no lo pasa y la plata se corre al medio entre el oro y el tope, para que siga habiendo diferencia.
 - `unico`: en "Sin ayuda", los mismos límites con cualquier cantidad.
 - `jefe`: usa las veces de los jefes.

@@ -4,8 +4,8 @@ import { colorTexto, lienzoTuki } from '../dibujo/sprites';
 import { agregarBot, laSala, losNiveles, pedirColor, sacar, soyHost } from '../partida';
 import { MAX, Persona, Sala } from '../../red/sala';
 import { $ } from './comun';
-import { lienzoCorona, lienzoCruz, lienzoFlecha } from './interfaz';
-import { pintarEmpezar, revisarNiveles, rotulo } from './niveles';
+import { lienzoCalavera, lienzoCorona, lienzoCruz, lienzoFlecha } from './interfaz';
+import { loMio, pintarEmpezar, revisarNiveles, rotulo } from './niveles';
 
 const NOMBRES_COLOR = ['naranja', 'turquesa', 'amarillo', 'violeta', 'celeste', 'rosa', 'verde', 'gris'];
 
@@ -27,10 +27,31 @@ function figura(i: number, nombre = '', soyYo = false, esHost = false, bot = fal
   li.append(tuki);
   return li;
 }
+const cuantasMuertes = (n: number) => `${n} ${n === 1 ? 'muerte' : 'muertes'}`;
+/** La calavera y el número. */
+function cuentaMuertes(n: number): HTMLSpanElement {
+  const s = document.createElement('span');
+  s.className = 'muertes'; s.title = cuantasMuertes(n);
+  s.append(lienzoCalavera(), String(n));
+  return s;
+}
+/** En la pausa: cuántas veces murió cada uno desde que entró a la sala. */
+export function pintarMuertes(sala: Sala): void {
+  $('muertes').replaceChildren(...sala.gente.map((g) => {
+    const li = document.createElement('li');
+    li.setAttribute('aria-label', `${g.bot ? `Bot ${NOMBRES_COLOR[g.color]}` : g.nombre}: ${cuantasMuertes(g.muertes)}`);
+    li.append(lienzoTuki(g.color, !!g.bot), cuentaMuertes(g.muertes));
+    return li;
+  }));
+}
 /** Alguien de la sala. El host puede sacar a los demás con un clic: al pasar por encima se ve la cruz. */
 function integrante(g: Persona, sala: Sala): HTMLLIElement {
   const li = figura(g.color, g.bot ? '' : g.nombre, g.id === sala.yo, g.id === sala.host, g.bot);
   if (g.bot) li.setAttribute('aria-label', `Bot ${NOMBRES_COLOR[g.color]}`);
+  if (g.muertes) {
+    li.insertBefore(cuentaMuertes(g.muertes), li.querySelector('.tuki'));
+    li.setAttribute('aria-label', `${li.getAttribute('aria-label')}, ${cuantasMuertes(g.muertes)}`);
+  }
   if (!soyHost() || g.id === sala.yo) return li;
   const b = document.createElement('button'), cruz = document.createElement('span');
   b.type = 'button'; b.className = 'sacar';
@@ -65,18 +86,22 @@ function pintarColores(sala: Sala): void {
 /** Lo que ve un invitado del nivel que tiene marcado el host. */
 let visto = -2;
 function pintarVista(elegido: number): void {
-  if (!losNiveles().length || elegido === visto) return;
+  if (!losNiveles().length) return;
+  // Lo propio se mira siempre: al volver de jugar puede ser el mismo nivel con otra medalla.
+  $('logrado').replaceChildren(...loMio(elegido));
+  if (elegido === visto) return;
   visto = elegido;
   const n = losNiveles()[visto], c = $('vista').querySelector('canvas')!;
   c.hidden = !n;
   if (n) pintarMiniatura(c.getContext('2d')!, n, c.width, c.height);
   $('vista').querySelector('h2')!.textContent = n ? rotulo(visto) : 'Sin nivel elegido';
-  $('vista').querySelector('p')!.textContent = n?.pista ?? '';
+  $('vista').querySelector('.pista')!.textContent = n?.pista ?? '';
 }
 
 export function pintarSala(sala: Sala): void {
   pintarColores(sala);
   pintarVista(sala.elegido);
+  pintarMuertes(sala);
   // Solo si cambió: volver a escribirlo borraría lo seleccionado.
   if ($('codigo').textContent !== sala.codigo) $('codigo').textContent = sala.codigo;
   $('gente').replaceChildren(...sala.gente.map((g) => integrante(g, sala)));

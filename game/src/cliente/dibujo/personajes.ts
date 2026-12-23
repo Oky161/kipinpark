@@ -1,4 +1,4 @@
-// Los tukis: cuerpo, nombre, reloj propio, lo que llevan puesto, la cuerda que los une y la caída de quien muere.
+// Los tukis: cuerpo, nombre, reloj propio, lo que llevan puesto, la cuerda que los une, la caída de quien muere y cómo vuelve.
 import Phaser from 'phaser';
 import { ALTO, ANCHO, T } from '../../sim/mundo';
 import { Cuadro, JugadorFoto, Quien } from './cuadro';
@@ -11,17 +11,30 @@ import { colorNombre, TONOS } from './sprites';
 type Imagen = Phaser.GameObjects.Image;
 interface Punto { x: number; y: number }
 interface Caida extends Punto { t: number; dir: number }
+/** Quien vuelve: desde cuándo y cuánto más arriba se lo dibuja al empezar; 0 si tiene un techo encima. */
+interface Llegada { t: number; alto: number }
 
 /** Tamaño de los nombres: píxeles del juego por punto de la letra, y píxeles de la textura por punto. */
 const LETRA = 0.5, FINO = 4;
 /** Cuánto dura la caída de quien murió, en ms. */
 const CAIDA = 1100;
+/** Al perder, cuánto después de quien murió caen los demás, en ms: primero se tiene que ver quién fue. */
+const CONTAGIO = 220;
+/** Cuánto tarda en alcanzar su lugar quien entra desde el borde de arriba, en ms, y en asomar quien vuelve bajo un techo. */
+const LLEGADA = 450, ASOMA = 180;
+/** Lo que no tapa a quien baja del cielo: aire, puntos de control, semillas, la lámpara, el portal y el inicio. */
+const AIRE = '.!*LGP';
 
 export class Personajes {
   /** La imagen de cada uno: la cámara y la luz van con ella. */
   readonly tukis = new Map<number, Imagen>();
   private nombres = new Map<number, Imagen>();
+  /** Dónde está cada uno de verdad: la cámara no sigue al que todavía viene bajando. */
+  readonly lugares = new Map<number, Punto>();
   private caidas = new Map<number, Caida>();
+  private llegadas = new Map<number, Llegada>();
+  /** Desde cuándo está perdida la partida; 0 si no. */
+  private perdida = 0;
   private aviso: Imagen | null = null;
   private parpadeos = new Parpadeos();
 
@@ -29,9 +42,19 @@ export class Personajes {
 
   limpiar(): void {
     for (const m of [this.tukis, this.nombres]) { m.forEach((i) => i.destroy()); m.clear(); }
-    this.caidas.clear();
+    this.caidas.clear(); this.llegadas.clear(); this.lugares.clear();
+    this.perdida = 0;
     this.parpadeos.limpiar();
     this.aviso?.destroy(); this.aviso = null;
+  }
+
+  /** Si se perdió, el mismo cuadro con todos muertos: el nivel se reinicia para el equipo entero. */
+  caen(c: Cuadro): Cuadro {
+    if (c.f.fase !== 'derrota') return c;
+    this.perdida ||= c.ahora;
+    // Si nadie en particular hizo perder, caen todos juntos.
+    if (c.f.js.some((j) => j.muerto) && c.ahora - this.perdida < CONTAGIO) return c;
+    return { ...c, f: { ...c.f, js: c.f.js.map((j) => (j.dentro ? j : { ...j, muerto: true })) } };
   }
 
   /** `lejos`: cuánto más ancho que lo normal ve la cámara. */
@@ -55,12 +78,16 @@ export class Personajes {
       // Con el ojo cerrado del todo es el mismo dibujo que dormido.
       s.setTexture(`${ropa}-${ojo === 'cerrado' ? 'dormido' : ojo || pose}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
       // Quien va guardado por otro se ve chiquito arriba de su cabeza.
-      const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), y = mezcla(p.y, j.y);
-      s.setScale(k, j.en ? k : j.h / ALTO).setAlpha(j.activo ? 1 : 0.75)
+      const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), real = mezcla(p.y, j.y);
+      this.lugares.set(j.id, { x, y: real });
+      if (!j.muerto && this.caidas.delete(j.id)) this.llegadas.set(j.id, { t: ahora, alto: bajoTecho(c, j) ? 0 : Math.max(0, j.y + j.h - c.camara.worldView.y) });
+      const ll = this.llegadas.get(j.id), va = ll ? (ahora - ll.t) / (ll.alto ? LLEGADA : ASOMA) : 1;
+      if (va >= 1 || j.muerto) this.llegadas.delete(j.id);
+      const y = ll && va < 1 ? real - ll.alto * (1 - va) : real, asoma = ll && !ll.alto && va < 1 ? va : 1;
+      s.setScale(k, (j.en ? k : j.h / ALTO) * asoma).setAlpha(j.activo ? 1 : 0.75)
         .setPosition(j.en ? x + 2 : x, j.en ? y - 12 : j.s > 0 ? y - 3 * j.h / ALTO : y);
       if (v) traer(s, v); else if (j.en && j.id === c.yo) this.avisar(x + ANCHO / 2, y - 27, lejos);
-      if (!j.muerto) this.caidas.delete(j.id);
-      else if (!this.caidas.has(j.id)) {
+      if (j.muerto && !this.caidas.has(j.id)) {
         this.caidas.set(j.id, { t: ahora, x: p.x + j.w / 2, y: Math.max(8, Math.min(p.y, c.nivel.mapa.length * T - 4)), dir: j.dir });
       }
       if (!v) vestir(c, j, x, y);
@@ -151,6 +178,14 @@ function vestir({ f, im, ahora }: Cuadro, j: JugadorFoto, x: number, y: number):
   else for (const lado of [false, true]) {
     if (j.planea) poner('lleva-planear-abre', -10, 3 + (Math.floor(ahora / 150) % 2), 11, lado); else poner('lleva-planear', -4, 5, 5, lado);
   }
+}
+
+/** ¿Hay algo del mapa entre quien vuelve y el cielo? Entonces no puede venir desde el borde de la pantalla. */
+function bajoTecho({ nivel }: Cuadro, j: JugadorFoto): boolean {
+  const pasa = (q: string) => AIRE.includes(q) || ['viento', 'gravedad'].includes(nivel.objetos[q]?.tipo);
+  for (let f = Math.floor(j.y / T) - 1; f >= 0; f--)
+    for (const x of [j.x, j.x + j.w - 1]) if (!pasa(nivel.mapa[f]?.[Math.floor(x / T)] ?? '.')) return true;
+  return false;
 }
 
 /** Muerte: salta dando vueltas con el ojo en cruz y cae fuera de la pantalla, entre gotas de su color. */

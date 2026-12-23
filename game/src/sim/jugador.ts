@@ -5,7 +5,7 @@ import {
 import { cx, toca } from './geometria';
 import { viene } from './sistemas/brote';
 import { enCuadro } from './sistemas/camara';
-import { afuera, libre, ocupado } from './sistemas/choques';
+import { afuera, apoya, libre, ocupado } from './sistemas/choques';
 import { cuerdaDeja } from './sistemas/cuerda';
 import { alcanzaFarol } from './sistemas/farol';
 import { caer } from './sistemas/gravedad';
@@ -17,7 +17,7 @@ import { resbalon } from './sistemas/rampas';
 import { morir } from './sistemas/reaparecer';
 import { resta } from './sistemas/reglas';
 import { bajar } from './sistemas/vehiculo';
-import { ACCION, DER, ENTRAR, IZQ, SALTAR } from './teclas';
+import { ACCION, BAJAR, DER, ENTRAR, IZQ, SALTAR } from './teclas';
 import type { Mundo } from './mundo';
 import type { Bicho, Caja, Jugador, Movil } from './tipos';
 
@@ -79,6 +79,7 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   const cae = resbalar(w, j, firme);
   caminar(w, j, cae !== 0 || !!monta);
   apoyarse(w, j, cae !== 0 || firme);
+  if (nuevo & BAJAR) soltarse(w, j);
   j.buffer = nuevo & SALTAR ? BUFFER : Math.max(0, j.buffer - 1);
   const cargado = encima(w, j).some((m) => m.tipo === 'jugador');
   if (j.buffer && (j.coyote || w.reglas.vuelo) && (!cargado || w.reglas.vuelo || alas)) saltar(w, j, monta?.envion ?? 0);
@@ -152,6 +153,15 @@ function apoyarse(w: Mundo, j: Jugador, yaSeSabe: boolean): void {
   // Recién apoyado en la resbalosa todavía no se sabe si algo lo frena: tampoco puede saltar.
   if (!yaSeSabe && w.rampas.length && resbalon(w, j)) j.resbala = true;
   j.coyote = j.resbala ? 0 : j.piso ? COYOTE : Math.max(0, j.coyote - 1);
+}
+
+/** Baja a través del piso traspasable donde está parado, uno por toque. No si además lo sostiene otra cosa. */
+function soltarse(w: Mundo, j: Jugador): void {
+  if (!j.piso || j.s < 0 || !apoya(w, j, 1) || ocupado(w, { x: j.x, y: j.y + 1, w: j.w, h: j.h }, [j]) || !cuerdaDeja(w, j, 0, 1)) return;
+  // Con los pies apenas por debajo del borde, el piso ya no lo frena.
+  Object.assign(j, { y: j.y + 1, vy: 0, restoY: 0, piso: false, coyote: 0 });
+  // En rojo cuenta como moverse.
+  w.accionaron.push(j);
 }
 
 function saltar(w: Mundo, j: Jugador, envion: number): void {

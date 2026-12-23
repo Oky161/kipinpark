@@ -31,7 +31,7 @@ export function giros({ f, im }: Cuadro): void {
   for (const q of f.giros) im.pieza(`giro-${q.arriba}`, q.w, q.h, () => pintarGiro(q.arriba), q.x, q.y);
 }
 
-export function vientos({ f, g, im, ahora }: Cuadro): void {
+export function vientos({ f, g, frente, im, ahora, camara }: Cuadro): void {
   for (const v of f.vientos) {
     const sube = v.dir === 'arriba', largo = sube ? v.h : v.w, lado = sube ? v.w : v.h, s = v.dir === 'izq' ? -1 : 1;
     // Ventilador al pie de la corriente.
@@ -39,6 +39,10 @@ export function vientos({ f, g, im, ahora }: Cuadro): void {
     const base = im.pieza(`ventilador-${v.activo}-${giro}`, lado, 8, () => pintarVentilador(v.activo, giro), v.x, v.y + v.h - 8);
     if (!sube) base.setOrigin(0.5).setAngle(s > 0 ? 90 : -90).setPosition(s > 0 ? v.x + 4 : v.x + v.w - 4, v.y + v.h / 2);
     if (!v.activo) continue;
+    if (v.queda) { // cuánto aire queda: una barra que se vacía, siempre dentro de la pantalla
+      const c = camara.worldView, x = v.x + v.w / 2 - 17, y = Math.max(v.y + 8, Math.min(v.y + v.h - 28, c.bottom - 32));
+      frente.fillStyle(0x2f5b60).fillRect(x, y, 34, 7).fillStyle(0xf2b632).fillRect(x + 1, y + 1, v.queda * 4, 5);
+    }
     const n = Math.ceil((v.w * v.h) / 500);
     for (let i = 0; i < n; i++) {
       const p = (i * 53 + ahora / 9) % largo, q = 3 + (i * 29) % (lado - 6);

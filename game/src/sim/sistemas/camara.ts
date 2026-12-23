@@ -1,15 +1,23 @@
 // La cámara que avanza sola (regla `camara: { avance }`). Las otras las resuelve el dibujo.
-import { ANCHO_VISTA, CAMARA_ESPERA, T } from '../constantes';
+import { ANCHO_VISTA, CAMARA_ESPERA, PRISA, T } from '../constantes';
 import { toca } from '../geometria';
 import { moverX } from './movimiento';
 import type { Mundo } from '../mundo';
 import type { Jugador } from '../tipos';
 
+/** ¿Están todos contra el borde de adelante? Quien espera reaparecer no está; los que ya entraron al portal no cuentan. */
+function apurados(w: Mundo): boolean {
+  const js = w.jugadores.filter((j) => !j.dentro), borde = w.encuadre + ANCHO_VISTA - PRISA.borde;
+  return js.length > 0 && js.every((j) => !j.muerto && j.x > borde);
+}
+
 /** Avanza la cámara y lleva por delante a los que se atrasan. Si alguien está trabado, lo espera. */
 export function avanzarCamara(w: Mundo): void {
   const c = w.reglas.camara;
   if (typeof c !== 'object' || w.tick <= CAMARA_ESPERA) return;
-  const meta = Math.min(w.encuadre + c.avance * T / 60, Math.max(0, w.ancho - ANCHO_VISTA));
+  w.prisa = apurados(w) ? Math.min(1, w.prisa + 1 / PRISA.sube) : Math.max(0, w.prisa - 1 / PRISA.baja);
+  const vel = c.avance + Math.max(0, PRISA.tope - c.avance) * w.prisa;
+  const meta = Math.min(w.encuadre + vel * T / 60, Math.max(0, w.ancho - ANCHO_VISTA));
   for (const j of w.presentes().sort((a, b) => b.x - a.x)) while (j.x < meta) if (!correr(w, j)) return;
   w.encuadre = meta;
 }

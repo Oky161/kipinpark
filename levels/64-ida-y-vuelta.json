@@ -1,6 +1,6 @@
 {
   "nombre": "Ida y vuelta",
-  "pista": "La lámpara aparece en el principio al juntar las semillas. Los pisos finos se suben, pero no se bajan.",
+  "pista": "La lámpara aparece en el principio al juntar las semillas. Al abrir la pared se cierra la subida: hay que volver por otro lado.",
   "reglas": {"escondido": true},
   "mapa": [
     "#...............D......................................#",
@@ -14,7 +14,7 @@
     "#...............D.......*.............*................#",
     "#.......aaaaaaa.D...............^......................#",
     "#----#########################################.........#",
-    "#......................................................#",
+    "#WWWW..................................................#",
     "#----...............................bb.................#",
     "#.................############VVVV#####................#",
     "#----..................................................#",
@@ -27,6 +27,7 @@
   "objetos": {
     "a": {"tipo": "boton", "canal": "a", "requiere": "todos", "modo": "fijo"},
     "D": {"tipo": "compuerta", "canal": "a"},
+    "W": {"tipo": "puente", "canal": "a"},
     "b": {"tipo": "boton", "canal": "b", "requiere": 1, "modo": "tiempo", "segundos": 4},
     "H": {"tipo": "puente", "canal": "b"},
     "c": {"tipo": "boton", "canal": "c", "requiere": 1, "modo": "mantener"},

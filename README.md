@@ -10,6 +10,7 @@ Juego cooperativo original de puzzles y plataformas, de 2 a 8 jugadores.
 | Saltar, más alto si se mantiene | Espacio |
 | Interactuar: portal, soltar habilidades y bajar del vehículo | W |
 | Acción: atraer y lanzar a un compañero o dar vuelta la gravedad | E |
+| Bajar de un piso fino | S |
 | Pausa para todos | Escape |
 
 La lámpara cambia de manos al chocar con otro. Las teclas y el volumen se cambian en Configuración, en el inicio.

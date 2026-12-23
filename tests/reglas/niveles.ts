@@ -40,10 +40,10 @@ prueba('con el orden de verdad hay un nivel abierto por mundo y se llega a todos
 });
 prueba('las teclas guardadas de antes se conservan y Acción toma una libre', () => {
   const viejas = { izquierda: 'ArrowLeft', derecha: 'ArrowRight', saltar: 'ArrowUp', entrar: 'KeyW' };
-  assert.deepStrictEqual(asignar({}), { izquierda: 'KeyA', derecha: 'KeyD', saltar: 'Space', entrar: 'KeyW', accion: 'KeyE' });
-  assert.deepStrictEqual(asignar(viejas), { ...viejas, accion: 'KeyE' });
-  assert.deepStrictEqual(asignar({ ...viejas, entrar: 'KeyE' }), { ...viejas, entrar: 'KeyE', accion: 'KeyQ' });
-  assert.deepStrictEqual(asignar({ ...viejas, entrar: 'KeyE', saltar: 'KeyQ' }), { ...viejas, entrar: 'KeyE', saltar: 'KeyQ', accion: 'KeyF' });
+  assert.deepStrictEqual(asignar({}), { izquierda: 'KeyA', derecha: 'KeyD', saltar: 'Space', entrar: 'KeyW', accion: 'KeyE', bajar: 'KeyS' });
+  assert.deepStrictEqual(asignar(viejas), { ...viejas, accion: 'KeyE', bajar: 'KeyS' });
+  assert.deepStrictEqual(asignar({ ...viejas, entrar: 'KeyE' }), { ...viejas, entrar: 'KeyE', accion: 'KeyQ', bajar: 'KeyS' });
+  assert.deepStrictEqual(asignar({ ...viejas, entrar: 'KeyE', saltar: 'KeyQ' }), { ...viejas, entrar: 'KeyE', saltar: 'KeyQ', accion: 'KeyF', bajar: 'KeyS' });
   assert.strictEqual(asignar({ ...viejas, accion: 'KeyP' }).accion, 'KeyP');
   for (const mal of [null, 'x', 3, [], { saltar: 5 }]) assert.deepStrictEqual(asignar(mal), asignar({}));
 });

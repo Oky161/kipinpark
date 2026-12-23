@@ -154,6 +154,18 @@ Tomadas el 2026-12-22 para mejorar los bots, después de la 1.11.2. Donde contra
 | Punto de control de "Botón de caja" | El segundo se agranda hasta arriba de todo, para que no se pueda saltar: quien caía sin tocarlo quedaba abajo, con el ascensor trabado |
 | Orden para sumar niveles con bots | Los más fáciles primero, de cualquier mundo |
 
+## Pedidos después de jugar con amigos
+
+- Contador de muertes por jugador: se ve en la sala y en la pausa, nunca mientras se juega. Dura lo que la sala. Si el nivel se reinicia, suma solo quien lo causó.
+- Quien no es host ve en la sala su propia medalla y su mejor tiempo del nivel elegido.
+- Los pisos finos se bajan con una tecla propia, S si no se cambia.
+- Quien reaparece se ve entrar desde el borde de arriba de la pantalla.
+- Al reiniciarse el nivel mueren todos en pantalla: primero quien lo causó y después el resto.
+- Los enemigos derrotados pegan un salto y caen al vacío.
+- El cañón apagado tiene otra silueta, no solo otro color.
+- En "Relevo de aire" se ve cuánto aire queda, y los botones del segundo tramo van en el orden de los ventiladores.
+- La cámara que avanza acelera de a poco cuando están todos cerca del borde de adelante y vuelve a la normal si alguien se atrasa. "Trasbordo en marcha" va más rápido de base.
+
 ## Derivadas (elegidas por Claude, revisables)
 
 - El servicio público de PeerJS solo presenta a los jugadores; la partida viaja directo entre navegadores.
@@ -202,7 +214,7 @@ Tomadas el 2026-12-22 para mejorar los bots, después de la 1.11.2. Donde contra
 - Las piezas de encastrar son un juego propio de ocho formas de tres y cuatro casillas, del color de cada jugador y con el ojo del tuki.
 - En encastrar no se muestra la pieza siguiente: con ocho jugadores llenaría la pantalla.
 - Pelotas y piezas reúne Pelota (antes en Poderes), Ladrillos, Una para cada uno y A encastrar, con meta de 4 filas.
-- El piso traspasable no se puede bajar: no hay tecla de abajo.
+- El piso traspasable se baja con Bajar (S): un piso por toque. En "Ida y vuelta" la escalera del principio se cierra al abrir la pared, para que la vuelta siga siendo por otro lado.
 - El rayo en zigzag es el mismo de antes, no otra pieza: ahora también va acostado. Sigue siendo rojo, para no confundirlo con el suelo, y tocarlo reinicia.
 - El nivel Desde abajo cierra Primeros pasos: era el mundo con lugar más acorde.
 - La semilla propia lleva el ojo del tuki, para no confundirla con la común, que es naranja como el primer color.
@@ -264,3 +276,7 @@ Tomadas el 2026-12-22 para mejorar los bots, después de la 1.11.2. Donde contra
 - La medalla "Práctica" es una tuerca. Se guarda aparte de lo ganado sin bots, y por eso no toca logros, medallas ni tiempos.
 - Los tukis parpadean y los robots no. El párpado baja desde arriba hasta la curva del dormido y vuelve a subir, en 0,3 segundos; cada tuki sortea su tiempo, entre 4 y 10 segundos en los niveles y entre 20 y 60 en el inicio y la sala, donde tiene que ser algo raro.
 - En el juego parpadea quien no camina ni salta, aunque lo lleve una plataforma o quien tiene abajo. En el menú, solo la fila de la sala y del inicio, nunca en pleno salto.
+- "Trasbordo en marcha" avanza a 1 casilla por segundo: a 1,05 los bots ya no llegaban con 8 jugadores.
+- El aire que queda es una barra y no un número: los botones duran menos de un segundo y la cuenta diría siempre "1".
+- Al perder, la cámara se queda donde estaba, para que se vea quién murió.
+- Con un personaje compartido, Bajar no se reparte: ningún nivel así tiene pisos finos.
