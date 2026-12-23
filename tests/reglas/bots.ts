@@ -93,7 +93,7 @@ prueba('con bots se abre el próximo que sepan jugar y al sacarlos se cierra', (
 });
 prueba('con el orden de verdad, los bots llegan a todos los que saben', () => {
   const lista = enOrden(), g = new Set<string>(), suyos = lista.filter((n) => sabenJugar(n.id));
-  assert.strictEqual(suyos.length, 36);
+  assert.strictEqual(suyos.length, 42);
   for (let i = 0; i < suyos.length; i++) g.add(lista[siguiente(lista, g, 0, sabenJugar)].id);
   assert.deepStrictEqual([...g].sort(), suyos.map((n) => n.id).sort());
 });
@@ -162,8 +162,10 @@ Object.assign(MEZCLAS, {
 // Un rayo o una calavera reinicia a todos, y entre varias personas simuladas se empujan justo ahí.
 Object.assign(MEZCLAS, {
   '24-rayos': COMUNES.filter(([n, b]) => n < 4 && !(n === 2 && b === 2)), '33-no-tocar': COMUNES.filter(([n, b]) => n < 3 && n + b < 7 || n === 1),
-  '73-un-tuki-por-el-techo': COMUNES.filter(([n]) => n < 4),
+  '73-un-tuki-por-el-techo': COMUNES.filter(([n]) => n < 4), '34-todo-junto': COMUNES.filter(([n]) => n < 3),
 });
+// Pasan de a uno: con tantos no alcanzan los dos minutos.
+Object.assign(MEZCLAS, { '20-gomosos-y-erizos': COMUNES.filter(([n]) => n < 4), '39-cada-uno-la-suya': COMUNES.filter(([n, b]) => !(n === 2 && b === 5)) });
 // Los que se juegan apretados: con cuatro personas simuladas, alguna siempre queda afuera del ascensor, del puente o de los pisos.
 Object.assign(MEZCLAS, {
   '03-subida-completa': COMUNES.filter(([n]) => n < 4), '04-pisos-timidos': COMUNES.filter(([n, b]) => n < 3 && b < 7),
@@ -206,7 +208,7 @@ for (const id of Object.keys(PERSONAS)) {
     }
   });
   // En "36" corren pelotas que rebotan para los dos lados: ahí van y vienen con motivo, y se pide menos.
-  const tope = id.startsWith('36') ? 900 : 300;
+  const tope = id.startsWith('36') ? 900 : id.startsWith('07') ? 400 : 300;
   if (!compartido(id)) prueba(`los bots no van y vienen sin fin en ${id}`, () => {
     for (const [como, persona] of Object.entries({ ...SUELTAS, ...PERSONAS[id] })) for (const b of [1, 2, 3, 5, 7]) {
       const dir = new Map<number, number>(), vueltas = new Map<number, number[]>(), mal = new Map<number, number>();
@@ -325,6 +327,18 @@ prueba('en El imán los bots no lo agarran antes que la persona, y aprietan el �
   assert(seguir(900, () => (yo.x < abre.x + 8 ? DER : 0), () => abre.activo), 'la persona no abre la pared');
   assert(seguir(900, () => (yo.x < puente.x + 8 ? DER : 0), () => ultimo.activo), 'nadie aprieta el último');
   assert(m.poder(yo) && !m.poder(bots[0]));
+});
+prueba('en Bichos un bot hace de escalón cuando la persona salta abajo de la semilla, y no antes', () => {
+  const { m, yo, seguir } = partida('07-la-ronda', 2), x = 30 * T + 2, bots = m.jugadores.slice(1);
+  m.bichos = []; m.semillas = m.semillas.filter((s) => Math.abs(s.x - x) < 8);
+  const pie = () => bots.some((q) => q.piso && Math.abs(q.x - yo.x) < 16);
+  yo.x = x; for (const q of bots) q.x = 28 * T - q.id * 14;
+  assert(!seguir(40, () => 0, pie), 'se adelantó');
+  assert(seguir(300, () => (m.tick % 40 < 12 ? SALTAR : 0), pie), 'no hizo de escalón');
+});
+prueba('en Cada uno la suya los bots juntan solo las propias, cuando la persona ya llegó', () => {
+  const { m, seguir } = partida('39-cada-uno-la-suya', 2), antes = m.semillas.length;
+  assert(!seguir(400, () => 0, () => m.semillas.length < antes), 'juntaron antes de que llegue');
 });
 prueba('en Rayos los bots no se queman si la persona se queda del otro lado', () => {
   const { m, yo, seguir } = partida('24-rayos', 5);

@@ -53,10 +53,10 @@ export const corre = (desde: number, hasta: number, piso: number): Tramo => (m, 
 };
 
 /** Una pared que se abre con un botón de cada lado, mientras lo pisan. Si las personas sostienen el de acá, un bot pasa al otro; si pasan ellas, los bots lo sostienen. `borde`: enseguida hay algo que cruzar, y esperan en fila hasta que les toque. */
-export const puerta = (aca: number, alla: number, pared: number, borde = false): Tramo => (m, j, e) => {
+export const puerta = (aca: number, alla: number, pared: number, borde = false, firme = false): Tramo => (m, j, e) => {
   const a = m.botones[aca], b = m.botones[alla], x = pared * T, vivos = m.jugadores.filter(vivo), gente = e.gente(m);
   // Un rayo quema mientras no se lo pasa del todo.
-  const pasado = m.rayos.length ? x + T + 2 : x - 4, entra = m.rayos.length ? x + T + 6 : x + 2;
+  const fin = Math.max(0, ...m.rayos.filter((r) => r.canal && r.x >= x).map((r) => r.x + r.w)), pasado = fin ? fin + 2 : x - 4, entra = fin ? fin + 6 : x + 2;
   if (borde && !vivos.some((q) => q.x < pasado)) {
     if (!j.piso || j.x > b.x + b.w + 4) return null;
     const fila = e.suyos(m).filter((q) => q.x < b.x + b.w + 4).sort((p, q) => q.x - p.x || p.id - q.id);
@@ -81,7 +81,9 @@ export const puerta = (aca: number, alla: number, pared: number, borde = false):
   if (!sobre.length && !pasa) return e.seguir(m, j, 0, a.x - 20, Math.min(previa(m), a.x - 20));
   if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
   // Se quedan apretando los de más atrás; los demás esperan contra la pared, en el orden en que llegan.
-  const bots = e.suyos(m).filter((q) => q.x < x).sort((p, q) => p.x - q.x || p.id - q.id), k = bots.indexOf(j), faltan = Math.max(0, a.pide - sobre.length);
+  // `firme`: van llegando de a uno, y quien ya lo aprieta sigue. Si se turnan, el rayo se prende un momento y quema a quien está pasando.
+  const sigue = (q: Jugador) => +(firme && pisa(q, a));
+  const bots = e.suyos(m).filter((q) => q.x < x && pies(q) < a.y + a.h + 2 * T).sort((p, q) => sigue(q) - sigue(p) || p.x - q.x || p.id - q.id), k = bots.indexOf(j), faltan = Math.max(0, a.pide - sobre.length);
   if (k < faltan) return enFila(m, j, e, huecos(a.x - 6, a.x + a.w - 6, j.w, sobre.map((q) => q.x))[Math.min(faltan, bots.length) - 1 - k] ?? a.x);
   const espera = x - 20 - (bots.length - 1 - k) * 13;
   return a.activo ? e.pasar(m, j, x + 3 * T) : enFila(m, j, e, espera);

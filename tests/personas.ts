@@ -7,6 +7,7 @@ import { queda, resorte } from '../game/src/bots/comun';
 import { cuida } from '../game/src/bots/rastro';
 import { Hace, porElTecho } from '../game/src/bots/compartido';
 import { Equipo } from '../game/src/bots/equipo';
+import { brinca, esAlta, junto, pisoDe, sube } from '../game/src/bots/saltos';
 import { rodador } from '../game/src/bots/rodador';
 
 /** `yo`: su lugar entre las personas. */
@@ -116,6 +117,11 @@ const camino = (...tramos: Tramo[]): Persona => (m, j, yo, bots) => {
   // No salta por encima de otra persona justo antes de un pozo.
   const pega = j.piso && j.s > 0 && vivos(m).some((q) => q !== j && !bots.has(q.id) && (q.x - j.x) * d > 0 && Math.abs(q.x - j.x) < 20 && Math.abs(q.y - j.y) < 10);
   if (pega && [1, 2, 3, 4, 5, 6].some((k) => k * m.reglas.gravedad! < 3.5 || !m.reglas.gravedad && k < 4 ? '.~'.includes(celda(j.x + 6 + d * k * T)) : false)) return 0;
+  const espinas = m.nivel.mapa[Math.floor((j.y + 6) / T)] ?? '';
+  // Cayendo justo antes de unas espinas, frena: las salta desde el piso.
+  const hay = (x: number) => [0, 11].some((w) => m.nivel.mapa.some((f, y) => y * T > j.y && y * T < j.y + 4 * T && f[Math.floor((x + w) / T)] === '^'));
+  if (!j.piso && j.vy > 0 && !hay(j.x) && hay(j.x + d * 14)) return 0;
+  if (pega && [1, 2, 3, 4].some((k) => espinas[Math.floor((j.x + 6) / T) + d * k] === '^')) return 0;
   // Ni antes de un rayo o de una calavera: caería justo ahí.
   if (pega && [...m.rayos, ...m.prohibidos].some((r) => (r.x - j.x) * d > 0 && Math.abs(r.x - j.x) < 5 * T)) return 0;
   const borde = j.piso && j.s > 0 && pide & (DER | IZQ) && '.~'.includes(celda(d > 0 ? j.x + j.w + 6 : j.x - 6)) && bajo === '#';
@@ -216,6 +222,47 @@ const conIman: Tramo = (m, j, yo) => {
   if (!a.activo) return pasar(m, j, yo ? 19 * T - yo * 16 : 12 * T);
   return m.puentes[0].firme || j.x > 46 * T ? pasar(m, j, c.activo ? 52 * T - yo * 16 : c.x + 4 - (yo - 1) * 20) : pasar(m, j, 35 * T - yo * 16);
 };
+/** Con alguien adelante, además salta. */
+const porEncima = (m: Mundo, j: Jugador, pide: number): number => {
+  const s = pide & DER ? 1 : pide & IZQ ? -1 : 0;
+  return pide | (s && vivos(m).some((q) => q !== j && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 17 && Math.abs(q.y - j.y) < 12) ? pulso(m, SALTAR) : 0);
+};
+const saltaba = new WeakSet<Jugador>();
+/** Junta las semillas en orden. En una alta, salta abajo hasta que alguien le haga de escalón, u `ofrece` la espalda. */
+const junta = (ofrece: boolean): Tramo => (m, j, yo, bots) => {
+  const suyos = vivos(m).filter((q) => bots.has(q.id));
+  const s = [...m.semillas].sort((p, q) => p.x - q.x).find((q) => (q.de ? q.de === j.id || (esAlta(m, q) && suyos.length < 2 && !yo && suyos.some((p) => p.id === q.de)) : !yo || !esAlta(m, q)));
+  if (!s) return m.semillas.length ? (yo ? detras(m, j, yo, bots) : pasar(m, j, Math.min(m.portal.x - 60, m.semillas[m.semillas.length - 1].x + 60))) : null;
+  if (yo && !s.de) return detras(m, j, yo, bots);
+  const x = s.x - 2, bicho = m.bichos.find((q) => q.x < s.x + 8 * T);
+  if (bicho && bicho.x < s.x + 5 * T) return porEncima(m, j, cazar(m, j));
+  if (!esAlta(m, s)) return junto(m, j, s) !== x ? pasar(m, j, junto(m, j, s)) : Math.abs(j.x - x) < 18 ? hacia(j, x) | pulso(m, SALTAR) : pasar(m, j, x);
+  const suelo = pisoDe(m, s);
+  if (s.de && s.de !== j.id || (ofrece && !s.de)) return Math.abs(j.x - x) < 5 ? 0 : pasar(m, j, x);
+  const pie = vivos(m).find((q) => q !== j && q.piso && q.y + q.h === suelo && Math.abs(q.x - x) < 16);
+  if (encima(m, j)) saltaba.add(j); else if (j.piso) saltaba.delete(j);
+  if (saltaba.has(j)) return hacia(j, x) | (j.piso ? pulso(m, SALTAR) : 0);
+  if (pie && Math.abs(pie.x - j.x) > 6) return montar(m, j, pie);
+  return Math.abs(j.x - x) < 8 ? pulso(m, SALTAR) : pasar(m, j, x);
+};
+const pisaBichos: Tramo = (m, j, yo, b) => (!m.bichos.length ? null : yo ? detras(m, j, yo, b) : porEncima(m, j, cazar(m, j)));
+/** Un gomoso o un erizo entre dos escalones: pasan de a una. */
+const salvo = (c: number, fin: number, rebota: boolean): Tramo => (m, j, yo) => {
+  if (j.x >= fin * T) return null;
+  const libre = j.x >= c * T + 1 || !vivos(m).some((q) => q !== j && q.x >= c * T + 1 && q.x < fin * T);
+  return libre && (!yo || j.x >= c * T + 1 || vivos(m).some((q) => q.x > fin * T)) ? brinca(m, j, c, fin, rebota) : pasar(m, j, (c - 3) * T - yo * 20);
+};
+/** Sube por los pisos finos, de a una. */
+const trepan: Tramo = (m, j, yo) => {
+  if (j.x >= 17 * T - 8 && (j.y + j.h <= 4 * T || j.x > 18 * T)) return null;
+  const otra = vivos(m).some((q) => q !== j && q.x > 12 * T && q.x < 17 * T - 8);
+  return j.x < 12 * T && otra ? pasar(m, j, (9 - yo) * T) : (j.x < 12 * T || (j.piso && j.y + j.h === 10 * T)) && Math.abs(j.x - 13 * T) > 3 ? pasar(m, j, 13 * T) : sube(m, j, 13, 17, 4);
+};
+/** La caja de color: la empuja su dueña, o espera del otro lado del rayo a que la empuje un bot. */
+const deColor: Tramo = (m, j, yo) => {
+  const b = m.bloques[0];
+  return b.x >= 24 * T ? null : b.de === j.id ? empuja(() => 0, 24 * T)(m, j, yo, new Set()) : pasar(m, j, b.x - 60 - yo * 20);
+};
 export const PERSONAS: Record<string, Record<string, Persona>> = {
   '03-subida-completa': { 'espera arriba del ascensor': camino(ascensor) },
   '04-pisos-timidos': { 'pisa el botón': camino(pared(17, false)), 'va a la pared': camino(pared(17, true)) },
@@ -224,6 +271,15 @@ export const PERSONAS: Record<string, Record<string, Persona>> = {
     'cruza adelante': camino((m, j, yo) => (j.x > 18 * T || m.puentes[0].firme ? null : pasar(m, j, 11 * T + 4 + yo * 26)),
       (m, j, yo, b) => (m.botones[2].activo ? null : yo ? detras(m, j, yo, b) : m.puentes[1].firme || j.x > 40 * T ? pasar(m, j, 46 * T + 4) : pasar(m, j, 35 * T + 8))),
   },
+  '07-la-ronda': { 'salta abajo de la alta': camino(junta(false), pisaBichos), 'se ofrece de escalón': camino(junta(true), pisaBichos) },
+  '20-gomosos-y-erizos': { 'pasa primero': camino(salvo(13, 19, true), salvo(33, 44, false)) },
+  '31-contra-reloj': { 'salta abajo de la alta': camino(junta(false)), 'se ofrece de escalón': camino(junta(true)) },
+  '34-todo-junto': {
+    'sostiene el botón': camino(deColor, papel(38 * T + 4, (m) => m.botones[0].activo), salvo(61, 71, false), ascensor),
+    'sube': camino(deColor, papel(49 * T + 2, (m) => m.botones[0].activo), salvo(61, 71, false), ascensor),
+  },
+  '38-desde-abajo': { 'sostiene el botón': camino(trepan, pared(27, false)), 'pasa primero': camino(trepan, pared(27, true)) },
+  '39-cada-uno-la-suya': { 'junta las suyas': camino(junta(false)) },
   '08-detras-del-escudo': { 'empuja la caja': camino(empuja(() => 0, 40 * T, (m) => m.botones[0].activo), papel(67 * T + 2, (m) => m.botones[1].activo)) },
   '24-rayos': { 'pisa el botón': camino(pared(38, false)), 'pasa primero': camino(pared(38, true)) },
   '27-aleteo': { 'vuela adelante': camino((m, j, yo) => (yo && m.tick < yo * 150 ? 0 : vuela(m, j, yo, new Set()))) },

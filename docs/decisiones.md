@@ -274,6 +274,8 @@ Tomadas el 2026-12-22 para mejorar los bots, después de la 1.11.2. Donde contra
 - En "Ascensor" los bots esperan a que salga una persona; si ella se queda y baja sola, vuelven, porque el ascensor pide a todos. En "Plataforma con botón" aprietan solo si la plataforma lleva a alguien.
 - En "Una para cada uno" patean de a cuatro como mucho, y nunca contra una persona parada en el camino.
 - En "El imán" los bots no agarran el imán: lo lleva una persona. En "Cañones" va un bot a apagar el último solo si las personas se quedan quietas tres segundos arriba de la pared.
+- Con las semillas altas los bots siguen lo decidido para las escaleras: hacen de escalón cuando una persona salta abajo y no llega, y se suben cuando ella espera quieta. Las de su color las juntan entre ellos, recién cuando una persona llegó hasta ahí; con un solo bot, espera al lado a que ella le haga de escalón.
+- En "Gomosos y erizos", "Todo junto" y "Desde abajo" pasan de a uno, después de una persona.
 - "Un tuki en cuadro" y "La cámara no frena" quedaron sin bots por ahora: la cámara no perdona una pausa, y con varios se quedaban atrás.
 - "Cuesta arriba" quedó sin bots por ahora: en el hielo se traban con las personas y se ganaba poco más de la mitad de las veces.
 - La escalera de bots usa uno para una pared de tres casillas, cuatro para una de cuatro y seis para una de cinco. En los niveles con bots que hay hasta ahora solo hace falta uno; el resto queda listo para los que se sumen.

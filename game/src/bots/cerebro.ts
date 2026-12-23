@@ -3,12 +3,13 @@ import { DER, IZQ, Mundo, SALTAR } from '../sim/mundo';
 import { carro } from './carro';
 import { compartido, Hace, porElTecho, unSoloTuki } from './compartido';
 import { comun, crecer, plataforma, resorte } from './comun';
-import { acompana, Equipo, Juega } from './equipo';
+import { acompana, Equipo, Juega, T } from './equipo';
 import { escalon } from './escalon';
 import { mano } from './mano';
 import { pasar } from './andar';
 import { bichos, cadaUna, canon, corre, detras, iman, montacargas, muelle, primero, puerta, relojes, sube } from './tramos';
 import { vuela } from './rastro';
+import { corral, repisa, semillas, suCaja } from './saltos';
 import { rodador } from './rodador';
 import { techo } from './techo';
 
@@ -19,6 +20,7 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '04-pisos-timidos': comun({ antes: puerta(0, 1, 17, true) }),
   '05-todos-a-una': comun({ antes: resorte }),
   '06-puente-apurado': comun({ antes: corre(20, 30, 37), desde: 30, par: { suelta: 1, fija: 2, espera: [30, 37], va: (m, j) => pasar(m, j, m.botones[2].x + 4) } }),
+  '07-la-ronda': comun({ antes: primero(semillas, bichos) }),
   '08-detras-del-escudo': comun({ antes: canon(2, 1, 44, 54) }),
   '09-contra-la-corriente': comun(),
   '10-el-transbordador': comun({ antes: primero(muelle(18, 36), montacargas(1)) }),
@@ -30,6 +32,7 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '17-puntos-de-control': comun({ antes: bichos }),
   '18-cruce-largo': comun({ antes: plataforma(25, 39) }),
   '19-camara-en-movimiento': comun(),
+  '20-gomosos-y-erizos': comun({ antes: primero(corral(13, 19, true), corral(33, 44, false)) }),
   '21-cajas-de-colores': comun(),
   '22-ventiladores': comun({ par: { suelta: 1, fija: 0 } }),
   '23-escudo': comun({ antes: detras }),
@@ -37,9 +40,13 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '26-chicos-y-grandes': comun({ antes: crecer(29, 50) }),
   '27-aleteo': comun({ antes: vuela }),
   '30-por-turnos': comun(),
+  '31-contra-reloj': comun({ antes: semillas }),
   '32-pelota': comun(),
   '33-no-tocar': comun(),
+  '34-todo-junto': comun({ antes: primero(suCaja(13), (m, j, e) => (m.botones[0].activo && j.x > 46 * T ? primero(corral(61, 71, false), sube)(m, j, e) : null)), par: { suelta: 1, fija: 0 } }),
   '36-una-para-cada-uno': comun({ antes: cadaUna(27) }),
+  '38-desde-abajo': comun({ antes: primero(repisa(13, 17, 4), puerta(0, 1, 27, false, true)) }),
+  '39-cada-uno-la-suya': comun({ antes: semillas }),
   '40-un-reloj-cada-uno': comun({ antes: primero(relojes, puerta(0, 1, 48)) }),
   '41-liviano-y-pesado': comun({ par: { suelta: 1, fija: 0 } }),
   '52-por-el-techo': comun({ par: { suelta: 1, fija: 2 } }),
