@@ -32,7 +32,7 @@ import type {
 export { ACCION, BAJAR, DER, IZQ, SALTAR, TECLAS } from './teclas';
 export { ALTO, ANCHO, ANCHO_VISTA, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 export { acostado } from './geometria';
-export { enFase, jefeDe } from './fases';
+export { altoDeEscalera, crecer, enFase, jefeDe } from './fases';
 export { cuelga, escalar, invertible, rampasDe, repartirTeclas, talloDe, turnoDe, usaAccion } from './nivel';
 export type { Tallo } from './nivel';
 export { validar } from './validar';

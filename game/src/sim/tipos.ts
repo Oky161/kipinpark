@@ -129,6 +129,9 @@ export interface Reglas {
   girar?: 'propia' | 'todos';
 }
 
+/** Un tramo que sube con la cantidad de jugadores: las columnas, de `de` a `a`, y la fila que se repite, contadas desde 0. */
+export interface Crece { de: number; a: number; fila: number }
+
 export interface Nivel {
   id: string;
   nombre: string;
@@ -136,6 +139,8 @@ export interface Nivel {
   mapa: string[];
   objetos: Record<string, Objeto>;
   reglas?: Reglas;
+  /** Lo que se pasa haciendo escalera: se dibuja para 2 y crece solo. */
+  crece?: Crece[];
   /** Sin este campo es un nivel de la campaña. */
   modo?: 'sinfin' | 'duelo';
   /** Grupo del selector; lo pone `niveles.js` según `orden.json`. */

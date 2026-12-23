@@ -1,6 +1,7 @@
 {
   "nombre": "Con casco",
   "pista": "El casco rompe los bloques agrietados: empujándolos de costado o cayéndoles encima.",
+  "crece": [{"de": 42, "a": 43, "fila": 9}],
   "mapa": [
     "..............####.................D......##....................",
     "..............####.................D......##....................",

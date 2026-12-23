@@ -290,7 +290,7 @@ prueba('la escalera junta los que hacen falta y la persona pasa la pared', () =>
       const teclas = new Map([[1, firme >= 1000 ? DER | (yo.piso ? (t % 2 ? SALTAR : 0) : yo.vy < 0 ? SALTAR : 0) : 0]]);
       e.mirar(m, teclas);
       const fila = e.suyos(m).sort((a, b) => b.x - a.x);
-      for (const j of e.suyos(m)) teclas.set(j.id, (e.bajando(m, j) ?? torre(m, j, e, 20 * T - j.w, alta * T, fila) ?? 0) | (j.vy < 0 ? SALTAR : 0));
+      for (const j of e.suyos(m)) teclas.set(j.id, (e.bajando(m, j) ?? torre(m, j, e, 20 * T - j.w - 1, alta * T, fila, 10 * T) ?? 0) | (j.vy < 0 ? SALTAR : 0));
       m.paso(teclas);
     }
     assert(yo.x >= 20 * T, `no pasa la pared de ${alta}: ${JSON.stringify(m.jugadores.map((j) => [j.x, j.y]))}`);

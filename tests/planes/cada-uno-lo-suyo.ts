@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Cada uno lo suyo".
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
-import { avanzar, bajarse, Bot, dejar, encima, filaEn, fin, hacia, ir, llegar, lugar, montar, pasar, Planes, pulso, tiene } from '../bots';
+import { avanzar, bajarse, Bot, dejar, encima, filaEn, fin, escalar, hacia, ir, llegar, lugar, montar, pasar, Planes, pulso, tiene } from '../bots';
 
 /** Quien lleva las alas cruza el pozo que empieza en `c` con otro encima, y los dos pisan el botón de `b`. */
 const cruzarCon = (c: number, b: number): Bot => (m, j) => {

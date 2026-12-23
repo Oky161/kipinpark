@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Caminos".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, cazar, Etapa, fin, hacia, ir, llegar, lugar, pasar, Planes, pulso, sostener, ventilador } from '../bots';
+import { avanzar, Bot, cazar, Etapa, fin, escalar, hacia, ir, llegar, lugar, pasar, Planes, pulso, sostener, ventilador } from '../bots';
 
 /** Nivel 18: sube a la plataforma cuando está de este lado y baja cuando llega al otro. */
 const cruzar: Bot = (m, j) => {
@@ -100,7 +100,7 @@ const planes: Planes = {
   // Se puede morir en el camino.
   '17-puntos-de-control': [
     { bot: (m, j, i) => (!m.bichos.length ? llegar(m, j, lugar(52, i)) : i < m.jugadores.length - 1 ? 0 : j.x > 34 * T ? cazar(m, j) : ir(m, j, 1)),
-      hasta: (m) => m.compuertas[0].abierta }, fin],
+      hasta: (m) => m.compuertas[0].abierta }, escalar(69, (m) => m.farol.de >= 0), fin],
   // Caminar en el lugar y dejar que la cinta lleve el bloque.
   '09-contra-la-corriente': [
     { bot: (_m, j, i) => (j.x < lugar(14, i) + 4 ? DER : 0), hasta: (m) => m.compuertas[0].abierta },

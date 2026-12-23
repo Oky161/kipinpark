@@ -1,6 +1,7 @@
 {
   "nombre": "Escalón",
   "pista": "Subidos a otro jugador se llega más alto. La pared vuelve si sueltan el botón.",
+  "crece": [{"de": 14, "a": 14, "fila": 9}],
   "mapa": [
     "...........................................",
     "...........................................",

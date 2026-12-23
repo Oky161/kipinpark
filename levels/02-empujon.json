@@ -1,6 +1,7 @@
 {
   "nombre": "Caja pesada",
   "pista": "La caja se mueve solo si empujan todos. Sirve de escalón.",
+  "crece": [{"de": 32, "a": 36, "fila": 9}],
   "mapa": [
     "..................................................",
     "..................................................",

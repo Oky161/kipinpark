@@ -1,5 +1,7 @@
 // Ayudas para los bots: caminar, juntarse, subirse a otro, patear. Los planes de cada nivel están en `planes/`.
 import { alPortal, pulso, ir, hacia, lugar, llegar, pasar, patear, conducir, bajarse, cazar, lleva, montar, encima } from '../game/src/bots/andar';
+import { Equipo } from '../game/src/bots/equipo';
+import { armada, muroEn, torre, trepar } from '../game/src/bots/torre';
 import { BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../game/src/sim/mundo';
 
 export { alPortal, pulso, ir, hacia, lugar, llegar, pasar, patear, conducir, bajarse, cazar, lleva, montar, encima };
@@ -80,3 +82,25 @@ export const filaEn = (m: Mundo, j: Jugador, i: number, x: number) => pasar(m, j
 export type Planes = Record<string, Etapa[] | 'tablero'>;
 /** Se queda quieto. */
 export const nada: Bot = () => 0;
+
+interface Obra { e: Equipo; tick: number; firme: number; sube: number; alto: number; suelo: number }
+const obras = new WeakMap<Mundo, Map<number, Obra>>();
+/** Se apilan contra lo que hay en la columna `col`, con la altura que tenga, y uno sube, llega a `meta` y ahí espera a que pase `hasta`.
+ * `meta` y `piso`, en píxeles y casillas; sin `meta`, la lámpara. `quien`: cuál sube; si no, el de más atrás. */
+export const escalar = (col: number, hasta: Etapa['hasta'], { meta, piso = 10, quien, espera = 5 }: { meta?: number; piso?: number; quien?: (m: Mundo) => Jugador; espera?: number } = {}): Etapa => ({
+  bot: (m, j) => {
+    const van = obras.get(m) ?? new Map<number, Obra>(), suelo = piso * T;
+    obras.set(m, van);
+    if (!van.has(col)) {
+      const sube = (quien ? quien(m) : m.jugadores.reduce((p, q) => (q.x < p.x ? q : p))).id;
+      van.set(col, { e: new Equipo(new Set(m.jugadores.map((q) => q.id).filter((q) => q !== sube))), tick: -1, firme: 0, sube, suelo, alto: muroEn(m, col, suelo)!.alto });
+    }
+    const o = van.get(col)!, x = col * T - j.w - 1;
+    if (o.tick !== m.tick) { o.tick = m.tick; o.e.mirar(m, new Map()); o.firme = armada(m, x, suelo, o.alto) ? o.firme + 1 : 0; }
+    if (j.dentro) return 0;
+    if (j.id !== o.sube) return o.e.bajando(m, j) ?? torre(m, j, o.e, x, o.alto, o.e.suyos(m).sort((p, q) => q.x - p.x || p.id - q.id), suelo) ?? (j.piso && o.e.sobre(m, j) ? o.e.despejar(m, j) : 0);
+    const llego = j.y + j.h <= suelo - o.alto && j.x + j.w > col * T, va = (meta ?? m.farol.x - 2);
+    if (llego || j.x > col * T + 2) return Math.abs(j.x - va) < 10 ? hacia(j, va) | (meta === undefined ? pulso(m, SALTAR) : 0) : ir(m, j, j.x < va ? 1 : -1);
+    if (o.firme > 20 || j.y + j.h < suelo) return trepar(m, j, x, suelo, o.alto, pasar);
+    return j.x < x - espera * T ? 0 : hacia(j, x - espera * T);
+  }, hasta });

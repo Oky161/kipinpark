@@ -1,6 +1,6 @@
 // Revisa el formato de un nivel. Cada función mira una familia y anota los problemas que encuentra.
 import { ANCHO_VISTA, ARCO, CARRO, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
-import { enFase, jefeDe } from './fases';
+import { crecer, enFase, jefeDe } from './fases';
 import { toca } from './geometria';
 import { canalesDe } from './sistemas/cuerpo';
 import { escalar, invertible } from './nivel';
@@ -33,12 +33,27 @@ interface Revision {
 
 /** Devuelve los problemas de un archivo de nivel; vacío si está bien. */
 export function validar(n: Nivel): string[] {
+  const alturas = revisarAlturas(n);
+  if (alturas.length) return alturas;
+  // Los otros dos altos que puede tener. Con jefe, cada fase ya se revisa con pocos y con muchos.
+  if (n.crece && !jefeDe(n)) return [...new Set([n, crecer(n, 4), crecer(n, 8)].flatMap(revisar))];
   const jefe = revisarJefe(n, esCantidad), fases = jefeDe(n)?.fases;
   if (!Array.isArray(fases)) return [...revisar(n), ...jefe];
   // Con jefe, cada fase es un mapa distinto: tienen que estar bien todas, con pocos y con muchos.
   const e = new Set(jefe);
   fases.forEach((_, i) => { for (const k of [2, 8]) revisar(enFase(n, i + 1, k)).forEach((p) => e.add(p)); });
   return [...e];
+}
+
+/** Los tramos que crecen: que estén en el mapa y que al subir no se pierda nada por arriba. */
+function revisarAlturas({ mapa, crece }: Nivel): string[] {
+  if (crece === undefined) return [];
+  const en = (v: number, hasta: number) => Number.isInteger(v) && v >= 0 && v < hasta;
+  if (!Array.isArray(crece) || !crece.every((c) => c && en(c.de, mapa[0].length) && en(c.a, mapa[0].length) && c.de <= c.a && en(c.fila, mapa.length) && c.fila > 1))
+    return ['crece necesita de, a y fila, adentro del mapa'];
+  // Con ocho sube dos casillas: lo que se va por arriba tiene que ser aire o seguir igual en lo que queda.
+  return crece.some((c) => [0, 1].some((y) => [...mapa[y].slice(c.de, c.a + 1)].some((q, i) => q !== '.' && q !== mapa[2][c.de + i])))
+    ? ['lo que crece necesita dos filas libres arriba'] : [];
 }
 
 function revisar(n: Nivel): string[] {

@@ -1,15 +1,11 @@
 // "Escalón": hacer de escalón, treparse a quien lo ofrece y sostener el botón hasta que pasen todos.
-import { DER, SALTAR } from '../sim/mundo';
 import type { Jugador } from '../sim/mundo';
-import { hacia, lleva, pulso } from './andar';
 import { Juega, T, vivo } from './equipo';
-import { torre } from './torre';
+import { hombro } from './hombro';
 
-const PARED = 14 * T, ALTA = 3 * T, BOTON = 19 * T, SUELO = 10 * T;
+const PARED = 14 * T, BOTON = 19 * T;
 /** Hasta dónde se acercan los que no tienen tarea: al lado de la pared van las personas. */
 const ESPERA = 10 * T;
-/** Desde dónde se considera que una persona está con la pared, y cuánto tiene que esperar quieta contra ella para que se le suban. */
-const CERCA = 11 * T, OFRECE = 45, INTENTA = 300;
 
 export const escalon: Juega = (m, j, e) => {
   const vivos = m.jugadores.filter(vivo), alla = (q: Jugador) => q.x > PARED;
@@ -35,20 +31,5 @@ export const escalon: Juega = (m, j, e) => {
   if (abierta && e.gente(m).some(alla)) return e.pasar(m, j, 16 * T);
   // Del otro lado ya hay alguien: esperan al pie de la pared, sin volverse cada vez que se cierra.
   if (vivos.some(alla)) return e.sobre(m, j) ? e.despejar(m, j) : e.pasar(m, j, e.lugarLibre(m, PARED - 14, bots.filter((q) => !alla(q) && (q.x > j.x || (q.x === j.x && q.id < j.id))).length));
-  const frente = e.gente(m).filter((q) => q.x > CERCA).sort((a, b) => b.x - a.x);
-  const ofrece = frente.find((q) => q.y + q.h === SUELO && PARED - q.x - q.w <= 2 && e.quieto(q) > OFRECE && e.salto(q) > 90);
-  const fila = bots.sort((a, b) => b.x - a.x);
-  if (ofrece) {
-    if (!e.toma('sube', j, fila.filter((q) => !lleva(m, q)))) return e.seguir(m, j, 0, ESPERA);
-    if (!j.piso || j.y + j.h <= ofrece.y) return j.y + j.h <= ofrece.y || Math.abs(j.x - ofrece.x) < 8 ? DER | (j.piso ? pulso(m, SALTAR) : 0) : hacia(j, ofrece.x);
-    return Math.abs(ofrece.x - j.x) > 26 ? e.pasar(m, j, ofrece.x) : hacia(j, ofrece.x) | pulso(m, SALTAR);
-  }
-  // Una persona salta contra la pared: le falta un escalón.
-  if (frente.some((q) => e.salto(q) < INTENTA)) {
-    // Se planta: con la persona en el aire o parada encima no se corre, así tiene dónde caer.
-    const abajo = frente.find((q) => q.piso && q.y + q.h === SUELO), x = abajo && PARED - abajo.x - abajo.w < 13 ? abajo.x - 13 : PARED - j.w;
-    if (!e.tareas.has('pie') || (abajo && Math.abs(e.tareas.get('pie')! - x) > 5)) e.tareas.set('pie', x);
-    return torre(m, j, e, e.tareas.get('pie')!, ALTA, fila) ?? e.seguir(m, j, 0, ESPERA);
-  }
-  return e.seguir(m, j, 0, ESPERA, ESPERA);
+  return hombro(m, j, e) ?? e.seguir(m, j, 0, ESPERA, ESPERA);
 };

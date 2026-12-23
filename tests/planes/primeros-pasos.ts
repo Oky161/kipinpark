@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Primeros pasos".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, encima, Etapa, fin, hacia, ir, lugar, montar, nada, pasar, Planes, pulso, sostener } from '../bots';
+import { avanzar, Bot, encima, Etapa, fin, escalar, hacia, ir, lugar, montar, nada, pasar, Planes, pulso, sostener } from '../bots';
 
 const mitad = (m: Mundo) => Math.ceil(m.jugadores.length / 2);
 const pies = (j: Jugador) => j.y + j.h;
@@ -46,21 +46,9 @@ const planes: Planes = {
       if (j.x > 20 * T) return DER;
       return j.y + j.h <= abajo.y && j.x > x - 10 ? DER | pulso(m, SALTAR) : abajo.x === x && abajo.piso ? montar(m, j, abajo) : 0;
     }, hasta: (m) => m.compuertas[0].abierta },
-    { bot: (m, j, i) => {
-      const n = m.jugadores.length, abajo = m.jugadores[n - 2], x = 32 * T - 14;
-      if (i < n - 2) return 0;
-      if (j === abajo) return j.x < x - 1 ? ir(m, j, 1) : hacia(j, x);
-      if (j.y + j.h <= 8 * T && j.x > x) return ir(m, j, 1);
-      if (abajo.x < x - 1) return j.x < 27 * T ? ir(m, j, 1) : 0;
-      return j.y + j.h <= abajo.y && j.x > x - 12 ? DER | pulso(m, SALTAR) : montar(m, j, abajo);
-    }, hasta: (m) => m.farol.de >= 0 }, fin],
-  '01-un-hombro-amigo': [{ // el de adelante hace de escalón y el siguiente salta la compuerta
-    bot: (m, j, i) => {
-      const n = m.jugadores.length;
-      if (i === n - 1) return j.x + j.w < 14 * T ? DER : 0;
-      if (i === n - 2) return DER | (j.x < 15 * T ? pulso(m, SALTAR) : 0);
-      return 0;
-    }, hasta: (m) => m.compuertas[0].abierta },
+    escalar(32, (m) => m.farol.de >= 0), fin],
+  // Unos hacen de escalera, uno pasa por arriba y sostiene el botón.
+  '01-un-hombro-amigo': [escalar(14, (m) => m.compuertas[0].abierta, { meta: 19 * T + 8 }),
     { bot: (m, j) => sostener(m, j, 19 * T + 8), hasta: (m) => m.jugadores.every((j) => j.x + j.w > 14 * T) }, fin],
   '03-subida-completa': [{ bot: (_m, j) => (j.x < 10 * T + 2 + (j.id - 1) * 13 ? DER : 0), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope }, fin],
   // Todos al botón, corren, y uno sostiene el segundo puente.

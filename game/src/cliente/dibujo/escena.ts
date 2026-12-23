@@ -28,6 +28,8 @@ export class Escena extends Phaser.Scene {
   /** El nivel en la fase del jefe que se está jugando; sin jefe, el mismo. */
   private visto!: Nivel;
   private fase = 1;
+  /** Para cuántos se armó lo que se ve: con `crece`, las alturas dependen de eso. */
+  private cuantos = 0;
   private yo = 0;
   private gente: ReadonlyMap<number, Quien> = new Map();
   private fotos = new Reproductor();
@@ -89,13 +91,14 @@ export class Escena extends Phaser.Scene {
     this.personajes.limpiar();
     this.efectos.limpiar();
     this.bajas.limpiar();
-    this.armarFase(n, 1, 2);
+    // Cuántos juegan se sabe recién con la primera foto: hasta ahí, los de la sala.
+    this.armarFase(n, 1, this.gente.size || 2);
     this.camara.soltar();
   }
 
   /** `cuantos`: los que juegan. */
   private armarFase(n: Nivel, fase: number, cuantos: number): void {
-    this.fase = fase;
+    this.fase = fase; this.cuantos = cuantos;
     this.visto = enFase(n, fase, cuantos);
     this.fondo.armar(this.visto);
     this.cintas = cintasDe(this.visto.mapa);
@@ -119,11 +122,12 @@ export class Escena extends Phaser.Scene {
     const { b: f, k } = v;
     // Entre una fase del jefe y otra cambian las piezas: no hay de dónde venir.
     const a = v.a.jefe?.fase === f.jefe?.fase ? v.a : f;
+    const cuantos = this.nivel.reglas?.compartido ? f.mandos.length : f.js.length;
     if (f.jefe && f.jefe.fase !== this.fase) {
       const antes = this.visto, sigue = f.jefe.fase === this.fase + 1 && v.a.jefe?.fase === this.fase;
-      this.armarFase(this.nivel, f.jefe.fase, f.js.length);
+      this.armarFase(this.nivel, f.jefe.fase, cuantos);
       if (sigue) this.efectos.cambiarFase(antes, this.visto, v.a, f, ahora, this.cameras.main);
-    }
+    } else if (this.nivel.crece && cuantos !== this.cuantos) this.armarFase(this.nivel, this.fase, cuantos);
     // El personaje que manejan entre todos es blanco: el mismo para todos, y de nadie.
     const entreTodos = !!this.nivel.reglas?.compartido, elegido = (id: number) => (this.gente.get(id)?.color ?? id - 1) % COLORES.length;
     const tallo = talloDe(this.nivel.reglas);

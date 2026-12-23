@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Bajo presión".
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, empujaSolo, encima, Etapa, fin, hacia, ir, llegar, lugar, montar, Planes, pulso, puertas, rayos, saltarBicho, ventilador } from '../bots';
+import { avanzar, Bot, empujaSolo, escalar, encima, Etapa, fin, hacia, ir, llegar, lugar, montar, Planes, pulso, puertas, rayos, saltarBicho, ventilador } from '../bots';
 
 /** Semillas altas: el último hace de escalón en `c` y el anterior salta desde arriba. */
 const escalon = (c: number): Etapa[] => [
@@ -47,7 +47,7 @@ const planes: Planes = {
       if (j.piso && ((borde - j.x < 2.5 * T && borde < m.ancho) || (pozo && lleno))) return 0;
       return avanzar(m, j, i);
     }), hasta: fin.hasta }],
-  '13-a-oscuras': [{ bot: (m, j, i) => llegar(m, j, lugar(32, i)), hasta: (m) => m.compuertas[0].abierta }, fin],
+  '13-a-oscuras': [{ bot: (m, j, i) => llegar(m, j, lugar(32, i)), hasta: (m) => m.compuertas[0].abierta }, escalar(63, (m) => m.farol.de >= 0), fin],
   '31-contra-reloj': [...escalon(31), fin],
   // Uno se sube a otro para pasar la puerta, y el último sostiene el puente.
   '14-se-viene-la-niebla': [
