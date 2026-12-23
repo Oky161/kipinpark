@@ -23,8 +23,8 @@ const salir = (m: Mundo, j: Jugador): number => {
 };
 const detras = (m: Mundo, j: Jugador, yo: number, bots: ReadonlySet<number>): number => {
   const guia = m.jugadores.filter((q) => !bots.has(q.id))[yo - 1];
-  // La guía le quedó atrás donde no hay altura para pasar por encima: sigue ella, hasta que haya lugar.
-  if (j.x > guia.x && j.x - guia.x < 40 && [guia, j].some((q) => m.nivel.mapa[Math.floor((q.y - 6) / T)]?.[Math.floor((q.x + 6) / T)] === '#')) return DER;
+  // Alguien le quedó atrás en un pasillo sin altura para pasar por encima: no le tapa la salida, sigue hasta que haya lugar.
+  if (vivos(m).some((q) => !bots.has(q.id) && j.x > q.x && j.x - q.x < 6 * T && m.nivel.mapa[Math.floor((q.y - 6) / T)]?.[Math.floor((q.x + 6) / T)] === '#')) return DER;
   return Math.abs(guia.x - 20 - j.x) < 14 ? 0 : pasar(m, j, guia.x - 20);
 };
 
@@ -340,7 +340,8 @@ export const PERSONAS: Record<string, Record<string, Persona>> = {
   '54-el-iman': { 'lleva el imán': camino(conIman) },
   '73-un-tuki-por-el-techo': { 'aprieta lo suyo': comparte(porElTecho) },
   '09-contra-la-corriente': {
-    'pisa el botón': camino(papel(28 * T + 8, abre2)),
+    // Las demás no se quedan justo donde cae el que salta el primer pozo.
+    'pisa el botón': camino((m, j, yo, b) => (yo && !abre2(m) && j.piso && j.x > 22 * T && j.x < 25 * T ? pasar(m, j, 26 * T) : null), papel(28 * T + 8, abre2)),
     'cruza el puente': camino((m, j, yo, b) => (abre2(m) ? null : yo ? detras(m, j, yo, b) : pasar(m, j, m.puentes[0].firme || j.x > 44 * T ? 46 * T + 4 : 32 * T))),
   },
   '10-el-transbordador': { 'sostiene el botón': camino(orillas(true)), 'sube primero': camino(orillas(false)) },
