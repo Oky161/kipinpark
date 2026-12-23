@@ -50,7 +50,13 @@ prueba('dos fuerzas opuestas se anulan y gana la diferencia', () => {
   const tres = conCaja(1, [izqCaja - 12, izqCaja - 24, derCaja]);
   correr(tres, 30, (_m, _j, i) => (i === 2 ? IZQ : DER));
   assert.strictEqual(tres.bloques[0].hay, 1);
-  assert(tres.bloques[0].x > izqCaja + 20);
+  assert(tres.bloques[0].x > izqCaja + 5);
+});
+prueba('la caja que mueve cualquiera va más rápido cuantos más la empujan; la que pide a varios, siempre igual', () => {
+  const corre = (empuje: number, n: number) => { const m = conCaja(empuje, Array.from({ length: n }, (_, i) => izqCaja - 12 * (i + 1))); correr(m, 24, () => DER); return m.bloques[0].x - izqCaja; };
+  assert(corre(1, 1) < corre(1, 2) && corre(1, 2) < corre(1, 3), `${corre(1, 1)}, ${corre(1, 2)} y ${corre(1, 3)}`);
+  assert.strictEqual(corre(2, 2), corre(2, 3));
+  assert(corre(2, 2) > corre(1, 1));
 });
 prueba('el botón de caja ignora a los jugadores', () => {
   const objetos: Nivel['objetos'] = { b: { tipo: 'boton', canal: 'a', requiere: 'bloque', modo: 'mantener' }, B: { tipo: 'bloque', empuje: 1, entera: true } };

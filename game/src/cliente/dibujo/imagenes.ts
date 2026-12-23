@@ -12,8 +12,12 @@ export class Imagenes {
   constructor(private escena: Phaser.Scene) {}
 
   empezar(): void { this.usadas = 0; }
-  /** Esconde las que sobraron del cuadro anterior. */
-  terminar(): void { for (let i = this.usadas; i < this.figuras.length; i++) this.figuras[i].setVisible(false); }
+  /** Esconde las que sobraron del cuadro anterior y ordena las demás: a igual profundidad, la que se pidió después tapa a la de antes.
+   * Phaser no lo asegura: una imagen que en el cuadro anterior tenía otra profundidad queda en cualquier lugar de la lista. */
+  terminar(): void {
+    for (let i = 0; i < this.usadas; i++) this.figuras[i].setDepth(this.figuras[i].depth + i * 1e-6);
+    for (let i = this.usadas; i < this.figuras.length; i++) this.figuras[i].setVisible(false);
+  }
 
   /** Pinta una textura la primera vez que se pide. */
   lienzo(clave: string, w: number, h: number, pintor: Pintor): string {

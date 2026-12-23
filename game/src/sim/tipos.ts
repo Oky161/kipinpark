@@ -217,10 +217,12 @@ export interface Vehiculo extends Caja {
 }
 /** `lado`: hacia dónde lo empujan. */
 export interface Bloque extends Cuerpo { tipo: 'bloque'; lado: number; de: number; vy: number; restoY: number; pide: number; hay: number;
+  /** Lo que avanzó de menos: las que mueve cualquiera van más lento cuanto más pesan. */
+  resto: number;
   /** Quiénes la empujan; quien vale por dos va dos veces. */
   empujan: number[] }
 export interface Ascensor extends Caja {
-  tipo: 'ascensor'; base: number; tope: number; pide: number; hay: number; traba: boolean; trabado: boolean; cede: number;
+  tipo: 'ascensor'; base: number; tope: number; pide: number; hay: number; traba: boolean; trabado: boolean;
 }
 export interface Boton extends Caja {
   techo: boolean; canal: string; caja: boolean; pide: number; hay: number; fijo: boolean; activo: boolean; dura: number; queda: number;

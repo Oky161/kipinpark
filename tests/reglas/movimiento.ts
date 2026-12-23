@@ -23,8 +23,9 @@ prueba('lo que se mueve o va encima de otra cosa se dibuja a velocidad pareja', 
   parejo(nivel('.P', '>'.repeat(60)), nada, [], (f) => f.js[1].x, 0.5);
   parejo(nivel('.P...............%', piso), nada, [], (f) => f.bichos[0].x, 1 / 3);
   const caja = nivel('.P....BB', piso, { B: { tipo: 'bloque', empuje: 1 } }, '......BB');
-  parejo(caja, nada, [[2, DER]], (f) => f.bloques[0].x, 1);
-  parejo(caja, nada, [[2, DER]], (f) => f.js[1].x, 1);
+  // Uno solo la mueve más lento, pero también parejo.
+  parejo(caja, nada, [[2, DER]], (f) => f.bloques[0].x, 0.5);
+  parejo(caja, nada, [[2, DER]], (f) => f.js[1].x, 0.5);
   const balsa = nivel('.P', '#FFFFFFF' + '.'.repeat(51) + '#', { F: { tipo: 'plataforma', dx: 40 } });
   parejo(balsa, nada, [], (f) => f.plataformas[0].x, 1 / 3);
   parejo(balsa, nada, [], (f) => f.js[0].x, 1 / 3);

@@ -9,8 +9,7 @@ const cruzar: Bot = (m, j) => {
   if (j.x + j.w < 25 * T - 2) return ir(m, j, 1);
   if (j.x + j.w <= 25 * T + 4) return p.x === p.desde && p.x + p.w - j.x > 20 && p.pausa < 40 ? DER : 0;
   if (p.x === p.hasta) return DER;
-  const salta = m.farol.de < 0 && Math.abs(m.farol.x - j.x) < 16 ? pulso(m, SALTAR) : 0;
-  return salta | (j.x < p.x + 6 ? DER : 0);
+  return j.x < p.x + 6 ? DER : 0;
 };
 
 const mitad = (m: Mundo) => Math.ceil(m.jugadores.length / 2);
@@ -115,21 +114,22 @@ const planes: Planes = {
     { bot: deAUnoEnPozos(avanzar), hasta: fin.hasta }],
   // El primero sostiene el botón, los demás cruzan y después lo buscan.
   '10-el-transbordador': [
-    { bot: (m, j, i) => (i ? (m.botones[0].activo ? 0 : hacia(j, lugar(18, i - 1))) : m.jugadores.slice(1).every((q) => q.x >= 18 * T)
+    { bot: (m, j, i) => (i ? (m.botones[0].activo ? 0 : hacia(j, lugar(12, i - 1))) : m.jugadores.slice(1).every((q) => q.x >= 12 * T)
       ? hacia(j, T + 2) : 0), hasta: (m) => m.plataformas[0].x === m.plataformas[0].hasta },
-    { bot: (_m, j, i) => (i ? hacia(j, lugar(37, i - 1)) : 0), hasta: (m) => m.jugadores.slice(1).every((j) => j.x > 37 * T) },
+    { bot: (_m, j, i) => (i ? hacia(j, lugar(31, i - 1)) : 0), hasta: (m) => m.jugadores.slice(1).every((j) => j.x > 31 * T) },
     { bot: (m, j, i) => {
       const p = m.plataformas[0], a = m.jugadores[0];
-      if (!i) return a.x > 17 * T + 4 ? (p.x === p.hasta ? DER : j.x < 20 * T ? DER : 0) : p.x === p.desde ? DER : hacia(j, 16 * T);
-      return i === m.jugadores.length - 1 && a.x >= 19 * T ? hacia(j, 43 * T + 2) : 0;
-    }, hasta: (m) => m.jugadores[0].x > 36 * T },
-    { bot: (m, j, i) => (j.y > 8 * T && j.x + j.w <= 50 * T && j.x + j.w > 49 * T && m.plataformas[1].y !== m.plataformas[1].desde ? 0
+      if (!i) return a.x > 11 * T + 4 ? (p.x === p.hasta ? DER : j.x < 14 * T ? DER : 0) : p.x === p.desde ? DER : hacia(j, 10 * T);
+      return i === m.jugadores.length - 1 && a.x >= 13 * T ? hacia(j, 37 * T + 2) : 0;
+    }, hasta: (m) => m.jugadores[0].x > 30 * T },
+    { bot: (m, j, i) => (j.y > 8 * T && j.x + j.w <= 44 * T && j.x + j.w > 43 * T && m.plataformas[1].y !== m.plataformas[1].desde ? 0
       : avanzar(m, j, i)), hasta: (m) => m.fase === 'victoria' }],
   '22-ventiladores': [...ventilador(10, 22, 19), fin],
-  // Cruzan en tandas y uno corre a apagar el cañón.
+  // Cruzan en tandas, uno alcanza la lámpara por la escalera y otro corre a apagar el cañón.
   '18-cruce-largo': [
-    { bot: (m, j, i) => cruzar(m, j, i), hasta: (m) => m.jugadores.every((j) => !j.muerto && j.x > 39 * T) && m.farol.de > 0 },
-    { bot: (m, j) => (j === [...m.jugadores].sort((a, b) => b.x - a.x)[0] ? llegar(m, j, 59 * T + 2) : 0), hasta: (m) => m.botones[0].activo }, fin],
+    { bot: (m, j, i) => cruzar(m, j, i), hasta: (m) => m.jugadores.every((j) => !j.muerto && j.x > 39 * T) },
+    escalar(52, (m) => m.farol.de >= 0),
+    { bot: (m, j) => (j === [...m.jugadores].sort((a, b) => b.x - a.x)[0] ? llegar(m, j, 71 * T + 2) : 0), hasta: (m) => m.botones[0].activo }, fin],
   // La mitad sube con el botón de abajo; uno pasa por los de arriba y suben los demás. En los otros dos pozos, igual.
   '65-relevo-de-aire': [
     { bot: (m, j, i) => (i < mitad(m) ? hacia(j, lugar(8, i)) : pies(j) > 6 * T ? hacia(j, 14 * T + 2 + (i - mitad(m)) % 3 * 13) : hacia(j, 20 * T + 3 - (m.jugadores.length - 1 - i) * 13)),

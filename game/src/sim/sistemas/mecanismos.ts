@@ -1,7 +1,7 @@
 // Botones y lo que activan: paredes, puentes, plataformas y ascensores. También los pisos frágiles.
-import { BAJA, CEDE, LENTO, PISO_AUSENTE, PISO_AVISO } from '../constantes';
+import { BAJA, LENTO, PISO_AUSENTE, PISO_AVISO } from '../constantes';
 import { peso, solapeX, toca } from '../geometria';
-import { cuerpos, moviles } from './choques';
+import { cuerpos, libre, moviles } from './choques';
 import { prende } from './cuerpo';
 import { correrDibujo } from './dibujo';
 import { moverX, moverY, pila, subir } from './movimiento';
@@ -70,10 +70,9 @@ function viajar(w: Mundo, p: Plataforma): void {
 
 function cargar(w: Mundo, a: Ascensor): void {
   a.hay = pila(w, a).filter((m) => m.tipo === 'jugador').reduce((t, m) => t + peso(m), 0);
-  if (a.cede) a.cede--;
-  if (a.hay >= a.pide || a.trabado || a.cede) { if (a.y > a.tope) subir(w, a); }
-  // Si hay algo debajo, sube un momento para dejarlo salir.
-  else if (a.y < a.base) { if (w.tick % BAJA) correrDibujo(w, a, 0, w.tick % BAJA / BAJA); else if (!moverY(w, a, 1)) a.cede = CEDE; }
+  if (a.hay >= a.pide || a.trabado) { if (a.y > a.tope) subir(w, a); }
+  // Si hay algo debajo se queda apoyado encima: quien se metió ahí queda encerrado.
+  else if (a.y < a.base && libre(w, a, 0, 1)) { if (w.tick % BAJA) correrDibujo(w, a, 0, w.tick % BAJA / BAJA); else moverY(w, a, 1); }
   if (a.traba && a.y === a.tope) a.trabado = true;
 }
 

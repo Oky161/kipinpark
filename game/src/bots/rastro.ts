@@ -22,6 +22,9 @@ const van = new WeakMap<Jugador, { c: Paso[]; k: number }>();
 export function vuela(m: Mundo, j: Jugador, e: Equipo): number | null {
   const x = m.portal.x + 2, pies = j.y + j.h;
   if (m.abierto && Math.abs(j.x - x) < 5 * T) return Math.abs(j.x - x) < 8 ? alPortal(m, j) : hacia(j, x);
+  // Sin más pozos hasta el portal ya no se vuela: camina, como en cualquier nivel.
+  const firme = (a: number) => { for (let q = a; q < x; q += T / 2) if (!e.suelo(m, q)) return false; return true; };
+  if (j.piso && j.x < x && firme(j.x)) return null;
   // Primero la que ya entró al portal, después la que va adelante.
   const [g] = m.jugadores.filter((q) => e.camino.get(q.id)?.length).sort((p, q) => +q.dentro - +p.dentro || q.x - p.x);
   if (!g) return null;

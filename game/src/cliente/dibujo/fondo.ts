@@ -6,7 +6,6 @@ import { CIELO, FILAS_CIELO } from './cuadro';
 import type { Imagenes } from './imagenes';
 import { FONDO, NUBE, pintarLomas, pintarNube, pintarRampa, pintarTerreno } from './piezas/fondo';
 import { pintarHongo, pintarLosa, pintarPasable } from './piezas/mecanismos';
-import { pintarProhibido } from './piezas/peligros';
 
 export class Fondo {
   private lomas: Phaser.GameObjects.TileSprite[] = [];
@@ -42,10 +41,8 @@ export class Fondo {
       const x = k * T, y = f * T, techo = '^S_'.includes(c) && cuelga(nivel, f, k);
       if (c === '=') poner(im.lienzo('losa', T, 8, pintarLosa), x, y);
       else if (c === '-') poner(im.lienzo('pasable', T, 8, pintarPasable), x, y);
-      else if (c === '_') {
-        poner(im.lienzo('prohibido', T, 6, pintarProhibido), x, techo ? y : y + 10, techo);
-        poner('calavera', x + 3, techo ? y + 8 : y);
-      } else if (c === '^') poner('espina', x, techo ? y - 1 : y + 7, techo);
+      else if (c === '_') poner('calavera', x + 3, techo ? y + 8 : y); // el botón se mueve: va en mecanismos.ts
+      else if (c === '^') poner('espina', x, techo ? y - 1 : y + 7, techo);
       else if (c === 'S') poner(im.lienzo('hongo', T, 10, pintarHongo), x, techo ? y : y + 6, techo);
     }));
   }

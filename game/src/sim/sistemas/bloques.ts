@@ -1,8 +1,10 @@
 // Las cajas: quién las empuja, con cuánta fuerza, y quién hace pie contra ellas.
 import { DER, IZQ } from '../teclas';
-import { ANCHO } from '../constantes';
+import { ANCHO, T } from '../constantes';
 import { peso } from '../geometria';
 import { bulto, libre } from './choques';
+import { cinta } from './cintas';
+import { correrDibujo } from './dibujo';
 import { caer } from './gravedad';
 import { asoma, moverX } from './movimiento';
 import { resbalon } from './rampas';
@@ -22,7 +24,12 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
     // Con margen: al avanzar en fila quedan huecos de un píxel o dos, y ahí no tienen que resbalarse.
     if (w.rampas.some((q) => q.resbala)) for (const s of [1, -1])
       for (const j of contacto(w, b, s, 4)) if (w.teclas(j) & (s > 0 ? DER : IZQ)) firmes.add(j);
-    if (b.hay >= b.pide && !libre(w, b, 0, b.s)) {
+    // Según lo que pesa, hay pasos en los que todavía no junta un píxel. Lo juntado se guarda: saliendo de una cinta el contacto se corta a cada rato.
+    const alcanza = b.hay >= b.pide;
+    if (alcanza) b.resto += ritmo(w, b);
+    const avanza = b.resto >= 1;
+    if (avanza) b.resto--;
+    if (avanza && !libre(w, b, 0, b.s)) {
       const s = Math.sign(a - c), tecla = s > 0 ? DER : IZQ;
       const [atras, frente] = s > 0 ? [der, izq] : [izq, der];
       if (a && c) for (const j of [...frente].reverse()) moverX(w, j, s);
@@ -30,11 +37,17 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
       if (moverX(w, b, s)) atras.forEach((j, i) => {
         if (!(w.teclas(j) & tecla) && quienes(w, b, atras.slice(i + 1), tecla).length) moverX(w, j, s);
       });
-    } else if (cae) moverX(w, b, cae); // baja sola si nadie la frena con el cuerpo
+    } else if (cae && avanza === alcanza) moverX(w, b, cae); // baja sola si nadie la frena con el cuerpo
+    // Entre píxel y píxel se dibuja avanzando parejo, con los que la empujan.
+    if (alcanza && b.resto && libre(w, b, b.lado, 0)) for (const m of [b, ...(b.lado > 0 ? der : izq).filter((j) => w.teclas(j) & (b.lado > 0 ? DER : IZQ))]) correrDibujo(w, m, b.lado * b.resto);
     caer(w, b);
   }
   return firmes;
 }
+
+/** Qué parte de lo que se camina avanza una caja. La que pide a varios y la que tiene dueño, entera; la que mueve cualquiera, según cuántas casillas mide y cuántos la empujan.
+ * Arriba de una cinta no pesa: ya la lleva o la frena la cinta. */
+const ritmo = (w: Mundo, b: Bloque): number => (b.pide > 1 || b.de || cinta(w, b) ? 1 : Math.min(1, (b.hay + 1) / (b.w * b.h / (T * T) + 2)));
 
 /** Los que se muestran empujando. En una cinta, o avanzando en fila, se despegan un píxel o dos a cada rato: con ese margen no titilan. */
 function quienesSeVen(w: Mundo, b: Bloque): number[] {

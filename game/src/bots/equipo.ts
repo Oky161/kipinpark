@@ -183,7 +183,7 @@ export class Equipo {
   }
   private cerca(j: Jugador, q: { x: number }): number { return Math.abs(j.x - q.x) * 10 + j.id; }
   /** ¿Hay piso abajo de alguien parado en `x`? */
-  private suelo(m: Mundo, x: number): boolean {
+  suelo(m: Mundo, x: number): boolean {
     // Un botón con calavera tampoco es lugar para pararse.
     if (m.prohibidos.some((p) => p.x < x + 20 && x - 6 < p.x + p.w)) return false;
     // Ni donde se prende un rayo.

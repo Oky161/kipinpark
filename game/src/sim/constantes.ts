@@ -10,8 +10,8 @@ export const GRAVEDAD = 0.165;
 export const SALTO = 2.95;
 /** Bichos y plataformas: cada cuántos pasos avanzan un píxel. */
 export const LENTO = 3;
-/** Lo mismo para un ascensor que baja: da tiempo a que salgan todos. */
-export const BAJA = 6;
+/** Lo mismo para un ascensor que baja: a un tercio de lo que sube. Más rápido, con ocho no llegan a bajarse todos. */
+export const BAJA = 3;
 /** Salto corto: al soltar la tecla subiendo, desde qué parte de la velocidad inicial se corta y cuánta queda.
  * Con un toque sube una casilla. */
 export const CORTE = { desde: 0.79, queda: 0.56 };
@@ -19,6 +19,8 @@ export const RESORTE = 5.95;
 export const CAIDA_MAX = 4;
 export const COYOTE = 8;
 export const BUFFER = 8;
+/** En cuántas partes viaja lo que queda de un botón con tiempo. */
+export const PARTES = 24;
 export const PISO_AVISO = 45;
 export const PISO_AUSENTE = 225;
 export const REBOTE = 2.82;
@@ -31,7 +33,6 @@ export const NIEBLA_ESPERA = 180;
 /** La que persigue: a más de `lejos` casillas del último va rápido, a menos de `cerca` va despacio, y en el medio, entre las dos. */
 export const PERSIGUE = { cerca: 4.5, lejos: 7.5, lento: 0.9, rapido: 6 };
 export const REAPARECE = 60;
-export const CEDE = 90;
 export const CAMARA_ESPERA = 180;
 /** La cámara que avanza se apura si están todos a menos de `borde` píxeles de su borde derecho. `tope`: casillas por segundo, menos de lo que se camina.
  * `sube` y `baja`: en cuántos pasos llega a ese tope y vuelve a lo normal. */

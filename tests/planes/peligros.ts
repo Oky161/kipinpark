@@ -99,7 +99,7 @@ const planes: Planes = {
     escalar(29, (m) => !m.semillas.some((q) => q.y < 8 * T), { meta: 30 * T + 2, junta: true }), fin]),
   '20-gomosos-y-erizos': [...acompanan([{ bot: saltarBicho(13, 19, true), hasta: (m) => m.jugadores.every((j) => j.x > 19 * T) }], 14, 8),
     ...acompanan([{ bot: (m, j, i) => (j.x < 28 * T && j.y < 8 * T ? ir(m, j, 1) : j.x > 44 * T && j.y < 8.6 * T ? DER : saltarBicho(33, 44, false)(m, j, i)),
-      hasta: (m) => m.jugadores.every((j) => j.x > 44 * T) }], 14, 29), fin],
+      hasta: (m) => m.jugadores.every((j) => j.x > 44 * T) }], 14, 29), escalar(57, (m) => m.farol.de >= 0, { lejos: true }), fin],
   '33-no-tocar': acompanan([{ bot: (m, j, i) => (i < Math.floor(m.jugadores.length / 2) ? 0 : j.x < 11 * T ? ir(m, j, 1) : DER),
     hasta: (m) => m.compuertas[0].abierta },
     // Los que empujaron esperan a los demás antes de las calaveras de la salida.

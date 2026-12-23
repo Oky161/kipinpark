@@ -1,7 +1,8 @@
 // Mecanismos: cintas, puentes, plataformas, compuertas, botones, cajas, ascensores, pisos frágiles y marcos de tamaño.
-import { CINTAS, jefeDe, T } from '../../sim/mundo';
+import { CINTAS, cuelga, jefeDe, Nivel, PARTES, T } from '../../sim/mundo';
 import { pintarLengua } from './piezas/jefes-finales';
 import { Cuadro, hastaElCielo } from './cuadro';
+import { pintarProhibido } from './piezas/peligros';
 import { adentro, barra, flotando, parados, Suaves } from './marcas';
 import { altoDeTapa, pintarAscensor, pintarBase, pintarCajon, pintarCinta, pintarCompuerta, pintarMarco, pintarPiso,
   pintarPlataforma, pintarPuente, pintarTapa, pintarTrozo, PUNTO, TAPA, trozo } from './piezas/mecanismos';
@@ -36,12 +37,10 @@ export function cintas({ im, g, ahora, camara }: Cuadro, cuales: ReturnType<type
 }
 
 export function puentes(c: Cuadro): void {
-  const { f, im, camara } = c;
+  const { f, im } = c;
   for (const p of f.puentes) {
-    if (p.queda) { // en el medio del puente, o en la parte que se ve
-      const v = camara.worldView, medio = Math.max(v.x + 16, Math.min(v.right - 16, p.x + p.w / 2));
-      barra(c, Math.max(p.x + 13, Math.min(p.x + p.w - 13, medio)), p.y - 34, p.queda);
-    }
+    // Quieta en el medio del puente, se vea o no.
+    if (p.queda) barra(c, p.x + p.w / 2, p.y - 34, p.queda / PARTES);
     im.pieza(`puente-${p.firme}`, p.w, p.h, () => pintarPuente(p.firme), p.x, p.y).setAlpha(p.firme ? 1 : 0.55);
   }
 }
@@ -74,7 +73,7 @@ export function compuertas(c: Cuadro): void {
   for (const q of c.f.compuertas) {
     const d = hastaElCielo(q);
     c.im.pieza('compuerta', d.w, d.h, () => pintarCompuerta, d.x, d.y).setAlpha(d.abierta ? 0.18 : 1);
-    if (d.queda) barra(c, d.x + d.w / 2, d.y + d.h - 34, d.queda);
+    if (d.queda) barra(c, d.x + d.w / 2, d.y + d.h - 34, d.queda / PARTES);
   }
 }
 
@@ -96,6 +95,17 @@ export function botones(c: Cuadro, suaves: Suaves): void {
     const hacia = (d: number, largo: number) => (b.techo ? y + 12 - d - largo : y + d);
     g.fillRect(x + 5, hacia(14, 3), 2, 3);
     for (let k = 0; k < 4; k++) g.fillRect(x + 2 + k, hacia(17 + k, 1), 8 - k * 2, 1);
+  });
+}
+
+export const prohibidosDe = (nivel: Nivel) => nivel.mapa.flatMap((fila, f) => [...fila].flatMap((c, k) => (c === '_' ? [{ x: k * T, y: f * T, techo: cuelga(nivel, f, k) }] : [])));
+/** Los de calavera: la tapa baja cuando los toca alguien o una caja, y así queda mientras se ve la derrota. */
+export function prohibidos({ f, im }: Cuadro, cuales: ReturnType<typeof prohibidosDe>, suaves: Suaves): void {
+  cuales.forEach(({ x, y, techo }, i) => {
+    const pisan = f.fase === 'derrota' && [...f.js, ...f.bloques].some((q) => q.x < x + T - 1 && x + 1 < q.x + q.w && (techo ? q.y < y + 5 && q.y + q.h > y : q.y + q.h > y + 11 && q.y < y + T));
+    const alto = suaves.ir(`prohibido${i}`, pisan ? 0.3 : 1, 45), pie = techo ? y : y + T;
+    im.pieza('prohibido-tapa', T, 6, () => pintarProhibido('tapa'), x, techo ? pie + 1 : pie - 1).setOrigin(0, techo ? 0 : 5 / 6).setScale(1, alto).setFlipY(techo);
+    im.pieza('prohibido-base', T, 6, () => pintarProhibido('base'), x, techo ? pie : pie - 6).setFlipY(techo);
   });
 }
 

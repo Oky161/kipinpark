@@ -30,7 +30,7 @@ import type {
 } from './tipos';
 
 export { ACCION, BAJAR, DER, IZQ, SALTAR, TECLAS } from './teclas';
-export { ALTO, ANCHO, ANCHO_VISTA, CINTAS, MUESTRAS, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
+export { ALTO, ANCHO, ANCHO_VISTA, CINTAS, MUESTRAS, PARTES, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 export { acostado } from './geometria';
 export { altoDeEscalera, crecer, enFase, jefeDe } from './fases';
 export { alcanza } from './sistemas/camara';
@@ -155,7 +155,7 @@ export class Mundo {
   /** De qué lados frenó el borde a alguien en este paso, como en la foto. */
   borde = 0;
   /** Cuánto hace que alguien tira del borde y dónde estaba la otra punta; `cede`: aflojó, hasta que se junten. */
-  tiron = { t: 0, ancla: 0, cede: false };
+  tiron = { t: 0, atras: 0, adelante: 0, cede: false, lado: 0 };
   mandos: Foto['mandos'] = [];
   /** Con un personaje o un vehículo para todos, qué teclas maneja cada uno. */
   reparto = new Map<number, number>();

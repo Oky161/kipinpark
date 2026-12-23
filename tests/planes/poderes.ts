@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Poderes".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { acompanan, alPortal, avanzar, encima, Etapa, fin, hacia, ir, llegar, lugar, montar, pasar, Planes, pulso } from '../bots';
+import { acompanan, alPortal, avanzar, encima, Etapa, fin, hacia, ir, llegar, lugar, montar, pasar, Planes, pulso, escalar } from '../bots';
 
 /** Sube de a un escalón: `[x, y]` de cada uno, de abajo para arriba, en casillas. */
 const subirPor = (m: Mundo, j: Jugador, pasos: number[][]): number => {
@@ -116,7 +116,8 @@ const planes: Planes = {
     if (j !== e) return e.x < 22 * T - 2 || j.x >= x ? 0 : j.x > 16 * T ? DER : ir(m, j, 1);
     return j.x >= 22 * T && j.x < 23 * T && m.jugadores.some((q, k) => q.x < x - (n - 1 - k) * 13 - 6) ? 0 : j.x < 16 * T ? ir(m, j, 1) : hacia(j, 39 * T + 2);
   },
-    hasta: (m) => m.botones[0].activo && !m.tiros.length }, fin],
+    hasta: (m) => m.botones[0].activo && !m.tiros.length },
+    { bot: (m, j, i) => (j.x > (50 - i) * T ? 0 : ir(m, j, 1)), hasta: (m) => m.jugadores.every((j) => j.x > 42 * T && j.piso) }, escalar(54, (m) => m.farol.de >= 0, { lejos: true }), fin],
   // Crecen más allá de la caja y vuelven a empujarla.
   '26-chicos-y-grandes': [
     { bot: (m, j, i) => (j.w === 20 ? (j.x < 48.5 * T + i * 21 ? DER : 0) : j.x > 44 * T ? hacia(j, 43 * T) : j.w === 7 && m.jugadores.some((q) => q !== j && q.w === 7 && q.x > j.x && q.x - j.x < 14) ? 0 : ir(m, j, 1)),

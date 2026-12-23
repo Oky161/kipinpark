@@ -98,12 +98,12 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
     case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: false }); break;
     case 'bloque': {
       const pide = escalar(o.empuje, n), ancho = o.entera ? z.w : Math.min(z.w, anchoDeCaja(pide));
-      w.bloques.push({ ...z, x: z.x + (z.w - ancho) / 2, w: ancho, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, pide, hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0 });
+      w.bloques.push({ ...z, x: z.x + (z.w - ancho) / 2, w: ancho, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, resto: 0, pide, hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0 });
       break;
     }
     case 'ascensor':
       w.ascensores.push({ ...z, h: 8, tipo: 'ascensor', base: z.y, tope: z.y - o.sube * T,
-        pide: escalar(o.carga, n), hay: 0, traba: !!o.traba, trabado: false, cede: 0 });
+        pide: escalar(o.carga, n), hay: 0, traba: !!o.traba, trabado: false });
       break;
     case 'puente': w.puentes.push({ ...z, h: 8, canal: o.canal, firme: false }); break;
     case 'plataforma': {

@@ -40,7 +40,7 @@ export const sube: Tramo = (m, j, e) => {
     return DER | (a.y > a.tope && !tapa && j.x + j.w > fin - 6 ? pulso(m, SALTAR) : 0);
   }
   // Ya se bajó: les hace lugar a los que faltan.
-  if (j.x + j.w <= fin || pies(j) > a.tope) return null;
+  if (j.x + j.w <= fin || pies(j) > a.tope + 2 * T) return null;
   const fila = vivos.filter((q) => q !== j && q.x < fin + 8 * T && (q.x > j.x || (q.x === j.x && q.id < j.id))).length;
   return hacia(j, fin + 7 * T - fila * 13);
 };
@@ -160,10 +160,23 @@ export const bichos: Tramo = (m, j, e) => {
   return null;
 };
 
-/** Mientras tira el cañón se queda antes del escudo, que es de la persona. */
+/** Mientras tira el cañón se queda antes del escudo, que es de la persona; cuando ella lo lleva, van en fila atrás, pegados: es ahí donde no llegan los tiros. */
 export const detras: Tramo = (m, j, e) => {
   const k = m.canones[0], x = (m.nivel.mapa.find((f) => f.includes(')'))!.indexOf(')') - 1.5) * T;
-  return (k.apagado && !m.tiros.length) || j.x > x + 4 * T ? null : e.seguir(m, j, 0, x, Math.min(previa(m), x));
+  const lleva = e.gente(m).find((g) => m.escudos.some((q) => q.de === g.id));
+  if (k.apagado && !m.tiros.length) return null;
+  if (lleva && lleva.x > x) {
+    if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
+    const fila = e.suyos(m).sort((p, q) => q.x - p.x || p.id - q.id).indexOf(j), meta = lleva.x - 14 - fila * 13;
+    return j.x > lleva.x - 12 ? IZQ : meta - j.x > 40 ? e.pasar(m, j, meta) : hacia(j, meta, 3);
+  }
+  return j.x > x + 4 * T ? null : e.seguir(m, j, 0, x, Math.min(previa(m), x));
+};
+
+/** Mientras tira el cañón espera en la casilla `espera`, antes de lo que haya que saltar: un tiro o unas espinas reinician a todos. Cruza la persona. `hasta`: desde dónde ya no vuelve. */
+export const cubierto = (espera: number, hasta: number): Tramo => (m, j, e) => {
+  const k = m.canones[0], x = espera * T;
+  return (k.apagado && !m.tiros.length) || j.x > hasta * T || j.x < x - 12 * T || !e.gente(m).some((q) => q.x > x - 12 * T) ? null : e.seguir(m, j, 0, x, x);
 };
 
 const suyas = new WeakMap<Jugador, Pelota>();

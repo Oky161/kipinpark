@@ -178,7 +178,7 @@ Tomadas el 2026-12-23, después de probar la 1.11.5. Donde contradicen a una de 
 | "El tragón" | Se apura cuando está lejos y afloja cerca, siempre a la vista, con la cara fija. Dos paradas para resolver con él encima |
 | Una sola IA para los bots | Un cerebro común que lea el mapa, después de estos cambios y antes de sumar más niveles con bots |
 
-Detalles resueltos al implementarlas, a revisar jugando: la cámara que avanza sola no deja atrás un botón que todavía hace falta; el ascensor baja al doble de lento de lo que sube, para que salgan todos; con más de cuatro grupos cada turno se acorta hasta el 60 %; "Botón de caja" tiene una pared colgante, porque quien se caía del ascensor trabado no podía volver; y los relojes suman 15 segundos en vez de 10.
+Detalles resueltos al implementarlas, a revisar jugando: la cámara que avanza sola no deja atrás un botón que todavía hace falta; el ascensor baja a un tercio de lo que sube, para que salgan todos (1.12.4); con más de cuatro grupos cada turno se acorta hasta el 60 %; "Botón de caja" tiene una pared colgante, porque quien se caía del ascensor trabado no podía volver; y los relojes suman 15 segundos en vez de 10.
 
 Tomadas el 2026-12-23, después de probar la 1.12.0. Donde contradicen a una de arriba, valen estas.
 
@@ -203,7 +203,13 @@ Tomadas el 2026-12-23, al probar la 1.12.2 con bots hasta el 3-1. Valen para tod
 | Tamaño de las cajas | Según cuántos la tienen que mover: el ancho crece poco, para que una caja baja no quede larga. Es alta solo donde el nivel necesita que haga de escalera |
 | Cuántos faltan | Un solo formato: una cara por cada uno que hace falta, apagada hasta que está y después de su color. Adentro de la pieza donde entra (cajas y ascensores); flotando en botones, dianas, jefes, pelotas y vehículo. Sin números |
 | Tiempo que queda | Una barra, igual en el ejemplo y en el juego: puentes, compuertas y el reloj de cada uno |
-| Botones | Bajan en proporción a cuántos los pisan |
+| Botones | Bajan en proporción a cuántos los pisan. El de la calavera también se hunde |
+| Peso de las cajas | Hay dos tipos: las que piden a varios y las que mueve cualquiera. Estas, según su tamaño y cuántos empujan, van más rápido o más lento |
+| Alguien debajo del ascensor | Queda encerrado; el ascensor no sube para dejarlo salir |
+| Barra de tiempo | No se mueve de su lugar aunque alguien no la vea |
+| Ningún nivel se pasa solo | Uno sin ayuda no tiene que poder abrir el portal. Se prueba con `node tools/solo.js` |
+| Lámpara alta | Norma general: la lámpara va a una altura que crece con la cantidad de jugadores, para que haga falta una torre |
+| Al salir de un nivel | El selector de la sala queda en ese nivel |
 | Pisos que caen | Se rompen en pedazos, y los pedazos suben y encajan cuando vuelven |
 | Puerta con semillas | Cerrada con un portón de madera que tiene un hueco por semilla. Con la última se abre, con animación y sonido, y queda oscura hasta que llega la lámpara |
 | Entrar y salir de la puerta | El tuki se achica girando hacia el medio, y al salir, al revés |
@@ -372,3 +378,6 @@ Tomadas el 2026-12-23, al probar la 1.12.2 con bots hasta el 3-1. Valen para tod
 - Los rayos de "Desde abajo" y "Todo junto" ahora bajan del cielo. Los de "Vuelo rasante" y "Doble cara" conservan su lugar y se agarran con un caño del techo o del suelo.
 - Con más de 12 semillas los huecos no entran en el portón: va una barra.
 - El puntaje de los duelos sigue siendo un número.
+- Lámpara alta en 1.12.4: "Cruce largo" (pasó del pozo a piso firme), "Gomosos y erizos", "Escudo", "Ladrillos", "Una para cada uno", "Con alas" y "Cada uno a su puesto". En "La caja sirve dos veces" subió una casilla: se agarraba saltando desde la caja.
+- Botón para todos antes del portal en 1.12.4, porque ahí la lámpara alta no frena a uno solo: "Aleteo", "Botas y guantes", "El imán", "Todos de cabeza" y "El aire es gratis". Los niveles de "Sin ayuda" quedan como estaban.
+- Quien sostiene un botón no cuenta para el borde de la cámara: los demás pueden seguir sin él. Si tiran las dos puntas a la vez, el borde también afloja.

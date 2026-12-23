@@ -127,8 +127,8 @@ export const sube = (m: Mundo, j: Jugador, x: number, arriba: number): number =>
   if (!j.piso) return pies(j) > (arriba + 5) * T + 1 ? 0 : j.dir < 0 && fila <= arriba + 5 ? IZQ : DER;
   if (fila > arriba + 5) return hacia(j, x * T + 6) || pulso(m, SALTAR);
   if (fila <= arriba + 1) return DER | (j.x > (x + 1) * T ? pulso(m, SALTAR) : 0);
-  // Cruza recién apagado, para que alcance el tiempo.
-  return hacia(j, derecha ? medio + T : medio - j.w, 3) || (m.tick % (r.prendido + r.apagado) > r.apagado - 70 ? 0 : (derecha ? IZQ : DER) | pulso(m, SALTAR));
+  // Cruza recién apagado, para que alcance el tiempo. Camina y salta en el mismo paso: si no, se corre, vuelve a acomodarse y no salta nunca.
+  return hacia(j, derecha ? medio + T : medio - j.w, 3) || (m.tick % (r.prendido + r.apagado) > r.apagado - 70 ? 0 : pulso(m, (derecha ? IZQ : DER) | SALTAR));
 };
 /** Suben detrás de una persona, dos escalones más abajo: cada uno arranca cuando el de adelante ya dejó lugar. */
 export const repisa = (x: number, borde: number, arriba: number): Tramo => (m, j, e) => {

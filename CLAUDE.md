@@ -41,10 +41,12 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 - Comandos, desde `game/`: `npm start` (puerto 8080), `npm test`, `npm run check`. `npm test -- 44-botas` corre lo que tenga ese texto; `--parte=1/4`, una de cuatro partes, para correrlas a la vez.
 - `node tools/tiempos.js`, desde la raíz: corre los bots y escribe `levels/tiempos.json`, de donde salen las medallas.
 - `node tools/medir.js`, desde la raíz: milisegundos por paso y por foto de cada nivel.
+- `node tools/solo.js`, desde la raíz: busca si uno solo, con el otro quieto, puede pasar un nivel; `--segundos=45` busca más y `--parte=1/8` reparte.
 - `node tools/capturas.js`, desde la raíz: compara lo que se ve y se oye entre dos copias del proyecto, píxel por píxel, con Chrome sin ventana; `--medir`, milisegundos por cuadro de dibujo. Cómo se usa, en su encabezado.
 - Node 14: no subir esbuild, typescript ni phaser sin revisar compatibilidad.
 
 ## Niveles
 - Formato en `docs/niveles.md`. `levels/orden.json` agrupa los de campaña en mundos, por dificultad.
+- Ningún nivel de campaña se tiene que poder pasar solo (`node tools/solo.js`), y la lámpara va alta, con `crece`, para que haga falta una torre. Para crear uno, el skill `crear-nivel`.
 - Con `modo` (`sinfin` o `duelo`) quedan fuera de la campaña; se prueban aparte.
 - Cada nivel nuevo de campaña necesita su plan de bots en `tests/planes/<mundo>.ts`, completarse con 2, 3, 5 y 8 jugadores y su tiempo de medalla (`node tools/tiempos.js`). Sin plan o sin tiempo, la prueba falla.

@@ -170,13 +170,23 @@ Object.assign(MEZCLAS, { '20-gomosos-y-erizos': COMUNES.filter(([n]) => n < 4), 
 Object.assign(MEZCLAS, {
   '03-subida-completa': COMUNES.filter(([n, b]) => n < 2 || (n < 4 && n + b < 7)), '04-pisos-timidos': COMUNES.filter(([n, b]) => n < 3 && n + b < 7),
   '06-puente-apurado': COMUNES.filter(([n]) => n < 3), '10-el-transbordador': COMUNES.filter(([n]) => n < 4),
-  '17-puntos-de-control': COMUNES.filter(([n]) => n < 4), '32-pelota': COMUNES.filter(([n, b]) => n < 2 || n + b < 4), '36-una-para-cada-uno': COMUNES.filter(([n]) => n < 4), '40-un-reloj-cada-uno': COMUNES.filter(([n]) => n < 4),
+  '17-puntos-de-control': COMUNES.filter(([n]) => n < 4), '18-cruce-largo': POCAS, '32-pelota': COMUNES.filter(([n, b]) => n < 2 || n + b < 4), '36-una-para-cada-uno': COMUNES.filter(([n]) => n < 4), '40-un-reloj-cada-uno': COMUNES.filter(([n]) => n < 4),
 });
 /** Una persona y `n` bots en un nivel, para mirar algo puntual. */
 const conBots = (id: string, n: number) => {
   const ids = Array.from({ length: n + 1 }, (_, i) => i + 1), m = new Mundo(enOrden().find((q) => q.id === id)!, ids), c = new Cerebro(id, ids.slice(1));
   return { m, yo: m.jugadores[0], paso: (teclas: number) => { const e = new Map([[1, teclas]]); c.pensar(m, e).forEach((v, k) => e.set(k, v)); m.paso(e); } };
 };
+prueba('los bots siguen a la persona: el borde de la cámara no la frena', () => {
+  const frenada = (id: string, n: number) => {
+    let pasos = 0;
+    const r = jugar(enOrden().find((q) => q.id === id)!, id, Object.values(PERSONAS[id])[0], 1, n, 1, 60 * 120, 2, (m) => { if (m.tiron.lado & 2 && m.jugadores[0].x === Math.max(...m.jugadores.map((j) => j.x))) pasos++; });
+    assert(r.gano, `${id} con ${n}: no terminaron`);
+    return pasos;
+  };
+  for (const n of [1, 3, 5]) assert(frenada('23-escudo', n) < 60, `el escudo con ${n} bots`);
+  for (const n of [1, 3, 5]) assert(frenada('38-desde-abajo', n) < 60 * 25, `desde abajo con ${n} bots`);
+});
 prueba('con una persona parada encima en el ascensor, el bot se queda quieto', () => {
   for (const n of [1, 2, 5]) {
     const { m, yo, paso } = conBots('03-subida-completa', n), a = m.ascensores[0], abajo = m.jugadores[1];
@@ -345,7 +355,7 @@ prueba('en Ascensor los bots salen con la persona y, si queda abajo, vuelven a b
 prueba('en Plataforma con botón el bot no manda la plataforma vacía', () => {
   const { m, yo, bot, seguir } = partida('10-el-transbordador', 1), p = m.plataformas[0];
   let vacia = 0;
-  assert(seguir(3600, () => { if (p.x !== p.desde && yo.x < 18 * T - 8 && bot.x < 18 * T - 8 && m.botones[0].activo) vacia++; return m.tick < 600 ? 0 : p.x === p.hasta || yo.x < p.x + 60 ? DER : 0; }, () => yo.x >= 36 * T), 'no la cruza');
+  assert(seguir(3600, () => { if (p.x !== p.desde && yo.x < 12 * T - 8 && bot.x < 12 * T - 8 && m.botones[0].activo) vacia++; return m.tick < 600 ? 0 : p.x === p.hasta || yo.x < p.x + 60 ? DER : 0; }, () => yo.x >= 30 * T), 'no la cruza');
   assert.strictEqual(vacia, 0);
 });
 prueba('en El imán los bots no lo agarran antes que la persona, y aprietan el último botón', () => {

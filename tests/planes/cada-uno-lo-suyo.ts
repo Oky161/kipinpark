@@ -81,7 +81,7 @@ const planes: Planes = {
       if (j !== a) return 0;
       if (j.x < 42 * T) return pasar(m, j, 42.5 * T);
       return j.x > 57 * T && j.piso ? hacia(j, 58 * T + 6) : DER | (j.piso ? (j.x > 43.3 * T ? pulso(m, SALTAR) : 0) : SALTAR);
-    }, hasta: (m) => m.botones[1].activo }, fin]),
+    }, hasta: (m) => m.botones[1].activo }, escalar(72, (m) => m.farol.de >= 0, { lejos: true }), fin]),
   '47-cada-uno-lo-suyo': acompanan([
     { bot: (m, j, i) => { // las botas sostienen la pared desde arriba y el casco pasa
       const n = m.jugadores.length, casco = n > 4 ? n - 3 : n - 2;

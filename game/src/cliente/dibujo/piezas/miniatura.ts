@@ -65,7 +65,7 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
     if (c in CINTAS) { en(pintarCinta, x, y, T, 7); for (const k of [0, PUNTO.cada]) r(g, hex(PUNTO.color), x + k, y + 2, PUNTO.lado, PUNTO.lado); }
     else if (c === '^') en((h) => pintarEn(h, SUELTOS.espina, 0, 0), x, techo ? y : y + 8, T, 8, false, techo);
     else if (c === 'S') en(pintarHongo, x, techo ? y : y + 6, T, 10, false, techo);
-    else if (c === '_') { en(pintarProhibido, x, techo ? y : y + 10, T, 6, false, techo); suelto('calavera', x + 3, techo ? y + 8 : y); }
+    else if (c === '_') { en(pintarProhibido(), x, techo ? y : y + 10, T, 6, false, techo); suelto('calavera', x + 3, techo ? y + 8 : y); }
     else if (c === '=') en(pintarLosa, x, y, T, 8);
     else if (c === '-') en(pintarPasable, x, y, T, 8);
     else if (c === '!' && mapa[a + 1]?.[b] !== '!') en(pintarBandera(-1, 0), x, y - 6, T, 22);

@@ -149,7 +149,7 @@ async function menus(nav, tam, guardar) {
     const otro = await abrir(`?sala=${sala.toLowerCase()}`);
     await otro.correr("document.getElementById('entrada').value = 'ABC234'"); guardar(nombre('codigo-link'), await otro.foto());
     await otro.correr(`document.getElementById('entrada').value = '${sala}'; document.getElementById('nombre').value = 'Beto'`);
-    await clic(otro, '#entrar'); await otro.esperar("document.body.dataset.pantalla === 'sala'"); await host.esperar("document.querySelectorAll('#gente li').length === 2");
+    await clic(otro, '#entrar'); await otro.esperar("document.body.dataset.pantalla === 'sala'"); await host.esperar("document.querySelectorAll('#gente li:not(#lugar)').length === 2");
     await host.correr(tapar); guardar(nombre('sala-host'), await host.foto());
     await otro.esperar("document.querySelector('#vista h2').textContent.startsWith('1-3')"); await otro.correr(tapar); guardar(nombre('sala-invitado'), await otro.foto());
     await otro.correr("document.querySelectorAll('#colores button')[4].click()"); await host.esperar("document.querySelectorAll('#colores button')[4].disabled");
@@ -193,7 +193,7 @@ async function abrirNiveles(nav, tam) {
   return { t, cerrar: () => { servidor.close(); return t.cerrar(); } };
 }
 /** Los casos se reparten siempre en las mismas partes, para correrlas a la vez. */
-const PARTES = 6, vistos = {};
+const PARTES = Number(process.env.PARTES || 6), vistos = {};
 async function capturarNiveles(nav, tam, guardar, parte) {
   const { t, cerrar } = await abrirNiveles(nav, tam), casos = await t.correr('casos');
   const sacar = async (js) => {

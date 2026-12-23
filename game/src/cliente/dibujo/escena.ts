@@ -17,7 +17,7 @@ import { flecha, jefe, pases } from './jefe';
 import { Juntadas } from './juntadas';
 import { carteles, cartelesDe } from './carteles';
 import { Suaves } from './marcas';
-import { ascensores, botones, cajas, cintas, cintasDe, compuertas, pisos, plataformas, puentes, tamanos } from './mecanismos';
+import { ascensores, botones, cajas, cintas, cintasDe, compuertas, pisos, plataformas, prohibidos, prohibidosDe, puentes, tamanos } from './mecanismos';
 import { banderines, escudos, poderes, portal, postasDe, relojes, semillas } from './objetos';
 import { Niebla, Oscuridad } from './oscuridad';
 import { bichos, canones, fantasmas, rayos, rocas } from './peligros';
@@ -48,6 +48,7 @@ export class Escena extends Phaser.Scene {
   private cuadros: number[] = [];
   private carteles: ReturnType<typeof cartelesDe> = [];
   private cintas: ReturnType<typeof cintasDe> = [];
+  private prohibidos: ReturnType<typeof prohibidosDe> = [];
   private postas: ReturnType<typeof postasDe> = [];
 
   // Todo lo que sigue se crea al arrancar Phaser.
@@ -121,6 +122,7 @@ export class Escena extends Phaser.Scene {
     this.cintas = cintasDe(this.visto.mapa);
     this.postas = postasDe(this.visto.mapa);
     this.carteles = cartelesDe(this.visto);
+    this.prohibidos = prohibidosDe(this.visto);
   }
 
   /** Cuadros por segundo de los últimos segundos; 0 si todavía no hay ninguno. */
@@ -198,6 +200,7 @@ export class Escena extends Phaser.Scene {
     semillas(c);
     compuertas(c);
     botones(c, this.suaves);
+    prohibidos(c, this.prohibidos, this.suaves);
     cajas(c);
     ascensores(c);
     pisos(c);

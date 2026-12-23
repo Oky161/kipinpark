@@ -81,13 +81,20 @@ const soltar = (da: string): Pintor => ({ t: hora, tuki, cosa }) => {
   return [t > 700 && t < 1100];
 };
 const agarrar: Pintor = ({ t: hora, tuki, bloque }) => {
-  const t = hora % 3800, sale = entre(t, 400, 700), trae = entre(t, 700, 1100), lanza = entre(t, 2000, 2600);
-  tuki(-20, 0, 'quieto');
-  // El brote sale, lo trae a la cabeza y después lo lanza lejos.
-  if (sale > 0 && trae < 1) { const l = 30 * sale * (1 - trae); bloque(-14, 7, l, 2, 0x6fcf6a); bloque(-15 + l, 5, 3, 6, 0x6fcf6a); }
-  if (lanza > 0) tuki(-20 + 40 * lanza, 16 * (1 - lanza) + arco(lanza, 12), lanza < 1 ? 'aire' : 'quieto', { otro: true, izq: true });
-  else tuki(20 - 40 * trae, 16 * trae, 'quieto', { otro: true, izq: true, k: 1 - 0.4 * trae });
-  return [(t > 350 && t < 700) || (t > 1900 && t < 2250)];
+  const t = hora % 4000, sale = entre(t, 500, 850), trae = entre(t, 850, 1250), lanza = entre(t, 2300, 2900), yo = -20, lejos = 38, largo = lejos * sale * (1 - trae);
+  tuki(yo, 0, 'quieto');
+  // Igual que en la partida: el tallo sale de la cabeza, se dobla hacia adelante y cierra las hojas sobre quien trae.
+  if (largo > 6) {
+    const fin = largo - (trae ? 7 : 0), abre = trae ? 5 : 3, x = yo + fin;
+    for (let i = 0; i <= 26; i++) { const k = i / 26; bloque(yo + fin * k * k - 1, 14 + 5 * Math.sin(Math.PI * Math.min(1, k * 1.2)) - 6 * k * k, 2, 2, 0x3d8f56, 1); }
+    for (const s of [-1, 1]) { bloque(x - 1, 8 + s * abre, 3, 3, 0x6fcf6a, 1); bloque(x + 1, 8 + s * (abre + 1), 4, 2, 0x6fcf6a, 1); }
+    bloque(x - 1, 9 - abre, 2, abre * 2, 0x6fcf6a, 1);
+  }
+  // Lo guarda chiquito arriba de la cabeza y, con otro toque, lo lanza lejos.
+  if (lanza > 0) tuki(yo + 42 * lanza, 15 * (1 - lanza) + arco(lanza, 14), lanza < 1 ? 'aire' : 'quieto', { otro: true, izq: true, k: Math.min(1, 0.6 + lanza) });
+  else if (trae < 1) tuki(yo + lejos * (1 - trae), 5 * trae, trae ? 'aire' : 'quieto', { otro: true, izq: true, k: 1 - 0.4 * trae });
+  else tuki(yo, 15, 'quieto', { otro: true, izq: true, k: 0.6 });
+  return [(t > 450 && t < 800) || (t > 2200 && t < 2550)];
 };
 const girar = (todos: boolean): Pintor => ({ t: hora, tuki, bloque }) => {
   const t = hora % 3200, alto = ESCENA - 3, sube = entre(t, 500, 900), baja = entre(t, 2100, 2500), k = sube * sube - baja * baja;
@@ -269,10 +276,15 @@ export const MECANICAS: Record<Muestra, Pintor> = {
     e.tuki(-4 + 26 * k, 2, anda(k) ? camina(t) : 'quieto', { otro: true });
   },
   turnos: (e) => {
-    const t = e.t % 4000, uno = t < 2000, k = entre(t % 2000, 150, 1700);
-    barra(e, uno ? -16 : 16, 24, 1 - (t % 2000) / 2000, uno ? VERDE : OCRE, 20);
-    e.tuki(uno ? -24 + 16 * k : -8, 0, uno ? (anda(k) ? camina(t) : 'quieto') : 'dormido');
-    e.tuki(uno ? 8 : 8 + 16 * k, 0, uno ? 'dormido' : anda(k) ? camina(t) : 'quieto', { otro: true });
+    const t = e.t % 6000, uno = t < 3000, pasa = (t % 3000) / 3000, k = entre(t % 3000, 300, 2500), queda = 1 - pasa;
+    // Arriba, lo mismo que en el cartel de la partida: quién juega, con el fondo claro, y la barra de lo que le queda.
+    for (const [x, juega, otro] of [[-11, uno, false], [11, !uno, true]] as const) {
+      e.bloque(x - 10, 21, 20, 21, 0x2d2a4a, juega ? 1 : 0.6); e.bloque(x - 9, 27, 18, 14, juega ? 0xffffff : 0x3a3358, juega ? 1.2 : 0.6);
+      if (juega) e.bloque(x - 9, 22, Math.ceil(18 * queda), 4, queda > 0.25 ? 0x6fcf6a : ROJO, 1.2);
+      e.tuki(x, 28, 'quieto', { otro, k: 0.8, alfa: juega ? 1.6 : 0.5 });
+    }
+    e.tuki(uno ? -26 + 16 * k : -10, 0, uno ? (anda(k) ? camina(t) : 'quieto') : 'dormido', { alfa: uno ? 1 : 0.7 });
+    e.tuki(uno ? 8 : 8 + 16 * k, 0, uno ? 'dormido' : anda(k) ? camina(t) : 'quieto', { otro: true, alfa: uno ? 0.7 : 1 });
   },
   gomoso: (e) => {
     // Desde el piso no llega; rebotando en el gomoso, sí.
@@ -292,7 +304,7 @@ export const MECANICAS: Record<Muestra, Pintor> = {
   },
   prohibido: (e) => {
     const t = e.t % 2400, va = entre(t, 100, 500), k = entre(t, 500, 1200);
-    e.pieza('prohibido', 16, 6, () => pintarProhibido, 2, 0); e.cosa('calavera', 2, 7);
+    e.pieza('prohibido', 16, 6, () => pintarProhibido(), 2, 0); e.cosa('calavera', 2, 7);
     e.tuki(-28 + 12 * va + 36 * k, arco(k, 24), anda(k) ? 'aire' : anda(va) ? camina(t) : 'quieto');
   },
   'caja-escudo': (e) => {

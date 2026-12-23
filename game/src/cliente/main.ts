@@ -12,7 +12,7 @@ import { actualizar, prepararInicio, revisarCodigo, ver } from './pantallas/inic
 import { brincar, paisaje, parpadear, vestir } from './pantallas/interfaz';
 import { mostrarFoto, mostrarGente, mostrarNivel, mostrarPausa, prepararJuego } from './pantallas/juego';
 import { prepararLogros } from './pantallas/logros';
-import { elegirDespuesDe, elegirSiguiente, prepararNiveles } from './pantallas/niveles';
+import { elegirElDeAntes, elegirSiguiente, prepararNiveles } from './pantallas/niveles';
 import { dejarCuenta } from './pantallas/premio';
 import { pintarPortada, pintarSala, prepararSala } from './pantallas/sala';
 import { cargar, cortar, escucharPartida, salir, teclear } from './partida';
@@ -25,7 +25,7 @@ escucharPartida({
   nivel: mostrarNivel,
   foto: mostrarFoto,
   pausa: mostrarPausa,
-  espera(n) { if (n >= 0) elegirDespuesDe(n); mostrar('sala'); dejarCuenta(); },
+  espera(n) { if (n >= 0) elegirElDeAntes(n); mostrar('sala'); dejarCuenta(); },
   fin(motivo) { dejarCuenta(); avisar(motivo); pintarPortada(); mostrar('inicio'); },
 });
 escuchar(teclear);

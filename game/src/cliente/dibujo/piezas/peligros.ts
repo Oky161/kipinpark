@@ -14,7 +14,11 @@ export const pintarCanon = (apagado: boolean): Pintor => (g) => {
 
 export const pintarTiro: Pintor = (g) => bloque(g, 0, 0, 8, 6, ['#ff9f43', '#ffd76a', '#d4702c']);
 
-export const pintarProhibido: Pintor = (g) => { bloque(g, 1, 0, 14, 5, ['#e5486d', '#f27f9a', '#a82c52']); r(g, TINTA, 0, 5, 16); }; // 16x6
+/** El botón con calavera, 16x6. `parte`: solo la tapa, que baja al pisarla, o solo la base. */
+export const pintarProhibido = (parte?: 'tapa' | 'base'): Pintor => (g) => {
+  if (parte !== 'base') bloque(g, 1, 0, 14, 5, ['#e5486d', '#f27f9a', '#a82c52']);
+  if (parte !== 'tapa') r(g, TINTA, 0, 5, 16);
+};
 
 export const pintarBicho = (paso: number): Pintor => (g) => { // 12x10, mira a la derecha
   bloque(g, 0, 0, 11, 8, ['#e5486d', '#f27f9a', '#a82c52']);

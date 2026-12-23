@@ -5,6 +5,21 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.12.4', cambios: [
+    ['nuevo', 'Las cajas que mueve cualquiera tienen peso: las grandes van más lento, y más rápido cuantos más empujan.'],
+    ['nuevo', 'En "Cruce largo", "Gomosos y erizos", "Escudo", "Ladrillos", "Una para cada uno", "Con alas" y "Cada uno a su puesto" la lámpara está en alto: hay que hacer una torre, más alta cuantos más son.'],
+    ['nuevo', 'En "Aleteo", "Botas y guantes", "El imán", "Todos de cabeza" y "El aire es gratis" hay un botón antes de la puerta que pide a todos.'],
+    ['cambio', 'El ascensor baja más rápido cuando falta gente, y si te agarra abajo te deja encerrado hasta que vuelva a subir.'],
+    ['cambio', 'En "Plataforma con botón" el botón quedó cerca de la plataforma.'],
+    ['ui', 'El botón de la calavera se hunde cuando alguien lo pisa.'],
+    ['ui', 'Menú de pausa reordenado.'],
+    ['ui', 'Las barras de tiempo se quedan quietas en su lugar y se ve cómo bajan.'],
+    ['ui', 'Al salir de un nivel, la sala queda en ese nivel.'],
+    ['ui', 'Se explica cómo bajar de un piso fino en "Desde abajo", y son más claros los dibujos de agarrar y lanzar y de los turnos.'],
+    ['fix', 'Los bots te siguen: en "Escudo" van en fila atrás tuyo, y no se quedan lejos frenando la cámara.'],
+    ['fix', 'La cámara ya no se traba si uno tira para adelante y otro para atrás, ni por quien está sosteniendo un botón.'],
+    ['fix', 'Vuelven a verse los ojos de los ascensores al venir de otro nivel.'],
+  ] },
   { v: '1.12.3', cambios: [
     ['nuevo', 'Si faltan semillas, la puerta está cerrada con un portón que tiene un hueco para cada una. Con la última, se abre.'],
     ['nuevo', 'Animación al entrar y al salir de la puerta.'],

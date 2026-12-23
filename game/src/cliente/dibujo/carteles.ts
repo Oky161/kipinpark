@@ -15,7 +15,8 @@ interface Cartel { x: number; y: number; tecla: string; pintor: Pintor; hueco?: 
 export const cartelesDe = (n: Nivel): Cartel[] => n.mapa.flatMap((fila, f) => [...fila].flatMap((c, k) => {
   const o = n.objetos[c];
   if (o?.tipo !== 'cartel') return [];
-  const lugar = { x: k * T + T / 2, y: (f + 1) * T - AIRE };
+  // Bien arriba del mapa, la tecla quedaría cortada: baja lo que haga falta.
+  const lugar = { x: k * T + T / 2, y: Math.max((f + 1) * T - AIRE, 'tecla' in o ? ESCENA + TECLA + 8 : 0) };
   return ['muestra' in o ? { ...lugar, tecla: '', pintor: MECANICAS[o.muestra], hueco: SIN_PISO.includes(o.muestra) } : { ...lugar, tecla: o.tecla, pintor: escenaDeTecla(o.tecla, n) }];
 }));
 

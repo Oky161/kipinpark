@@ -1,5 +1,5 @@
 // Arma la foto: lo único que viaja por la red y lo único que mira el dibujo.
-import { PISO_AUSENTE, PISO_AVISO, T } from './constantes';
+import { PARTES, PISO_AUSENTE, PISO_AVISO, T } from './constantes';
 import { cx } from './geometria';
 import { Fino, fraccion, posado, quieta } from './sistemas/dibujo';
 import { quedan } from './sistemas/mecanismos';
@@ -34,9 +34,9 @@ export function sacarFoto(m: Mundo): Foto {
     }),
     botones: m.botones.map(({ x, y, w, pide, hay, activo, caja, fijo, queda, techo }) =>
       ({ x, y, w, pide, hay, activo, caja, fijo, techo, queda: Math.ceil(queda / 60) })),
-    compuertas: m.compuertas.map(({ x, y, w, h, abierta, canal }) => ({ x, y, w, h, abierta, queda: quedan(m, canal, 24) })),
+    compuertas: m.compuertas.map(({ x, y, w, h, abierta, canal }) => ({ x, y, w, h, abierta, queda: quedan(m, canal, PARTES) })),
     pisos: m.pisos.map(({ x, y, t }) => ({ x, y, e: t === 0 ? 0 : t < PISO_AVISO ? 1 : 2 + Math.min(1, (t - PISO_AVISO) / PISO_AUSENTE) })),
-    puentes: m.puentes.map(({ x, y, w, h, firme, canal }) => ({ x, y, w, h, firme, queda: quedan(m, canal, 24) })),
+    puentes: m.puentes.map(({ x, y, w, h, firme, canal }) => ({ x, y, w, h, firme, queda: quedan(m, canal, PARTES) })),
     plataformas: m.plataformas.map((p) => ({ x: p.x + corre(p).x, y: p.y + corre(p).y, w: p.w, h: p.h })),
     canones: m.canones.map(({ x, y, dir, apagado }) => ({ x, y, dir, apagado })),
     tiros: m.tiros.map(({ id, x, y }) => ({ id, x, y })),

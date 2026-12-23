@@ -1,6 +1,6 @@
 {
   "name": "tukipark",
-  "version": "1.12.3",
+  "version": "1.12.4",
   "private": true,
   "scripts": {
     "build": "node build.js",

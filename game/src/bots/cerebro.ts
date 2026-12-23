@@ -7,7 +7,7 @@ import { acompana, Equipo, Juega, T } from './equipo';
 import { escalon } from './escalon';
 import { mano } from './mano';
 import { pasar, soltarse } from './andar';
-import { bichos, cadaUna, canon, corre, detras, iman, montacargas, muelle, pase, primero, puerta, relojes, sube } from './tramos';
+import { cubierto, bichos, cadaUna, canon, corre, detras, iman, montacargas, muelle, pase, primero, puerta, relojes, sube } from './tramos';
 import { vuela } from './rastro';
 import { corral, repisa, semillas, suCaja } from './saltos';
 import { rodador } from './rodador';
@@ -24,14 +24,14 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '07-la-ronda': comun({ antes: primero(semillas, bichos) }),
   '08-detras-del-escudo': comun({ antes: canon(2, 1, 44, 54) }),
   '09-contra-la-corriente': comun({ par: { suelta: 0, fija: 1 } }),
-  '10-el-transbordador': comun({ antes: primero(muelle(18, 36), montacargas(1)) }),
+  '10-el-transbordador': comun({ antes: primero(muelle(12, 30), montacargas(1)) }),
   '12-quietos': comun(),
   '13-a-oscuras': comun(),
   '14-se-viene-la-niebla': comun({ par: { suelta: 1, fija: 2 } }),
   '15-un-solo-tuki': { hace: unSoloTuki },
   '16-paso-de-luna': comun(),
   '17-puntos-de-control': comun({ antes: bichos }),
-  '18-cruce-largo': comun({ antes: plataforma(25, 39) }),
+  '18-cruce-largo': comun({ antes: primero(plataforma(25, 39), (m, j, e) => (m.farol.de < 0 ? null : cubierto(57, 60)(m, j, e))) }),
   '19-camara-en-movimiento': comun({ antes: primero(puerta(0, 1, 19), puerta(2, 3, 47)) }),
   '20-gomosos-y-erizos': comun({ antes: primero(corral(13, 19, true), corral(33, 44, false)) }),
   '21-cajas-de-colores': comun(),

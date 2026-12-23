@@ -2,7 +2,7 @@
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
 import { PELOTA } from '../../game/src/sim/constantes';
 import type { Pelota } from '../../game/src/sim/tipos';
-import { avanzar, Bot, Etapa, fin, hacia, ir, pasar, patear, Planes, pulso } from '../bots';
+import { avanzar, Bot, Etapa, fin, hacia, ir, pasar, patear, Planes, pulso, escalar } from '../bots';
 
 const lleva = (m: Mundo, j: Jugador) => m.jugadores.some((q) => q.en === j.id);
 const activos = (m: Mundo) => m.jugadores.filter((q) => !q.dentro && !q.muerto && !q.en);
@@ -346,7 +346,7 @@ const planes: Planes = {
   '116-cada-uno-a-su-puesto': [{ bot: (m, j, i) => {
     const abierta = (canal: string) => m.compuertas.some((d) => d.canal === canal && d.abierta), pies = j.y + j.h;
     const salta = (si: boolean) => (si && j.piso ? pulso(m, SALTAR) : 0);
-    if (j.x > 88 * T && j.s > 0) return hacia(j, 100 * T - puesto(m, j) * 14);
+    if (j.x > 88 * T && j.s > 0) return hacia(j, 92 * T - puesto(m, j) * 14);
     // Si levantó el imán que dejó el primero, lo deja donde está.
     if (i && m.poder(j)) return pulso(m, BAJAR);
     // Los huecos del techo.
@@ -369,6 +369,6 @@ const planes: Planes = {
     if (m.canones[0].apagado) return ir(m, j, 1);
     const obstaculo = [[42, 43], [51, 52]].some(([a, b]) => j.x > a * T - (a === 51 ? 15 : 16) && j.x < b * T), viene = m.tiros.some((t) => t.x > j.x && t.x - j.x < 150);
     return obstaculo && j.piso && viene ? 0 : DER | salta(obstaculo && j.x < (j.x < 45 * T ? 42 : 51) * T);
-  }, hasta: (m) => m.jugadores.every((j) => j.x > 82 * T && j.s > 0 && j.piso) }, fin],
+  }, hasta: (m) => m.jugadores.every((j) => j.x > 82 * T && j.s > 0 && j.piso) }, escalar(102, (m) => m.farol.de >= 0, { piso: 13, lejos: true }), fin],
 };
 export default planes;

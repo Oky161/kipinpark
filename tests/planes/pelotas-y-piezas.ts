@@ -163,7 +163,7 @@ const planes: Planes = {
         .sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x))[0];
       if (!l) return 0;
       return i === n - 1 ? apuntar(m, j, q, 'c', l.x + 8, 10 * T) : 0;
-    }, hasta: (m) => m.compuertas[0].abierta }, fin], 10, 12),
+    }, hasta: (m) => m.compuertas[0].abierta }, { bot: (m, j, i) => (j.x > (33.5 + i * 0.9) * T ? 0 : ir(m, j, 1)), hasta: (m) => m.jugadores.every((j) => j.x > 33 * T && j.piso) }, escalar(44, (m) => m.farol.de >= 0, { lejos: true }), fin], 10, 12),
   // Cada uno lleva la suya.
   '36-una-para-cada-uno': [{ bot: (m, j, i) => {
     // Recién reaparecido, espera a tocar el piso.
@@ -172,7 +172,7 @@ const planes: Planes = {
     // Si otro le corta el paso, lo salta.
     const s = e & DER ? 1 : -1, tapa = m.jugadores.some((p) => p !== j && (p.x - j.x) * s > 0 && Math.abs(p.x - j.x) < 16 && Math.abs(p.y - j.y) < 12);
     return e | (e && tapa && (Math.floor(m.tick / 30) + j.id) % 3 ? pulso(m, SALTAR) : 0);
-  }, hasta: (m) => m.dianas[0].activo }, fin],
+  }, hasta: (m) => m.dianas[0].activo }, escalar(62, (m) => m.farol.de >= 0, { lejos: true }), fin],
   '37-a-encastrar': 'tablero',
   '79-una-pieza-para-todos': 'tablero',
   '80-filas-contra-reloj': 'tablero',

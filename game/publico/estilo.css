@@ -229,8 +229,10 @@ body[data-pantalla=sala] #salir { display: block; }
 #pausa .isla { width: min(330px, 92vw); text-align: center; }
 #pausa h2 { font-size: 32px; line-height: 40px; }
 #pausador { margin: 6px 0 12px; }
-/* Lo demás va abajo de Seguir, de a dos: el host ve cuatro y los demás, dos. */
-#otras { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+/* Lo del nivel, de a uno y a lo ancho; lo que saca de la partida, aparte y abajo. Quien no es host no ve ni Reiniciar ni Sala. */
+#otras { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+#otras :is(#reiniciar, #configurar), body:not(.host) #menu { grid-column: 1 / -1; }
+#otras :is(#volver, #menu) { margin-top: 15px; }
 #otras .chico { width: auto; margin: 0; padding-inline: 0; }
 #en-ajustes { margin-top: 9px; text-align: left; }
 #en-ajustes .chico { display: block; margin-inline: auto; }

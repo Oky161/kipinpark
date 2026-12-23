@@ -99,11 +99,8 @@ function verMundo(m: number): void {
 
 function elegir(i: number): void { elegido = i; verMundo(mundos().indexOf(losNiveles()[i].mundo!)); }
 export const elegirSiguiente = () => elegir(siguiente(losNiveles(), yaHechos(), 0, juegan()));
-/** Después de jugar `i`: el mismo o, si se ganó, el que sigue. */
-export function elegirDespuesDe(i: number): void {
-  const n = losNiveles()[i];
-  if (!n.modo && yaHechos().has(n.id)) elegir(siguiente(losNiveles(), yaHechos(), i, juegan())); else elegir(i);
-}
+/** Al volver a la sala queda marcado el nivel del que se salió, ganado o no. */
+export const elegirElDeAntes = elegir;
 /** Al sumar o sacar bots cambia qué se puede jugar: con el primero se pasa al próximo que sepan; sin ninguno, se vuelve al de antes. */
 let habia = false;
 export function revisarNiveles(): void {

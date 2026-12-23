@@ -18,6 +18,7 @@ Antes de trabajar leé `CLAUDE.md`, `docs/decisiones.md`, `docs/mecanicas.md`, `
 - Todo original: nombres, niveles, jefes y textos propios. Sin copiar niveles de otros juegos.
 - Respetar las combinaciones prohibidas de `docs/mecanicas.md`, salvo las que las decisiones habiliten.
 - Un nivel tiene una idea central, un giro y una razón para necesitar a los demás. Si dos niveles se describen igual, sobra uno.
+- Ningún nivel se tiene que poder pasar solo. La lámpara va alta y crece con la cantidad (`crece`), para que haga falta una torre.
 - Tiene que funcionar con 2 y con 8. Pensar qué hace el que espera.
 - Difícil no es injusto: el peligro se ve antes, y se sabe por qué se perdió.
 - Textos simples y directos, en español rioplatense: sin chistes ni frases motivacionales.
