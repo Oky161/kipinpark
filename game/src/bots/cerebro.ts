@@ -1,5 +1,5 @@
 // Los bots de la sala: qué niveles saben jugar y qué aprieta cada uno. Corre en el navegador del host. Pura: sin red, reloj ni pantalla.
-import { Mundo, SALTAR } from '../sim/mundo';
+import { DER, IZQ, Mundo, SALTAR } from '../sim/mundo';
 import { carro } from './carro';
 import { compartido } from './compartido';
 import { acompana, Equipo, Juega } from './equipo';
@@ -34,7 +34,10 @@ export class Cerebro {
     for (const id of e.bots) {
       if (juega === 'compartido') { salen.set(id, compartido(m, id, e) | sube(id)); continue; }
       const j = m.jugadores.find((q) => q.id === id);
-      if (j) salen.set(id, j.dentro || j.muerto ? 0 : juega(m, j, e) | sube(id));
+      if (!j) continue;
+      const pide = j.dentro || j.muerto ? 0 : e.bajando(m, j) ?? juega(m, j, e);
+      if (j.piso && !(pide & (DER | IZQ))) e.paro(j);
+      salen.set(id, pide | sube(id));
     }
     return salen;
   }

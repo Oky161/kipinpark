@@ -26,7 +26,7 @@ const PARED = 14 * T;
 const trepo = new WeakSet<Jugador>();
 const cruzar = (m: Mundo, j: Jugador, yo: number, bots: ReadonlySet<number>, primera: Persona): number => {
   const faltan = vivos(m).some((q) => q.x < PARED);
-  if (j.x > PARED) return !faltan ? salir(m, j) : vivos(m).some((q) => q !== j && q.x > PARED && q.x > 19 * T && q.x < 22 * T) ? pasar(m, j, 24 * T + 2) : pasar(m, j, 20 * T + 8);
+  if (j.x > PARED) return !faltan ? salir(m, j) : vivos(m).some((q) => q !== j && q.x > PARED && q.x > 19 * T && q.x < 22 * T) ? pasar(m, j, 24 * T + 2) : pasar(m, j, 20 * T);
   if (m.compuertas[0].abierta) return DER;
   if (vivos(m).some((q) => q.x > PARED)) return pasar(m, j, PARED - 14);
   return yo ? detras(m, j, yo, bots) : primera(m, j, yo, bots);
@@ -62,13 +62,14 @@ const reparto = (arriba: boolean): Persona => (m, j, yo, bots) => {
     const abajo = vivos(m).some((q) => q.s > 0 && q.x < PASO);
     return !abajo && m.compuertas.find((c) => c.y < 5 * T)!.abierta ? DER : hacia(j, 48 * T + 8);
   }
+  if (j.x > PASO && j.y < 6 * T) return DER;
   if (j.x < 25 * T) return pasar(m, j, 26 * T);
   if (j.x < PASO) {
     if (yo) return m.compuertas.find((c) => c.y > 5 * T)!.abierta && j.x > 45 * T ? DER : detras(m, j, yo, bots);
     if (arriba) return Math.abs(j.x - 34 * T - 2) < 10 ? hacia(j, 34 * T + 2) | pulso(m, SALTAR) : pasar(m, j, 34 * T + 2);
     return m.compuertas.find((c) => c.y > 5 * T)!.abierta && j.x > 45 * T ? DER : pasar(m, j, PASO - 13);
   }
-  const falta = vivos(m).some((q) => q.x < 56 * T);
+  const falta = vivos(m).some((q) => q.x < 54 * T);
   return !falta ? salir(m, j) : j.x < 56 * T || vivos(m).some((q) => q.s < 0) ? pasar(m, j, 57 * T + 8) : pasar(m, j, 60 * T);
 };
 

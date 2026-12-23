@@ -16,11 +16,12 @@ const libre = (m: Mundo) => !m.jugadores.some((q) => vivo(q) && !q.en && q.x > O
 const aca: (m: Mundo, j: Jugador, e: Equipo) => number = (m, j, e) => {
   const lado = m.jugadores.filter((q) => vivo(q) && q.x < OTRA - 12), sueltos = lado.filter((q) => !q.en && q.piso).sort((a, b) => b.x - a.x);
   if (lleva(m, j)) return j.x < ORILLA - 15 ? e.pasar(m, j, ORILLA - 13) : j.dir < 0 ? DER : libre(m) ? pulso(m, ACCION) : 0;
+  // Arriba de otro no sirve para nada: primero se baja.
+  if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
   const gente = lado.filter((q) => !e.esBot(q)), lleno = lado.some((q) => lleva(m, q));
   if (!gente.length) {
     // Las personas ya cruzaron: los bots se lanzan entre ellos y al último lo traen del otro lado.
     const k = sueltos.indexOf(j);
-    if (e.sobre(m, j)) return e.despejar(m, j);
     if (k < 0) return 0;
     if (k) return j.x < ORILLA - 30 - k * 18 ? e.pasar(m, j, ORILLA - 30 - k * 18) : 0;
     if (j.x < ORILLA - (j.dir < 0 ? 36 : 16)) return DER;
@@ -35,7 +36,7 @@ const aca: (m: Mundo, j: Jugador, e: Equipo) => number = (m, j, e) => {
     if (pide !== primera) return e.pasar(m, j, pide.x - 14);
     return j.dir < 0 ? DER : pulso(m, ACCION);
   }
-  return e.seguir(m, j, 0, ATRAS);
+  return e.seguir(m, j, 0, ATRAS, ATRAS);
 };
 
 export const mano: Juega = (m, j, e) => {
@@ -55,10 +56,15 @@ export const mano: Juega = (m, j, e) => {
     return m.tick - t > GUARDA ? pulso(m, ACCION) : 0;
   }
   e.tareas.delete(`guarda${j.id}`);
+  // Delante de quien está por lanzar deja lugar.
+  const lanza = m.jugadores.find((q) => q !== j && q.x > OTRA - 12 && lleva(m, q));
+  if (lanza && (j.x - lanza.x) * lanza.dir > -8 && Math.abs(j.x - lanza.x) < 50) return e.pasar(m, j, lanza.x + lanza.dir * 52);
   if (m.jugadores.some((q) => q.muerto) || faltan.length) {
     const [q] = faltan, alla = e.suyos(m).filter((p) => p.x > OTRA - 12 && !p.en && !p.tiro).sort((a, b) => a.x - b.x);
     const espera = faltan.length === 1 && !q.en && q.piso && q.x > ORILLA - 1.6 * T && (e.esBot(q) || e.quieto(q) > 20);
     if (e.mano && espera && e.toma('trae', j, alla)) return Math.abs(j.x - OTRA - 2) > 3 ? e.pasar(m, j, OTRA + 2) : j.dir > 0 ? IZQ : pulso(m, ACCION);
+    // Encima de otro no se queda: le trabaría el salto.
+    if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
     // Mientras, dejan libre donde caen los demás.
     return j.x < 28 * T ? e.pasar(m, j, 29 * T + alla.filter((p) => p.id < j.id).length * 14) : 0;
   }

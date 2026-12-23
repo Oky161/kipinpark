@@ -20,11 +20,13 @@ function hace(m: Mundo): number {
 export function compartido(m: Mundo, id: number, e: Equipo): number {
   const j = m.jugadores[0], personas = m.mandos.filter((q) => !e.bots.has(q.id)), mias = m.mandos.find((q) => q.id === id)!.b;
   const suyas = personas.reduce((t, q) => t | q.b, 0), aprietan = personas.reduce((t, q) => t | (e.teclas(q.id) & q.b), 0);
-  // Arranca cuando alguna persona ya tocó algo, y para si tiran para atrás.
+  // Se para si tiran para atrás.
   const nadie = personas.every((q) => e.toco(q.id) > 1e5);
   const atras = personas.some((q) => e.teclas(q.id) & q.b & IZQ && !(hace(m) & IZQ));
   if (atras) e.tareas.set('frena', m.tick);
-  if (nadie || atras || m.tick - (e.tareas.get('frena') ?? -FRENA) < FRENA) return 0;
+  // Hasta el primer obstáculo llega solo.
+  if (nadie) { const va = hace(m); return va & (SALTAR | ENTRAR) ? 0 : va & mias & ~suyas; }
+  if (atras || m.tick - (e.tareas.get('frena') ?? -FRENA) < FRENA) return 0;
   let pide = hace(m);
   // Hay que saltar y eso lo hace una persona: en el piso la espera.
   if (pide & SALTAR && suyas & SALTAR && j.piso && !(aprietan & SALTAR)) return 0;

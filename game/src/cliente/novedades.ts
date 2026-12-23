@@ -6,6 +6,10 @@ export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
   { v: '1.11.3', cambios: [
+    ['cambio', 'Los bots arrancan apenas empieza el nivel y te esperan antes del primer obstáculo.'],
+    ['cambio', 'En "Escalón" y en "Unos arriba, otros abajo", los bots miran qué parte hacés y toman la otra. Si cambiás, cambian.'],
+    ['fix', 'Los bots ya no se quedan yendo de izquierda a derecha sin parar.'],
+    ['fix', 'Con muchos bots, en "Escalón" dejan lugar para tomar carrera y cruzan el pozo de a uno.'],
     ['ui', 'En el inicio y en la sala los tukis parpadean bastante más de vez en cuando.'],
     ['fix', 'Ganar un nivel con bots ya no abre niveles sin bots si te falta ganar los de antes.'],
   ] },

@@ -255,6 +255,9 @@ Tomadas el 2026-12-22 para mejorar los bots, después de la 1.11.2. Donde contra
 - Si una persona elige el color de un bot, se lo queda y el bot toma otro. Con la sala llena, se los cambian.
 - Los niveles salteados por los bots no quedan ganados ni abiertos: al sacar al último bot se cierran. Lo ganado con bots tampoco queda abierto ni abre el que sigue si faltan los de antes: vale recién cuando se llega a ese nivel sin saltear ninguno. La tuerca se ve igual. El selector vuelve al que estaba marcado, si todavía se puede.
 - Al ganar con bots se pasa al próximo que saben jugar; si no hay más, a la sala.
+- Un bot deja su papel cuando la persona lleva un tercio de segundo haciéndolo, para no cambiar por un roce.
+- Con un personaje para todos, el bot avanza solo hasta el primer obstáculo, y nada más si le tocó la tecla de avanzar.
+- La escalera de bots usa uno para una pared de tres casillas, cuatro para una de cuatro y seis para una de cinco. En los seis niveles con bots solo hace falta uno; el resto queda listo para los que se sumen.
 - Expulsar no impide volver a entrar con el código.
 - La medalla "Práctica" es una tuerca. Se guarda aparte de lo ganado sin bots, y por eso no toca logros, medallas ni tiempos.
 - Los tukis parpadean y los robots no. El párpado baja desde arriba hasta la curva del dormido y vuelve a subir, en 0,3 segundos; cada tuki sortea su tiempo, entre 4 y 10 segundos en los niveles y entre 20 y 60 en el inicio y la sala, donde tiene que ser algo raro.

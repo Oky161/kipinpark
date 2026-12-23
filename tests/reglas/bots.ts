@@ -1,10 +1,13 @@
 // Los bots de la sala: agregarlos y sacarlos, qué niveles abren y cómo acompañan a personas simuladas.
 import assert from 'assert';
-import { sabenJugar } from '../../game/src/bots/cerebro';
+import { Cerebro, sabenJugar } from '../../game/src/bots/cerebro';
+import { Equipo } from '../../game/src/bots/equipo';
+import { escalera, torre } from '../../game/src/bots/torre';
 import { abierto, ganados, ganar, hechos, practicas, siguiente } from '../../game/src/cliente/progreso';
 import { Host } from '../../game/src/red/host';
 import { Anfitrion, Canal, hayBots, leerSala, MAX, rechazo, Sala } from '../../game/src/red/sala';
 import { VERSION } from '../../game/src/red/version';
+import { DER, IZQ, Mundo, Nivel, SALTAR, T } from '../../game/src/sim/mundo';
 import { enOrden, prueba } from '../marco';
 import { jugar, Persona, PERSONAS } from '../personas';
 
@@ -145,7 +148,7 @@ type Mezcla = [number, number];
 const COMUNES: Mezcla[] = [[1, 1], [2, 1], [1, 3], [2, 2], [3, 1], [1, 5], [2, 5], [1, 7], [4, 4]];
 /** Donde se piden menos: un tropiezo de las personas simuladas hace perder a todos. */
 const MEZCLAS: Record<string, Mezcla[]> = {
-  '01-un-hombro-amigo': [[1, 1], [1, 2], [1, 3]],
+  '01-un-hombro-amigo': [[1, 1], [1, 2], [1, 3], [2, 2], [1, 5], [1, 7]],
   '28-mano-larga': COMUNES.filter(([n]) => n < 4),
   '70-el-rodador': [[1, 1], [1, 2], [1, 3], [2, 2], [1, 5]],
 };
@@ -165,3 +168,102 @@ for (const [id, formas] of Object.entries(PERSONAS)) {
     for (const b of [1, 3, 7]) assert(!jugar(nivel, id, quieta, 1, b, 1, 60 * 40, demora).gano, `ganaron ${b} bots solos`);
   });
 }
+
+// ---------- Arrancar, no marearse y cambiar de papel ----------
+const nivelDe = (id: string): Nivel => campana.find((n) => n.id === id)!;
+/** Personas que no siguen ningún plan. */
+const SUELTAS: Record<string, Persona> = {
+  'camina y para': (m) => (m.tick < 180 ? DER : 0),
+  'va y viene': (m) => (m.tick % 120 < 50 ? DER : m.tick % 120 >= 60 && m.tick % 120 < 110 ? IZQ : 0),
+  'da pasitos': (m) => (m.tick % 50 < 8 ? DER : m.tick % 50 > 25 && m.tick % 50 < 33 ? IZQ : 0),
+  'salta en el lugar': (m) => (m.tick < 120 ? DER : m.tick % 45 < 12 ? SALTAR : 0),
+};
+for (const id of Object.keys(PERSONAS)) {
+  prueba(`los bots arrancan sin esperar en ${id}`, () => {
+    for (const b of [1, 3, 7]) {
+      let primera = -1;
+      jugar(nivelDe(id), id, () => 0, 1, b, 1, 60, 0, (_m, teclas, paso) => { if (paso >= 0 && primera < 0 && [...teclas].some(([i, t]) => i > 1 && t)) primera = paso; });
+      assert(primera >= 0 && primera < 30, `con ${b}, el primero se movió en el paso ${primera}`);
+    }
+  });
+  if (!id.startsWith('15')) prueba(`los bots no van y vienen sin fin en ${id}`, () => {
+    for (const [como, persona] of Object.entries({ ...SUELTAS, ...PERSONAS[id] })) for (const b of [1, 2, 3, 5, 7]) {
+      const dir = new Map<number, number>(), vueltas = new Map<number, number[]>(), mal = new Map<number, number>();
+      jugar(nivelDe(id), id, persona, 1, b, 1, 60 * 40, 2, (_m, teclas, paso) => {
+        for (const [i, t] of teclas) {
+          const s = t & DER ? 1 : t & IZQ ? -1 : 0;
+          if (i === 1 || !s) continue;
+          if (dir.get(i) === -s) vueltas.set(i, [...(vueltas.get(i) ?? []), paso].filter((p) => paso - p < 120));
+          dir.set(i, s);
+          if ((vueltas.get(i) ?? []).filter((p) => paso - p < 120).length >= 6) mal.set(i, (mal.get(i) ?? 0) + 1);
+        }
+      });
+      const peor = Math.max(0, ...mal.values());
+      assert(peor < 300, `${como}, con ${b}: ${peor} pasos yendo y viniendo`);
+    }
+  });
+}
+
+/** Una partida con la persona 1 manejada a mano y los demás bots. */
+const partida = (id: string, bots: number) => {
+  const ids = Array.from({ length: bots + 1 }, (_, i) => i + 1), m = new Mundo(nivelDe(id), ids), c = new Cerebro(id, ids.slice(1));
+  const seguir = (pasos: number, teclas: (m: Mundo) => number, hasta: () => boolean = () => false) => {
+    for (let t = 0; t < pasos && m.fase === 'jugando'; t++) {
+      if (hasta()) return true;
+      const e = new Map([[1, teclas(m) | (m.jugadores[0].salto && m.jugadores[0].vy < 0 ? SALTAR : 0)]]);
+      for (const [i, b] of c.pensar(m, e)) e.set(i, b);
+      m.paso(e);
+    }
+    return hasta();
+  };
+  return { m, yo: m.jugadores[0], bot: m.jugadores[1], seguir };
+};
+prueba('en Escalón el bot hace de escalón y, si la persona se ofrece, cambia y se sube', () => {
+  const { m, yo, bot, seguir } = partida('01-un-hombro-amigo', 1), pared = 14 * T;
+  const alaPared = () => (yo.x + yo.w < pared ? DER | (yo.x > bot.x - 20 && yo.x < bot.x && m.tick % 2 ? SALTAR : 0) : 0);
+  assert(seguir(900, alaPared, () => yo.x + yo.w >= pared && !!yo.piso), 'no llega a la pared');
+  // Salta contra la pared: el bot viene a ponerse al lado.
+  assert(seguir(300, () => (m.tick % 40 < 12 ? SALTAR : 0), () => !!bot.piso && yo.x - bot.x - bot.w < 3 && yo.x > bot.x), 'no viene a hacer de escalón');
+  assert(bot.x < pared, 'todavía no cruzó');
+  // Se queda quieta: ahora sube él.
+  assert(seguir(400, () => 0, () => bot.x > pared), 'no cambia de papel');
+});
+prueba('en Escalón el bot suelta el botón si lo toma la persona, y vuelve si ella lo deja', () => {
+  const { m, yo, bot, seguir } = partida('01-un-hombro-amigo', 2), otro = m.jugadores[2];
+  // Uno quedó del otro lado, y el tercero, atrás y dormido en el aire de la cuenta: siempre falta alguien.
+  yo.x = 17 * T; bot.x = 18 * T; otro.x = 2 * T;
+  const sobre = (q: { x: number; w: number }) => q.x + q.w > 19 * T && q.x < 21 * T, quieto = () => { otro.x = 2 * T; return 0; };
+  assert(seguir(120, quieto, () => sobre(bot)), 'no va al botón');
+  bot.x = 16 * T; yo.x = 19 * T + 4;
+  assert(seguir(60, quieto) === false && !sobre(bot), 'no le deja el botón a la persona');
+  yo.x = 15 * T;
+  assert(seguir(200, quieto, () => sobre(bot)), 'no vuelve a tomarlo');
+});
+prueba('en Unos arriba, otros abajo el bot vuelve por el piso si la persona también subió', () => {
+  const { m, yo, bot, seguir } = partida('53-unos-arriba-otros-abajo', 1);
+  yo.x = 40 * T; bot.x = 36 * T;
+  assert(seguir(900, () => 0, () => bot.s < 0 && bot.x > 42 * T), 'la persona va por abajo: el bot sube');
+  yo.x = 44 * T; yo.y = T; yo.vuelta = true;
+  assert(seguir(900, () => 0, () => bot.s > 0 && bot.x < 53 * T && bot.y > 6 * T && !!bot.piso), 'la persona subió: el bot baja');
+  assert.strictEqual(m.fase, 'jugando');
+});
+prueba('la escalera junta los que hacen falta y la persona pasa la pared', () => {
+  assert.deepStrictEqual([2, 3, 4, 5].map((c) => escalera(c * T).length), [0, 1, 4, 6]);
+  for (const alta of [3, 4, 5]) {
+    const filas = Array.from({ length: 12 }, (_, y) => (y >= 10 ? '#'.repeat(40) : `.${y === 9 ? 'P' : '.'}`.padEnd(20, '.') + (y >= 10 - alta ? '#' : '.').repeat(20)));
+    const hacen = escalera(alta * T).length, ids = Array.from({ length: hacen + 1 }, (_, i) => i + 1);
+    const m = new Mundo({ nombre: 'x', pista: '', mapa: filas, objetos: {} } as unknown as Nivel, ids), e = new Equipo(new Set(ids.slice(1))), yo = m.jugadores[0];
+    let firme = 0;
+    for (let t = 0; t < 2400 && yo.x < 20 * T; t++) {
+      // La persona espera a que esté armada y recién ahí sube.
+      firme = e.suyos(m).every((j) => j.piso && j.x > 20 * T - 30) ? firme + 1 : 0;
+      if (firme > 30 || yo.x > 20 * T - 60) firme = 1000;
+      const teclas = new Map([[1, firme >= 1000 ? DER | (yo.piso ? (t % 2 ? SALTAR : 0) : yo.vy < 0 ? SALTAR : 0) : 0]]);
+      e.mirar(m, teclas);
+      const fila = e.suyos(m).sort((a, b) => b.x - a.x);
+      for (const j of e.suyos(m)) teclas.set(j.id, (e.bajando(m, j) ?? torre(m, j, e, 20 * T - j.w, alta * T, fila) ?? 0) | (j.vy < 0 ? SALTAR : 0));
+      m.paso(teclas);
+    }
+    assert(yo.x >= 20 * T, `no pasa la pared de ${alta}: ${JSON.stringify(m.jugadores.map((j) => [j.x, j.y]))}`);
+  }
+});

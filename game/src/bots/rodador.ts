@@ -54,5 +54,6 @@ export const rodador = (m: Mundo, j: Jugador, bots?: ReadonlySet<number>): numbe
   if (!caza && q.estado !== 'ataca') return aplastar(m, j, cerca);
   let x = borde - s * (i * 13 + 8);
   while (caen(m).some((c) => Math.abs(c - x) < 24)) x -= s * 6;
-  return hacia(j, x);
+  // Con personas no se acomoda por poco: si no, iría y vendría cada vez que cambia la fila.
+  return hacia(j, x, bots && !caen(m).some((c) => Math.abs(c - j.x) < 24) ? 14 : 1);
 };

@@ -13,7 +13,7 @@ export const carro: Juega = (m, j, e) => {
   const bajo = v.x > LLEGADA && gente.some((q) => q.auto <= 0);
   if (j.auto <= 0) {
     if (v.x > LLEGADA) return acompana(m, j, e);
-    if (!gente.some((q) => q.auto > 0 || v.x - q.x < 8 * T)) return e.seguir(m, j, 0, Math.max(0, v.x - 14));
+    if (!gente.some((q) => q.auto > 0 || v.x - q.x < 8 * T)) { const x = Math.max(0, v.x - 14); return e.seguir(m, j, 0, x, x); }
     return ir(m, j, v.x + 18 > j.x ? 1 : -1);
   }
   if (bajo) return v.vx ? 0 : pulso(m, ENTRAR);
