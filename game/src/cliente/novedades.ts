@@ -7,6 +7,7 @@ export interface Version { v: string; cambios: [Tipo, string][] }
 export const NOVEDADES: Version[] = [
   { v: '1.11.2', cambios: [
     ['ui', 'La bandera del punto de control se pinta del color que elegiste. Cada uno ve la suya.'],
+    ['ui', 'Los tukis parpadean cuando están quietos, en el juego, en la sala y en el inicio.'],
   ] },
   { v: '1.11.1', cambios: [
     ['cambio', 'Agarrar a un compañero ya no es instantáneo: sale un brote que se estira, trae al primero que toca y puede errar.'],

@@ -12,6 +12,7 @@ import './reglas/movimiento';
 import './reglas/red';
 import './reglas/red-rapida';
 import './reglas/sonidos';
+import './reglas/parpadeo';
 import './reglas/validar';
 import './reglas/saltos';
 import './reglas/habilidades';

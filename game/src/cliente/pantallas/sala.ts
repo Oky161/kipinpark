@@ -13,6 +13,8 @@ function figura(i: number, nombre = '', soyYo = false, esHost = false, bot = fal
   const li = document.createElement('li');
   const tuki = lienzoTuki(i, bot);
   tuki.className = 'tuki';
+  // Con su color anotado parpadea; los bots no.
+  if (!bot) tuki.dataset.color = String(i);
   if (nombre) {
     const texto = document.createElement('span');
     texto.textContent = nombre;

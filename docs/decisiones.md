@@ -248,3 +248,5 @@ Tomadas el 2026-12-22 después de jugar la prueba de bots. Donde contradicen a u
 - Al ganar con bots se pasa al próximo que saben jugar; si no hay más, a la sala.
 - Expulsar no impide volver a entrar con el código.
 - La medalla "Práctica" es una tuerca. Se guarda aparte de lo ganado sin bots, y por eso no toca logros, medallas ni tiempos.
+- Los tukis parpadean y los robots no. El párpado baja desde arriba hasta la curva del dormido y vuelve a subir, en 0,3 segundos; cada tuki sortea su tiempo, entre 4 y 10 segundos.
+- En el juego parpadea quien no camina ni salta, aunque lo lleve una plataforma o quien tiene abajo. En el menú, solo la fila de la sala y del inicio, nunca en pleno salto.

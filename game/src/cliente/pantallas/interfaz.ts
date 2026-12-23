@@ -1,6 +1,7 @@
 // Lo que hace que los menús sean parte del juego: marcos, título y paisaje pintados con las mismas piezas.
 import { FONDO, NUBE, pintarLomas, pintarNube, pintarTerreno } from '../dibujo/piezas/fondo';
-import { mezclar } from '../dibujo/sprites';
+import { Parpadeos } from '../dibujo/parpadeo';
+import { mezclar, pintarTuki } from '../dibujo/sprites';
 
 type G = CanvasRenderingContext2D;
 const TINTA = '#1b1730';
@@ -31,13 +32,33 @@ function cuantosSaltan(max: number): number {
 export function brincar(fila: HTMLElement): void {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   setInterval(() => {
-    const quedan = Array.from(fila.children);
+    // Quien está parpadeando se queda en el piso hasta abrir el ojo.
+    const quedan = Array.from(fila.children).filter((q) => !q.querySelector('[data-parpadea]'));
     if (!quedan.length || document.body.dataset.pantalla === 'juego') return;
     for (let n = cuantosSaltan(quedan.length); n > 0; n--) {
       const [quien] = quedan.splice(Math.floor(Math.random() * quedan.length), 1);
       quien.animate({ transform: ['none', 'translateY(-12px)', 'none'], easing: 'ease' }, 480);
     }
   }, 1000);
+}
+
+/** Cada tuki de la fila parpadea a su tiempo, nunca en el aire. */
+export function parpadear(fila: HTMLElement): void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const parpadeos = new Parpadeos();
+  const cuadro = (ahora: number) => {
+    requestAnimationFrame(cuadro);
+    if (document.body.dataset.pantalla === 'juego') { parpadeos.limpiar(); return; }
+    for (const li of Array.from(fila.children)) {
+      const tuki = li.querySelector<HTMLCanvasElement>('canvas[data-color]');
+      if (!tuki) continue;
+      const color = Number(tuki.dataset.color), ojo = parpadeos.ojo(color, !li.getAnimations().length, ahora);
+      if (ojo === (tuki.dataset.parpadea ?? '')) continue;
+      pintarTuki(tuki, color, ojo);
+      if (ojo) tuki.dataset.parpadea = ojo; else delete tuki.dataset.parpadea;
+    }
+  };
+  requestAnimationFrame(cuadro);
 }
 
 /** Bloque liso sin las esquinas, 16x16; `pie` es la franja oscura de abajo. */

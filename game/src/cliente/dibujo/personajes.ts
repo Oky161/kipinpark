@@ -5,6 +5,7 @@ import { Cuadro, JugadorFoto, Quien } from './cuadro';
 import { nombreTecla } from '../teclas';
 import { brotes, Punta } from './brote';
 import { lienzoTexto } from './fuente';
+import { Parpadeos } from './parpadeo';
 import { colorNombre, TONOS } from './sprites';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -22,12 +23,14 @@ export class Personajes {
   private nombres = new Map<number, Imagen>();
   private caidas = new Map<number, Caida>();
   private aviso: Imagen | null = null;
+  private parpadeos = new Parpadeos();
 
   constructor(private escena: Phaser.Scene) {}
 
   limpiar(): void {
     for (const m of [this.tukis, this.nombres]) { m.forEach((i) => i.destroy()); m.clear(); }
     this.caidas.clear();
+    this.parpadeos.limpiar();
     this.aviso?.destroy(); this.aviso = null;
   }
 
@@ -43,9 +46,16 @@ export class Personajes {
       const p = a.js.find((q) => q.id === j.id) ?? j;
       const dormido = !j.activo && j.piso;
       const pose = dormido ? 'dormido' : !j.piso || j.resbala ? 'aire' : j.andando && Math.floor(ahora / 110) % 2 ? 'paso' : 'quieto';
-      s.setTexture(`${cuerpo(j.id)}-${pose}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
+      const v = vienen.get(j.id), ropa = cuerpo(j.id);
+      // Parpadea quien no camina ni salta, aunque algo lo lleve. Los bots no.
+      let ojo = '';
+      if (pose === 'quieto' && !j.andando && !j.muerto && !j.dentro && !j.auto && !v && ropa.startsWith('tuki')) {
+        ojo = this.parpadeos.ojo(j.id, true, ahora);
+      } else this.parpadeos.olvidar(j.id);
+      // Con el ojo cerrado del todo es el mismo dibujo que dormido.
+      s.setTexture(`${ropa}-${ojo === 'cerrado' ? 'dormido' : ojo || pose}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
       // Quien va guardado por otro se ve chiquito arriba de su cabeza.
-      const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), y = mezcla(p.y, j.y), v = vienen.get(j.id);
+      const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), y = mezcla(p.y, j.y);
       s.setScale(k, j.en ? k : j.h / ALTO).setAlpha(j.activo ? 1 : 0.75)
         .setPosition(j.en ? x + 2 : x, j.en ? y - 12 : j.s > 0 ? y - 3 * j.h / ALTO : y);
       if (v) traer(s, v); else if (j.en && j.id === c.yo) this.avisar(x + ANCHO / 2, y - 27, lejos);

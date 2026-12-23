@@ -9,7 +9,7 @@ import { $, avisar, mostrar } from './pantallas/comun';
 import { prepararConfiguracion } from './pantallas/configuracion';
 import { anotar } from './logros/guardado';
 import { actualizar, prepararInicio, revisarCodigo, ver } from './pantallas/inicio';
-import { brincar, paisaje, vestir } from './pantallas/interfaz';
+import { brincar, paisaje, parpadear, vestir } from './pantallas/interfaz';
 import { mostrarFoto, mostrarGente, mostrarNivel, mostrarPausa, prepararJuego } from './pantallas/juego';
 import { prepararLogros } from './pantallas/logros';
 import { elegirDespuesDe, elegirSiguiente, prepararNiveles } from './pantallas/niveles';
@@ -45,6 +45,7 @@ prepararNiveles();
 prepararSala();
 pintarPortada();
 brincar($('gente'));
+parpadear($('gente'));
 mostrar('inicio');
 
 const traer = (f: string) => fetch(`${f}?v=${VERSION}`).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });

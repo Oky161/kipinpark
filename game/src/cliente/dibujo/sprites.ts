@@ -1,5 +1,6 @@
 // Arte original dibujado en código: cada letra es un color de la paleta.
 import type Phaser from 'phaser';
+import type { Ojo } from './parpadeo';
 
 export const COLORES = [0xff8a5c, 0x5cd6c0, 0xeebb1f, 0xa07bf0, 0x7cc6ff, 0xff7fb0, 0x8ccb3f, 0x5a6b8c];
 /** El color del personaje que manejan entre todos: no es el de nadie. */
@@ -22,6 +23,12 @@ const pegar = (filas: string[], y: number, x: number, parche: string[]) =>
 /** Con el ojo en cruz, para la caída, y cerrado, para quien espera su turno. */
 const CUERPO_GOLPE = pegar(CUERPO, 3, 4, ['nbbbbn', 'bnbbnb', 'bbnnbb', 'bnbbnb', 'nbbbbn', 'cbbbbc']);
 const CUERPO_DORMIDO = pegar(CUERPO, 3, 4, ['cccccc', 'cccccc', 'cccccc', 'nccccn', 'cnnnnc', 'cccccc']);
+/** El parpadeo: el párpado baja de arriba hasta la misma curva del dormido. */
+const PARPADO = {
+  medio: pegar(CUERPO, 3, 4, ['cccccc', 'cccccc', 'cccccc', 'bbbnnb', 'bbbbbb', 'cbbbbc']),
+  casi: pegar(CUERPO, 3, 4, ['cccccc', 'cccccc', 'cccccc', 'cccccc', 'bbbnnb', 'cbbbbc']),
+  cerrado: CUERPO_DORMIDO,
+};
 const PIES = {
   quieto: ['cccccccccccc', 'dddddddddddd', '.dddddddddd.'],
   paso: ['cccccccccccc', 'ddd.dddd.ddd', 'dd...dd...dd'],
@@ -181,8 +188,16 @@ export const colorTexto = (i: number) => mezclar(hex(COLORES[i % COLORES.length]
 export function lienzoTuki(i: number, bot = false): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = 12; c.height = 17;
-  pintar(c.getContext('2d')!, bot ? filasRobot(PIES.quieto) : filasTuki(PIES.quieto), bot ? metal(i) : tinte(i));
+  if (bot) pintar(c.getContext('2d')!, filasRobot(PIES.quieto), metal(i));
+  else pintarTuki(c, i, '');
   return c;
+}
+
+/** Vuelve a pintar el tuki de un menú con el ojo como esté. */
+export function pintarTuki(c: HTMLCanvasElement, i: number, ojo: Ojo): void {
+  const g = c.getContext('2d')!;
+  g.clearRect(0, 0, c.width, c.height);
+  pintar(g, filasTuki(PIES.quieto, ojo ? PARPADO[ojo] : CUERPO), tinte(i));
 }
 
 export function crearSprites(s: Phaser.Scene): void {
@@ -196,6 +211,7 @@ export function crearSprites(s: Phaser.Scene): void {
     dibujar(s, `pelota${i}`, SUELTOS.pelota, { r: tinte(i).c, R: tinte(i).d });
     dibujar(s, `semilla${i}`, SUELTOS['semilla-propia'], tinte(i));
     dibujar(s, `tuki${i}-dormido`, filasTuki(PIES.quieto, CUERPO_DORMIDO), tinte(i));
+    for (const ojo of ['medio', 'casi'] as const) dibujar(s, `tuki${i}-${ojo}`, filasTuki(PIES.quieto, PARPADO[ojo]), tinte(i));
   });
   for (const [clave, filas] of Object.entries(SUELTOS)) dibujar(s, clave, filas);
   if (s.textures.exists('luz')) return;
