@@ -6,13 +6,14 @@ import { comun, crecer, plataforma, resorte } from './comun';
 import { acompana, Equipo, Juega, T } from './equipo';
 import { escalon } from './escalon';
 import { mano } from './mano';
-import { pasar } from './andar';
+import { pasar, soltarse } from './andar';
 import { bichos, cadaUna, canon, corre, detras, iman, montacargas, muelle, pase, primero, puerta, relojes, sube } from './tramos';
 import { vuela } from './rastro';
 import { corral, repisa, semillas, suCaja } from './saltos';
 import { rodador } from './rodador';
 import { techo } from './techo';
 
+const desdeAbajo = comun({ antes: primero(repisa(15, 17, 4), puerta(0, 1, 27, false, true)) });
 const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '01-un-hombro-amigo': escalon,
   '02-empujon': comun(),
@@ -45,7 +46,7 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '33-no-tocar': comun(),
   '34-todo-junto': comun({ antes: primero(suCaja(13), (m, j, e) => (m.botones[0].activo && j.x > 46 * T ? primero(corral(61, 71, false), sube)(m, j, e) : null)), par: { suelta: 1, fija: 0 } }),
   '36-una-para-cada-uno': comun({ antes: cadaUna(27) }),
-  '38-desde-abajo': comun({ antes: primero(repisa(15, 17, 4), puerta(0, 1, 27, false, true)) }),
+  '38-desde-abajo': (m, j, e) => soltarse(m, j, desdeAbajo(m, j, e), 27, 30),
   '39-cada-uno-la-suya': comun({ antes: semillas }),
   '40-un-reloj-cada-uno': comun({ antes: primero(relojes, puerta(0, 1, 48)) }),
   '41-liviano-y-pesado': comun({ par: { suelta: 1, fija: 0 } }),

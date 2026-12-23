@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Primeros pasos".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, encima, Etapa, fin, escalar, hacia, ir, lugar, montar, nada, pasar, Planes, pulso, sostener } from '../bots';
+import { avanzar, Bot, encima, Etapa, fin, escalar, hacia, ir, lugar, montar, nada, pasar, Planes, pulso, soltarse, sostener } from '../bots';
 
 const mitad = (m: Mundo) => Math.ceil(m.jugadores.length / 2);
 const pies = (j: Jugador) => j.y + j.h;
@@ -71,9 +71,11 @@ const planes: Planes = {
     const falta = hacia(j, borde, 3);
     return falta || (m.tick % 312 > 110 ? 0 : (va < 0 ? IZQ : DER) | pulso(m, SALTAR));
   }, hasta: (m) => m.jugadores.every((j) => j.piso && j.y + j.h === 4 * T) && m.botones[0].activo },
-    { bot: (m, j, i) => (!i ? hacia(j, 18 * T + 4) : m.jugadores[0].x > 18 * T ? hacia(j, 35 * T + i * 13) : 0),
-      hasta: (m) => m.jugadores.slice(1).every((j) => j.x > 35 * T) && m.botones[1].activo },
-    { bot: (_m, _j, i) => (i ? 0 : DER), hasta: (m) => m.jugadores[0].y > 7 * T }, fin],
+    // Los demás cruzan el pozo con Bajar, y le sostienen el rayo del otro lado.
+    { bot: (m, j, i) => (!i ? hacia(j, 18 * T + 4) : m.jugadores[0].x > 18 * T ? soltarse(m, j, hacia(j, 36 * T + 8 + (i - 1) % 2 * 13 - Math.floor((i - 1) / 2) * 13), 27, 30) : 0),
+      hasta: (m) => m.jugadores.slice(1).every((j) => j.x > 30 * T && j.piso && j.y > 8 * T) && m.botones[1].activo },
+    { bot: (m, j, i) => (i ? 0 : soltarse(m, j, DER, 27, 30)), hasta: (m) => m.jugadores[0].y > 8 * T && m.jugadores[0].x > 31 * T },
+    escalar(48, (m) => m.farol.de >= 0), fin],
   // Suben dos a la caja, uno llega al estante desde los hombros del otro, y recién ahí la caja va al botón.
   '62-la-caja-sirve-dos-veces': [{ bot: () => DER, hasta: (m) => m.bloques[0].x >= 22 * T },
     { bot: (m, j, i) => {

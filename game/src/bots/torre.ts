@@ -93,7 +93,7 @@ export function trepar(m: Mundo, j: Jugador, x: number, suelo: number, alto: num
   const izq = x - Math.max(...escalera(alto).map(([c]) => c)) * (ANCHO + 1);
   if (pies(j) >= suelo && j.piso) return izq - j.x > 26 ? pasa(m, j, izq) : j.x > izq - 6 ? pasa(m, j, izq - 14) : DER | pulso(m, SALTAR);
   // Una plataforma fina se atraviesa de costado: contra ella salta derecho y avanza recién arriba. Si la pasó de largo, vuelve.
-  if (j.x > x + 8 && pies(j) > suelo - alto) return IZQ;
+  if (j.x > x + 8 && pies(j) > suelo - alto) return IZQ | (j.piso ? pulso(m, SALTAR) : 0);
   const c = Math.floor((x + ANCHO + 4) / T), fina = m.nivel.mapa.some((f) => f[c] === '-');
   return (!fina || j.x < x || pies(j) <= suelo - alto ? DER : 0) | (j.piso ? pulso(m, SALTAR) : 0);
 }

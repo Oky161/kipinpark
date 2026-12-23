@@ -1,10 +1,10 @@
 // Ayudas para los bots: caminar, juntarse, subirse a otro, patear. Los planes de cada nivel están en `planes/`.
-import { alPortal, pulso, ir, hacia, lugar, llegar, pasar, patear, conducir, bajarse, cazar, lleva, montar, encima } from '../game/src/bots/andar';
+import { alPortal, soltarse, pulso, ir, hacia, lugar, llegar, pasar, patear, conducir, bajarse, cazar, lleva, montar, encima } from '../game/src/bots/andar';
 import { Equipo } from '../game/src/bots/equipo';
 import { armada, muroEn, torre, trepar } from '../game/src/bots/torre';
 import { BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../game/src/sim/mundo';
 
-export { alPortal, pulso, ir, hacia, lugar, llegar, pasar, patear, conducir, bajarse, cazar, lleva, montar, encima };
+export { alPortal, pulso, ir, hacia, lugar, llegar, pasar, patear, conducir, bajarse, cazar, lleva, montar, encima, soltarse };
 
 /** Qué teclas aprieta cada uno. */
 export type Bot = (m: Mundo, j: Jugador, i: number) => number;

@@ -1,9 +1,18 @@
 // Cómo se mueve un bot: caminar, saltar lo que haya, pasar por encima de otro y montarse. Lo usan los bots de la sala y los de las pruebas.
-import { DER, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../sim/mundo';
+import { BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../sim/mundo';
 import type { Caja } from '../sim/tipos';
 import { toca } from '../sim/geometria';
 
 export const pulso = (m: Mundo, tecla: number) => (m.tick % 2 ? tecla : 0);
+/** Quiere seguir para la derecha y está sobre un piso fino que cierra un pozo: se deja caer, con el rayo apagado. Entre qué casillas está el pozo. */
+export const soltarse = (m: Mundo, j: Jugador, pide: number, de: number, a: number): number => {
+  const abajo = (x: number) => m.nivel.mapa[Math.floor((j.y + j.h + 2) / T)]?.[Math.floor(x / T)] === '-';
+  if (!(pide & DER) || j.x < de * T || j.x + j.w > a * T) return pide;
+  // Cayendo no deja apretado saltar: rebotaría en el piso fino de abajo.
+  if (!j.piso) return pide & ~SALTAR;
+  if (!abajo(j.x) || !abajo(j.x + j.w - 1)) return pide;
+  return m.rayos.some((r) => r.e && r.x >= de * T && r.x < a * T) ? 0 : pulso(m, BAJAR);
+};
 /** Entra al portal, que es con saltar: solo si ya lo toca, para no quedarse saltando al lado. */
 export const alPortal = (m: Mundo, j: Jugador) => (m.abierto && toca(j, m.portal) ? pulso(m, SALTAR) : 0);
 /** Camina hacia `s`; salta obstáculos, pozos, tiros y lo que haya que juntar; espera los pisos frágiles. */

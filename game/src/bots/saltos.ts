@@ -129,18 +129,24 @@ export const sube = (m: Mundo, j: Jugador, x: number, arriba: number): number =>
   // Cruza recién apagado, para que alcance el tiempo.
   return hacia(j, derecha ? medio + T : medio - j.w, 3) || (m.tick % (r.prendido + r.apagado) > r.apagado - 70 ? 0 : (derecha ? IZQ : DER) | pulso(m, SALTAR));
 };
-/** Suben de a uno, cuando ya subió una persona. */
+/** Suben detrás de una persona, dos escalones más abajo: cada uno arranca cuando el de adelante ya dejó lugar. */
 export const repisa = (x: number, borde: number, arriba: number): Tramo => (m, j, e) => {
   const llego = (q: Jugador) => q.x >= borde * T - 8 && (pies(q) <= arriba * T || q.x > (borde + 1) * T);
   if (llego(j)) return null;
-  const espera = (x - 4.5) * T, trepa = (q: Jugador) => !llego(q) && (q.x > (x - 1) * T || pies(q) < (arriba + 5) * T);
-  if (!m.abierto && !e.gente(m).some(llego)) return e.seguir(m, j, 0, espera, espera);
+  const espera = (x - 4.5) * T, trepa = (q: Jugador) => !llego(q) && (q.x > (x - 1) * T || pies(q) < (arriba + 5) * T), fila = (q: Jugador) => Math.ceil(pies(q) / T);
+  const otros = m.jugadores.filter((q) => q !== j && vivo(q) && trepa(q)), guia = m.abierto || e.gente(m).some((q) => llego(q) || (trepa(q) && fila(q) <= arriba + 3));
+  if (trepa(j)) {
+    // Con alguien justo arriba espera en su escalón. Si la persona se cayó, sigue: parado ahí le taparía el paso.
+    if (j.piso && fila(j) <= arriba + 5 && otros.some((q) => fila(q) < fila(j) && fila(q) > fila(j) - 2)) return e.sobre(m, j) ? e.despejar(m, j) : 0;
+    return pies(j) > (arriba + 5) * T && j.piso && j.x < x * T - 3 ? e.pasar(m, j, x * T) : sube(m, j, x, arriba);
+  }
+  if (!guia) return e.seguir(m, j, 0, espera, espera);
   if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
-  const faltan = e.suyos(m).filter((q) => !llego(q)).sort((p, q) => q.x - p.x || p.id - q.id), k = faltan.indexOf(j);
-  if (!trepa(j) && (k || m.jugadores.some((q) => q !== j && vivo(q) && trepa(q)))) return j.x < espera - 3 * T ? e.pasar(m, j, espera - k * 14) : hacia(j, espera - k * 14);
+  const k = e.suyos(m).filter((q) => !llego(q) && !trepa(q)).sort((p, q) => q.x - p.x || p.id - q.id).indexOf(j);
+  if (k || otros.some((q) => fila(q) > arriba + 3)) return j.x < espera - 3 * T ? e.pasar(m, j, espera - k * 14) : hacia(j, espera - k * 14);
   // Sin saltar: abajo de la pared no hay lugar para pasar por encima de otro.
-  if (pies(j) > (arriba + 5) * T && j.x < x * T - 3 && j.x >= espera - 3 * T) return j.piso ? DER : 0;
-  return pies(j) > (arriba + 5) * T && j.piso && j.x < x * T - 3 ? e.pasar(m, j, x * T) : sube(m, j, x, arriba);
+  if (j.x >= espera - 3 * T) return j.piso ? DER : 0;
+  return e.pasar(m, j, x * T);
 };
 
 /** Antes de un rayo le dejan lugar al dueño de la caja, que va primero. `rayo`: después de qué casilla ya pasó. */

@@ -2,7 +2,7 @@
 // La primera lleva la partida; las demás la acompañan. Reaccionan tarde y cada tanto se quedan quietas.
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../game/src/sim/mundo';
 import { Cerebro } from '../game/src/bots/cerebro';
-import { agachate, alPortal, cazar, conducir, hacia, ir, montar, pasar, patear, pulso } from '../game/src/bots/andar';
+import { agachate, alPortal, cazar, conducir, hacia, ir, montar, pasar, patear, pulso, soltarse } from '../game/src/bots/andar';
 import { apuro, queda, resorte } from '../game/src/bots/comun';
 import { cuida } from '../game/src/bots/rastro';
 import { Hace, porElTecho } from '../game/src/bots/compartido';
@@ -362,6 +362,8 @@ const deColor: Tramo = (m, j, yo) => {
   const b = m.bloques[0];
   return b.x >= 24 * T ? null : b.de === j.id ? empuja(() => 0, 24 * T)(m, j, yo, new Set()) : pasar(m, j, b.x - 60 - yo * 20);
 };
+/** En el pozo de los pisos finos usa Bajar. */
+const conBajar = (p: Persona): Persona => (m, j, yo, bots) => soltarse(m, j, p(m, j, yo, bots), 27, 30);
 const porSemilla = (ofrece: boolean): Tramo => obra(29, (m) => !m.semillas.some((s) => s.x > 29 * T && s.x < 32 * T), { ofrece, meta: 30 * T + 2, junta: true });
 export const PERSONAS: Record<string, Record<string, Persona>> = {
   '03-subida-completa': { 'espera arriba del ascensor': camino(ascensor) },
@@ -378,7 +380,7 @@ export const PERSONAS: Record<string, Record<string, Persona>> = {
     'sostiene el botón': camino(deColor, papel(38 * T + 4, (m) => m.botones[0].activo), salvo(61, 71, false), ascensor),
     'sube': camino(deColor, papel(49 * T + 2, (m) => m.botones[0].activo), salvo(61, 71, false), ascensor),
   },
-  '38-desde-abajo': { 'sostiene el botón': camino(trepan, pared(27, false)), 'pasa primero': camino(trepan, pared(27, true)) },
+  '38-desde-abajo': { 'sostiene el botón': conBajar(camino(trepan, pared(27, false), porLampara(48))), 'pasa primero': conBajar(camino(trepan, pared(27, true), porLampara(48))), 'se ofrece de escalón': conBajar(camino(trepan, pared(27, false), porLampara(48, true))) },
   '39-cada-uno-la-suya': { 'junta las suyas': camino(junta(false)) },
   '08-detras-del-escudo': { 'empuja la caja': camino(empuja(() => 0, 40 * T, (m) => m.botones[0].activo), (m, j) => (j.x > 52 * T && j.x < 54.5 * T && m.tiros.some((t) => t.x > 50 * T && t.x < 63 * T) ? 0 : null), papel(67 * T + 2, (m) => m.botones[1].activo)) },
   '24-rayos': { 'pisa el botón': camino(pared(38, false), porLampara(52)), 'pasa primero': camino(pared(38, true), porLampara(52, true)) },
