@@ -32,8 +32,8 @@ export function sacarFoto(m: Mundo): Foto {
       const { x, y, w, h, pide, hay, traba, trabado } = a;
       return { x, y: y + corre(a).y, w, h, pide, hay, traba, trabado };
     }),
-    botones: m.botones.map(({ x, y, w, pide, hay, activo, caja, fijo, queda, techo }) =>
-      ({ x, y, w, pide, hay, activo, caja, fijo, techo, queda: Math.ceil(queda / 60) })),
+    botones: m.botones.map(({ x, y, w, pide, hay, activo, fijo, queda, techo }) =>
+      ({ x, y, w, pide, hay, activo, fijo, techo, queda: Math.ceil(queda / 60) })),
     compuertas: m.compuertas.map(({ x, y, w, h, abierta, canal }) => ({ x, y, w, h, abierta, queda: quedan(m, canal, PARTES) })),
     pisos: m.pisos.map(({ x, y, t }) => ({ x, y, e: t === 0 ? 0 : t < PISO_AVISO ? 1 : 2 + Math.min(1, (t - PISO_AVISO) / PISO_AUSENTE) })),
     puentes: m.puentes.map(({ x, y, w, h, firme, canal }) => ({ x, y, w, h, firme, queda: quedan(m, canal, PARTES) })),

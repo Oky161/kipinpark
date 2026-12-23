@@ -5,7 +5,7 @@ import { JUNTOS, PISO_AUSENTE, PISO_AVISO } from '../sim/constantes';
 import { estira, sostiene } from '../sim/sistemas/camara';
 import { CINTAS, Jugador, Mundo, SOLIDOS, turnoDe } from '../sim/mundo';
 import type { Bloque, Caja } from '../sim/tipos';
-import { hacia, lleva, pulso } from './andar';
+import { hacia, lleva, paraCaja, pulso } from './andar';
 import { antesDelMuro, hombro } from './hombro';
 import { cuida } from './rastro';
 import { DER, Equipo, IZQ, Juega, SALTAR, T, vivo } from './equipo';
@@ -40,7 +40,7 @@ function empujar(m: Mundo, j: Jugador, e: Equipo): number | null {
     vistas.set(b, v);
     if (v.x !== b.x) { v.x = b.x; v.quieta = m.tick; }
     // Llegó: apretó su botón, o la empujan los que hacen falta y no se mueve más.
-    const puesta = m.botones.some((q) => q.caja && q.activo && q.x < b.x + b.w && b.x < q.x + q.w);
+    const puesta = m.botones.some((q) => q.activo && q.x < b.x + b.w && b.x < q.x + q.w && paraCaja(m, q));
     if (b.hay < b.pide) v.quieta = m.tick;
     v.lista = puesta || (m.tick - v.quieta > TRABADA) || (v.lista && (!b.lado || (!!b.de && b.x === v.x)));
     if (v.lista) continue;
@@ -87,7 +87,7 @@ export function enFila(m: Mundo, j: Jugador, e: Equipo, x: number): number {
 /** Donde hacen falta todos, se acomoda alrededor de la persona que ya está ahí. */
 function juntarse(m: Mundo, j: Jugador, e: Equipo): number | null {
   const lugares = [
-    ...m.botones.filter((b) => !b.caja && b.pide > 1 && !(b.fijo && b.activo)).map((b) => ({ de: b.x - 8, a: b.x + b.w - 4, sobre: (q: Jugador) => pisa(q, b) || salta(q, b, e) })),
+    ...m.botones.filter((b) => b.pide > 1 && !(b.fijo && b.activo)).map((b) => ({ de: b.x - 8, a: b.x + b.w - 4, sobre: (q: Jugador) => pisa(q, b) || salta(q, b, e) })),
     ...m.ascensores.filter((a) => a.pide > 1 && !a.trabado).map((a) => ({ de: a.x, a: a.x + a.w - j.w - 2, sobre: (q: Jugador) => q.x + q.w > a.x && q.x < a.x + a.w && pies(q) <= a.y && pies(q) > a.y - 3 * T }))];
   const z = lugares.find((q) => e.gente(m).some(q.sobre));
   if (!z) return null;
@@ -109,7 +109,7 @@ function abre(m: Mundo, j: Jugador, e: Equipo): number | null {
     // Quedó parado arriba de la compuerta: baja del otro lado.
     if (!c.abierta && j.piso && pies(j) === c.y && j.x + j.w > c.x && j.x < c.x + c.w) return DER;
     if (c.abierta && !m.botones.some((b) => b.canal === c.canal && !b.fijo && b.activo && pisa(j, b)) || j.x < c.x + c.w || !gente.length || gente.some((q) => q.x > c.x)) continue;
-    const b = m.botones.find((q) => q.canal === c.canal && !q.caja && q.x > c.x);
+    const b = m.botones.find((q) => q.canal === c.canal && q.x > c.x);
     if (b && e.toma(`abre${c.x}`, j, e.suyos(m).filter((q) => q.x > c.x).sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x)))) return e.pasar(m, j, b.x + 4);
   }
   return null;

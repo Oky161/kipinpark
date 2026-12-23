@@ -90,9 +90,8 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
   switch (o.tipo) {
     case 'giro': w.giros.push({ ...z, arriba: o.a === 'arriba' }); break;
     case 'boton': {
-      const caja = o.requiere === 'bloque';
-      w.botones.push({ x: z.x, y: techo ? z.y : z.y + z.h - 4, w: z.w, h: 4, techo, canal: o.canal, caja,
-        pide: o.requiere === 'bloque' ? 1 : escalar(o.requiere, n), hay: 0, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0 });
+      w.botones.push({ x: z.x, y: techo ? z.y : z.y + z.h - 4, w: z.w, h: 4, techo, canal: o.canal,
+        pide: escalar(o.requiere, n), hay: 0, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0 });
       break;
     }
     case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: false }); break;

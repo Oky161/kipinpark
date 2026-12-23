@@ -86,9 +86,9 @@ const planes: Planes = {
     { bot: (m, j, i) => { // el último lleva el imán y frena la caja; los demás esperan antes del puente, sin taparle la vuelta a la caja si se cayó
       const n = m.jugadores.length;
       if (i === n - 1) return j.s < 0 ? (j.x > 98 * T - 2 + m.bloques[0].w / 2 || m.botones[0].activo ? IZQ : DER) : pasar(m, j, 103 * T);
-      return j.s < 0 ? hacia(j, 80 * T + 1, 2) | (Math.abs(j.x - 80 * T - 1) < 8 ? pulso(m, SALTAR) : 0) : m.botones[0].activo && j.x > 100 * T ? DER : m.poder(m.jugadores[n - 1]) && !(m.bloques[0].s > 0 && j.x < m.bloques[0].x) ? pasar(m, j, 108 * T - i * 13) : hacia(j, 86 * T - i * 13);
+      return j.s < 0 ? hacia(j, 80 * T + 1, 2) | (Math.abs(j.x - 80 * T - 1) < 8 ? pulso(m, SALTAR) : 0) : m.botones[0].activo && j.x > 100 * T ? hacia(j, 126 * T) : m.poder(m.jugadores[n - 1]) && !(m.bloques[0].s > 0 && j.x < m.bloques[0].x) ? pasar(m, j, 108 * T - i * 13) : hacia(j, 86 * T - i * 13);
     }, hasta: (m) => m.botones[0].activo && m.jugadores.slice(0, -1).every((j) => j.x > 120 * T) },
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? IZQ : j.x < 125 * T ? DER : 0), hasta: (m) => m.botones[2].activo },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? IZQ : hacia(j, 126 * T)), hasta: (m) => m.botones[2].activo },
     { bot: (m, j, i) => (i < m.jugadores.length - 1 ? j.x < 127 * T ? DER : 0 : !m.poder(j) ? DER : j.x > 104 * T ? pulso(m, BAJAR) : DER),
       hasta: (m) => m.jugadores.every((j) => j.x > 121 * T) }, fin],
   '92-romper-el-techo': acompanan(((): Etapa[] => {
@@ -111,7 +111,7 @@ const planes: Planes = {
       { bot: (m, j, i) => (i ? 0 : j.s < 0 ? gira(m, j, 86.5 * T + 2, 1) : j.y > 11 * T && j.piso ? DER : 0), hasta: (m) => m.farol.de >= 0 },
       { bot: (m, j, i) => (i ? 0 : gira(m, j, 86.5 * T + 2, -1)), hasta: (m) => m.jugadores[0].s < 0 && m.jugadores[0].y < 5 * T },
       { bot: (m, j, i) => (j.x > 92 * T ? (j.s < 0 ? pulso(m, ACCION) | DER : pasar(m, j, 102 * T + i * 13)) : j.s < 0 ? DER : gira(m, j, 78 * T, -1)),
-        hasta: (m) => m.jugadores.every((j) => j.s > 0 && j.piso && j.x > 92 * T) }, fin];
+        hasta: (m) => m.jugadores.every((j) => j.dentro || (j.s > 0 && j.piso && j.x > 92 * T)) }, fin];
   })()),
 };
 export default planes;

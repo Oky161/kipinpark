@@ -1,6 +1,8 @@
 // Partes que se resuelven saltando: semillas altas que piden un escalón, gomosos y erizos, y pisos finos que se suben de a uno.
 // Como en el resto, primero va una persona o muestra lo que quiere.
+import { JUNTOS } from '../sim/constantes';
 import { alcanza, Jugador, Mundo } from '../sim/mundo';
+import { cabe, estira } from '../sim/sistemas/camara';
 import { encima, hacia, ir, lleva, montar, pasar, pulso } from './andar';
 import { enFila, pies, previa, Propio } from './comun';
 import { DER, Equipo, IZQ, SALTAR, T, vivo } from './equipo';
@@ -125,8 +127,12 @@ export const sube = (m: Mundo, j: Jugador, x: number, arriba: number): number =>
   // Los impares, contando desde la repisa, están a la derecha del rayo: de ahí se salta a la izquierda, menos del último.
   const derecha = va > 0;
   if (!j.piso) return pies(j) > (arriba + 5) * T + 1 ? 0 : j.dir < 0 && fila <= arriba + 5 ? IZQ : DER;
+  // El rayo que llega al piso se cruza caminando, también recién apagado.
+  if (fila > arriba + 5 && r.y + r.h > j.y && j.x + j.w <= r.x + 2 && m.tick % (r.prendido + r.apagado) > r.apagado - 70) return hacia(j, medio - T, 3);
   if (fila > arriba + 5) return hacia(j, x * T + 6) || pulso(m, SALTAR);
   if (fila <= arriba + 1) return DER | (j.x > (x + 1) * T ? pulso(m, SALTAR) : 0);
+  // Si el borde de la cámara lo frenaría en medio del rayo, no salta: tira para ese lado, así los de adelante vuelven o el borde afloja.
+  if (derecha && m.junto && !m.tiron.cede && m.jugadores.some((q) => q !== j && estira(m, q) && q.x + q.w - (medio - j.w) > JUNTOS.largo + JUNTOS.salto)) return cabe(m, j, -1) ? 0 : IZQ;
   // Cruza recién apagado, para que alcance el tiempo. Camina y salta en el mismo paso: si no, se corre, vuelve a acomodarse y no salta nunca.
   return hacia(j, derecha ? medio + T : medio - j.w, 3) || (m.tick % (r.prendido + r.apagado) > r.apagado - 70 ? 0 : pulso(m, (derecha ? IZQ : DER) | SALTAR));
 };

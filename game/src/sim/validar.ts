@@ -12,7 +12,7 @@ const FIJOS = `${SOLIDOS}.PLG^S~*%!$&?)(@_=-`;
 const REGLAS = ['cuerda', 'tiempo', 'relojes', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia',
   'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar'];
 const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar'];
-const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto'];
+const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto', 'otros'];
 const esCantidad = (c: unknown) => CANTIDADES.includes(c as string) || (c as number) > 0;
 
 /** Lo que activa un canal. */

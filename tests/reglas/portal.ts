@@ -1,6 +1,6 @@
 // Lámpara, portal y puntos de control.
 import assert from 'assert';
-import { DER, IZQ, Mundo, T, SALTAR } from '../../game/src/sim/mundo';
+import { DER, IZQ, Mundo, T, BAJAR, SALTAR } from '../../game/src/sim/mundo';
 import { hacia, nada } from '../bots';
 import { mini, pozo } from '../escenas';
 import { correr, prueba } from '../marco';
@@ -61,7 +61,7 @@ prueba('las espinas y los bichos reinician aunque se pueda reaparecer', () => {
     assert(m.foto().js[1].muerto && !m.foto().js[0].muerto);
   }
 });
-prueba('se puede salir del portal con la misma tecla', () => {
+prueba('se entra al portal con Saltar y se sale con Bajar', () => {
   const m = new Mundo(mini(['............', '..P.........', '..L......G..', '############']), [1, 2]);
   const [a] = m.jugadores;
   a.x = m.portal.x + 2; a.y = 3 * T - 14; m.farol.de = 1;
@@ -71,6 +71,8 @@ prueba('se puede salir del portal con la misma tecla', () => {
   correr(m, 30, (_m, _j, i) => (i ? 0 : SALTAR));
   assert(a.dentro);
   correr(m, 1, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : SALTAR));
+  assert(a.dentro);
+  correr(m, 1, (_m, _j, i) => (i ? 0 : BAJAR));
   assert(!a.dentro && m.fase === 'jugando');
 });
 prueba('la lámpara escondida aparece con la última semilla y el reloj suma tiempo', () => {

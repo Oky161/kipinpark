@@ -129,7 +129,8 @@ const cajon = (e: Escena, x: number, y = 0, lado = 16) => e.pieza('cajon', lado,
 const cajaDeDos = (e: Escena, x: number, hay: ('mio' | 'otro')[], y = 0) => {
   e.pieza('cajon-liso', 20, 16, () => M.pintarCajon(-1, true), x, y); e.ojos(x, y, 20, 16, 2, hay, 'madera');
 };
-const puerta = (e: Escena, x: number, abierta: boolean) => e.pieza('compuerta', 8, 30, () => M.pintarCompuerta, x, 0, { alfa: abierta ? 0.18 : 1 });
+/** Del ancho de la real: una casilla. */
+const puerta = (e: Escena, x: number, abierta: boolean) => e.pieza('compuerta', 16, 32, () => M.pintarCompuerta, x, 0, { alfa: abierta ? 0.18 : 1 });
 const canon = (e: Escena, x: number, apagado = false) => e.pieza(`canon-${apagado}`, 16, 16, () => pintarCanon(apagado), x, 0, { izq: true });
 const tiro = (e: Escena, x: number, y = 6) => e.pieza('tiro', 8, 6, () => pintarTiro, x, y);
 /** Una barra de tiempo que se vacía: `k`, lo que queda. */
@@ -154,7 +155,7 @@ export const SIN_PISO: readonly Muestra[] = ['puente', 'banderin', 'cuerda', 'pi
 export const MECANICAS: Record<Muestra, Pintor> = {
   hombro: (e) => {
     const t = e.t % 3000, a = entre(t, 300, 750), b = entre(t, 1000, 1500), alto = 26;
-    e.pieza('compuerta', 14, alto, () => M.pintarCompuerta, 23, 0);
+    e.pieza('compuerta', 16, alto, () => M.pintarCompuerta, 23, 0);
     e.tuki(5, 0, 'quieto', { otro: true });
     e.tuki(b > 0 ? 5 + 18 * b : -18 + 23 * a, b > 0 ? 14 + (alto - 14) * b + arco(b, 9) : 14 * a + arco(a, 9), anda(a) || anda(b) ? 'aire' : 'quieto');
   },

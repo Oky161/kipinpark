@@ -5,6 +5,12 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.12.5', cambios: [
+    ['cambio', 'De la puerta de salida se vuelve con Bajar, la S. Para entrar sigue siendo Saltar.'],
+    ['cambio', 'Todos los botones se pueden pisar: ya no hay botones que solo aprieta la caja. La caja sirve para que pasen todos sin que nadie se quede.'],
+    ['cambio', 'En "Desde abajo" el rayo de la subida llega hasta el piso.'],
+    ['ui', 'Las paredes violetas de los dibujos son iguales a las del juego.'],
+  ] },
   { v: '1.12.4', cambios: [
     ['nuevo', 'Las cajas que mueve cualquiera tienen peso: las grandes van más lento, y más rápido cuantos más empujan.'],
     ['nuevo', 'En "Cruce largo", "Gomosos y erizos", "Escudo", "Ladrillos", "Una para cada uno", "Con alas" y "Cada uno a su puesto" la lámpara está en alto: hay que hacer una torre, más alta cuantos más son.'],

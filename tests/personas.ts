@@ -129,7 +129,7 @@ const camino = (...tramos: Tramo[]): Persona => (m, j, yo, bots) => {
   if (agachate(m, j)) pide &= ~SALTAR;
   if (j.piso && m.tiros.some((t) => (t.x - j.x) * -t.dir > 0 && Math.abs(t.x - j.x) < 38 && t.y < j.y + j.h && t.y > j.y - 4)) pide |= pulso(m, SALTAR);
   // Un rayo va de piso a techo: cerca no se salta, salvo entre escalones finos.
-  if (j.piso && bajo !== '-' && m.rayos.some((q) => q.y + q.h >= j.y + j.h && (q.x - j.x) * d > 0 && Math.abs(q.x - j.x) < 3.5 * T)) pide &= ~SALTAR;
+  if (j.piso && pide & (DER | IZQ) && bajo !== '-' && m.rayos.some((q) => q.y + q.h >= j.y + j.h && (q.x - j.x) * d > 0 && Math.abs(q.x - j.x) < 3.5 * T)) pide &= ~SALTAR;
   // Unas espinas, de a una: en el aire chocarían.
   if (j.piso && !m.nivel.mapa.some((f) => f.includes('>')) && m.espinas.some((q) => (q.x - j.x) * d > 0 && Math.abs(q.x - j.x) < 28) && vivos(m).some((q) => q !== j && !q.piso && (q.x - j.x) * d > -8 && Math.abs(q.x - j.x) < 3 * T)) return 0;
   const fragil = (x: number) => m.nivel.mapa.some((f) => f[Math.floor(x / T)] === '~');

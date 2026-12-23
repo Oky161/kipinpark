@@ -309,7 +309,9 @@ const planes: Planes = {
   '104-de-espaldas-en-la-cinta': [
     { bot: (_m, j, i) => (i ? DER : j.dir > 0 ? IZQ : 0), hasta: (m) => abierta(m, 'a') }, enFilaHasta(43),
     deEspaldas(() => 0, 1, 40, 58, (m) => abierta(m, 'd')), enFilaHasta(72),
-    deEspaldas((m) => m.jugadores.length - 1, 2, 68, 85, (m) => abierta(m, 'f')), fin],
+    deEspaldas((m) => m.jugadores.length - 1, 2, 68, 85, (m) => abierta(m, 'f')),
+    // La caja sigue hasta el pozo: por arriba no se la pasa.
+    { bot: (m, j) => (j.x < m.bloques[2].x ? DER : j.dir > 0 ? IZQ : 0), hasta: (m) => m.bloques[2].y > 8.5 * T }, fin],
   '105-cabezazo-desde-el-techo': [
     { bot: (_m, j, i) => (j.x < 19 * T && i ? DER : 0), hasta: (m) => m.poder(m.jugadores[m.jugadores.length - 1]) === 'techo' },
     cabezazo({ c: 12, borde: 25, compuerta: 42, cae: 44, diana: 49, s: 1 }, 'x'), juntosEn(59, 12),

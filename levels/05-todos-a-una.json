@@ -1,6 +1,6 @@
 {
   "nombre": "Botón de caja",
-  "pista": "El botón con el dibujo de la caja solo funciona con la caja.",
+  "pista": "La caja se queda apretando el botón, así pasan todos.",
   "reglas": {"reaparecer": true},
   "mapa": [
     ".......................#..........................................",
@@ -25,7 +25,7 @@
     "y": {"tipo":"cartel","muestra":"caja-boton"},
     "x": {"tipo":"cartel","muestra":"banderin"},
     "B": {"tipo": "bloque", "empuje": "mitad"},
-    "b": {"tipo": "boton", "canal": "a", "requiere": "bloque", "modo": "mantener"},
+    "b": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
     "D": {"tipo": "compuerta", "canal": "a"},
     "A": {"tipo": "ascensor", "carga": "todos", "sube": 5, "traba": true}
   }

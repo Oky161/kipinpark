@@ -24,7 +24,7 @@
     "E": {"tipo":"puente","canal":"p"},
     "h": {"tipo":"gravedad","fuerza":-1},
     "B": {"tipo":"bloque","empuje":"todos"},
-    "q": {"tipo":"boton","canal":"x","requiere":"bloque","modo":"fijo"},
+    "q": {"tipo":"boton","canal":"x","requiere":1,"modo":"mantener"},
     "D": {"tipo":"compuerta","canal":"x"}
   }
 }

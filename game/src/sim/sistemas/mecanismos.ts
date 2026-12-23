@@ -49,7 +49,7 @@ function apretar(w: Mundo, b: Boton): void {
     && (b.techo ? m.y === b.y : m.y + m.h === b.y + b.h) && solapeX(m, b) > 0);
   const pesan = new Set<Movil>();
   for (const m of pisan) pila(w, m).forEach((q) => pesan.add(q));
-  b.hay = b.caja ? Math.min(1, [...pesan].filter((m) => m.tipo === 'bloque').length) : [...pesan].reduce((t, m) => t + peso(m), 0);
+  b.hay = [...pesan].reduce((t, m) => t + peso(m), 0);
   const lleno = b.hay >= b.pide;
   b.queda = lleno ? b.dura : Math.max(0, b.queda - 1);
   b.activo = lleno || b.queda > 0 || (b.fijo && b.activo);

@@ -61,7 +61,7 @@ function salir(w: Mundo, j: Jugador, nuevo: number): void {
     if (nuevo & BAJAR && !viene(w, j) && !ocupado(w, { x: p.x, y, w: j.w, h: j.h }, [j])) Object.assign(j, { en: 0, y, vy: -REBOTE * p.s, salto: 0, restoX: 0, restoY: 0 });
   } else if (j.auto > 0) {
     if (nuevo & BAJAR && !w.vehiculo!.muerto) bajar(w, j);
-  } else if (nuevo & SALTAR) {
+  } else if (nuevo & BAJAR) {
     const x = w.portal.x + 2, y = w.portal.y + w.portal.h - j.h;
     // Si la puerta está ocupada, sale por encima de quien la tapa.
     for (let k = 0; k < 3; k++) {

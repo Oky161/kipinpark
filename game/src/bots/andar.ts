@@ -57,12 +57,18 @@ export const pasar = (m: Mundo, j: Jugador, x: number): number => {
 export const agachate = (m: Mundo, j: Jugador) => j.piso && m.tiros.some((t) => (t.x - j.x) * -t.dir > -8 && Math.abs(t.x - j.x) < 60 && t.y + t.h <= j.y + 2 && t.y + t.h > j.y - 26);
 /** Los que cayeron entre una caja y la pared, y vuelven a subirse a la caja. */
 const vuelven = new WeakSet<Jugador>();
+/** Botones para dejarles la caja encima: el único de su canal, y lo que mueve está más adelante. */
+export const paraCaja = (m: Mundo, q: Mundo['botones'][number]): boolean => {
+  if (q.pide > 1 || !m.bloques.length || m.botones.some((o) => o !== q && o.canal === q.canal)) return false;
+  const puertas = m.compuertas.filter((c) => c.canal === q.canal);
+  return puertas.length ? puertas.every((c) => c.x > q.x) : m.canones.some((c) => c.canal === q.canal);
+};
 /** Con una pared que no se pasa de un salto y una caja al lado: sube a la caja y salta desde ahí. `null` si no hace falta. */
 export const porCaja = (m: Mundo, j: Jugador, s: 1 | -1): number | null => {
   const pies = j.y + j.h, ir1 = s > 0 ? DER : IZQ, atras = s > 0 ? IZQ : DER, firme = (c: number, y: number) => SOLIDOS.includes(m.nivel.mapa[Math.floor(y / T)]?.[c] ?? '.') || m.canones.some((k) => k.x < (c + 1) * T && c * T < k.x + k.w && k.y <= y && y < k.y + k.h);
   for (const b of m.bloques) {
     // Todavía le falta apretar su botón: la siguen llevando.
-    if (m.botones.some((q) => q.caja && !q.activo && Math.abs(q.x - b.x) < 5 * T)) continue;
+    if (m.botones.some((q) => !q.activo && Math.abs(q.x - b.x) < 5 * T && paraCaja(m, q))) continue;
     const borde = s > 0 ? b.x + b.w : b.x, piso = b.y + b.h;
     // La pared, a menos de tres casillas de la caja: más alta que un salto desde el piso y no más que desde la caja.
     const col = [0, 1, 2].map((k) => Math.floor((borde + s * (k * T + 2)) / T)).find((c) => firme(c, piso - 2));

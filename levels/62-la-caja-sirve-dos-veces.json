@@ -18,7 +18,7 @@
   ],
   "objetos": {
     "B": {"tipo": "bloque", "empuje": "mitad"},
-    "b": {"tipo": "boton", "canal": "a", "requiere": "bloque", "modo": "mantener"},
+    "b": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
     "D": {"tipo": "compuerta", "canal": "a"}
   }
 }

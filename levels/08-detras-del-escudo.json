@@ -18,7 +18,7 @@
   "objetos": {
     "z": {"tipo":"cartel","muestra":"caja-escudo"},
     "B": {"tipo": "bloque", "empuje": "mitad"},
-    "b": {"tipo": "boton", "canal": "a", "requiere": "bloque", "modo": "mantener"},
+    "b": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
     "j": {"tipo": "canon", "dir": "izq", "cada": 2.2, "canal": "a"},
     "k": {"tipo": "canon", "dir": "izq", "cada": 1.5, "canal": "a"},
     "q": {"tipo": "canon", "dir": "izq", "cada": 3, "canal": "c"},

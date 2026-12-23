@@ -5,7 +5,7 @@ Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `m
 - `#` suelo, `.` aire, `P` inicio (dejar 7 casillas libres a la derecha), `L` farol, `G` base del portal, `^` espinas, `S` resorte, `~` piso frágil, `>` y `<` cintas (`›` y `‹` lentas, `»` y `«` rápidas), `%` bicho, `*` semilla, `!` punto de control (pide la regla `reaparecer`; varios apilados son uno solo, alto, para que no se pueda saltar), `$` gomoso, `&` erizo, `?` fantasma, `)` escudo, `(` pelota, `@` reloj, `_` botón prohibido, `-` piso que se traspasa desde abajo, `=` media casilla maciza, con hueco abajo para los chicos.
 - Cualquier otra letra se define en `objetos` y ocupa un rectángulo completo. Una letra por objeto. La excepción es `gravedad`: alcanza con marcar las esquinas, vale para todo el rectángulo que las encierra y adentro puede haber otras cosas; dos zonas no se pueden encimar.
 - Una `rampa` ocupa un rectángulo tan ancho como alto (empinada) o del doble de ancho (suave), con suelo en toda su base.
-- Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad) o `"cuarto"` (y `"bloque"` en botones); se ajustan a los jugadores presentes.
+- Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad), `"cuarto"` u `"otros"` (todos menos uno); se ajustan a los jugadores presentes.
 
 Lo que se pasa haciendo escalera va en `crece`, al lado de `mapa`, y el mapa lo dibuja para 2 jugadores (dos casillas de alto); con más, sube solo:
 
@@ -54,6 +54,7 @@ Al diseñar:
 - Si algo se pasa por arriba y los demás también tienen que pasar, que sea con `crece`, y quien subió les abre desde el otro lado (una compuerta, un puente): los de la escalera no pueden subir. Si arriba solo está la lámpara o una semilla, no hace falta.
 - Una plataforma que crece va de piso fino (`-`), así no traba a nadie abajo, con lo de arriba a dos casillas y 12 de piso firme antes: la escalera de ocho ocupa tres y los que esperan, el resto. Después, tres casillas libres antes del portal.
 - `nombre` y `pista` dicen qué hay o qué hacer, en una frase simple. Sin frases motivacionales ni chistes.
+- Un botón no es "de jugador" o "de caja" porque sí. La caja va donde tienen que pasar todos sin dejar a nadie atrás: queda sosteniendo el botón en lugar de un jugador. Si alguien puede quedarse, o le abren desde el otro lado, no hace falta caja. Como cualquier botón se puede pisar, el de la caja va en `mantener`, o en `fijo` en el fondo de un pozo de 2: si no, alguien lo pisa al pasar y la caja sobra.
 - Un botón de `mantener` no va en el camino hacia lo que activa: lo aprietan sin querer los que pasan.
 - No terminar la línea de tiro de un cañón donde el grupo hace fila.
 - Si caer deja a alguien encerrado, poner un pozo sin fondo con `reaparecer` o una salida.

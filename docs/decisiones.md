@@ -380,4 +380,9 @@ Tomadas el 2026-12-23, al probar la 1.12.2 con bots hasta el 3-1. Valen para tod
 - El puntaje de los duelos sigue siendo un número.
 - Lámpara alta en 1.12.4: "Cruce largo" (pasó del pozo a piso firme), "Gomosos y erizos", "Escudo", "Ladrillos", "Una para cada uno", "Con alas" y "Cada uno a su puesto". En "La caja sirve dos veces" subió una casilla: se agarraba saltando desde la caja.
 - Botón para todos antes del portal en 1.12.4, porque ahí la lámpara alta no frena a uno solo: "Aleteo", "Botas y guantes", "El imán", "Todos de cabeza" y "El aire es gratis". Los niveles de "Sin ayuda" quedan como estaban.
+- Del portal se sale con Bajar (S), y se entra con Saltar. Reemplaza a "adentro sale" con la misma tecla.
+- Botones y cajas: la caja se usa cuando tienen que pasar todos sin dejar a nadie atrás; un botón no es de jugador o de caja porque sí.
+- Todos los botones se pueden pisar: no hay más botones solo de caja. En los niveles donde así la caja sobraba, el botón pasó a mantenerse apretado o quedó en el fondo de un pozo.
+- "Desde abajo": el rayo de la subida llega hasta el piso, no a la primera plataforma, y el dibujo de Bajar va hacia el medio de la meseta.
+- Las puertas violetas de los dibujos miden lo mismo de ancho que las reales.
 - Quien sostiene un botón no cuenta para el borde de la cámara: los demás pueden seguir sin él. Si tiran las dos puntas a la vez, el borde también afloja.

@@ -78,23 +78,13 @@ export function compuertas(c: Cuadro): void {
 }
 
 export function botones(c: Cuadro, suaves: Suaves): void {
-  const { f, g, im } = c;
+  const { f, im } = c;
   f.botones.forEach((b, i) => {
     const pie = b.techo ? b.y : b.y + 4, alto = suaves.ir(`boton${i}`, altoDeTapa(b.hay, b.pide, b.activo));
     im.pieza(`tapa-${b.activo}`, b.w - 4, TAPA, () => pintarTapa(b.activo), b.x + 2, pie).setOrigin(0, b.techo ? 0 : 1).setScale(1, alto / TAPA).setFlipY(b.techo);
     im.pieza(`base-${b.activo}-${b.fijo}`, b.w + 2, 8, () => pintarBase(b.activo, b.fijo), b.x - 1, b.techo ? b.y : b.y - 4).setFlipY(b.techo);
     if (b.activo) return;
-    if (!b.caja) {
-      if (b.pide > 1) flotando(c, b.x + b.w / 2, b.techo ? b.y + 28 : b.y - 25, b.pide, b.hay ? parados(c, { x: b.x, y: b.y, w: b.w, h: 4 }, b.techo ? -1 : 1, 4) : [], b.techo);
-      return;
-    }
-    // Solo sirve la caja: se dibuja su silueta, con una flecha que apunta al botón, esté en el piso o en el techo.
-    const x = b.x + b.w / 2 - 6, y = b.techo ? b.y + 22 : b.y - 30;
-    im.pieza('cajon', 12, 12, () => pintarCajon(), x, y);
-    g.fillStyle(0x8d6249);
-    const hacia = (d: number, largo: number) => (b.techo ? y + 12 - d - largo : y + d);
-    g.fillRect(x + 5, hacia(14, 3), 2, 3);
-    for (let k = 0; k < 4; k++) g.fillRect(x + 2 + k, hacia(17 + k, 1), 8 - k * 2, 1);
+    if (b.pide > 1) flotando(c, b.x + b.w / 2, b.techo ? b.y + 28 : b.y - 25, b.pide, b.hay ? parados(c, { x: b.x, y: b.y, w: b.w, h: 4 }, b.techo ? -1 : 1, 4) : [], b.techo);
   });
 }
 

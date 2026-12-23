@@ -66,6 +66,8 @@ const planes: Planes = {
     // En zigzag: de un escalón al del otro lado, con el rayo apagado.
     const f = Math.ceil(pies / T), va = f % 2 ? -1 : 1, borde = va < 0 ? 15 * T : 14 * T - j.w;
     if (!j.piso) return pies > 9 * T + 1 ? 0 : j.dir < 0 && f !== 10 ? IZQ : DER;
+    // El rayo llega al piso: también se cruza apagado.
+    if (f === 10 && j.x < 14 * T - j.w + 2 && m.tick % 312 > 110) return hacia(j, 13 * T, 3);
     if (f === 10) return hacia(j, 15 * T + 6) || pulso(m, SALTAR);
     if (f === 5) return j.x < 16 * T ? DER : DER | pulso(m, SALTAR);
     const falta = hacia(j, borde, 3);

@@ -16,7 +16,7 @@ function apurados(w: Mundo): boolean {
 function tope(w: Mundo): number {
   let x = Infinity;
   for (const c of w.compuertas) for (const b of w.botones) {
-    if (b.canal === c.canal && !b.fijo && !b.caja && b.x < c.x && w.jugadores.some((j) => !j.dentro && j.x < c.x)) x = Math.min(x, b.x - 7 * T);
+    if (b.canal === c.canal && !b.fijo && b.x < c.x && w.jugadores.some((j) => !j.dentro && j.x < c.x)) x = Math.min(x, b.x - 7 * T);
   }
   return x;
 }
@@ -44,8 +44,8 @@ export function enCuadro(w: Mundo, j: Jugador, s: number): boolean {
   return c < 0 || (s < 0 ? j.x - 1 >= c : j.x + j.w < c + ANCHO_VISTA);
 }
 
-/** ¿Está pisando un botón de los que hay que sostener? No puede acercarse: los demás siguen sin él. */
-export const sostiene = (w: Mundo, j: Jugador): boolean => j.piso && w.botones.some((b) => b.activo && !b.fijo && !b.caja && !b.dura && b.x < j.x + j.w && j.x < b.x + b.w && (b.techo ? j.y === b.y : j.y + j.h === b.y + b.h));
+/** ¿Está pisando un botón de los que hay que sostener? No puede acercarse: los demás siguen sin él. Con una caja encima ya no hace falta. */
+export const sostiene = (w: Mundo, j: Jugador): boolean => j.piso && w.botones.some((b) => b.activo && !b.fijo && !b.dura && b.x < j.x + j.w && j.x < b.x + b.w && !w.bloques.some((q) => q.x < b.x + b.w && b.x < q.x + q.w && (b.techo ? q.y === b.y : q.y + q.h === b.y + b.h)) && (b.techo ? j.y === b.y : j.y + j.h === b.y + b.h));
 /** Los que estiran al grupo. Ni en el portal, ni esperando reaparecer, ni guardado por otro, ni quien sostiene un botón; los del vehículo cuentan donde va. */
 export const estira = (w: Mundo, j: Jugador): boolean => !j.dentro && !j.muerto && !j.en && !sostiene(w, j);
 

@@ -21,7 +21,7 @@
     "b": {"tipo":"boton","canal":"a","requiere":1,"modo":"fijo"},
     "E": {"tipo":"puente","canal":"a"},
     "B": {"tipo":"bloque","empuje":"todos"},
-    "q": {"tipo":"boton","canal":"b","requiere":"bloque","modo":"fijo"},
+    "q": {"tipo":"boton","canal":"b","requiere":1,"modo":"mantener"},
     "D": {"tipo":"compuerta","canal":"b"}
   }
 }

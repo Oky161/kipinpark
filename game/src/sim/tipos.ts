@@ -7,10 +7,10 @@ export type Muestra = typeof MUESTRAS[number];
 export type Tamano = keyof typeof TAMANOS;
 
 /** Cantidad de jugadores: fija o relativa a los que hay en la partida. */
-export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto';
+export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto' | 'otros';
 
 type Pieza =
-  | { tipo: 'boton'; canal: string; requiere: Cantidad | 'bloque'; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number }
+  | { tipo: 'boton'; canal: string; requiere: Cantidad; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number }
   | { tipo: 'compuerta'; canal: string }
   | { tipo: 'bloque'; empuje: Cantidad; dueno?: number; entera?: boolean }
   | { tipo: 'ascensor'; carga: Cantidad; sube: number; traba?: boolean }
@@ -225,7 +225,7 @@ export interface Ascensor extends Caja {
   tipo: 'ascensor'; base: number; tope: number; pide: number; hay: number; traba: boolean; trabado: boolean;
 }
 export interface Boton extends Caja {
-  techo: boolean; canal: string; caja: boolean; pide: number; hay: number; fijo: boolean; activo: boolean; dura: number; queda: number;
+  techo: boolean; canal: string; pide: number; hay: number; fijo: boolean; activo: boolean; dura: number; queda: number;
 }
 export interface Compuerta extends Caja { canal: string; abierta: boolean }
 export interface Puente extends Caja { canal: string; firme: boolean }
@@ -327,7 +327,7 @@ export interface Foto {
     /** Cuánto baja o sube por cada píxel a la derecha; 0 si está derecha. */
     inclina: number }[];
   ascensores: { x: number; y: number; w: number; h: number; pide: number; hay: number; traba: boolean; trabado: boolean }[];
-  botones: { x: number; y: number; w: number; pide: number; hay: number; activo: boolean; queda: number; caja: boolean; fijo: boolean; techo: boolean }[];
+  botones: { x: number; y: number; w: number; pide: number; hay: number; activo: boolean; queda: number; fijo: boolean; techo: boolean }[];
   compuertas: { x: number; y: number; w: number; h: number; abierta: boolean; queda: number }[];
   /** `e`: 0 firme, 1 por romperse, de 2 a 3 roto y volviendo. */
   pisos: { x: number; y: number; e: number }[];

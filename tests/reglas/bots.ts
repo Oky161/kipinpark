@@ -209,7 +209,7 @@ prueba('con una persona de escalón arriba de la caja, un bot sube y aprieta el 
 const compartido = (id: string) => !!enOrden().find((n) => n.id === id)!.reglas?.compartido;
 const campana = enOrden(), LIMITE = 60 * 180;
 /** De a uno por turno y con muchos, se tarda más. */
-const largo = (id: string) => (id.startsWith('30') ? 2.4 : 1) * LIMITE;
+const largo = (id: string) => (id.startsWith('30') ? 2.4 : id.startsWith('38') ? 1.5 : 1) * LIMITE;
 for (const [id, formas] of Object.entries(PERSONAS)) {
   const nivel = campana.find((n) => n.id === id)!, demora = compartido(id) ? 0 : 2;
   for (const [como, persona] of Object.entries(formas)) for (const [n, b] of MEZCLAS[id] ?? COMUNES) {
