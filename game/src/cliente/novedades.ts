@@ -5,6 +5,19 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.11.1', cambios: [
+    ['cambio', 'Agarrar a un compañero ya no es instantáneo: sale un brote que se estira, trae al primero que toca y puede errar.'],
+    ['cambio', 'De quien te lleva te soltás con Interactuar, ya no saltando. El lanzado hace una curva chica.'],
+    ['cambio', 'Los jefes cambian de fase sin mandar a todos al inicio: cada uno sigue donde estaba.'],
+    ['cambio', 'La última fase de "El Rodador" es otra: sin rayos, más rápida, de los dos lados y con enemigos.'],
+    ['cambio', 'Los pisos que mueven también llevan a los enemigos.'],
+    ['ui', 'La vida de los jefes es una barra arriba, con un tramo por fase. Al vencerlos se ve cómo se abre la salida.'],
+    ['ui', 'Las teclas repartidas van en una sola fila, con el color y la cara de quien maneja cada una.'],
+    ['ui', 'El personaje que manejan entre todos es blanco, igual para todos.'],
+    ['ui', 'Al lado del título se lee qué hace la tecla Acción, en los niveles que la usan.'],
+    ['ui', 'Los números que dicen cuántos jugadores faltan llevan un tuki al lado.'],
+    ['fix', 'El carro ya no vibra al andar.'],
+  ] },
   { v: '1.11.0', cambios: [
     ['nuevo', 'Bots: el host los agrega y los saca desde la sala, hasta completar ocho. Con uno ya se puede jugar solo.'],
     ['nuevo', 'Son tukis robot, con un color que no use nadie. Acompañan y ayudan, pero no resuelven el nivel por ustedes.'],
