@@ -4,14 +4,18 @@ import { enFase, Foto, Nivel, T, talloDe } from '../../sim/mundo';
 import { escuchar } from '../sonido/oido';
 import { sonar } from '../sonido/sonidos';
 import { Camara } from './camara';
+import { Caritas } from './caritas';
+import { Cortina } from './cortina';
 import { Cuadro, Quien } from './cuadro';
 import { Bajas } from './bajas';
 import { Efectos } from './efectos';
 import { encastrar } from './encastrar';
+import { Farol } from './farol';
 import { Fondo } from './fondo';
 import { giros, impulsores, vientos, zonas } from './gravedad';
 import { Imagenes } from './imagenes';
 import { flecha, jefe, pases } from './jefe';
+import { Juntadas } from './juntadas';
 import { carteles, cartelesDe } from './carteles';
 import { ascensores, botones, cajas, cintas, cintasDe, compuertas, pisos, plataformas, puentes, tamanos } from './mecanismos';
 import { banderines, escudos, poderes, portal, postasDe, relojes, semillas } from './objetos';
@@ -19,6 +23,7 @@ import { Niebla, Oscuridad } from './oscuridad';
 import { bichos, canones, fantasmas, rayos, rocas } from './peligros';
 import { dianas, pelotas, pintadas, rompibles } from './pelotas';
 import { Personajes } from './personajes';
+import { Reloj } from './reloj';
 import { Reproductor } from './reproductor';
 import { BLANCO, COLORES, crearSprites, crearTallos } from './sprites';
 import { vehiculo } from './vehiculo';
@@ -33,6 +38,9 @@ export class Escena extends Phaser.Scene {
   private fotos = new Reproductor();
   private efectos = new Efectos();
   private bajas = new Bajas();
+  private juntadas = new Juntadas();
+  private caritas = new Caritas();
+  private reloj = new Reloj();
   /** Hasta qué foto ya se escuchó. */
   private oida: Foto | null = null;
   private cuadros: number[] = [];
@@ -47,7 +55,8 @@ export class Escena extends Phaser.Scene {
   private personajes!: Personajes;
   private niebla!: Niebla;
   private oscuridad!: Oscuridad;
-  private farol!: Phaser.GameObjects.Image;
+  private farol!: Farol;
+  private cortina!: Cortina;
   private movil!: Phaser.GameObjects.Graphics;
   private detras!: Phaser.GameObjects.Graphics;
   private frente!: Phaser.GameObjects.Graphics;
@@ -64,9 +73,10 @@ export class Escena extends Phaser.Scene {
     this.detras = this.add.graphics().setDepth(-1.4);
     this.frente = this.add.graphics().setDepth(4);
     this.niebla = new Niebla(this);
-    this.farol = this.add.image(0, 0, 'farol').setOrigin(0).setDepth(3).setVisible(false);
+    this.farol = new Farol(this);
     this.oscuridad = new Oscuridad(this);
     this.personajes = new Personajes(this);
+    this.cortina = new Cortina(this);
     this.camara = new Camara(this.cameras.main);
     if (this.nivel) this.armar(this.nivel);
   }
@@ -82,13 +92,19 @@ export class Escena extends Phaser.Scene {
   /** Después de un corte los tiempos viejos ya no sirven. */
   reanudar(): void { this.fotos.limpiar(); this.oida = null; }
 
-  ponerFoto(f: Foto): void { this.fotos.agregar(f, performance.now()); }
+  /** En pausa se congela todo, también entre qué fotos se estaba: al seguir continúa desde ahí. */
+  pausar(si: boolean): void { this.reloj.frenar(si); }
+
+  ponerFoto(f: Foto): void { this.fotos.agregar(f, this.reloj.ahora()); }
 
   private armar(n: Nivel): void {
     crearTallos(this, talloDe(n.reglas));
     this.personajes.limpiar();
     this.efectos.limpiar();
     this.bajas.limpiar();
+    this.juntadas.limpiar();
+    this.farol.limpiar();
+    this.cortina.limpiar();
     this.armarFase(n, 1, 2);
     this.camara.soltar();
   }
@@ -98,6 +114,7 @@ export class Escena extends Phaser.Scene {
     this.fase = fase;
     this.visto = enFase(n, fase, cuantos);
     this.fondo.armar(this.visto);
+    this.caritas.limpiar();
     this.cintas = cintasDe(this.visto.mapa);
     this.postas = postasDe(this.visto.mapa);
     this.carteles = cartelesDe(this.visto);
@@ -114,7 +131,7 @@ export class Escena extends Phaser.Scene {
   update(): void {
     this.cuadros.push(this.game.loop.rawDelta);
     if (this.cuadros.length > 240) this.cuadros.shift();
-    const ahora = performance.now(), v = this.fotos.mirar(ahora);
+    const ahora = this.reloj.ahora(), v = this.fotos.mirar(ahora);
     if (!v || !this.nivel) return;
     const { b: f, k } = v;
     // Entre una fase del jefe y otra cambian las piezas: no hay de dónde venir.
@@ -122,7 +139,7 @@ export class Escena extends Phaser.Scene {
     if (f.jefe && f.jefe.fase !== this.fase) {
       const antes = this.visto, sigue = f.jefe.fase === this.fase + 1 && v.a.jefe?.fase === this.fase;
       this.armarFase(this.nivel, f.jefe.fase, f.js.length);
-      if (sigue) this.efectos.cambiarFase(antes, this.visto, v.a, f, ahora, this.cameras.main);
+      if (sigue) this.efectos.cambiarFase(antes, this.visto, v.a, f, ahora);
     }
     // El personaje que manejan entre todos es blanco: el mismo para todos, y de nadie.
     const entreTodos = !!this.nivel.reglas?.compartido, elegido = (id: number) => (this.gente.get(id)?.color ?? id - 1) % COLORES.length;
@@ -172,27 +189,24 @@ export class Escena extends Phaser.Scene {
     semillas(c);
     compuertas(c);
     botones(c);
-    cajas(c);
+    cajas(c, this.caritas);
     ascensores(c);
     pisos(c);
     banderines(c, this.postas);
     const todos = this.personajes.caen(c);
-    this.personajes.dibujar(todos, this.gente, this.camara.lejos);
+    this.personajes.dibujar(todos, this.gente, this.camara.lejos, this.postas);
     // La cámara va detrás de los jugadores ya puestos, y el fondo, detrás de la cámara.
-    this.fondo.mover(this.camara.enfocar(todos, this.personajes.lugares, this.game.loop.rawDelta), c.f.tick);
+    const encuadre = this.camara.enfocar(todos, this.personajes.lugares, this.reloj.frenado ? 0 : this.game.loop.rawDelta);
+    this.efectos.temblar(c.camara, c.ahora);
+    this.fondo.mover(encuadre, c.f.tick);
     this.bajas.dibujar(c);
+    this.juntadas.dibujar(c);
     this.efectos.dibujar(c);
     flecha(c);
-    this.alumbrar(todos);
+    this.farol.dibujar(todos, this.personajes.tukis);
     this.niebla.acechar(c);
-    this.oscuridad.cubrir(c, c.foco && this.personajes.tukis.get(c.foco.id), this.farol);
-  }
-
-  /** El farol desaparece al abrir el portal y mientras quien lo lleva espera reaparecer. */
-  private alumbrar({ a, f, mezcla, ahora }: Cuadro): void {
-    const flota = f.farol.de < 0 ? Math.sin(ahora / 300) * 2 : 0;
-    const oculto = f.abierto || f.farol.oculto || f.js.find((j) => j.id === f.farol.de)?.muerto;
-    this.farol.setVisible(!oculto).setPosition(mezcla(a.farol.x, f.farol.x), mezcla(a.farol.y, f.farol.y) + flota);
+    this.oscuridad.cubrir(c, c.foco && this.personajes.tukis.get(c.foco.id), this.farol.imagen);
+    this.cortina.dibujar(c, this.personajes.lugares, encuadre);
   }
 
   /** Hace sonar lo que cambió desde la última foto escuchada. */

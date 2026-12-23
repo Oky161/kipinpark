@@ -103,8 +103,8 @@ export const mostrarGente = (s: Sala) => escena.ponerGente(new Map(s.gente.map((
 export function mostrarPausa(de: number, habia: boolean): void {
   // En la pausa se pueden cambiar las teclas.
   if (!de) { ajustar(false); explicarAccion(); }
-  // Al volver, la línea de tiempo arranca de nuevo: la pausa no cuenta como demora de la red.
-  if (habia && !de) escena.reanudar();
+  // Frena y suelta el reloj del dibujo: la pausa no cuenta como demora de la red.
+  escena.pausar(!!de);
   $('pausa').hidden = !de;
   const quien = persona(de), nombre = document.createElement('span');
   nombre.textContent = quien?.nombre ?? '';

@@ -100,7 +100,7 @@ En `encastre`, las piezas en el aire no se atraviesan: una sobre otra espera, si
 
 El tallo dice qué se puede hacer en el nivel: brote cerrado, nada; pinza, atraer y lanzar (`mano`); dos puntas, dar vuelta la gravedad (`girar`); hélice, aletear (`vuelo`). Con `mano` y `girar`, las dos cosas. En los menús lleva siempre el brote.
 
-Un `cartel` (letra, una casilla) recuerda para qué sirve una tecla: `tecla` (`accion`, `saltar` o `bajar`) y `texto`, hasta cinco palabras. Solo se dibuja. Va en el primer nivel de cada mundo que usa la habilidad.
+Un `cartel` (letra, una casilla) enseña una tecla con un dibujo en el fondo, encima de esa casilla: arriba la tecla que eligió cada uno y debajo un tuki que hace la acción en bucle. `tecla`: `mover`, `saltar` (o aletear, con `vuelo`), `bajar` (un piso fino o, en un nivel con habilidades sueltas y sin pisos finos, soltar la que lleva) o `accion` (agarrar y lanzar, darse vuelta o las dos cosas, según las reglas). `texto`, hasta cinco palabras, es opcional y va debajo. Solo se dibuja: necesita unas cinco casillas de alto libres. Va en el primer nivel que enseña la tecla y en el primero de cada mundo que usa la habilidad.
 
 ## Implementadas (tanda 5)
 

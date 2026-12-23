@@ -95,7 +95,7 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
     else en(aspecto === 'muro' ? pintarMuro('calmo') : pintarRodador('calmo'), q.x, q.y, q.w, q.h, q.dir > 0);
     if (aspecto === 'muro') for (const o of q.ojos) en(pintarOjo(false), q.x + 1, o.y, 22, o.h);
   }
-  for (const q of f.bichos) if (q.clase) suelto(q.clase === 1 ? 'gomoso' : 'erizo', q.x, q.y); else en(pintarBicho(0), q.x, q.y, 12, 10, true);
+  for (const q of f.bichos) if (q.clase) en((h) => pintarEn(h, SUELTOS[q.clase === 1 ? 'gomoso' : 'erizo'], 0, 0), q.x, q.y, 12, 10, q.dir < 0); else en(pintarBicho(0), q.x, q.y, 12, 10, q.dir < 0);
   for (const q of f.ladrillos) en(pintarLadrillo(q.golpes), q.x, q.y, T, T);
   for (const q of f.grietas) en(pintarGrieta, q.x, q.y, T, T);
   for (const q of f.poderes) suelto(`poder-${q.da}`, q.x, q.y);

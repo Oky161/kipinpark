@@ -16,6 +16,9 @@ export const CIELO = FILAS_CIELO * T;
 /** Lo que toca el borde de arriba del mapa sigue: si no, parece que se puede pasar por encima. */
 export const hastaElCielo = <C extends { y: number; h: number }>(c: C): C => (c.y ? c : { ...c, y: -CIELO, h: c.h + CIELO });
 
+/** El sistema pide que nada tiemble ni destelle. */
+export const menosMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export interface Quien { nombre: string; color: number; bot?: true }
 export type JugadorFoto = Foto['js'][number];
 
@@ -26,7 +29,7 @@ export interface Cuadro {
   f: Foto;
   /** Un valor entre las dos; si saltó lejos, el último. */
   mezcla(p: number, q: number): number;
-  /** La hora, para lo que se mueve solo. */
+  /** La hora de la partida, para lo que se mueve solo: en pausa no corre. */
   ahora: number;
   nivel: Nivel;
   yo: number;

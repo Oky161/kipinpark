@@ -25,7 +25,7 @@ export class Oscuridad {
       this.noche.erase(this.luz, cx - x, cy - y);
     };
     alumbrar(yo.x + ANCHO / 2, yo.y + ALTO / 2, radio);
-    if (farol.visible) alumbrar(farol.x + 4, farol.y + 4, radio * 1.4);
+    if (farol.visible) { const q = farol.getCenter(); alumbrar(q.x, q.y, radio * 1.4); };
   }
 }
 

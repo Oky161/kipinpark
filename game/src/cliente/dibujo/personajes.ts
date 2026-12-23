@@ -6,7 +6,9 @@ import { nombreTecla } from '../teclas';
 import { brotes, Punta } from './brote';
 import { lienzoTexto } from './fuente';
 import { Parpadeos } from './parpadeo';
+import type { postasDe } from './objetos';
 import { colorNombre, TONOS } from './sprites';
+import { Brillo, brillar, brotar, esAire } from './vueltas';
 
 type Imagen = Phaser.GameObjects.Image;
 interface Punto { x: number; y: number }
@@ -22,8 +24,8 @@ const CAIDA = 1100;
 const CONTAGIO = 220;
 /** Cuánto tarda en alcanzar su lugar quien entra desde el borde de arriba, en ms, y en asomar quien vuelve bajo un techo. */
 const LLEGADA = 450, ASOMA = 180;
-/** Lo que no tapa a quien baja del cielo: aire, puntos de control, semillas, la lámpara, el portal y el inicio. */
-const AIRE = '.!*LGP';
+/** Cuánto tarda en brotar del piso cada uno al arrancar el nivel, y en desaplastarse quien volvió, en ms. */
+const ENTRA = 340, REBOTA = 240;
 
 export class Personajes {
   /** La imagen de cada uno: la cámara y la luz van con ella. */
@@ -33,6 +35,11 @@ export class Personajes {
   readonly lugares = new Map<number, Punto>();
   private caidas = new Map<number, Caida>();
   private llegadas = new Map<number, Llegada>();
+  /** Los que están brotando al arrancar el nivel: desde cuándo. */
+  private entran = new Map<number, number>();
+  /** Los que volvieron: -1 mientras caen, estirados, y después desde cuándo tocaron el piso. */
+  private vuelven = new Map<number, number>();
+  private brillos = new Map<number, Brillo>();
   /** Desde cuándo está perdida la partida; 0 si no. */
   private perdida = 0;
   /** Desde cuándo está apoyado cada uno de los grandes: al caer se aplastan y levantan polvo. */
@@ -45,6 +52,7 @@ export class Personajes {
   limpiar(): void {
     for (const m of [this.tukis, this.nombres]) { m.forEach((i) => i.destroy()); m.clear(); }
     this.caidas.clear(); this.llegadas.clear(); this.pisadas.clear(); this.lugares.clear();
+    this.entran.clear(); this.vuelven.clear(); this.brillos.clear();
     this.perdida = 0;
     this.parpadeos.limpiar();
     this.aviso?.destroy(); this.aviso = null;
@@ -60,14 +68,14 @@ export class Personajes {
   }
 
   /** `lejos`: cuánto más ancho que lo normal ve la cámara. */
-  dibujar(c: Cuadro, gente: ReadonlyMap<number, Quien>, lejos: number): void {
+  dibujar(c: Cuadro, gente: ReadonlyMap<number, Quien>, lejos: number, postas: ReturnType<typeof postasDe>): void {
     const { a, f, mezcla, ahora, color, cuerpo } = c;
     if (c.nivel.reglas?.cuerda) this.atar(c, c.nivel.reglas.cuerda * T);
     const vienen = brotes(c);
     this.aviso?.setVisible(false);
     f.js.forEach((j) => {
       let s = this.tukis.get(j.id);
-      if (!s) this.tukis.set(j.id, s = this.escena.add.image(0, 0, 'farol').setOrigin(0).setDepth(2));
+      if (!s) { this.tukis.set(j.id, s = this.escena.add.image(0, 0, 'farol').setOrigin(0).setDepth(2)); this.entran.set(j.id, ahora); }
       const p = a.js.find((q) => q.id === j.id) ?? j;
       const dormido = !j.activo && j.piso;
       const pose = dormido ? 'dormido' : !j.piso || j.resbala ? 'aire' : j.andando && Math.floor(ahora / 110) % 2 ? 'paso' : 'quieto';
@@ -84,12 +92,13 @@ export class Personajes {
       // Quien va guardado por otro se ve chiquito arriba de su cabeza.
       const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), real = mezcla(p.y, j.y);
       this.lugares.set(j.id, { x, y: real });
-      if (!j.muerto && this.caidas.delete(j.id)) this.llegadas.set(j.id, { t: ahora, alto: bajoTecho(c, j) ? 0 : Math.max(0, j.y + j.h - c.camara.worldView.y) });
+      if (!j.muerto && this.caidas.delete(j.id)) this.vuelven.set(j.id, -1), this.llegadas.set(j.id, { t: ahora, alto: bajoTecho(c, j) ? 0 : Math.max(0, j.y + j.h - c.camara.worldView.y) });
       const ll = this.llegadas.get(j.id), va = ll ? (ahora - ll.t) / (ll.alto ? LLEGADA : ASOMA) : 1;
       if (va >= 1 || j.muerto) this.llegadas.delete(j.id);
       const y = ll && va < 1 ? real - ll.alto * (1 - va) : real, asoma = ll && !ll.alto && va < 1 ? va : 1;
       s.setScale(k, (j.en ? k : j.h / ALTO) * asoma).setAlpha(j.activo ? 1 : 0.75)
         .setPosition(j.en ? x + 2 : x, j.en ? y - 12 : j.s > 0 ? y - 3 * j.h / ALTO : y);
+      if (!v && !j.en) this.llegar(c, j, s);
       if (j.w > ANCHO && !j.en && !v) this.aplastar(c, j, p.piso, s, x);
       if (v) traer(s, v); else if (j.en && j.id === c.yo) this.avisar(x + ANCHO / 2, y - 27, lejos);
       if (j.muerto && !this.caidas.has(j.id)) {
@@ -99,7 +108,36 @@ export class Personajes {
       this.nombrar(c, j, x, y, gente.get(j.id), lejos);
       this.contar(c, j, x, y);
     });
-    this.caidas.forEach((q, id) => caer(c, q, color(id), cuerpo(id)));
+    this.caidas.forEach((q, id) => {
+      caer(c, q, color(id), cuerpo(id));
+      const j = f.js.find((p) => p.id === id);
+      if (j) brotar(c, j, ahora - q.t, postas);
+    });
+    this.brillos.forEach((b, id) => { if (!brillar(c, b, color(id))) this.brillos.delete(id); });
+  }
+
+  /** Al arrancar el nivel brota del piso; al volver baja estirado y se aplasta al llegar. En los dos casos brilla con su color. */
+  private llegar({ ahora }: Cuadro, j: JugadorFoto, s: Imagen): void {
+    if (j.muerto || j.dentro) { this.vuelven.delete(j.id); this.entran.delete(j.id); return; }
+    const pies = j.s > 0 ? j.y + j.h : j.y, brillar = () => this.brillos.set(j.id, { x: j.x + j.w / 2, y: pies, t: ahora, s: j.s });
+    // Siempre apoyado en los pies: lo que cambia es la cabeza.
+    const deformar = (ancho: number, alto: number) => {
+      const w = s.displayWidth, h = s.displayHeight;
+      s.setScale(s.scaleX * ancho, s.scaleY * alto).setX(s.x - w * (ancho - 1) / 2);
+      if (j.s > 0) s.setY(s.y - h * (alto - 1));
+    };
+    const entra = this.entran.get(j.id), vuelve = this.vuelven.get(j.id);
+    if (entra !== undefined) {
+      const t = (ahora - entra) / ENTRA, q = t - 1;
+      if (!t) brillar();
+      // Se pasa un poco de alto y vuelve.
+      if (t < 1) deformar(1, Math.max(0.05, 1 + 2.7 * q * q * q + 1.7 * q * q)); else this.entran.delete(j.id);
+    }
+    if (vuelve === undefined) return;
+    if (vuelve < 0 && !j.piso) { deformar(0.82, 1.22); return; }
+    if (vuelve < 0) { this.vuelven.set(j.id, ahora); brillar(); }
+    const t = vuelve < 0 ? 0 : (ahora - vuelve) / REBOTA;
+    if (t < 1) deformar(1 + 0.32 * (1 - t), 1 - 0.32 * (1 - t)); else this.vuelven.delete(j.id);
   }
 
   /** El grande pesa: al caer se achata un momento y levanta polvo a los costados. */
@@ -127,14 +165,14 @@ export class Personajes {
     this.aviso.setTexture(clave).setScale(1.5 * LETRA / FINO * Math.min(1.6, lejos)).setPosition(x, y).setVisible(true);
   }
 
-  /** Nombre chico sobre cada uno, menos los bots; se corre si lleva la lámpara y se esconde si tiene a alguien parado encima. */
+  /** Nombre chico sobre cada uno, menos los bots; se corre si lleva a alguien guardado y se esconde si tiene a alguien parado encima. */
   private nombrar({ f, im, nivel, yo }: Cuadro, j: JugadorFoto, x: number, y: number, quien: Quien | undefined, lejos: number): void {
     const { textures } = this.escena;
     let t = this.nombres.get(j.id);
     if (!t) this.nombres.set(j.id, t = this.escena.add.image(0, 0, 'farol').setOrigin(0.5, 1).setDepth(5));
     const tapado = f.js.some((q) => q !== j && !q.dentro && !q.muerto && !q.en && q.s === j.s
       && Math.abs(j.s > 0 ? q.y + q.h - j.y : j.y + j.h - q.y) < 3 && q.x < j.x + j.w && j.x < q.x + q.w);
-    const lampara = f.farol.de === j.id && !f.abierto && !f.farol.oculto, guarda = f.js.some((q) => q.en === j.id);
+    const guarda = f.js.some((q) => q.en === j.id);
     t.setVisible(!j.dentro && !j.muerto && !j.en && !tapado && !!quien && !quien.bot && !nivel.reglas?.compartido && (!j.auto || j.id === yo));
     if (!t.visible || !quien) return;
     // En fila, los nombres se alternan en dos alturas para no taparse.
@@ -145,7 +183,7 @@ export class Personajes {
     const apretado = puesto % 2 > 0;
     // En el vehículo, arriba de todos: solo se ve el propio.
     if (j.auto) y = Math.min(y, ...f.js.filter((q) => q.auto).map((q) => q.y + y - j.y));
-    const aire = 3 + (apretado && !j.auto ? 5 : 0) + (lampara ? 11 : guarda ? 9 : 0);
+    const aire = 3 + (apretado && !j.auto ? 5 : 0) + (guarda ? 9 : 0);
     const clave = `nombre-${quien.color}-${quien.nombre}`;
     if (!textures.exists(clave)) {
       textures.addCanvas(clave, lienzoTexto(quien.nombre, colorNombre(quien.color), '#1b1730', FINO))!.setFilter(Phaser.Textures.FilterMode.LINEAR);
@@ -207,10 +245,9 @@ function vestir({ f, im, ahora, nivel, cuerpo }: Cuadro, j: JugadorFoto, x: numb
 }
 
 /** ¿Hay algo del mapa entre quien vuelve y el cielo? Entonces no puede venir desde el borde de la pantalla. */
-function bajoTecho({ nivel }: Cuadro, j: JugadorFoto): boolean {
-  const pasa = (q: string) => AIRE.includes(q) || ['viento', 'gravedad', 'cartel'].includes(nivel.objetos[q]?.tipo);
+function bajoTecho(c: Cuadro, j: JugadorFoto): boolean {
   for (let f = Math.floor(j.y / T) - 1; f >= 0; f--)
-    for (const x of [j.x, j.x + j.w - 1]) if (!pasa(nivel.mapa[f]?.[Math.floor(x / T)] ?? '.')) return true;
+    for (const x of [j.x, j.x + j.w - 1]) if (!esAire(c, f, Math.floor(x / T))) return true;
   return false;
 }
 

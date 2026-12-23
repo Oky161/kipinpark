@@ -2,7 +2,7 @@
 import { jefeDe, T } from '../../sim/mundo';
 import { pintarLengua } from './piezas/jefes-finales';
 import { Cuadro, hastaElCielo } from './cuadro';
-import { TONOS } from './sprites';
+import type { Caritas } from './caritas';
 import { pintarAscensor, pintarBoton, pintarCajon, pintarCinta, pintarCompuerta, pintarMarco, pintarPiso,
   pintarPlataforma, pintarPuente } from './piezas/mecanismos';
 
@@ -73,29 +73,20 @@ export function botones({ f, g, im }: Cuadro): void {
   }
 }
 
-/** Cuántos hacen falta para empujarla: una marca por fuerza, que se llena con el color de quien la pone. De a ocho por fila. */
-function marcas({ frente: g, color }: Cuadro, x: number, y: number, ancho: number, pide: number, empujan: number[]): void {
-  const filas = Math.ceil(pide / 8), cols = Math.ceil(pide / filas), paso = Math.min(8, (ancho - 6) / cols), lado = Math.min(6, paso - 1), alto = filas > 1 ? 6 : 8;
-  for (let i = 0; i < pide; i++) {
-    const f = Math.floor(i / cols), enFila = Math.min(cols, pide - f * cols);
-    const px = x - enFila * paso / 2 + (i % cols) * paso + (paso - lado) / 2, py = y - (filas * (alto + 2) - 2) / 2 + f * (alto + 2);
-    g.fillStyle(0x5a3c2b).fillRect(px, py, lado, alto);
-    if (i < empujan.length) g.fillStyle(TONOS[color(empujan[i])]).fillRect(px + 0.75, py + 0.75, lado - 1.5, alto - 1.5);
-  }
-}
-
-export function cajas(c: Cuadro): void {
+export function cajas(c: Cuadro, caritas: Caritas): void {
   const { a, f, mezcla, im, color, cuerpo } = c;
   f.bloques.forEach((b, i) => {
     const p = a.bloques[i], x = mezcla(p.x, b.x), y = mezcla(p.y, b.y), giro = Math.atan(mezcla(p.inclina, b.inclina));
     // La caja de color lleva el del único que la puede empujar.
     const tono = b.de ? color(b.de) : -1;
     im.pieza(b.de ? `cajon-${tono}` : 'cajon', b.w, b.h, () => pintarCajon(tono), x + b.w / 2, y + b.h).setOrigin(0.5, 1).setRotation(giro);
-    // El centro de la caja, girada sobre el medio de lo que apoya.
-    const mx = x + b.w / 2 + Math.sin(giro) * b.h / 2, my = y + b.h - Math.cos(giro) * b.h / 2;
+    // Un punto del eje de la caja, a `h` de lo que apoya: gira sobre el medio de su base.
+    const eje = (h: number) => [x + b.w / 2 + Math.sin(giro) * h, y + b.h - Math.cos(giro) * h] as const;
+    const [mx, my] = eje(b.h / 2);
     if (b.de) im.figura(`${cuerpo(b.de)}-quieto`, mx - 6, my - 8);
-    else if (b.pide > 1) marcas(c, mx, my, b.w, b.pide, b.empujan);
+    else if (b.pide > 1) caritas.dibujar(c, i, b, ...eje(b.h));
   });
+  caritas.terminar(c.ahora);
 }
 
 export function ascensores({ a, f, mezcla, im }: Cuadro): void {

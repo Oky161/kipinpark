@@ -66,11 +66,11 @@ const contorno = (c: string, filas: string[]) => filas.map((f, y) => [...f].map(
 
 const SUELTOS: Record<string, string[]> = {
   farol: FAROL, espina: ESPINA,
-  gomoso: ['....aaaa....', '..aaaaaaaa..', '.aabaaaaaaa.', '.abbaaaaaaa.', 'aaaannaannaa', 'aaaannaannaa', 'aaaaaaaaaaaa', 'aaaaannnaaaa',
+  gomoso: ['....aaaa....', '..aaaaaaaa..', '.aabaaaaaaa.', '.abbaaaaaaa.', 'aaaaannaanna', 'aaaaannaanna', 'aaaaaaaaaaaa', 'aaaaaannnaaa',
     'AaaaaaaaaaaA', '.AAAAAAAAAA.'],
-  erizo: ['..G..GG..G..', '.GG.GGGG.GG.', '.GGGGGGGGGG.', 'GGGGGGGGGGGG', '.GbbGGGGbbG.', 'GGbnGGGGnbGG', '.GGGGGGGGGG.', 'GGGGGGGGGGGG',
+  erizo: ['..G..GG..G..', '.GG.GGGG.GG.', '.GGGGGGGGGG.', 'GGGGGGGGGGGG', '.GbbGGGGbbG.', 'GGbnGGGGbnGG', '.GGGGGGGGGG.', 'GGGGGGGGGGGG',
     '.GGGGGGGGGG.', '.nn.nnnn.nn.'],
-  fantasma: ['....bbbbbb....', '..bbbbbbbbbb..', '.bbbbbbbbbbbb.', '.bbnnbbbbnnbb.', 'bbbnnbbbbnnbbb', 'bbbnnbbbbnnbbb', 'bbbbbbbbbbbbbb',
+  fantasma: ['....bbbbbb....', '..bbbbbbbbbb..', '.bbbbbbbbbbbb.', '.bbbnnbbbbnnb.', 'bbbbnnbbbbnnbb', 'bbbbnnbbbbnnbb', 'bbbbbbbbbbbbbb',
     'bbbrnnnnnnrbbb', 'bbbbnrrrrnbbbb', 'bbbbbnnnnbbbbb', 'gbbbbbbbbbbbbg', 'gbbbbbbbbbbbbg', 'gbbg.gbbg.gbbg', '.gg...gg...gg.'],
   'fantasma-quieto': ['....gggggg....', '..gggggggggg..', '.gggggggggggg.', '.ggbbbggbbbgg.', 'gggbbbggbbbggg', 'ggbbbbggbbbbgg', 'ggbbbbggbbbbgg',
     'ggggggggggggGg', 'gggggnnnnggggg', 'gggggggggggggg', 'GggggggggggggG', 'GggggggggggggG', 'GggG.GggG.GggG', '.GG...GG...GG.'],
@@ -198,6 +198,11 @@ const metal = (i: number) => {
 export const pintarMini = (g: CanvasRenderingContext2D, color: number, bot: boolean, x: number, y: number): void =>
   pintarEn(g, bot ? MINI.robot : MINI.tuki, x, y, bot ? metal(color) : tinte(color));
 
+/** La carita de 7x8 que flota sobre las cajas. Con color -1, gris: todavía falta. */
+export const pintarCarita = (g: CanvasRenderingContext2D, color: number, bot: boolean): void => (color < 0
+  ? pintarEn(g, MINI.tuki, 0, 0, { c: '#9fb0c0', d: '#8496a8', b: '#c9d5de', n: '#8496a8', v: '#8496a8', V: '#8496a8' })
+  : pintarMini(g, color, bot, 0, 0));
+
 /** El mismo color, oscurecido para leerse sobre fondo claro. */
 export const colorTexto = (i: number) => mezclar(hex(COLORES[i % COLORES.length]), '#21484c', [0.25, 0.45, 0.4, 0.15, 0.4, 0.25, 0.45, 0][i % 8]);
 
@@ -233,10 +238,6 @@ export function crearTallos(s: Phaser.Scene, tallo: Tallo): void {
   });
   dibujar(s, `tallo-${tallo}-tuki`, v); dibujar(s, `tallo-${tallo}-robot`, deRobot(v), { e: FIJOS.g, d: FIJOS.G });
 }
-/** Un tallo suelto, para los carteles. */
-export const pintarTallo = (g: CanvasRenderingContext2D, tallo: Tallo, x: number, y: number): void => {
-  g.save(); g.translate(x, y); g.scale(2, 2); pintarEn(g, TALLOS[tallo], 0, 0); g.restore();
-};
 
 export function crearSprites(s: Phaser.Scene): void {
   TONOS.forEach((_, i) => {
