@@ -33,7 +33,7 @@ export function brincar(fila: HTMLElement): void {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   setInterval(() => {
     // Quien está parpadeando se queda en el piso hasta abrir el ojo.
-    const quedan = Array.from(fila.children).filter((q) => !q.querySelector('[data-parpadea]'));
+    const quedan = Array.from(fila.children).filter((q) => q.id !== 'lugar' && !q.querySelector('[data-parpadea]'));
     if (!quedan.length || document.body.dataset.pantalla === 'juego') return;
     for (let n = cuantosSaltan(quedan.length); n > 0; n--) {
       const [quien] = quedan.splice(Math.floor(Math.random() * quedan.length), 1);
@@ -159,6 +159,7 @@ export function paisaje(c: HTMLCanvasElement): void {
 const CORONA = ['o..o..o', 'oo.o.oo', 'ooooooo', 'ooooooo'];
 const TILDE = ['.....x', '....xx', 'x..xx.', 'xxxx..', '.xx...'];
 const CRUZ = ['x...x', '.x.x.', '..x..', '.x.x.', 'x...x'];
+const MAS = ['..bbbb..', '..bxxb..', 'bbbxxbbb', 'bxxxxxxb', 'bxxxxxxb', 'bbbxxbbb', '..bxxb..', '..bbbb..'];
 const CALAVERA = ['.xxxxx.', 'xxxxxxx', 'x..x..x', 'x..x..x', 'xxx.xxx', '.xxxxx.', '.x.x.x.'];
 const CANDADO = ['.oooo.', '.o..o.', '.o..o.', 'oooooo', 'oooooo', 'oooooo', 'oooooo'];
 const FLECHA = ['xxxxxxx', '.xxxxx.', '..xxx..', '...x...'];
@@ -183,9 +184,14 @@ export const lienzoTilde = () => icono(TILDE, { x: '#3d8f6d' });
 /** 1 bronce, 2 plata, 3 oro. */
 export const lienzoMedalla = (m: 1 | 2 | 3, k?: number) => icono(MEDALLAS[m - 1].filas, MEDALLAS[m - 1].colores, k);
 export const lienzoPractica = (k?: number) => icono(TUERCA, { x: '#7fa39b', h: '#bcd3cc', s: '#55786f' }, k);
+/** Para sumar un bot. */
+export const lienzoMas = () => icono(MAS, { x: '#2b7a4d', b: '#ffffff' });
 /** Para sacar a alguien de la sala. */
 export const lienzoCruz = () => icono(CRUZ, { x: '#ffffff' });
+/** Tres rayitas cada vez más altas; prendidas, `n`. */
+export const lienzoSenal = (n: number) => icono(['......x', '......x', '...x..x', '...x..x', 'x..x..x', 'x..x..x'].map((f) => f.replace(/x/g, (_, x) => 'xyz'[x / 3])),
+  Object.fromEntries([...'xyz'].map((q, i) => [q, i < n ? ['#ff8fa6', '#ffd76a', '#7ddb8f'][n - 1] : '#4a7078'])), 2);
 /** Cuántas veces murió alguien. */
-export const lienzoCalavera = (k = 2) => icono(CALAVERA, { x: '#5d827f' }, k);
+export const lienzoCalavera = (k = 2, color = '#5d827f') => icono(CALAVERA, { x: color }, k);
 export const lienzoCandado = () => icono(CANDADO, { o: '#a9c4be' });
 export const lienzoFlecha = (color: string) => icono(FLECHA, { x: color });

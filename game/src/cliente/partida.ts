@@ -45,6 +45,8 @@ export const losNiveles = (): Nivel[] => niveles;
 export const laSala = () => sala;
 export const persona = (id: number): Persona | undefined => sala?.gente.find((g) => g.id === id);
 export const soyHost = () => !!sala && sala.host === sala.yo;
+/** Ida y vuelta hasta el host, en ms; null si no se midió o si el host es uno mismo. */
+export const ping = (): number | null => conexion?.ping() ?? null;
 export const conectado = () => !!conexion;
 export const jugando = (): Nivel | undefined => niveles[nivelActual];
 /** ¿Hay algún bot en la sala? */

@@ -1,12 +1,12 @@
 /* Los marcos (--panel, --hueco, --boton-*) los pinta src/cliente/interfaz.ts. La letra cae en la grilla a 16, 24, 32 px. */
 * { box-sizing: border-box; }
-:root { color-scheme: only light; --cielo: #dff3ea; --tinta: #21484c; --suave: #5d827f; --pasto: #63c98a; --suelo: 72px; --k: 1; --fila: 105px; }
+:root { color-scheme: only light; --cielo: #dff3ea; --tinta: #21484c; --suave: #5d827f; --pasto: #63c98a; --suelo: 72px; --k: 1; --fila: 105px; --barra: 66px; }
 body { margin: 0; height: 100vh; background: var(--cielo); color: var(--tinta); font: 16px/24px Tuki, ui-monospace, Consolas, monospace; overflow: hidden; }
 canvas { image-rendering: pixelated; }
 /* --k agranda la interfaz según la ventana; la calcula interfaz.ts. Las medidas en vh se dividen por --k porque zoom también las agranda. */
-#inicio, #sala, #gente, #modo, #ver-novedades, #salir, #barra, #muertes, #estado, #pausa .isla, .cartelera .isla, #premio, #conseguido, #medidor { zoom: var(--k); }
+#inicio, #sala, #gente, #modo, #ver-novedades, #salir, #barra, #muertes, #pausa .isla, .cartelera .isla, #premio, #conseguido, #medidor { zoom: var(--k); }
 #paisaje { position: fixed; left: 0; bottom: calc((var(--suelo) - 72px) * var(--k)); z-index: -1; }
-#lienzo { position: fixed; inset: calc(66px * var(--k)) 0 0; overflow: hidden; }
+#lienzo { position: fixed; inset: calc(var(--barra) * var(--k)) 0 0; overflow: hidden; }
 #lienzo canvas { display: block; }
 h1, h2, p { margin: 0; font-weight: normal; }
 h2 { font-size: 24px; line-height: 32px; }
@@ -69,7 +69,11 @@ input { font: inherit; color: var(--tinta); }
 #volumen::-webkit-slider-thumb { appearance: none; width: 15px; height: 27px; background: linear-gradient(#ff8a5c 21px, #b86a50 0); }
 #volumen::-moz-range-thumb { width: 15px; height: 27px; border: 0; border-radius: 0; background: linear-gradient(#ff8a5c 21px, #b86a50 0); }
 #aviso { min-height: 24px; margin-top: 9px; text-align: center; color: var(--tinta); }
-#modo { position: fixed; right: 12px; bottom: 6px; color: #b5d3cf; display: none; }
+/* A la vista en todas las pantallas, por encima de la pausa, y nunca se lleva un clic. */
+#modo { position: fixed; z-index: 1; right: 12px; bottom: 6px; color: #b5d3cf; pointer-events: none; }
+/* Sobre el nivel puede tocarle pasto, tierra u oscuridad: con borde se lee en todos. */
+:is(body[data-pantalla=juego], .baja) #modo { bottom: 2px; color: #fff; text-shadow: 1px 0 var(--tinta), -1px 0 var(--tinta), 0 1px var(--tinta), 0 -1px var(--tinta), 1px 1px var(--tinta), -1px 1px var(--tinta), 1px -1px var(--tinta), -1px -1px var(--tinta); }
+body[data-pantalla=juego] #modo { opacity: .7; }
 /* Pareja de la versión, del otro lado: mismo gris y sin marco. El relleno agranda la zona para tocar. */
 #ver-novedades { display: none; position: fixed; left: 0; bottom: 0; min-height: 0; padding: 6px 12px; border: 0; background: none; font-size: smaller; color: #b5d3cf; }
 #ver-novedades:is(:hover, :focus-visible) { filter: none; color: #fff; }
@@ -131,9 +135,7 @@ input { font: inherit; color: var(--tinta); }
 #colores [aria-pressed=true] canvas { margin-top: 3px; }
 #colores button:disabled { opacity: .25; cursor: not-allowed; }
 #sala .chico { min-height: 45px; line-height: 18px; }
-#extras { display: flex; gap: 3px; }
-#extras button { flex: 1; width: auto; padding-inline: 0; white-space: nowrap; }
-#espera { margin-top: 6px; color: var(--suave); }
+#espera { margin-top: 6px; line-height: 20px; color: var(--suave); }
 #mundos { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; }
 #mundos h2, #mundos p { margin: 0; }
 #mundos p { color: var(--suave); line-height: 20px; }
@@ -163,6 +165,13 @@ input { font: inherit; color: var(--tinta); }
 #gente .flecha { margin-bottom: 2px; }
 #gente .tuki { margin-top: 6px; }
 #gente .tuki { width: 48px; }
+/* El lugar libre al final de la fila: la silueta de un robot en un botón, solo para el host. */
+#gente #lugar { font-size: 16px; line-height: 20px; }
+#agregar-bot { display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 0 0 3px; line-height: 20px; white-space: nowrap; pointer-events: auto; }
+#agregar-bot:active:not(:disabled) { padding: 3px 0 0; }
+#agregar-bot .hueco { position: relative; display: block; margin-top: 3px; line-height: 0; }
+#agregar-bot .robot { width: 36px; filter: grayscale(1); opacity: .45; }
+#agregar-bot .mas { position: absolute; right: -15px; bottom: 0; }
 /* Cuántas veces murió cada uno. */
 .muertes { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 16px; line-height: 20px; color: var(--suave); }
 #gente .flecha { animation: asoma .8s steps(2) infinite; }
@@ -177,16 +186,26 @@ input { font: inherit; color: var(--tinta); }
 @media (prefers-reduced-motion: reduce) { #gente .flecha { animation: none; } }
 
 /* Durante el nivel */
-#barra { display: none; position: fixed; inset: 0 0 auto; height: 45px; padding: 0 102px 0 15px; gap: 15px; align-items: center; color: #fff; white-space: nowrap; }
-#titulo { font-weight: normal; overflow: hidden; }
+/* Los costados miden lo mismo: así el cartel queda en el centro de la ventana, tengan lo que tengan. */
+#barra { display: none; position: fixed; inset: 0 0 auto; height: var(--barra); padding: 0 12px; gap: 0 12px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: 66px; align-items: center; color: #fff; line-height: 21px; white-space: nowrap; }
+#cual { display: flex; flex-direction: column; grid-area: 1 / 1; }
+#titulo { font-weight: normal; overflow: hidden; text-overflow: ellipsis; }
+#mando { grid-area: 1 / 3; justify-self: end; display: flex; align-items: center; gap: 12px; }
+/* Ancho fijo: los números cambian todo el tiempo y no tienen que mover nada. */
+#red { display: grid; grid-template-columns: auto 60px; gap: 0 9px; margin: 0; }
+#red dt { color: #8fb3b3; }
+#red dd { display: flex; align-items: center; gap: 6px; margin: 0; }
+#ping[data-nivel="3"] { color: #7ddb8f; }
+#ping[data-nivel="2"] { color: #ffd76a; }
+#ping[data-nivel="1"] { color: #ff8fa6; }
 /* Lo que va del intento: apagado, para no confundirlo con el límite de tiempo, que va grande y en el medio. */
-/* Un renglón propio entre el título y el nivel: no tapa nada. */
-#muertes { display: none; position: fixed; top: 45px; left: 15px; height: 21px; gap: 12px; align-items: center; margin: 0; padding: 0; list-style: none; font-size: 16px; line-height: 21px; }
+/* En columna contra el borde, del color del marco y algo transparente: se lee sobre cualquier nivel y deja ver lo que tapa. */
+#muertes { display: none; position: fixed; top: var(--barra); left: 0; flex-direction: column; gap: 3px; margin: 0; padding: 6px 9px 6px 12px; background: #264d53d9; list-style: none; line-height: 24px; color: #fff; pointer-events: none; }
+#muertes li { display: flex; align-items: center; gap: 6px; }
+#muertes .sala { color: #cfe3df; }
 body[data-pantalla=juego] #muertes { display: flex; }
 #tiempo { flex: none; min-width: 39px; color: #8fb3b3; }
 #tiempo[hidden] { display: none; }
-/* En fila y no en renglón: apretar un botón no mueve al de al lado. */
-body.host #barra .solo-host { display: flex; gap: 8px; margin-left: auto; }
 #barra button, #salir { min-height: 39px; height: 39px; padding: 0 3px; border-width: 6px 9px 12px; line-height: 21px; }
 #barra button:active, #salir:active { border-width: 12px 9px 6px; padding: 0 3px; }
 #salir { display: none; position: fixed; top: 3px; right: 12px; }
@@ -197,30 +216,36 @@ body.host #barra .solo-host { display: flex; gap: 8px; margin-left: auto; }
 #conseguido { position: fixed; inset: auto 0 6px; z-index: 1; width: fit-content; max-width: calc(92vw / var(--k)); margin: auto; padding: 3px 12px 0; text-align: center; pointer-events: none; }
 :is(#premio, #conseguido)[hidden] { display: none; }
 body:not(.host) .solo-host, body.host .solo-invitado { display: none; }
-body[data-pantalla=inicio] #inicio, body[data-pantalla=inicio] :is(#modo, #ver-novedades) { display: block; }
-body[data-pantalla=sala] #sala, body[data-pantalla=juego] #barra { display: flex; }
+body[data-pantalla=inicio] :is(#inicio, #ver-novedades) { display: block; }
+body[data-pantalla=sala] #sala { display: flex; }
+body[data-pantalla=juego] #barra { display: grid; }
 /* Lo que sobra alrededor del nivel es un marco liso: no muestra nada que otro no vea. */
 body[data-pantalla=juego] { background: #264d53; }
 body[data-pantalla=juego] :is(#gente, #paisaje) { display: none; }
-body:not([data-pantalla=inicio]) #salir { display: block; }
-#estado { position: fixed; inset: 72px 0 auto; margin: auto; max-width: calc(92vw / var(--k)); pointer-events: none; }
+body[data-pantalla=sala] #salir { display: block; }
+#estado { grid-area: 1 / 2; max-width: calc(100vw / var(--k) - 450px); }
 #estado[hidden], #pausa[hidden], #pausa [hidden] { display: none; }
 #pausa { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #dff3eacc; }
 #pausa .isla { width: min(330px, 92vw); text-align: center; }
 #pausa h2 { font-size: 32px; line-height: 40px; }
 #pausador { margin: 6px 0 12px; }
-#accion { margin: 0 0 12px; white-space: pre-line; }
-#pausa .chico { width: auto; min-width: 50%; padding-inline: 12px; }
+/* Lo demás va abajo de Seguir, de a dos: el host ve cuatro y los demás, dos. */
+#otras { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+#otras .chico { width: auto; margin: 0; padding-inline: 0; }
 #en-ajustes { margin-top: 9px; text-align: left; }
 #en-ajustes .chico { display: block; margin-inline: auto; }
 body[data-pantalla=juego][data-senal="2"] #lienzo { outline: 8px solid #b3263f; outline-offset: -8px; }
-body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #premio, #estado) { visibility: hidden; }
-#medidor { position: fixed; left: 12px; top: 60px; margin: 0; padding: 6px 10px; background: #fff; font: inherit; }
+body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #premio) { visibility: hidden; }
+#medidor { position: fixed; right: 12px; top: 75px; margin: 0; padding: 6px 10px; background: #fff; font: inherit; }
 #medidor[hidden] { display: none; }
 @media (max-width: 880px) { #sala { flex-wrap: wrap; } }
+/* Ventanas angostas: el cartel no entra entre los costados y baja a un renglón propio. */
+@media (max-width: 760px) {
+  :root { --barra: 132px; }
+  #estado { grid-area: 2 / 1 / 3 / 4; justify-self: center; align-self: start; max-width: 100%; }
+}
 /* Ventanas bajas: menos suelo y menos aire, para que Empezar no quede cortado. */
 :root.baja { --suelo: 28px; }
-.baja #modo { inset: 6px 12px auto auto; color: var(--suave); }
 .baja #ver-novedades { inset: 0 auto auto 0; color: var(--suave); }
 .baja #ver-novedades:is(:hover, :focus-visible) { color: var(--tinta); outline-color: var(--tinta); }
 .baja #inicio { padding-top: 24px; }

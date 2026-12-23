@@ -2,6 +2,7 @@
 import { Anfitrion, Canal, Lector, leerSala, limpiarCodigo, rechazo } from './sala';
 import { VERSION } from './version';
 import { COLA_MAX, Conexion, ESPERA, Eventos, SILENCIO } from './conexion';
+import { Eco } from './eco';
 
 const abrir = (consulta: string) => {
   const u = new URL(`sala?${consulta}`, location.href);
@@ -49,7 +50,7 @@ export function crear(nombre: string, ev: Eventos): Conexion {
     if (!canal) return;
     if (o.cierra) { canales.delete(o.n); anfitrion.cerrar(canal); } else anfitrion.recibir(canal, o.m, performance.now());
   };
-  return { teclas() {}, color: (c) => anfitrion?.color(c), pausa: () => anfitrion?.pausa(), elegir: (n) => anfitrion?.elegir(n), publicar: (p) => anfitrion?.publicar(p), agregarBot: () => anfitrion?.agregarBot(), sacar: (id) => anfitrion?.sacar(id), cerrar };
+  return { teclas() {}, ping: () => null, color: (c) => anfitrion?.color(c), pausa: () => anfitrion?.pausa(), elegir: (n) => anfitrion?.elegir(n), publicar: (p) => anfitrion?.publicar(p), agregarBot: () => anfitrion?.agregarBot(), sacar: (id) => anfitrion?.sacar(id), cerrar };
 }
 
 export function entrar(codigo: string, nombre: string, niveles: number, ev: Eventos): Conexion {
@@ -59,8 +60,10 @@ export function entrar(codigo: string, nombre: string, niveles: number, ev: Even
   let visto = performance.now();
   const mandar = (o: unknown) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(o)); };
   const lector = new Lector(niveles, () => mandar({ t: 'entera' }));
+  const eco = new Eco(mandar);
   const latido = setInterval(() => {
     mandar({ t: 'vivo' });
+    if (dentro) eco.latido(performance.now());
     if (performance.now() - visto > SILENCIO) fallar(CORTE);
   }, 1000);
   const cerrar = () => { cerrada = true; clearInterval(latido); ws.close(); };
@@ -76,6 +79,7 @@ export function entrar(codigo: string, nombre: string, niveles: number, ev: Even
     if (no) fallar(no);
     else if (m.t === 'sala') { const s = leerSala(m.s); if (s) { dentro = true; ev.sala(s); } }
     else if (m.t === 'host' && dentro) { const p = lector.leer(m.d); if (p) ev.paquete(p); }
+    else eco.leer(m, visto);
   };
-  return { teclas: (b) => mandar({ t: 'teclas', b }), color: (c) => mandar({ t: 'color', c }), pausa: () => mandar({ t: 'pausa' }), elegir() {}, publicar() {}, agregarBot() {}, sacar() {}, cerrar };
+  return { ping: () => eco.ping(performance.now()), teclas: (b) => mandar({ t: 'teclas', b }), color: (c) => mandar({ t: 'color', c }), pausa: () => mandar({ t: 'pausa' }), elegir() {}, publicar() {}, agregarBot() {}, sacar() {}, cerrar };
 }

@@ -103,12 +103,16 @@ export class Escena extends Phaser.Scene {
     this.carteles = cartelesDe(this.visto);
   }
 
+  /** Cuadros por segundo de los últimos segundos; 0 si todavía no hay ninguno. */
+  fps(): number {
+    const c = this.cuadros;
+    return c.length ? Math.round(1000 * c.length / c.reduce((a, b) => a + b, 0)) : 0;
+  }
   /** Lo que muestra F3. */
   medir(): string {
     const c = [...this.cuadros].sort((a, b) => a - b);
     if (!c.length) return 'sin datos';
-    const media = c.reduce((a, b) => a + b, 0) / c.length;
-    return `${Math.round(1000 / media)} fps\npeor cuadro ${c[c.length - 1].toFixed(0)} ms\natraso ${this.fotos.atraso().toFixed(0)} ms`;
+    return `${this.fps()} fps\npeor cuadro ${c[c.length - 1].toFixed(0)} ms\natraso ${this.fotos.atraso().toFixed(0)} ms`;
   }
 
   update(): void {
