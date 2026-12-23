@@ -26,7 +26,7 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
     if (j.auto !== p.auto) s.add(j.auto ? 'entra' : 'sale');
     if (j.planea && !p.planea) s.add('aleteo');
     if (j.en !== p.en) s.add(j.en ? 'atrae' : 'lanza');
-    if (j.w !== p.w) s.add('tamano');
+    if (j.w !== p.w) s.add(j.w > ANCHO ? 'agranda' : j.w < ANCHO ? 'achica' : 'tamano');
     if (j.posta > p.posta) s.add('posta');
     if (j.activo && !p.activo) s.add('turno');
     // El reloj de cualquiera apura a todos: si se agota uno, pierden todos.

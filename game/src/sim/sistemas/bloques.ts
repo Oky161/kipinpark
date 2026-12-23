@@ -1,9 +1,10 @@
 // Las cajas: quién las empuja, con cuánta fuerza, y quién hace pie contra ellas.
 import { DER, IZQ } from '../teclas';
+import { ANCHO } from '../constantes';
 import { peso } from '../geometria';
 import { bulto, libre } from './choques';
 import { caer } from './gravedad';
-import { moverX } from './movimiento';
+import { asoma, moverX } from './movimiento';
 import { resbalon } from './rampas';
 import type { Mundo } from '../mundo';
 import type { Bloque, Caja, Jugador } from '../tipos';
@@ -16,7 +17,7 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
     const da = quienes(w, b, der, DER), ic = quienes(w, b, izq, IZQ), a = da.length, c = ic.length;
     // Las fuerzas opuestas se restan.
     b.hay = Math.abs(a - c); b.lado = Math.sign(a - c);
-    b.empujan = (a > c ? da : ic).slice(0, b.hay);
+    b.empujan = quienesSeVen(w, b);
     const cae = resbalon(w, b);
     // Con margen: al avanzar en fila quedan huecos de un píxel o dos, y ahí no tienen que resbalarse.
     if (w.rampas.some((q) => q.resbala)) for (const s of [1, -1])
@@ -35,10 +36,19 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
   return firmes;
 }
 
+/** Los que se muestran empujando. En una cinta, o avanzando en fila, se despegan un píxel o dos a cada rato: con ese margen no titilan. */
+function quienesSeVen(w: Mundo, b: Bloque): number[] {
+  const van = (s: number, tecla: number) => quienes(w, b, contacto(w, b, s, 2).filter((j) => j.piso), tecla), da = van(1, DER), ic = van(-1, IZQ);
+  return (da.length > ic.length ? da : ic).slice(0, Math.abs(da.length - ic.length));
+}
+
+/** Lo que empuja cada uno. El chico, nada. */
+const empuje = (w: Mundo, j: Jugador): number => (j.w < ANCHO ? 0 : peso(j) * (w.poder(j) === 'fuerza' ? 2 : 1));
+
 /** Los de `fila` que aprietan `tecla`, tantas veces como lo que vale cada uno. Una caja con dueño solo cuenta al suyo. */
 function quienes(w: Mundo, b: Bloque, fila: Jugador[], tecla: number): number[] {
   return fila.filter((j) => (!b.de || b.de === j.id) && w.teclas(j) & tecla)
-    .flatMap((j) => Array<number>(peso(j) * (w.poder(j) === 'fuerza' ? 2 : 1)).fill(j.id));
+    .flatMap((j) => Array<number>(empuje(w, j)).fill(j.id));
 }
 
 /** Fila de jugadores pegados a `b`, o a menos de `margen`, del lado que lo empujaría hacia `s`, del más cercano al más lejano. */
@@ -51,7 +61,7 @@ export function contacto(w: Mundo, b: Bloque, s: number, margen = 0): Jugador[] 
     for (const j of w.presentes()) {
       if ((!j.piso && !margen) || fila.includes(j) || w.teclas(j) & contra) continue;
       const lejos = s > 0 ? c.x - j.x - j.w : j.x - c.x - c.w;
-      if (lejos < 0 || lejos > margen) continue;
+      if (lejos < 0 || lejos > margen || asoma(j, b)) continue;
       const q = bulto(w, j);
       if (q.y < c.y + c.h && c.y < q.y + q.h) { fila.push(j); cajas.push(j); }
     }

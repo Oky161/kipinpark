@@ -7,7 +7,7 @@ import { brotes, Punta } from './brote';
 import { lienzoTexto } from './fuente';
 import { Parpadeos } from './parpadeo';
 import type { postasDe } from './objetos';
-import { colorNombre, TONOS } from './sprites';
+import { colorNombre, subir, TONOS } from './sprites';
 import { Brillo, brillar, brotar, esAire } from './vueltas';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -26,6 +26,8 @@ const CONTAGIO = 220;
 const LLEGADA = 450, ASOMA = 180;
 /** Cuánto tarda en brotar del piso cada uno al arrancar el nivel, y en desaplastarse quien volvió, en ms. */
 const ENTRA = 340, REBOTA = 240;
+/** Cuánto tarda en cambiar de tamaño, en ms, y de qué color brilla al hacerse chico, normal o grande. */
+const CAMBIA = 420, TONO_TAMANO = [0x7cc6ff, 0x8ccb3f, 0xff8a5c];
 
 export class Personajes {
   /** La imagen de cada uno: la cámara y la luz van con ella. */
@@ -44,6 +46,8 @@ export class Personajes {
   private perdida = 0;
   /** Desde cuándo está apoyado cada uno de los grandes: al caer se aplastan y levantan polvo. */
   private pisadas = new Map<number, number>();
+  /** El último tamaño de cada uno, desde cuál cambió y cuándo. */
+  private medidas = new Map<number, { w: number; h: number; w0: number; h0: number; t: number }>();
   private aviso: Imagen | null = null;
   private parpadeos = new Parpadeos();
 
@@ -52,7 +56,7 @@ export class Personajes {
   limpiar(): void {
     for (const m of [this.tukis, this.nombres]) { m.forEach((i) => i.destroy()); m.clear(); }
     this.caidas.clear(); this.llegadas.clear(); this.pisadas.clear(); this.lugares.clear();
-    this.entran.clear(); this.vuelven.clear(); this.brillos.clear();
+    this.entran.clear(); this.vuelven.clear(); this.brillos.clear(); this.medidas.clear();
     this.perdida = 0;
     this.parpadeos.limpiar();
     this.aviso?.destroy(); this.aviso = null;
@@ -98,7 +102,7 @@ export class Personajes {
       const y = ll && va < 1 ? real - ll.alto * (1 - va) : real, asoma = ll && !ll.alto && va < 1 ? va : 1;
       s.setScale(k, (j.en ? k : j.h / ALTO) * asoma).setAlpha(j.activo ? 1 : 0.75)
         .setPosition(j.en ? x + 2 : x, j.en ? y - 12 : j.s > 0 ? y - 3 * j.h / ALTO : y);
-      if (!v && !j.en) this.llegar(c, j, s);
+      if (!v && !j.en) { this.crecer(c, j, s, x, y); this.llegar(c, j, s); }
       if (j.w > ANCHO && !j.en && !v) this.aplastar(c, j, p.piso, s, x);
       if (v) traer(s, v); else if (j.en && j.id === c.yo) this.avisar(x + ANCHO / 2, y - 27, lejos);
       if (j.muerto && !this.caidas.has(j.id)) {
@@ -140,6 +144,26 @@ export class Personajes {
     if (t < 1) deformar(1 + 0.32 * (1 - t), 1 - 0.32 * (1 - t)); else this.vuelven.delete(j.id);
   }
 
+  /** Al cambiar de tamaño se estira de uno al otro, se pasa un poco y vuelve. Agrandarse echa chispas para afuera; achicarse, para adentro. */
+  private crecer({ frente: g, ahora }: Cuadro, j: JugadorFoto, s: Imagen, x: number, y: number): void {
+    let m = this.medidas.get(j.id);
+    if (!m || j.muerto || j.dentro) { this.medidas.set(j.id, { w: j.w, h: j.h, w0: j.w, h0: j.h, t: -CAMBIA }); return; }
+    if (m.w !== j.w) this.medidas.set(j.id, m = { w: j.w, h: j.h, w0: m.w, h0: m.h, t: ahora });
+    const t = (ahora - m.t) / CAMBIA;
+    if (t >= 1) return;
+    const va = 1 - Math.exp(-6 * t) * Math.cos(9 * t), w = m.w0 + (j.w - m.w0) * va, h = m.h0 + (j.h - m.h0) * va;
+    s.setScale(w / ANCHO, h / ALTO).setX(x + (j.w - w) / 2);
+    if (j.s > 0) s.setY(y + j.h - h - 3 * h / ALTO);
+    const crece = j.w > m.w0, k = crece ? t : 1 - t, cx = x + j.w / 2, cy = y + j.h / 2, radio = Math.max(m.h0, j.h) / 2 + 2;
+    const tono = TONO_TAMANO[j.w < ANCHO ? 0 : j.w > ANCHO ? 2 : 1];
+    g.lineStyle(2, tono, 0.8 * (1 - t)).strokeCircle(cx, cy, radio + 14 * k);
+    g.fillStyle(tono, 1 - t);
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4 + 0.4, d = radio + 4 + 16 * k, lado = 4 - 2 * t;
+      g.fillRect(cx + Math.cos(a) * d - lado / 2, cy + Math.sin(a) * d - lado / 2, lado, lado);
+    }
+  }
+
   /** El grande pesa: al caer se achata un momento y levanta polvo a los costados. */
   private aplastar({ g, ahora }: Cuadro, j: JugadorFoto, antes: boolean, s: Imagen, x: number): void {
     if (j.piso && !antes && !this.pisadas.has(j.id)) this.pisadas.set(j.id, ahora);
@@ -160,7 +184,7 @@ export class Personajes {
   /** Arriba del nombre de quien lo lleva, a quien va guardado le dice cómo soltarse. Lo ve solo él. */
   private avisar(x: number, y: number, lejos: number): void {
     const { textures } = this.escena, texto = `${nombreTecla('bajar')}: soltarte`, clave = `aviso-${texto}`;
-    if (!textures.exists(clave)) textures.addCanvas(clave, lienzoTexto(texto, '#ffd76a', '#1b1730', FINO))!.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    if (!textures.exists(clave)) subir(textures.addCanvas(clave, lienzoTexto(texto, '#ffd76a', '#1b1730', FINO))!).setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.aviso ??= this.escena.add.image(0, 0, clave).setOrigin(0.5, 1).setDepth(5);
     this.aviso.setTexture(clave).setScale(1.5 * LETRA / FINO * Math.min(1.6, lejos)).setPosition(x, y).setVisible(true);
   }
@@ -186,7 +210,7 @@ export class Personajes {
     const aire = 3 + (apretado && !j.auto ? 5 : 0) + (guarda ? 9 : 0);
     const clave = `nombre-${quien.color}-${quien.nombre}`;
     if (!textures.exists(clave)) {
-      textures.addCanvas(clave, lienzoTexto(quien.nombre, colorNombre(quien.color), '#1b1730', FINO))!.setFilter(Phaser.Textures.FilterMode.LINEAR);
+      subir(textures.addCanvas(clave, lienzoTexto(quien.nombre, colorNombre(quien.color), '#1b1730', FINO))!).setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
     // Si la cámara se aleja, crece un poco para que se siga leyendo.
     t.setTexture(clave).setScale(LETRA / FINO * Math.min(1.6, lejos)).setAlpha(j.activo ? 1 : 0.5);

@@ -10,6 +10,9 @@ import { devolver } from './pelotas';
 import type { Mundo } from '../mundo';
 import type { Caja, Foto, Jefe, Jugador, ObjetoJefe, Pelota, Viaje } from '../tipos';
 
+/** Lo que tarda en volver a su lugar al cambiar de fase: lo mismo que la pausa. Si durara más, nunca llegaría y se lo vería quieto ahí toda la fase. */
+const VUELVE = JEFE.descanso / 2;
+
 /** `n`: cuántos juegan. */
 export function nacer(o: ObjetoJefe, z: Caja, fase: number, n: number): Jefe {
   const f = o.fases[fase - 1], alto = (f.ojos?.mide ?? 0) * T, { muerte } = o;
@@ -27,7 +30,7 @@ export function moverJefe(w: Mundo): void {
   if (!j.cajas.size) for (const b of w.bloques) j.cajas.set(b, { x: b.x, y: b.y });
   if (j.pausa) {
     if (--j.pausa === JEFE.descanso / 2) { w.pasarFase(j.fase + 1); return; }
-    if (j.vuelve && ++j.vuelve.t >= JEFE.salto) j.vuelve = null;
+    if (j.vuelve && ++j.vuelve.t >= VUELVE) j.vuelve = null;
     return;
   }
   // Recién caídos se quedan quietos y no lastiman por un momento.
@@ -159,6 +162,8 @@ function golpear(w: Mundo, j: Jefe): void {
   w.tiros = []; w.bichos = [];
   if (j.fase < j.datos.fases.length) { j.pausa = JEFE.descanso; return; }
   j.vencido = true;
+  // Las cajas se van con él: si no, el último se quedaría sin nadie que lo ayude a pasarlas.
+  w.bloques = [];
   j.t = j.dura = JEFE.cae;
 }
 
@@ -200,7 +205,7 @@ export function hiere(j: Jefe, p: Caja): boolean {
 
 export function fotoJefe(w: Mundo, j: Jefe): NonNullable<Foto['jefe']> {
   const { w: ancho, h, dir, fase, golpes, estado, vencido, vidas } = j, { debil, boca } = faseDe(j);
-  const { x, y } = j.vuelve ? arco(j.vuelve, JEFE.salto) : j;
+  const { x, y } = j.vuelve ? arco(j.vuelve, VUELVE) : j;
   // Las caras se muestran como ojos: cerrado, el que ya recibió.
   const ojos = debil === 'caras' ? carasPisadas(w, j).map((cerrado, i) => ({ y: y + i * h / 2, h: h / 2, cerrado }))
     : j.ojos.map((o) => ({ y: o.y, h: o.h, cerrado: o.queda > 0 }));

@@ -63,3 +63,8 @@ prueba('suenan el giro de la gravedad y el resbalón, y caer al techo no suena c
   const s = oir(r, 80, nada);
   assert(s.includes('resbala') && !s.includes('rebote') && !s.includes('salto'), s.join());
 });
+prueba('agrandarse, achicarse y volver al tamaño normal suenan distinto', () => {
+  const m = new Mundo(mini(['................LG', '..................', 'P..c...n...g...m..', '##################'],
+    { c: { tipo: 'tamano', a: 'chico' }, n: { tipo: 'tamano', a: 'normal' }, g: { tipo: 'tamano', a: 'grande' }, m: { tipo: 'tamano', a: 'normal' } }), [1]);
+  assert.deepStrictEqual(oir(m, 260, () => DER).filter((s) => ['achica', 'tamano', 'agranda'].includes(s)), ['achica', 'tamano', 'agranda', 'tamano']);
+});

@@ -207,6 +207,13 @@ Tomadas el 2026-12-23, después de probar la 1.12.0. Donde contradicen a una de 
 - El cañón apagado tiene otra silueta, no solo otro color.
 - En "Relevo de aire" se ve cuánto aire queda, y los botones del segundo tramo van en el orden de los ventiladores.
 - La cámara que avanza acelera de a poco cuando están todos cerca del borde de adelante y vuelve a la normal si alguien se atrasa. "Trasbordo en marcha" va más rápido de base.
+- Toda mecánica nueva se explica en el primer nivel que la usa, con un dibujo en el cielo: sin texto, sin cartel y claro, para que no parezca un objeto del nivel.
+- El gomoso se queda como estaba; lo que faltaba era explicarlo, y va con un dibujo al principio de "Gomosos y erizos".
+- El chico no cuenta para empujar, ni siquiera por uno.
+- La caja de color va sin icono: se reconoce solo por el color.
+- En "El Rodador" la caja es alta en todas las fases y hay que subirse a un compañero para llegar al jefe.
+- Del gancho uno se suelta con Bajar, no con Saltar/Interactuar.
+- Achicarse, agrandarse y volver al tamaño normal tienen animación y sonido propios. El traspaso de la lámpara también se anima.
 
 ## Derivadas (elegidas por Claude, revisables)
 
@@ -339,3 +346,9 @@ Tomadas el 2026-12-23, después de probar la 1.12.0. Donde contradicen a una de 
 - Ping: bueno hasta 80 ms y regular hasta 160. El host ve "host".
 - La lámpara se lleva adelante, y atrás si se tiene un escudo.
 - "Con cuidado", "Rayos seguidos", "Quietos y calaveras" y "Al derecho y al revés" conservan los límites de medalla de antes: los bots ahora cruzan en fila, y el oro con muchos habría quedado casi imposible.
+- Los jefes, "A encastrar" y la oscuridad no llevan dibujo en el cielo: el jefe muestra lo suyo al pelear y a oscuras no se vería.
+- Las dos fuerzas de "Un tuki por el techo", la tecla y la gravedad baja, se explican en el pasillo de abajo, que es donde hacen falta.
+- Al vencer a un jefe, sus cajas desaparecen: la alta dejaba al último sin nadie que lo ayudara.
+- Una habilidad que queda arriba de una compuerta cerrada vuelve a su lugar, y en "El imán" el botón del techo quedó más ancho.
+- Un puente o un piso no aparece encima de una pelota, igual que con los tukis; si algo la encierra, sale por el lado más cercano.
+- Quien camina sobre los que empujan sube solo los dos píxeles que le faltan para pasar a la caja.

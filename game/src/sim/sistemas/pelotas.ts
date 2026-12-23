@@ -29,6 +29,13 @@ function rodar(w: Mundo, p: Pelota): void {
     return paredEn(w, c) || apoya(w, p, dy) || objetos.some((o) => toca(c, o));
   };
   const enRampa = (dx: number, dy: number) => w.rampas.find((r) => entra({ x: p.x + dx, y: p.y + dy, w: p.w, h: p.h }, r));
+  // Se le cerró una pared encima o la apretó una caja: sale por donde esté más cerca y, si da lo mismo, para donde iba.
+  const va = Math.sign(p.vx) || 1;
+  if (choca(0, 0)) sacar: for (let d = 1; d <= T; d++) for (const [dx, dy] of [[0, -p.s], [va, 0], [-va, 0], [0, p.s]]) {
+    if (choca(dx * d, dy * d)) continue;
+    p.x += dx * d; p.y += dy * d;
+    break sacar;
+  }
   if (p.espera) p.espera--;
   if (p.pegada) p.pegada--;
   // Quien la viene llevando y salta la patea aunque en ese paso no llegue a rozarla.

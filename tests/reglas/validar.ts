@@ -59,3 +59,8 @@ prueba('validar rechaza combinaciones mal armadas de las piezas nuevas', () => {
   assert.strictEqual(mal(tablero({ cada: 1, meta: 3 }).mapa, {}, { encastre: { cada: 1 } }), 1, 'campaña sin meta');
   assert.strictEqual(mal(tablero({ cada: 1 }).mapa, {}, { encastre: { cada: 1 }, vuelo: true }, 'sinfin'), 1);
 });
+prueba('validar pide en cada cartel una tecla o un dibujo que exista', () => {
+  const mal = (z: unknown) => validar(mini(['..z....', 'P.L.G..', '#######'], { z } as Nivel['objetos'])).length;
+  assert.deepStrictEqual([{ tipo: 'cartel', muestra: 'gomoso' }, { tipo: 'cartel', tecla: 'bajar' }].map(mal), [0, 0]);
+  assert.deepStrictEqual([{ tipo: 'cartel', muestra: 'dragon' }, { tipo: 'cartel', tecla: 'volar' }, { tipo: 'cartel' }].map(mal), [1, 1, 1]);
+});

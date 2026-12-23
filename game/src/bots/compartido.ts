@@ -13,6 +13,8 @@ export const unSoloTuki: Hace = (m) => {
   const j = m.jugadores[0], vista = mirando(m);
   if (m.abierto && Math.abs(j.x - m.portal.x - 2) < 8) return alPortal(vista, j);
   if (m.abierto && j.x > m.portal.x) return ir(vista, j, -1);
+  // Saltó el botón: la pared sigue cerrada y hay que volver a pisarlo.
+  if (m.compuertas.some((d) => !d.abierta && d.x > j.x && m.botones.some((b) => b.canal === d.canal && b.x + b.w <= j.x))) return ir(vista, j, -1);
   // Lo que haya que juntar y quedó atrás.
   if (m.semillas.some((q) => q.x < j.x - 4) || (m.farol.de < 0 && j.x > m.farol.x + 14)) return ir(vista, j, -1);
   return j.x < 23 * T || !m.bichos.length ? ir(vista, j, 1) : cazar(vista, j);

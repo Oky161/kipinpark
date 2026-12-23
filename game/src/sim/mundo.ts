@@ -30,14 +30,14 @@ import type {
 } from './tipos';
 
 export { ACCION, BAJAR, DER, IZQ, SALTAR, TECLAS } from './teclas';
-export { ALTO, ANCHO, ANCHO_VISTA, CINTAS, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
+export { ALTO, ANCHO, ANCHO_VISTA, CINTAS, MUESTRAS, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 export { acostado } from './geometria';
 export { altoDeEscalera, crecer, enFase, jefeDe } from './fases';
 export { alcanza } from './sistemas/camara';
 export { cuelga, escalar, invertible, rampasDe, repartirTeclas, talloDe, turnoDe, usaAccion, vaJunto } from './nivel';
 export type { Tallo } from './nivel';
 export { validar } from './validar';
-export type { Caja, Cantidad, Da, Fase, Foto, Jugador, Nivel, Objeto, ObjetoJefe, Rampa, Reglas, Tamano, Tiempos } from './tipos';
+export type { Caja, Cantidad, Da, Fase, Foto, Jugador, Muestra, Nivel, Objeto, ObjetoJefe, Rampa, Reglas, Tamano, Tiempos } from './tipos';
 
 /** Desde dónde se arma un nivel con jefe: en qué fase y cuántos pasos van desde que empezó. */
 export interface Desde { fase: number; tick: number }

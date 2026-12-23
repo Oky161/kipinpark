@@ -6,7 +6,7 @@ import { prende } from './cuerpo';
 import { correrDibujo } from './dibujo';
 import { moverX, moverY, pila, subir } from './movimiento';
 import type { Mundo } from '../mundo';
-import type { Ascensor, Boton, Cuerpo, Movil, Piso, Plataforma } from '../tipos';
+import type { Ascensor, Boton, Caja, Cuerpo, Movil, Piso, Plataforma } from '../tipos';
 
 export function mecanismos(w: Mundo): void {
   for (const b of w.botones) apretar(w, b);
@@ -18,12 +18,15 @@ export function mecanismos(w: Mundo): void {
   for (const p of w.puentes) {
     // No aparece encima de nadie.
     if (!activo(w, p.canal)) p.firme = false;
-    else if (!p.firme && !cuerpos(w).some((m) => toca(m, p))) p.firme = true;
+    else if (!p.firme && !ocupa(w, p)) p.firme = true;
   }
   for (const p of w.plataformas) viajar(w, p);
   for (const a of w.ascensores) cargar(w, a);
   for (const p of w.pisos) romper(w, p);
 }
+
+/** ¿Hay alguien, algo o una pelota en ese lugar? Lo que aparezca encima los dejaría trabados adentro. */
+const ocupa = (w: Mundo, c: Caja): boolean => [...cuerpos(w), ...w.pelotas].some((m) => toca(m, c));
 
 export function activo(w: Mundo, canal: string): boolean {
   return w.botones.some((b) => b.canal === canal && b.activo) || w.dianas.some((d) => d.canal === canal && d.activo)
@@ -82,6 +85,6 @@ function cargar(w: Mundo, a: Ascensor): void {
 function romper(w: Mundo, p: Piso): void {
   if (p.t > 0) {
     p.t++;
-    if (p.t > PISO_AVISO + PISO_AUSENTE) p.t = cuerpos(w).some((m) => toca(m, p)) ? p.t - 1 : 0;
+    if (p.t > PISO_AVISO + PISO_AUSENTE) p.t = ocupa(w, p) ? p.t - 1 : 0;
   } else if (cuerpos(w).some((m) => ((m as Cuerpo).s < 0 ? m.y === p.y + p.h : m.y + m.h === p.y) && solapeX(m, p) > 0)) p.t = 1;
 }

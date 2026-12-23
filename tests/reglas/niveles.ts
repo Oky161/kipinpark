@@ -4,7 +4,7 @@ import { NOVEDADES } from '../../game/src/cliente/novedades';
 import { asignar } from '../../game/src/cliente/asignacion';
 import { abierto, siguiente } from '../../game/src/cliente/progreso';
 import { VERSION_PUBLICA } from '../../game/src/red/version';
-import { escalar, Nivel } from '../../game/src/sim/mundo';
+import { escalar, Muestra, MUESTRAS, Nivel } from '../../game/src/sim/mundo';
 import { enOrden, niveles, prueba } from '../marco';
 
 prueba('cantidades relativas', () => {
@@ -59,4 +59,29 @@ prueba('novedades sin saltear versiones', () => {
   // Mientras se trabaja, la de arriba puede ser la que todavía no se publicó.
   assert(NOVEDADES.slice(0, 2).some(({ v }) => v === VERSION_PUBLICA), `falta la ${VERSION_PUBLICA}`);
   assert(NOVEDADES.every(({ cambios }) => cambios.length));
+});
+/** Dónde se reconoce cada mecánica en un nivel: un símbolo del mapa, una pieza o una regla. */
+const SE_VE: Partial<Record<Muestra, (n: any, piezas: any[]) => boolean>> = {
+  resorte: (n) => /S/.test(n.mapa.join('')), 'piso-fragil': (n) => /~/.test(n.mapa.join('')), espinas: (n) => /\^/.test(n.mapa.join('')),
+  gomoso: (n) => /\$/.test(n.mapa.join('')), erizo: (n) => /&/.test(n.mapa.join('')), fantasma: (n) => /\?/.test(n.mapa.join('')),
+  escudo: (n) => /\)/.test(n.mapa.join('')), pelota: (n) => /\(/.test(n.mapa.join('')), prohibido: (n) => /_/.test(n.mapa.join('')),
+  bicho: (n) => /%/.test(n.mapa.join('')), semillas: (n) => /\*/.test(n.mapa.join('')),
+  boton: (_n, p) => p.some((o) => o.tipo === 'boton'), caja: (_n, p) => p.some((o) => o.tipo === 'bloque'),
+  ascensor: (_n, p) => p.some((o) => o.tipo === 'ascensor'), puente: (_n, p) => p.some((o) => o.tipo === 'puente'),
+  plataforma: (_n, p) => p.some((o) => o.tipo === 'plataforma'), viento: (_n, p) => p.some((o) => o.tipo === 'viento'),
+  tamanos: (_n, p) => p.some((o) => o.tipo === 'tamano'), impulsor: (_n, p) => p.some((o) => o.tipo === 'impulsor'),
+  'caja-color': (_n, p) => p.some((o) => o.tipo === 'bloque' && o.dueno), carro: (_n, p) => p.some((o) => o.tipo === 'vehiculo'),
+  iman: (_n, p) => p.some((o) => o.tipo === 'poder' && o.da === 'techo'), giro: (_n, p) => p.some((o) => o.tipo === 'giro'),
+  botas: (_n, p) => p.some((o) => o.tipo === 'poder' && o.da === 'salto'), liviana: (n) => n.reglas?.gravedad > 0 && n.reglas.gravedad < 1,
+  cuerda: (n) => !!n.reglas?.cuerda, energia: (n) => !!n.reglas?.energia, turnos: (n) => !!n.reglas?.turnos, semaforo: (n) => !!n.reglas?.semaforo,
+};
+prueba('cada mecánica se explica con un dibujo en el primer nivel que la usa', () => {
+  const campana = enOrden().filter((n) => !n.modo), faltan: string[] = [];
+  const muestra = (n: Nivel, q: string) => Object.values(n.objetos ?? {}).some((o: any) => o.tipo === 'cartel' && o.muestra === q);
+  for (const q of MUESTRAS) if (!campana.some((n) => muestra(n, q))) faltan.push(`${q}: en ninguno`);
+  for (const [q, usa] of Object.entries(SE_VE)) {
+    const n = campana.find((x) => usa!(x, Object.values(x.objetos ?? {})));
+    if (!n || !muestra(n, q)) faltan.push(`${q}: ${n?.id}`);
+  }
+  assert.deepStrictEqual(faltan, []);
 });

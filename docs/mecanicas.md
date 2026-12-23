@@ -20,7 +20,7 @@ Izquierda (A), derecha (D), saltar (Espacio), Acción (E) y Bajar (S). Se cambia
 | Farol y portal | `L` y `G` | el portal abre cuando llega el farol, que ahí desaparece; se entra y se sale con Saltar. El farol pasa al chocar con otro, con medio segundo de espera; si quedan pegados no vuelve a pasar hasta que se separen |
 | Botón | letra + `boton` | `canal`, `requiere`, `modo`: `mantener` o `fijo`. Muestra cuántos faltan. Con `requiere: "bloque"` solo lo aprieta una caja y muestra su dibujo; en los demás, la caja cuenta como uno |
 | Compuerta | letra + `compuerta` | `canal`. Con un botón `mantener` vuelve al soltarlo; con uno `fijo` (dos topes a los costados) queda abierta. No se cierra encima de nadie |
-| Bloque pesado | letra + `bloque` | `empuje`. Muestra una marquita por cada uno que hace falta, que se llena con el color de quien empuja. Cuenta toda la fila en contacto que empuja, aunque haya alguien quieto en el medio; las fuerzas opuestas se restan |
+| Bloque pesado | letra + `bloque` | `empuje`. Muestra una marquita por cada uno que hace falta, que se llena con el color de quien empuja. Cuenta toda la fila en contacto que empuja, aunque haya alguien quieto en el medio; las fuerzas opuestas se restan. Quien va parado sobre los que empujan no cuenta y, si camina, pasa a la caja. El chico no empuja |
 | Ascensor por carga | letra + `ascensor` | `carga`, `sube` (casillas), `traba`: con traba queda arriba al llegar (muestra dos topes); sin traba baja cuando falta carga, al doble de lento de lo que sube. Si hay algo debajo, sube un momento para dejarlo salir |
 | Hongo resorte | `S` | — |
 | Piso frágil | `~` | se cae a los 0,75 s; el contorno se llena hasta que vuelve |
@@ -64,7 +64,7 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 | Ventilador | letra + `viento` | `dir`: `arriba`, `izq` o `der`; con `canal`, sopla solo si está activo. Si lo prende un botón con tiempo, al soltarlo una barra muestra cuánto aire queda |
 | Rayo | letra + `rayo` | `prendido` y `apagado` en segundos, avisa medio segundo antes; o `canal` que lo apaga. Va a lo largo de su zona: acostado si es más ancha que alta. El zigzag quema solo la franja del medio, de 8 px. Acostado y sin parámetros queda siempre prendido |
 | Escudo | `)` | lo lleva quien lo toca; frena los tiros del lado al que mira |
-| Cambio de tamaño | letra + `tamano` | `a`: `chico`, `normal` o `grande`. Chico pasa por los huecos `=`; grande pesa y empuja por dos, y llena dos marquitas de la caja. Todos saltan lo mismo: el grande se aplasta y levanta polvo al caer, y suena más grave |
+| Cambio de tamaño | letra + `tamano` | `a`: `chico`, `normal` o `grande`. Chico pasa por los huecos `=`; el chico no empuja, ni siquiera por uno; grande pesa y empuja por dos, y llena dos marquitas de la caja. Todos saltan lo mismo: el grande se aplasta y levanta polvo al caer, y suena más grave |
 | Pelota y diana | `(` y letra + `diana` | caminando se la lleva, quieto se la frena, saltando de costado se la patea (alta si se sube, rasante si se baja) y abajo se cabecea; al tocar la diana activa su `canal`. En el vacío o las espinas vuelve al principio |
 | Botón prohibido | `_` | si lo toca un jugador o una caja, se reinicia |
 | Reloj | `@` | suma 15 s; pide la regla `tiempo` |
@@ -102,7 +102,11 @@ En `encastre`, las piezas en el aire no se atraviesan: una sobre otra espera, si
 
 El tallo dice qué se puede hacer en el nivel: brote cerrado, nada; pinza, atraer y lanzar (`mano`); dos puntas, dar vuelta la gravedad (`girar`); hélice, aletear (`vuelo`). Con `mano` y `girar`, las dos cosas. En los menús lleva siempre el brote.
 
-Un `cartel` (letra, una casilla) enseña una tecla con un dibujo en el fondo, encima de esa casilla: arriba la tecla que eligió cada uno y debajo un tuki que hace la acción en bucle. `tecla`: `mover`, `saltar` (o aletear, con `vuelo`), `bajar` (un piso fino o, en un nivel con habilidades sueltas y sin pisos finos, soltar la que lleva) o `accion` (agarrar y lanzar, darse vuelta o las dos cosas, según las reglas). `texto`, hasta cinco palabras, es opcional y va debajo. Solo se dibuja: necesita unas cinco casillas de alto libres. Va en el primer nivel que enseña la tecla y en el primero de cada mundo que usa la habilidad.
+Un `cartel` (letra, una casilla) explica algo con un dibujo en el cielo, encima de esa casilla, clarito y sin texto. Lleva `muestra` o `tecla`, no las dos.
+
+Con `muestra`, una escena en bucle de cómo se usa una mecánica: los nombres están en `MUESTRAS`, en `constantes.ts`, y los dibujos en `explicaciones.ts`. Va en el primer nivel de la campaña que usa la mecánica; una prueba lo cuida en las principales. No tienen los jefes, las piezas que caen ni la oscuridad, que taparía el dibujo.
+
+Con `tecla`, arriba la tecla que eligió cada uno y debajo un tuki que hace la acción en bucle: `mover`, `saltar` (o aletear, con `vuelo`), `bajar` (un piso fino o, en un nivel con habilidades sueltas y sin pisos finos, soltar la que lleva) o `accion` (agarrar y lanzar, darse vuelta o las dos cosas, según las reglas). Solo se dibuja: necesita unas cinco casillas de alto libres. El de tecla va en el primer nivel que enseña la tecla y en el primero de cada mundo que usa la habilidad.
 
 ## Implementadas (tanda 5)
 
@@ -150,7 +154,7 @@ Cae hacia arriba quien esté en una zona invertida, haya tocado un marcador, lle
 |---|---|---|
 | Zona invertida | letra + `gravedad` | `fuerza` negativa, de -0.2 a -3, y `canal` opcional. Da vuelta a jugadores, cajas y pelotas que tengan el centro adentro; al salir vuelven a lo suyo. Necesita suelo justo arriba o llegar al borde de arriba del mapa |
 | Marcador | letra + `giro` | `a`: `arriba` o `abajo`. Al tocarlo, jugadores, cajas y pelotas quedan así hasta tocar otro |
-| Imán | `poder` con `da: "techo"` | habilidad: quien la lleva camina por el techo y, al dejarla, cae |
+| Imán | `poder` con `da: "techo"` | habilidad: quien la lleva camina por el techo y, al dejarla, cae. Como cualquier habilidad, si queda arriba de una compuerta cerrada vuelve a su lugar |
 
 | Regla | Valor | Efecto |
 |---|---|---|
@@ -212,7 +216,7 @@ El `canal` de `flota`, `aspira` y `lengua` está activo mientras dura el ataque.
 
 La caja que toca la boca cerrada, o que queda contra la pared de enfrente, vuelve a su lugar. Los dientes salen todos de nuevo después de cada golpe, cuando no hay nadie en su lugar; los tiros pasan entre ellos.
 
-Entre fases hay 2 segundos sin peligro: las piezas vuelven a su lugar y cada jugador sigue donde estaba. Si ahí no puede quedar, pasa al hueco más cercano, hasta 8 casillas; si no hay, cae en el inicio. La cuenta de pasos no se corta al volver a una fase.
+Entre fases hay 2 segundos sin peligro: las piezas vuelven a su lugar y cada jugador sigue donde estaba. Si ahí no puede quedar, pasa al hueco más cercano, hasta 8 casillas; si no hay, cae en el inicio. La cuenta de pasos no se corta al volver a una fase. Al vencerlo, las cajas desaparecen, para que nadie quede sin ayuda del otro lado.
 
 Lo que cambia con las fases, solo en niveles con jefe:
 - `fases` en cualquier otro objeto: en cuáles existe, contando desde 1.

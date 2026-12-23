@@ -113,3 +113,10 @@ prueba('en los niveles de Cada uno lo suyo, lo que pide una habilidad o el carro
       assert(j.x < b * T - 11 || j.y > 10 * T - 14, `${id}: cruzó`); }
   }
 });
+prueba('la habilidad que queda arriba de una pared cerrada vuelve a su lugar', () => {
+  const m = new Mundo(conPoder('techo', ['...............', '...............', '........D......', 'P..p....D..L..G', '###############'],
+    { D: { tipo: 'compuerta', canal: 'a' }, b: { tipo: 'boton', canal: 'a' } as any }), [1]), p = m.poderes[0], d = m.compuertas[0];
+  Object.assign(p, { x: d.x + 1, y: d.y - 30 });
+  correr(m, 60, nada);
+  assert.deepStrictEqual([p.x, p.y], [p.x0, p.y0]);
+});

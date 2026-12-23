@@ -13,7 +13,7 @@ export function soltarPoder(w: Mundo, j: Jugador): void {
   if (p) Object.assign(p, { x: Math.round(cx(j)) - 5, y: j.s > 0 ? j.y + j.h - 10 : j.y, de: 0, dejo: j.id, vy: 0 });
 }
 
-/** Las habilidades sueltas caen hasta apoyarse; en el vacío o las espinas vuelven a su lugar. */
+/** Las habilidades sueltas caen hasta apoyarse; en el vacío, las espinas o arriba de una compuerta cerrada vuelven a su lugar. */
 export function moverPoderes(w: Mundo): void {
   for (const p of w.poderes) {
     const j = w.jugadores.find((q) => q.id === p.de);
@@ -25,7 +25,9 @@ export function moverPoderes(w: Mundo): void {
     for (let i = 0; i < 3 && choca(0); i++) p.y -= s;
     p.vy = Math.min(p.vy + GRAVEDAD, CAIDA_MAX);
     for (let i = Math.floor(p.vy) || 1; i > 0; i--) { if (choca(s) || apoya(w, p, s)) { p.vy = 0; break; } p.y += s; }
-    if (afuera(w, p, s) || w.espinas.some((q) => toca(p, q))) Object.assign(p, { x: p.x0, y: p.y0, vy: 0, dejo: 0 });
+    // Arriba de una compuerta cerrada no la alcanza nadie.
+    const arriba = !p.vy && w.compuertas.some((q) => !q.abierta && toca({ ...p, y: p.y + s }, q));
+    if (arriba || afuera(w, p, s) || w.espinas.some((q) => toca(p, q))) Object.assign(p, { x: p.x0, y: p.y0, vy: 0, dejo: 0 });
     const cerca = w.presentes().filter((q) => toca(q, p));
     // Quien la soltó tiene que separarse antes de volver a agarrarla.
     if (!cerca.some((q) => q.id === p.dejo)) p.dejo = 0;

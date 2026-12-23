@@ -2,9 +2,10 @@
 import type Phaser from 'phaser';
 import { ANCHO } from '../../sim/mundo';
 import type { Cuadro } from './cuadro';
+import { TONOS } from './sprites';
 
 /** Cuánto tarda en llegar a otras manos y en pasar de un lado al otro cuando quien la lleva se da vuelta, en ms. */
-const PASE = 260, VUELTA = 130;
+const PASE = 440, VUELTA = 130;
 
 export class Farol {
   readonly imagen: Phaser.GameObjects.Image;
@@ -24,7 +25,7 @@ export class Farol {
   limpiar(): void { this.de = -2; this.viene.t = -9999; }
 
   /** Desaparece al abrir el portal y mientras quien la lleva espera reaparecer. `tukis`: dónde quedó dibujado cada uno. */
-  dibujar({ a, f, mezcla, ahora, frente: g, cuerpo }: Cuadro, tukis: ReadonlyMap<number, Phaser.GameObjects.Image>): void {
+  dibujar({ a, f, mezcla, ahora, frente: g, cuerpo, color }: Cuadro, tukis: ReadonlyMap<number, Phaser.GameObjects.Image>): void {
     const { imagen } = this, j = f.js.find((q) => q.id === f.farol.de), s = j && tukis.get(j.id);
     const oculta = f.abierto || f.farol.oculto || !!j?.muerto;
     imagen.setVisible(!oculta);
@@ -55,11 +56,21 @@ export class Farol {
     this.antes = { x: cx, t: ahora };
     const t = Math.min(1, (ahora - this.viene.t) / PASE), va = 1 - (1 - t) * (1 - t), salto = Math.sin(Math.PI * t);
     // Mientras viene por el aire, la ramita se estira a buscarla.
-    const x = this.viene.x + (px - this.viene.x) * va, medio = 4 * tam * j.s, y = this.viene.y - medio + (py - this.viene.y + medio) * va - j.s * 9 * salto;
+    const x = this.viene.x + (px - this.viene.x) * va, medio = 4 * tam * j.s, y = this.viene.y - medio + (py - this.viene.y + medio) * va - j.s * 17 * salto;
     const x0 = cx + lado * k, y0 = cabeza - j.s, cy = Math.min(y0 * j.s, y * j.s) * j.s - j.s * 4;
     const punto = (q: number) => ({ x: x0 * (1 - q) * (1 - q) + 2 * (x0 + (x - x0) * 0.6) * q * (1 - q) + x * q * q, y: y0 * (1 - q) * (1 - q) + 2 * cy * q * (1 - q) + y * q * q });
     g.lineStyle(1.75, cuerpo(j.id).startsWith('robot') ? 0x5a6b8c : 0x3d8f56);
     for (let i = 0; i < 6; i++) { const m = punto(i / 6), n = punto((i + 1) / 6); g.lineBetween(m.x, m.y, n.x, n.y); }
-    imagen.setOrigin(0.5, j.s > 0 ? 0 : 1).setFlipY(j.s < 0).setScale(tam * (1 + 0.3 * salto)).setAngle(this.angulo).setPosition(x, y);
+    // Se la pasaron: chispas detrás y un anillo del color de quien la recibe.
+    if (t < 1) {
+      const tono = TONOS[color(j.id)];
+      g.lineStyle(2, tono, 0.9 * (1 - t)).strokeCircle(cx, s.y + s.displayHeight / 2, 8 + 16 * t);
+      for (let i = 1; i <= 5; i++) {
+        const q = Math.max(0, t - i * 0.07), v = 1 - (1 - q) * (1 - q), lado = 3.5 - i * 0.5;
+        g.fillStyle(i % 2 ? 0xffd76a : tono, 1 - t).fillRect(this.viene.x + (px - this.viene.x) * v - lado / 2,
+          this.viene.y + (py + medio - this.viene.y) * v - j.s * 17 * Math.sin(Math.PI * q) - lado / 2, lado, lado);
+      }
+    }
+    imagen.setOrigin(0.5, j.s > 0 ? 0 : 1).setFlipY(j.s < 0).setScale(tam * (1 + 0.6 * salto)).setAngle(this.angulo).setPosition(x, y);
   }
 }

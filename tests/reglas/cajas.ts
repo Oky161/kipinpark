@@ -1,6 +1,6 @@
 // Cajas.
 import assert from 'assert';
-import { DER, IZQ, Mundo, Nivel, T } from '../../game/src/sim/mundo';
+import { DER, IZQ, Mundo, Nivel, T, TAMANOS } from '../../game/src/sim/mundo';
 import { nada } from '../bots';
 import { mini } from '../escenas';
 import { correr, niveles, prueba } from '../marco';
@@ -56,5 +56,32 @@ prueba('la caja de color solo la mueve su dueño', () => {
     m.jugadores[quien - 1].x = izqCaja - 12; m.jugadores[2 - quien].x = 0;
     correr(m, 30, (_m, j) => (j.id === quien ? DER : 0));
     assert.strictEqual(m.bloques[0].x > izqCaja, mueve);
+  }
+});
+prueba('quien va arriba de un compañero pasa a la caja caminando, y no cuenta como que empuja', () => {
+  const m = conCaja(3, [izqCaja - 12, izqCaja - 24, izqCaja - 18]), [abajo, , arriba] = m.jugadores;
+  m.bloques[0].h = T; m.bloques[0].y = 4 * T - T;
+  arriba.y = abajo.y - 14;
+  correr(m, 40, () => DER);
+  assert.strictEqual(arriba.y + arriba.h, m.bloques[0].y, 'no subió a la caja');
+  assert.deepStrictEqual([m.bloques[0].hay, m.bloques[0].x], [2, izqCaja]);
+});
+prueba('el chico no empuja ni suma, y el grande cuenta por dos', () => {
+  const m = conCaja(1, [izqCaja - 7]), j = m.jugadores[0];
+  Object.assign(j, { ...TAMANOS.chico, x: izqCaja - 7, y: 4 * T - 8 });
+  correr(m, 30, () => DER);
+  assert.deepStrictEqual([m.bloques[0].hay, m.bloques[0].x, m.bloques[0].empujan], [0, izqCaja, []]);
+  const g = conCaja(2, [0]);
+  Object.assign(g.jugadores[0], { ...TAMANOS.grande, x: izqCaja - 20, y: 4 * T - 24 });
+  correr(g, 30, () => DER);
+  assert.strictEqual(g.bloques[0].hay, 2);
+  assert(g.bloques[0].x > izqCaja);
+});
+prueba('en una cinta en contra, los que se ven empujando la caja no titilan', () => {
+  for (const cinta of ['<', '>']) {
+    const m = new Mundo(mini([...piso6.slice(0, 4), cinta.repeat(20)], { B: { tipo: 'bloque', empuje: 2 } }), [1, 2]);
+    m.jugadores[0].x = izqCaja - 12; m.jugadores[1].x = izqCaja - 24;
+    correr(m, 10, () => DER);
+    for (let t = 0; t < 40; t++) { correr(m, 1, () => DER); assert.strictEqual(m.bloques[0].empujan.length, 2, `cinta ${cinta}, paso ${t}`); }
   }
 });

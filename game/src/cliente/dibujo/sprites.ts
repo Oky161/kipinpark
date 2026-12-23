@@ -166,11 +166,19 @@ function pintar(g: CanvasRenderingContext2D, filas: string[], extra: Record<stri
   }));
 }
 
+/** Sube la textura a la placa. Phaser repite las que miden potencias de dos, y el borde de enfrente asomaba como una raya. */
+export function subir(t: Phaser.Textures.CanvasTexture): Phaser.Textures.CanvasTexture {
+  t.refresh();
+  const { renderer } = t.manager.game, q = t.source[0];
+  if ('updateCanvasTexture' in renderer && q.glTexture) renderer.updateCanvasTexture(t.canvas, q.glTexture, q.flipY, true);
+  return t;
+}
+
 function dibujar(s: Phaser.Scene, clave: string, filas: string[], extra: Record<string, string> = {}): void {
   if (s.textures.exists(clave)) return;
   const t = s.textures.createCanvas(clave, filas[0].length, filas.length)!;
   pintar(t.getContext(), filas, extra);
-  t.refresh();
+  subir(t);
 }
 
 export const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
@@ -270,11 +278,11 @@ export function crearSprites(s: Phaser.Scene): void {
     if (y % 13 === 5) { b.fillStyle = FIJOS.p; b.fillRect((y * 7) % 14, y, 3, 2); }
     if (y % 17 === 9) { b.fillStyle = FIJOS.q; b.fillRect((y * 5) % 12, y, 2, 2); }
   }
-  cuerpo.refresh();
+  subir(cuerpo);
   // Círculo de luz con borde suave, para los niveles a oscuras.
   const luz = s.textures.createCanvas('luz', 128, 128)!, g = luz.getContext();
   const d = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   d.addColorStop(0, '#fff'); d.addColorStop(0.7, '#fff'); d.addColorStop(1, 'transparent');
   g.fillStyle = d; g.fillRect(0, 0, 128, 128);
-  luz.refresh();
+  subir(luz);
 }

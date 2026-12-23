@@ -10,14 +10,19 @@ const junto = (x: number, s: 1 | -1): Etapa => ({ bot: (m, j) => {
   return !i && fila.every((q, k) => q.piso && Math.abs(q.x - lugarDe(k)) < 3) ? pulso(m, ACCION) : 0;
 }, hasta: (m) => m.jugadores.every((j) => j.s === s && j.piso) });
 
-/** Empujan la caja entre todos. Si se dio vuelta, la siguen saltando a la flecha de la casilla `c`; si quedaron adelante, vuelven atrás de ella. */
-const mudar = (m: Mundo, j: Jugador, c: number): number => {
+/** Empuja la primera caja para la derecha; si quedó arriba de alguien o del otro lado, vuelve atrás de ella. */
+const alaCaja = (m: Mundo, j: Jugador): number => {
   const b = m.bloques[0];
-  if (j.s !== b.s) return hacia(j, c * T + 1, 2) | (Math.abs(j.x - c * T - 1) < 8 ? pulso(m, SALTAR) : 0);
   // Quien quedó parado sobre otro se corre hacia atrás hasta pisar.
   if (m.jugadores.some((q) => q !== j && !q.dentro && (j.s > 0 ? j.y + j.h === q.y : j.y === q.y + q.h) && j.x < q.x + q.w && q.x < j.x + j.w)) return IZQ;
   if (j.x + j.w <= b.x) return j.piso ? DER : 0;
   return IZQ | (j.x >= b.x + b.w ? pulso(m, SALTAR) : 0);
+};
+/** Empujan la caja entre todos. Si se dio vuelta, la siguen saltando a la flecha de la casilla `c`; si quedaron adelante, vuelven atrás de ella. */
+const mudar = (m: Mundo, j: Jugador, c: number): number => {
+  const b = m.bloques[0];
+  if (j.s !== b.s) return hacia(j, c * T + 1, 2) | (Math.abs(j.x - c * T - 1) < 8 ? pulso(m, SALTAR) : 0);
+  return alaCaja(m, j);
 };
 
 /** Con la gravedad de cada uno: va hasta `x` y se da vuelta hacia `s`. */
@@ -28,11 +33,11 @@ const planes: Planes = {
     { bot: (_m, j) => (j.x < 40 * T ? DER : 0), hasta: (m) => m.botones[0].activo },
     { bot: () => DER, hasta: (m) => m.botones[1].activo }, fin],
   '52-por-el-techo': [
-    { bot: (m, j, i) => (i ? !m.botones[1].activo ? 0 : j.x < 13 * T ? pasar(m, j, 15 * T) : j.s < 0 || j.x < 31 * T ? DER : hacia(j, 33 * T + 8)
+    { bot: (m, j, i) => (i ? !m.botones[1].activo ? 0 : j.x < 13 * T ? pasar(m, j, 15 * T) : j.s < 0 ? alaCaja(m, j) : j.x > 44 * T ? IZQ : j.x < 31 * T ? DER : hacia(j, 33 * T + 8)
       : pasar(m, j, 11 * T + 8)), hasta: (m) => m.botones[2].activo },
     { bot: (_m, j) => (j.x < 72 * T ? DER : 0), hasta: (m) => m.botones[0].activo }, fin],
   '54-el-iman': acompanan([
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? hacia(j, 25 * T + 8) : 0), hasta: (m) => m.botones[0].activo },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? hacia(j, 20 * T + 2) : 0), hasta: (m) => m.botones[0].activo },
     { bot: (m, j) => (m.poder(j) ? hacia(j, 40 * T + 8) : j.x < 30 * T ? DER : 0), hasta: (m) => m.puentes[0].firme },
     { bot: (m, j, i) => (m.poder(j) ? hacia(j, 40 * T + 8) : hacia(j, 52 * T - (m.jugadores.length - 1 - i) * 13)), hasta: (m) => m.botones[2].activo
       && m.jugadores.every((j) => m.poder(j) || j.x > 46 * T - 8) },
@@ -63,7 +68,7 @@ const planes: Planes = {
         ? pulso(m, SALTAR) : 0);
       return !j.piso ? DER : j.x > 12 * T + 3 ? IZQ : DER | (j.x > 11.5 * T ? pulso(m, SALTAR) : 0);
     }, hasta: (m) => m.jugadores.every((j) => j.x > 25 * T && j.piso) },
-    { bot: () => DER, hasta: (m) => m.botones[1].activo }, fin],
+    { bot: (m, j) => (j.y + j.h > 9 * T + 1 && j.x < 30 * T ? DER : alaCaja(m, j)), hasta: (m) => m.botones[1].activo }, fin],
   '55-todos-de-cabeza': [
     junto(11 * T, -1), junto(25 * T, 1), junto(34 * T + 2, -1), junto(48 * T + 2, 1), junto(65 * T, -1),
     { bot: (m, j, i) => { // del techo se cuelga uno y el otro pasa el escalón desde él

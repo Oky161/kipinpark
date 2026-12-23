@@ -12,7 +12,7 @@ import { alcanzaFarol } from './sistemas/farol';
 import { caer } from './sistemas/gravedad';
 import { accionar, agrandar, golpear, soltarPoder } from './sistemas/habilidades';
 import { hiere, pisarJefe } from './sistemas/jefe';
-import { encima, moverX, pila, subir } from './sistemas/movimiento';
+import { encima, moverX, pasarACaja, pila, subir } from './sistemas/movimiento';
 import { mortales } from './sistemas/peligros';
 import { resbalon } from './sistemas/rampas';
 import { morir } from './sistemas/reaparecer';
@@ -139,7 +139,7 @@ function caminar(w: Mundo, j: Jugador, llevado: boolean): void {
     j.dir = s;
     j.restoX += s * VEL;
     for (; Math.abs(j.restoX) >= 1; j.restoX -= s) {
-      if (Math.sign(j.restoX) !== s || !enCuadro(w, j, s) || !juntos(w, j, s) || !cuerdaDeja(w, j, s, 0) || !moverX(w, j, s)) { golpear(w, j, s, 0); j.restoX = 0; break; }
+      if (Math.sign(j.restoX) !== s || !enCuadro(w, j, s) || !juntos(w, j, s) || !cuerdaDeja(w, j, s, 0) || !(moverX(w, j, s) || pasarACaja(w, j, s))) { golpear(w, j, s, 0); j.restoX = 0; break; }
     }
   } else if (j.envion) {
     const d = Math.sign(j.envion);

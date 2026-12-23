@@ -66,3 +66,19 @@ prueba('territorio: la pelota pinta del color del último que la tocó y gana qu
   correr(m, 60, nada);
   assert.deepStrictEqual([m.fase, m.ganan], ['fin', [2]]);
 });
+prueba('el puente no aparece encima de una pelota, y la que quedó adentro de algo sale', () => {
+  const n = mini(['...........LG', '.............', '.....(.......', '....www......', 'Pb...........', '#############'],
+    { w: { tipo: 'puente', canal: 'a' }, b: { tipo: 'boton', canal: 'a', requiere: 1, modo: 'mantener' } });
+  const m = new Mundo(n, [1]), p = m.pelotas[0], w = m.puentes[0];
+  const enPuente = () => p.x < w.x + w.w && w.x < p.x + p.w && p.y < w.y + w.h && w.y < p.y + p.h;
+  Object.assign(p, { x: w.x + 4, y: w.y, vx: 0, vy: 0 });
+  m.jugadores[0].x = T;
+  correr(m, 1, nada);
+  assert(m.botones[0].activo && !w.firme, 'apareció encima');
+  Object.assign(p, { y: w.y - 40 });
+  correr(m, 1, nada);
+  assert(w.firme);
+  Object.assign(p, { x: w.x + 4, y: w.y + 2, vx: 0, vy: 0 });
+  correr(m, 3, nada);
+  assert(!enPuente(), 'quedó trabada');
+});

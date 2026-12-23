@@ -1,6 +1,7 @@
 // Personas simuladas para jugar con los bots de la sala: cada nivel, con las formas en que lo encararía alguien.
 // La primera lleva la partida; las demás la acompañan. Reaccionan tarde y cada tanto se quedan quietas.
 import { ACCION, alcanza, CINTAS, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../game/src/sim/mundo';
+import { contacto } from '../game/src/sim/sistemas/bloques';
 import { Cerebro } from '../game/src/bots/cerebro';
 import { agachate, alPortal, cazar, conducir, hacia, ir, montar, pasar, patear, pulso, soltarse } from '../game/src/bots/andar';
 import { apuro, queda, resorte } from '../game/src/bots/comun';
@@ -164,7 +165,9 @@ const empuja = (k: (m: Mundo) => number, x: number, listo: (m: Mundo) => boolean
   const pisa = encima(m, j);
   if (pisa && b.x - j.x - j.w < 14) baja.add(j); else if (j.piso && !pisa) baja.delete(j);
   if (baja.has(j)) return IZQ;
-  return b.x - j.x - j.w > (b.de ? 24 : 90) ? pasar(m, j, b.x - j.w) : DER;
+  // Con muchos grandes la fila es larga: se suma atrás en vez de saltarlos.
+  const fila = contacto(m, b, 1, 3).reduce((t, q) => t + (q === j ? 0 : q.w), 24);
+  return b.x - j.x - j.w > (b.de ? 24 : Math.max(90, fila)) ? pasar(m, j, b.x - j.w) : DER;
 };
 /** Se para en `x` hasta que pase algo. */
 const para = (x: number, listo: (m: Mundo) => boolean): Tramo => (m, j, yo) => (listo(m) ? null : pasar(m, j, x + yo * 26));

@@ -5,6 +5,21 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.12.2', cambios: [
+    ['nuevo', 'Explicaciones dibujadas en el cielo: cada mecánica se muestra sin texto en el primer nivel que la usa. Ahora también gravedad baja, escudo, gomosos, imán y muchas más.'],
+    ['nuevo', 'Animación y sonido al achicarte, al agrandarte y al volver a tu tamaño.'],
+    ['nuevo', 'La lámpara salta de un tuki a otro con un brillo del color de quien la recibe.'],
+    ['cambio', 'Los tukis chicos no empujan cajas. Antes sumaban uno.'],
+    ['cambio', 'En "El Rodador" la caja es alta en las tres fases: para pasar y pisarlo hay que subirse a un compañero. Al vencerlo, la caja desaparece.'],
+    ['ui', 'Las cajas de color ya no llevan icono: el color dice de quién son.'],
+    ['fix', 'Si caminás por encima de tus compañeros mientras empujan una caja, ahora pasás a la caja. Antes te frenaba como si empujaras.'],
+    ['fix', 'En las fases 2 y 3 de "El Rodador", el jefe ya no se queda dibujado quieto donde aparece.'],
+    ['fix', 'Las caritas de quienes empujan una caja ya no titilan sobre las cintas.'],
+    ['fix', 'Ya no se ve una línea en el borde de los cañones.'],
+    ['fix', 'La pelota ya no queda trabada en un puente o en un piso que aparece.'],
+    ['fix', 'En "El imán", el imán ya no puede quedar arriba de la pared: si cae ahí, vuelve a su lugar.'],
+    ['fix', 'En "Un personaje para todos", el bot vuelve por un botón que quedó atrás en vez de seguir para adelante.'],
+  ] },
   { v: '1.12.1', cambios: [
     ['nuevo', 'Las plataformas y paredes altas crecen con la cantidad de jugadores, bots incluidos: todos menos uno hacen de escalera y el último sube. Está en "Escalón", "Caja pesada", "Desde abajo", "Puntos de control", "Bichos", "Rayos", "Cajas de colores", "Pelota", "Con casco" y "A oscuras".'],
     ['nuevo', 'Envión: si saltás desde una cinta te llevás su velocidad. A favor llegás más lejos; en contra, más cerca.'],

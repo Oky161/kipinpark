@@ -193,7 +193,7 @@ prueba('entre fases hay dos segundos sin peligro: las piezas vuelven a su lugar 
 });
 prueba('las piezas aparecen solo en sus fases', () => {
   const cuantas = (f: number) => { const m = armar(RODADOR, 2, f); return [m.bloques.length, m.rayos.length]; };
-  assert.deepStrictEqual([1, 2, 3].map(cuantas), [[1, 0], [1, 0], [2, 0]]);
+  assert.deepStrictEqual([1, 2, 3].map(cuantas), [[1, 0], [2, 0], [2, 0]]);
   const escudos = (n: number) => armar(MURO, n).escudos.length;
   assert.deepStrictEqual([escudos(2), escudos(8)], [1, 2]);
   const otro = nivel('32-');
@@ -250,7 +250,7 @@ prueba('validar rechaza jefes y fases mal armados', () => {
     [RODADOR, (_n, j) => { j.canal = 'z'; }, /compuerta/],
     [RODADOR, (_n, j) => { j.fases = []; }, /al menos una fase/],
     [RODADOR, (_n, j) => { j.puas = false; }, /para pisarlo/],
-    [RODADOR, (n) => { n.objetos.B.fases = [1]; }, /fase 2 del jefe: para pisarlo/],
+    [RODADOR, (n) => { n.objetos.A.fases = n.objetos.C.fases = [3]; }, /fase 2 del jefe: para pisarlo/],
     [RODADOR, (n) => { n.objetos.B.fases = [1, 7]; }, /fases de 1 a 3/],
     [RODADOR, (_n, j) => { j.fases[0].golpes = 0; }, /golpes/],
     [MURO, (_n, j) => { delete j.fases[0].ojos; }, /ojos/],
@@ -301,4 +301,15 @@ prueba('al perder, el host sigue desde la fase; al reiniciar o si cambia la gent
     Object.assign(g, { Worker: antes.Worker, Blob: antes.Blob, performance: antes.performance });
     Object.assign(URL, { createObjectURL: antes.createObjectURL, revokeObjectURL: antes.revokeObjectURL });
   }
+});
+prueba('al cambiar de fase el jefe llega a su lugar antes de atacar, y al vencerlo las cajas se van', () => {
+  const m = armar(RODADOR, 2);
+  for (const fase of [2, 3]) {
+    hasta(m, () => m.jefe!.fase === fase && !m.jefe!.pausa, rodador, 6000);
+    const q = m.jefe!, f = m.foto().jefe!;
+    assert.deepStrictEqual([q.vuelve, f.x, f.y], [null, Math.round(q.x), Math.round(q.y)]);
+    assert(m.bloques.length > 0, `la fase ${fase} no tiene caja`);
+  }
+  hasta(m, () => m.jefe!.vencido, rodador, 6000);
+  assert.strictEqual(m.bloques.length, 0);
 });

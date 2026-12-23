@@ -2,7 +2,7 @@
 import { entra, solapeX, toca } from '../geometria';
 import { libre, moviles, paredEn } from './choques';
 import type { Mundo } from '../mundo';
-import type { Caja, Movil } from '../tipos';
+import type { Caja, Jugador, Movil } from '../tipos';
 
 /** Móviles apoyados en `m`; si alguien pisa dos cosas, cuenta la que más lo sostiene. */
 export function encima(w: Mundo, m: Movil, lado = 's' in m ? m.s : 1): Movil[] {
@@ -56,5 +56,19 @@ export function moverY(w: Mundo, m: Movil, d: number): boolean {
   for (const q of p) q.y += d;
   for (const q of siguen) if (libre(w, q, 0, d)) q.y += d;
   return true;
+}
+/** ¿Tiene los pies apenas por debajo de la cara de arriba de la caja? Es quien va sobre un compañero: mide 2 píxeles menos que una caja. */
+export function asoma(j: Jugador, b: Caja): number {
+  const falta = j.s > 0 ? j.y + j.h - b.y : b.y + b.h - j.y;
+  return falta > 0 && falta <= 2 ? falta : 0;
+}
+
+/** Camina de la cabeza de un compañero a la caja que tiene al lado, sin saltar. Devuelve si subió. */
+export function pasarACaja(w: Mundo, j: Jugador, s: number): boolean {
+  if (!j.piso) return false;
+  const c = { x: j.x + s, y: j.y, w: j.w, h: j.h }, b = w.bloques.find((q) => toca(c, q) && asoma(j, q)), sube = b ? asoma(j, b) : 0;
+  if (!sube || !libre(w, j, s, -sube * j.s, pila(w, j))) return false;
+  for (let i = 0; i < sube; i++) if (!moverY(w, j, -j.s)) return false;
+  return moverX(w, j, s);
 }
 export const subir = (w: Mundo, m: Movil): boolean => moverY(w, m, -1);

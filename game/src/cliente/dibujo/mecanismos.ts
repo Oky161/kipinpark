@@ -96,17 +96,14 @@ export function botones({ f, g, im }: Cuadro): void {
 }
 
 export function cajas(c: Cuadro, caritas: Caritas): void {
-  const { a, f, mezcla, im, color, cuerpo } = c;
+  const { a, f, mezcla, im, color } = c;
   f.bloques.forEach((b, i) => {
     const p = a.bloques[i], x = mezcla(p.x, b.x), y = mezcla(p.y, b.y), giro = Math.atan(mezcla(p.inclina, b.inclina));
     // La caja de color lleva el del único que la puede empujar.
     const tono = b.de ? color(b.de) : -1;
     im.pieza(b.de ? `cajon-${tono}` : 'cajon', b.w, b.h, () => pintarCajon(tono), x + b.w / 2, y + b.h).setOrigin(0.5, 1).setRotation(giro);
-    // Un punto del eje de la caja, a `h` de lo que apoya: gira sobre el medio de su base.
-    const eje = (h: number) => [x + b.w / 2 + Math.sin(giro) * h, y + b.h - Math.cos(giro) * h] as const;
-    const [mx, my] = eje(b.h / 2);
-    if (b.de) im.figura(`${cuerpo(b.de)}-quieto`, mx - 6, my - 8);
-    else if (b.pide > 1) caritas.dibujar(c, i, b, ...eje(b.h));
+    // Las caritas van sobre el eje de la caja, que gira sobre el medio de su base.
+    if (!b.de && b.pide > 1) caritas.dibujar(c, i, b, x + b.w / 2 + Math.sin(giro) * b.h, y + b.h - Math.cos(giro) * b.h);
   });
   caritas.terminar(c.ahora);
 }

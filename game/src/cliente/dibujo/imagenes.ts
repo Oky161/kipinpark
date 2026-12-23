@@ -1,7 +1,7 @@
 // Imágenes sueltas que se reusan en cada cuadro, con texturas pintadas la primera vez que se piden.
 import type Phaser from 'phaser';
 import type { Pintor } from './piezas/comun';
-import { CIFRA, ColorNumero } from './sprites';
+import { CIFRA, ColorNumero, subir } from './sprites';
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -21,7 +21,7 @@ export class Imagenes {
     if (textures.exists(clave)) return clave;
     const t = textures.createCanvas(clave, w, h)!;
     pintor(t.getContext(), w, h);
-    t.refresh();
+    subir(t);
     return clave;
   }
 

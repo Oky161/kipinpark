@@ -1,5 +1,5 @@
 // Revisa el formato de un nivel. Cada función mira una familia y anota los problemas que encuentra.
-import { ANCHO_VISTA, ARCO, CARRO, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
+import { ANCHO_VISTA, ARCO, CARRO, MUESTRAS, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 import { crecer, enFase, jefeDe } from './fases';
 import { toca } from './geometria';
 import { canalesDe } from './sistemas/cuerpo';
@@ -129,8 +129,8 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
     case 'poder': return si(!PODERES.includes(o.da) || z.h !== 1 || (o.cuantos !== undefined && !esCantidad(o.cuantos)),
       `necesita da (${PODERES.join(', ')}), una sola fila y cuantos válido`);
     case 'vehiculo': return si(z.w !== CARRO.w || z.h !== CARRO.h, `tiene que medir ${CARRO.w} por ${CARRO.h}`);
-    case 'cartel': return si(!['mover', 'accion', 'saltar', 'bajar'].includes(o.tecla) || (o.texto?.split(' ').length ?? 0) > 5 || area !== 1,
-      'necesita tecla (mover, accion, saltar o bajar), un texto de hasta 5 palabras, si lleva, y una sola casilla');
+    case 'cartel': return si(!('muestra' in o ? MUESTRAS.includes(o.muestra) : ['mover', 'accion', 'saltar', 'bajar'].includes(o.tecla)) || area !== 1,
+      `necesita tecla (mover, accion, saltar o bajar) o muestra (${MUESTRAS.join(', ')}), y una sola casilla`);
     case 'grieta': return si(o.cuantos !== undefined && !esCantidad(o.cuantos), 'necesita cuantos válido');
     case 'ladrillo': return si(![1, 2, 3].includes(o.golpes ?? 1), 'tiene que romperse con 1, 2 o 3 golpes');
     default: return [];
