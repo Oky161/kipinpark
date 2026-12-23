@@ -214,7 +214,7 @@ export class Equipo {
   }
   /** Con otro adelante y un pozo enseguida no lo salta: caería justo en el borde. Espera que cruce. */
   private antesDelPozo(m: Mundo, j: Jugador, s: 1 | -1, x: number): boolean {
-    const tapa = m.jugadores.some((q) => q !== j && vivo(q) && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 20 && q.y < j.y + j.h && j.y < q.y + q.h);
+    const tapa = m.jugadores.some((q) => q !== j && vivo(q) && (q.x - j.x) * s > 0 && (x - q.x) * s > -8 && Math.abs(q.x - j.x) < 20 && q.y < j.y + j.h && j.y < q.y + q.h);
     // Con poca gravedad el salto por encima de otro llega más lejos.
     const largo = 64 / Math.min(1, m.reglas.gravedad ?? 1);
     for (let d = 16; tapa && d <= largo && (this.cuidado || d < (x - j.x) * s); d += 12) if (!this.suelo(m, j.x + s * d)) return true;

@@ -5,7 +5,7 @@ import { PISO_AUSENTE, PISO_AVISO } from '../sim/constantes';
 import { Jugador, Mundo, turnoDe } from '../sim/mundo';
 import type { Bloque, Caja } from '../sim/tipos';
 import { hacia, pulso } from './andar';
-import { hombro } from './hombro';
+import { antesDelMuro, hombro } from './hombro';
 import { cuida } from './rastro';
 import { DER, Equipo, IZQ, Juega, SALTAR, T, vivo } from './equipo';
 
@@ -199,7 +199,7 @@ export const comun = (propio: Propio = {}): Juega => (m, j, e) => {
   e.cuidado = true;
   const x = previa(m), desde = propio.desde && j.x > propio.desde * T - 13 ? propio.desde * T : 0;
   const pide = bandera(m, j, e) ?? fragiles(m, j, e) ?? propio.antes?.(m, j, e) ?? resorte(m, j, e) ?? ((e.alBorde(m, j) || e.seBaja(m, j)) && e.sobre(m, j) ? e.despejar(m, j) : null) ?? (m.abierto ? e.final(m, j) : null) ?? empujar(m, j, e) ?? juntarse(m, j, e) ?? abre(m, j, e) ?? hombro(m, j, e)
-    ?? (propio.par ? repartirse(m, j, e, propio.par, x, desde) : null) ?? e.final(m, j) ?? e.abrePaso(m, j) ?? e.seguir(m, j, desde, Infinity, x);
+    ?? (propio.par ? repartirse(m, j, e, propio.par, x, desde) : null) ?? e.final(m, j) ?? e.abrePaso(m, j) ?? e.seguir(m, j, desde, antesDelMuro(m, e), x);
   return obedece(m, j, cuida(m, j, pide));
 };
 

@@ -100,7 +100,7 @@ const planes: Planes = {
   // Se puede morir en el camino.
   '17-puntos-de-control': [
     { bot: (m, j, i) => (!m.bichos.length ? llegar(m, j, lugar(52, i)) : i < m.jugadores.length - 1 ? 0 : j.x > 34 * T ? cazar(m, j) : ir(m, j, 1)),
-      hasta: (m) => m.compuertas[0].abierta }, escalar(69, (m) => m.farol.de >= 0), fin],
+      hasta: (m) => m.compuertas[0].abierta }, escalar(74, (m) => m.farol.de >= 0), fin],
   // Caminar en el lugar y dejar que la cinta lleve el bloque.
   '09-contra-la-corriente': [
     { bot: (_m, j, i) => (j.x < lugar(14, i) + 4 ? DER : 0), hasta: (m) => m.compuertas[0].abierta },

@@ -1,6 +1,6 @@
 // Escaleras y torres: unos se apilan contra una pared o al borde de una plataforma y otro sube por ellos. Sirve para cualquier nivel.
 import { ALTO, ANCHO, Jugador, Mundo, SOLIDOS, T } from '../sim/mundo';
-import { DER, SALTAR } from '../sim/teclas';
+import { DER, IZQ, SALTAR } from '../sim/teclas';
 import { hacia, lleva, pulso } from './andar';
 import { Equipo } from './equipo';
 
@@ -66,7 +66,7 @@ export function torre(m: Mundo, j: Jugador, e: Equipo, x: number, alto: number, 
   const va = reparto(m, x, suelo, alto, fila, personas ? e.gente(m).filter((q) => e.quieto(q) > PUESTA) : []), mio = va.get(j.id);
   if (!mio) return null;
   const [c, k] = mio, en = x - c * (ANCHO + 1), izq = x - Math.max(...puestos.map((p) => p[0])) * (ANCHO + 1);
-  if (!k) return e.sobre(m, j) ? e.despejar(m, j) : lleva(m, j) && Math.abs(j.x - en) < 5 ? 0 : e.pasar(m, j, en);
+  if (!k) return e.sobre(m, j) ? e.despejar(m, j) : Math.abs(j.x - en) < (lleva(m, j) ? 5 : 4) ? 0 : e.pasar(m, j, en);
   const orden = puestos.findIndex((p) => p[0] === c && p[1] === k), listos = !baja && puestos.slice(0, orden).every((p) => ocupa(m, x, suelo, p, m.jugadores));
   if (listos || (pies(j) < suelo && j.x > izq - ANCHO)) {
     const meta = suelo - k * ALTO;
@@ -85,5 +85,7 @@ export function torre(m: Mundo, j: Jugador, e: Equipo, x: number, alto: number, 
 export function trepar(m: Mundo, j: Jugador, x: number, suelo: number, alto: number, pasa: (m: Mundo, j: Jugador, x: number) => number): number {
   const izq = x - Math.max(...escalera(alto).map(([c]) => c)) * (ANCHO + 1);
   if (pies(j) >= suelo && j.piso) return izq - j.x > 26 ? pasa(m, j, izq) : j.x > izq - 6 ? pasa(m, j, izq - 14) : DER | pulso(m, SALTAR);
-  return DER | (j.piso ? pulso(m, SALTAR) : 0);
+  // Una plataforma fina se atraviesa de costado: contra ella salta derecho y avanza recién arriba. Si la pasó de largo, vuelve.
+  if (j.x > x + 8 && pies(j) > suelo - alto) return IZQ;
+  return (j.x < x || pies(j) <= suelo - alto ? DER : 0) | (j.piso ? pulso(m, SALTAR) : 0);
 }

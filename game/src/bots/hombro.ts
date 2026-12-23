@@ -13,12 +13,18 @@ const pies = (j: Jugador) => j.y + j.h;
 
 /** `varios`: crece con la cantidad y pide más de uno abajo. */
 export interface Muro { x: number; alto: number; suelo: number; hueca: boolean; varios: boolean }
+/** ¿Todavía hace falta subir a lo que crece? Hay algo para juntar arriba, o es una compuerta cerrada. */
+function pide(m: Mundo, { de, a }: { de: number; a: number }): boolean {
+  const en = (s: { x: number }) => s.x > de * T - 4 && s.x < (a + 1) * T;
+  return (m.farol.de < 0 && en(m.farol)) || m.semillas.some((s) => !s.de && en(s)) || m.compuertas.some((c) => !c.abierta && en(c));
+}
 /** El muro que alguien tiene a la derecha, a menos de cuatro casillas. Solo los que un salto no pasa: de un hombro o, si crecen con la cantidad, de una escalera. */
 export function pared(m: Mundo, q: Jugador, suelo: number, cerca = 4): Muro | null {
   const salto = 24 / Math.min(1, m.reglas.gravedad ?? 1);
   for (let k = 0; k < cerca; k++) {
     const c = Math.floor((q.x + q.w + 1) / T) + k, muro = muroEn(m, c, suelo);
     if (!muro) continue;
+    if (m.nivel.crece?.some((q) => c >= q.de && c <= q.a && !pide(m, q))) return null;
     return muro.alto > salto && (muro.alto <= salto + 14 || creceEn(m, c)) ? { x: c * T, suelo, ...muro, varios: creceEn(m, c) && escalera(muro.alto).length > 1 } : null;
   }
   return null;
@@ -55,7 +61,7 @@ export function hombro(m: Mundo, j: Jugador, e: Equipo): number | null {
     const libre = !gente.some((q) => q !== g && e.sobre(m, q) === g);
     // Se ofrece de escalón, y nadie más quiere subir.
     if (visto && g.piso && contra <= 3 && e.quieto(g) > OFRECE && e.salto(g) > 90) {
-      if (!libre || [...suyos].some(([id, p]) => id !== g.id && p.muro.x === visto.x)) continue;
+      if ((!libre && !visto.varios) || [...suyos].some(([id, p]) => id !== g.id && p.muro.x === visto.x)) continue;
       const va = sube(m, j, e, visto, g);
       if (va !== null) return va;
       continue;
@@ -67,22 +73,24 @@ export function hombro(m: Mundo, j: Jugador, e: Equipo): number | null {
   }
   return null;
 }
-const filaDe = (m: Mundo, e: Equipo, { x, hueca }: Muro) => e.suyos(m).filter((q) => hueca || q.x + q.w <= x + 2).sort((a, b) => Math.abs(x - a.x) - Math.abs(x - b.x));
+const filaDe = (m: Mundo, e: Equipo, { x, hueca }: Muro) => e.suyos(m).filter((q) => hueca || q.x <= x).sort((a, b) => Math.abs(x - a.x) - Math.abs(x - b.x));
 
 /** La persona es el primer escalón: los que hacen falta completan la escalera y sube el que sigue. */
 function sube(m: Mundo, j: Jugador, e: Equipo, muro: Muro, g: Jugador): number | null {
-  const { x, alto, suelo, varios } = muro, fila = filaDe(m, e, muro);
+  const { x, alto, suelo, varios, hueca } = muro, fila = filaDe(m, e, muro);
   if (j.x > x && pies(j) <= suelo - alto) return null;
   if (varios) {
     const va = torre(m, j, e, g.x, alto, fila, suelo, true);
     if (va !== null) return va;
   }
-  const puestos = varios ? reparto(m, g.x, suelo, alto, fila, [g]) : new Map(), quedan = fila.filter((q) => !puestos.has(q.id));
+  const puestos = varios ? reparto(m, g.x, suelo, alto, fila, e.gente(m).filter((q) => e.quieto(q) > 20)) : new Map(), quedan = fila.filter((q) => !puestos.has(q.id));
+  // Del otro lado no puede: la escalera ya le cierra el paso.
+  if (varios && quedan.some((q) => q.x < g.x)) quedan.sort((p, q) => +(p.x > g.x) - +(q.x > g.x));
+  // Mientras nadie subió, le toca al que está más cerca: si no, el elegido podría quedar atrás de otro.
+  if (varios && !quedan.some((q) => q.id === e.tareas.get('sube') && pies(q) < suelo)) e.tareas.delete('sube');
   if (!e.toma('sube', j, quedan.filter((q) => !lleva(m, q)))) return varios && quedan.includes(j) ? aparte(m, j, e, g.x, alto) : null;
-  if (varios) return pies(j) < suelo || armada(m, g.x, suelo, alto) ? trepar(m, j, g.x, suelo, alto, (w, q, a) => e.pasar(w, q, a)) : aparte(m, j, e, g.x, alto);
-  if (j.x > x) return null;
-  if (!j.piso || pies(j) <= g.y) return pies(j) <= g.y || Math.abs(j.x - g.x) < 8 ? DER | (j.piso ? pulso(m, SALTAR) : 0) : hacia(j, g.x);
-  return Math.abs(g.x - j.x) > 26 ? e.pasar(m, j, g.x) : hacia(j, g.x) | pulso(m, SALTAR);
+  if (varios && pies(j) >= suelo && !armada(m, g.x, suelo, alto)) return aparte(m, j, e, g.x, alto);
+  return trepar(m, j, g.x, suelo, alto, (w, q, a) => e.pasar(w, q, a));
 }
 /** Los que no tienen puesto esperan atrás, sin tapar el primer escalón. */
 function aparte(m: Mundo, j: Jugador, e: Equipo, x: number, alto: number): number {
@@ -96,7 +104,7 @@ function arma(m: Mundo, j: Jugador, e: Equipo, muro: Muro, g: Jugador): number |
   if (!varios && escalera(alto).length !== 1) return null;
   const caja = m.bloques.find((b) => b.y === suelo && b.x < x && b.x + b.w > x - 5 * T);
   // Se planta: con la persona en el aire o parada encima no se corre. Si ella está justo contra la pared, un poco antes.
-  const contra = x - g.x - g.w, abajo = g.piso && !e.sobre(m, g), tapa = abajo && contra <= j.w && contra > -g.w;
+  const contra = x - g.x - g.w, abajo = g.piso && !e.sobre(m, g), tapa = abajo && contra <= j.w && contra > -3;
   // Otra persona ya hace de primer escalón.
   const base = e.gente(m).find((q) => q !== g && q.piso && pies(q) === suelo && e.quieto(q) > 20 && Math.abs(x - q.x - q.w) < 4);
   const en = base ? base.x : tapa ? g.x - 13 : x - j.w - +(varios || muro.hueca);
@@ -122,4 +130,10 @@ function buscar(m: Mundo, j: Jugador, e: Equipo): number | null {
   if (!alto || pies(j) > (q.fila + 1) * T - alto + 2) return null;
   const cosa = [...(m.farol.de < 0 ? [m.farol] : []), ...m.semillas.filter((s) => !s.de)].find((s) => s.x > q.de * T - 4 && s.x < (q.a + 1) * T);
   return cosa ? (Math.abs(cosa.x - j.x) < 10 ? hacia(j, cosa.x - 2) | pulso(m, SALTAR) : pasar(m, j, cosa.x - 2)) : null;
+}
+
+/** Hasta dónde acompañan cuando lo que sigue pide una escalera: atrás de la pared, para no tapar el lugar donde se arma ni quedar del otro lado. */
+export function antesDelMuro(m: Mundo, e: Equipo): number {
+  const gente = e.gente(m), queda = m.nivel.crece?.find((c) => gente.every((g) => g.x < c.de * T) && pide(m, c));
+  return queda ? (queda.de - 4) * T : Infinity;
 }

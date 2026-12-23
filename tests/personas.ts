@@ -94,6 +94,8 @@ const otros = (m: Mundo, j: Jugador): Set<number> => {
 /** Las que están cayendo después de reaparecer. */
 const volvio = new WeakSet<Jugador>();
 const NADIE = new Equipo(new Set());
+/** Cuándo estuvo por última vez en un puesto de la escalera: ahí se queda parada sobre otro a propósito. */
+const enObra = new WeakMap<Jugador, number>();
 const frenada = new WeakMap<Jugador, { x: number; t: number; baja: boolean; desde: number }>();
 const encima = (m: Mundo, j: Jugador) => vivos(m).some((q) => q !== j && j.piso && (j.s > 0 ? j.y + j.h === q.y : j.y === q.y + q.h) && j.x < q.x + q.w && q.x < j.x + j.w);
 /** Un tramo del nivel: lo que hace ahí la persona, o `null` si ya está. */
@@ -110,6 +112,7 @@ const camino = (...tramos: Tramo[]): Persona => (m, j, yo, bots) => {
   pide = cuida(m, j, pide);
   const s = m.senal(), celda = (x: number) => m.nivel.mapa[Math.floor((j.y + j.h + 2) / T)]?.[Math.floor(x / T)] ?? '.', bajo = celda(j.x + 6);
   if (s === 2 || (s === 1 && j.piso && !'<~'.includes(bajo))) return 0;
+  if (enObra.get(j) === m.tick) return pide;
   // Quedó un rato parada sobre otro sin avanzar: se baja para atrás, como haría cualquiera.
   const f = frenada.get(j) ?? { x: j.x, t: m.tick, baja: false, desde: 0 };
   frenada.set(j, f);
@@ -192,42 +195,55 @@ const trepa = (col: number, listo: (m: Mundo, j: Jugador) => boolean, caja = fal
   return j.x + j.w < x - 16 ? pasar(m, j, x - 15 - j.w) : m.tick % 40 < 20 ? pulso(m, SALTAR) : 0;
 };
 const pasadas = new WeakSet<Jugador>();
-interface Obra { alto: number; salto: boolean; firme: number; tick: number }
+/** Con alguien adelante, además salta. */
+const porEncima = (m: Mundo, j: Jugador, pide: number): number => {
+  const s = pide & DER ? 1 : pide & IZQ ? -1 : 0;
+  return pide | (s && vivos(m).some((q) => q !== j && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 17 && Math.abs(q.y - j.y) < 12) ? pulso(m, SALTAR) : 0);
+};
+interface Obra { alto: number; salto: boolean; sube: boolean; firme: number; tick: number }
 const obras = new WeakMap<Mundo, Map<number, Obra>>();
 /** Una pared o una plataforma que pide escalera. La primera salta contra ella, le hace lugar a los bots y sube cuando está armada; con `ofrece`, hace de primer escalón
  * y sube un bot. Si los bots no alcanzan, las demás completan los puestos que faltan. `meta`: a dónde va la que llegó arriba. */
-const obra = (col: number, listo: (m: Mundo) => boolean, { ofrece = false, meta, desde = 0 }: { ofrece?: boolean; meta?: number; desde?: number } = {}): Tramo => (m, j, yo, bots) => {
+const obra = (col: number, listo: (m: Mundo) => boolean, { ofrece = false, meta, aparta = 5 }: { ofrece?: boolean; meta?: number; aparta?: number } = {}): Tramo => (m, j, yo, bots) => {
   if (listo(m)) return null;
   const suelo = 10 * T, van = obras.get(m) ?? new Map<number, Obra>();
   obras.set(m, van);
-  if (!van.has(col)) van.set(col, { alto: muroEn(m, col, suelo)!.alto, salto: false, firme: 0, tick: -1 });
+  if (!van.has(col)) van.set(col, { alto: muroEn(m, col, suelo)!.alto, salto: false, sube: false, firme: 0, tick: -1 });
   const o = van.get(col)!, x = col * T - j.w - 1, puestos = escalera(o.alto), izq = x - Math.max(...puestos.map(([c]) => c)) * 13;
   if (o.tick !== m.tick) { o.tick = m.tick; o.firme = armada(m, x, suelo, o.alto) || armada(m, x - 3, suelo, o.alto) ? o.firme + 1 : 0; }
   if (j.y + j.h <= suelo - o.alto && j.x + j.w > col * T) return meta === undefined ? null : pasar(m, j, meta);
-  if (j.x > col * T + 2) return meta === undefined || muroEn(m, col, suelo)?.hueca ? pasar(m, j, izq - 5 * T) : pasar(m, j, meta);
+  if (j.x > col * T + 2) return meta === undefined || muroEn(m, col, suelo)?.hueca ? pasar(m, j, izq - aparta * T) : pasar(m, j, meta);
   // Los bots ocupan los primeros puestos; los que falten, las personas que no suben. Quien se ofrece es siempre el primero.
-  const suyos = vivos(m).filter((q) => bots.has(q.id)).length - (ofrece ? 1 : 0), k = ofrece && !yo ? 0 : suyos + (ofrece ? 0 : -1) + yo;
-  if (k >= 0 && k < puestos.length && (yo || ofrece)) {
-    const [c, piso] = puestos[k], en = x - c * 13, meta = suelo - piso * j.h, listos = puestos.slice(0, k).every(([a, b]) => vivos(m).some((q) => q !== j && q.piso && Math.abs(q.x - x + a * 13) < 5 && q.y + q.h === suelo - b * 14));
-    if (!piso) return Math.abs(j.x - en) < 2 ? 0 : pasar(m, j, en);
+  const hay = ([a, b]: [number, number]) => vivos(m).some((q) => q !== j && q.piso && Math.abs(q.x - x + a * 13) < 5 && q.y + q.h === suelo - b * 14);
+  const suyos = vivos(m).filter((q) => bots.has(q.id)).length - (ofrece ? 1 : 0);
+  let k = ofrece && !yo ? 0 : suyos + (ofrece ? 0 : -1) + yo;
+  if (k < puestos.length && (yo || ofrece)) {
+    // Otro ocupó el suyo: toma el que quede y, si están todos, sube ella.
+    if (hay(puestos[k])) k = puestos.findIndex((q) => !hay(q));
+    enObra.set(j, m.tick);
+    if (k < 0) return trepar(m, j, x, suelo, o.alto, pasar);
+    const [c, piso] = puestos[k], en = x - c * 13, meta = suelo - piso * j.h, listos = puestos.slice(0, k).every(hay);
+    if (!piso) return subido(m, j) && Math.abs(j.x - en) < 20 ? porEncima(m, j, IZQ) : Math.abs(j.x - en) < 4 ? 0 : pasar(m, j, en);
     if ((listos || j.y + j.h < suelo) && j.y + j.h <= meta) return hacia(j, en);
-    return listos ? trepar(m, j, x, suelo, o.alto, pasar) : subido(m, j) ? IZQ : pasar(m, j, izq - 2 * T - yo * 18);
+    return listos ? trepar(m, j, x, suelo, o.alto, pasar) : subido(m, j) ? porEncima(m, j, IZQ) : pasar(m, j, izq - 2 * T - yo * 18);
   }
   if (yo) return pasar(m, j, izq - 4 * T - yo * 20);
   // La que sube: muestra lo que quiere, sale del medio y espera a que esté armada.
-  if (!o.salto) { if (x - j.x < 20 && !j.piso && j.vy < 0) o.salto = true; return x - j.x > 14 ? pasar(m, j, x - 8) : m.tick % 40 < 20 ? pulso(m, SALTAR) : 0; }
+  if (!o.salto) { if (x - j.x < 20 && !j.piso && j.vy < 0) o.salto = true; return Math.abs(j.x - x + 2) > 3 ? pasar(m, j, x - 2) : m.tick % 40 < 20 ? pulso(m, SALTAR) : 0; }
   if (puestos.length === 1) {
     const pie = vivos(m).find((q) => q !== j && q.piso && q.y + q.h === suelo && Math.abs(q.x - x) < 22);
     if (subido(m, j)) trepo.add(j); else if (j.piso) trepo.delete(j);
     if (trepo.has(j)) return DER | (j.piso ? pulso(m, SALTAR) : 0);
-    return pie ? montar(m, j, pie) : x - j.x > 14 ? pasar(m, j, x - 8) : m.tick % 40 < 20 ? pulso(m, SALTAR) : 0;
+    return pie ? montar(m, j, pie) : Math.abs(j.x - x + 2) > 3 ? pasar(m, j, x - 2) : m.tick % 40 < 20 ? pulso(m, SALTAR) : 0;
   }
-  if (o.firme > 20 || j.y + j.h < suelo) return trepar(m, j, x, suelo, o.alto, pasar);
+  if (o.firme > 20) o.sube = true; else if (!o.firme && j.piso && j.y + j.h === suelo) o.sube = false;
+  if (o.sube) enObra.set(j, m.tick);
+  if (o.sube) return trepar(m, j, x, suelo, o.alto, pasar);
   if (o.firme === 0 && m.tick % 800 === 799) o.salto = false;
-  return Math.abs(j.x - izq + 5 * T) < 10 ? 0 : pasar(m, j, Math.max(desde, izq - 5 * T));
+  return Math.abs(j.x - izq + aparta * T) < 10 ? 0 : pasar(m, j, izq - aparta * T);
 };
 /** Lo mismo cuando arriba está la lámpara. */
-const porLampara = (col: number, ofrece = false): Tramo => obra(col, (m) => m.farol.de >= 0, { ofrece });
+const porLampara = (col: number, ofrece = false, aparta = 5): Tramo => obra(col, (m) => m.farol.de >= 0, { ofrece, aparta });
 /** Crece, vuelve a buscar la caja, la lleva y sube por ella. */
 const grande: Tramo = (m, j) => {
   if (j.x > 60 * T) pasadas.add(j);
@@ -310,11 +326,6 @@ const conIman: Tramo = (m, j, yo) => {
   if (!a.activo) return pasar(m, j, yo ? 19 * T - yo * 16 : 12 * T);
   return m.puentes[0].firme || j.x > 46 * T ? pasar(m, j, c.activo ? 52 * T - yo * 16 : c.x + 4 - (yo - 1) * 20) : pasar(m, j, 35 * T - yo * 16);
 };
-/** Con alguien adelante, además salta. */
-const porEncima = (m: Mundo, j: Jugador, pide: number): number => {
-  const s = pide & DER ? 1 : pide & IZQ ? -1 : 0;
-  return pide | (s && vivos(m).some((q) => q !== j && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 17 && Math.abs(q.y - j.y) < 12) ? pulso(m, SALTAR) : 0);
-};
 const saltaba = new WeakSet<Jugador>();
 /** Junta las semillas en orden. En una alta, salta abajo hasta que alguien le haga de escalón, u `ofrece` la espalda. */
 const junta = (ofrece: boolean): Tramo => (m, j, yo, bots) => {
@@ -377,7 +388,7 @@ export const PERSONAS: Record<string, Record<string, Persona>> = {
   '73-un-tuki-por-el-techo': { 'aprieta lo suyo': comparte(porElTecho) },
   '09-contra-la-corriente': { 'empuja la caja': camino((m, j, yo) => (m.compuertas[0].abierta ? null : pasar(m, j, 15 * T + yo * 26)), empuja(() => 0, 70 * T, (m) => m.compuertas[1].abierta)) },
   '10-el-transbordador': { 'sostiene el botón': camino(orillas(true)), 'sube primero': camino(orillas(false)) },
-  '17-puntos-de-control': Object.fromEntries([['pisa el bicho', false], ['se ofrece de escalón', true]].map(([como, ofrece]) => [como, camino((m, j, yo, b) => (!m.bichos.length ? null : yo ? (j.x < 32 * T ? detras(m, j, yo, b) : 0) : j.x > 34 * T ? cazar(m, j) : pasar(m, j, 36 * T)), para(54 * T, abre), porLampara(69, !!ofrece))])),
+  '17-puntos-de-control': Object.fromEntries([['pisa el bicho', false], ['se ofrece de escalón', true]].map(([como, ofrece]) => [como, camino((m, j, yo, b) => (!m.bichos.length ? null : yo ? (j.x < 32 * T ? detras(m, j, yo, b) : 0) : j.x > 34 * T ? cazar(m, j) : pasar(m, j, 36 * T)), para(54 * T, abre), porLampara(74, !!ofrece))])),
   '22-ventiladores': { 'sostiene el botón': camino(papel(10 * T + 4, (m) => m.botones[0].activo)), 'sube': camino(papel(22 * T + 2, (m) => m.botones[0].activo)) },
   '23-escudo': { 'lleva el escudo': camino((m, j, yo) => (m.canones[0].apagado ? null : yo ? pasar(m, j, 7 * T - yo * 20) : pasar(m, j, 39 * T + 2))) },
   '32-pelota': { 'lleva la pelota': camino(conPelota(true), porLampara(48)), 'sostiene el puente': camino(conPelota(false), porLampara(48)) },
@@ -387,7 +398,7 @@ export const PERSONAS: Record<string, Record<string, Persona>> = {
   '05-todos-a-una': { 'empuja la caja': camino((m, j, yo, b) => (j.x > 24 * T ? null : empuja(() => 0, 20 * T, abre)(m, j, yo, b)),
     (m, j, yo) => (m.ascensores[0].trabado ? null : j.x < 36 * T ? pasar(m, j, 38 * T) : pasar(m, j, 38 * T + yo * 26))) },
   '12-quietos': { 'para en rojo': camino(para(39 * T, abre)) },
-  '13-a-oscuras': { 'pisa el botón': camino(para(34 * T, abre), porLampara(63)), 'se ofrece de escalón': camino(para(34 * T, abre), porLampara(63, true)) },
+  '13-a-oscuras': { 'pisa el botón': camino(para(34 * T, abre), porLampara(63, false, 3)), 'se ofrece de escalón': camino(para(34 * T, abre), porLampara(63, true, 3)) },
   '14-se-viene-la-niebla': {
     'pisa el primer botón': camino(trepa(18, abre), papel(23 * T + 4, abre), papel(49 * T + 4, (m) => m.botones[2].activo)),
     'cruza el puente': camino(trepa(18, abre), papel(23 * T + 4, abre), (m, j, yo, b) => (m.botones[2].activo ? null : yo ? detras(m, j, yo, b) : pasar(m, j, m.puentes[0].firme || j.x > 55 * T ? 65 * T + 4 : 52 * T))),
