@@ -6,8 +6,10 @@ export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
   { v: '1.11.4', cambios: [
-    ['nuevo', 'Los bots saben jugar 11 niveles más, 30 en total: "Ascensor", "Pisos frágiles", "Puente con tiempo", "Cintas", "Plataforma con botón", "Puntos de control", "Ventiladores", "Escudo", "Pelota", "Una para cada uno" y "Un reloj cada uno".'],
+    ['nuevo', 'Los bots saben jugar 17 niveles más, 36 en total: "Ascensor", "Pisos frágiles", "Puente con tiempo", "Cintas", "Plataforma con botón", "Puntos de control", "Ventiladores", "Escudo", "Pelota", "Una para cada uno", "Un reloj cada uno", "Cañones", "Rayos", "Aleteo", "No tocar", "El imán" y "Un tuki por el techo".'],
     ['nuevo', 'En "Ascensor" los bots salen cuando salís vos y, si te quedás abajo, vuelven a buscarte.'],
+    ['nuevo', 'En "Aleteo" los bots vuelan por donde volaste vos.'],
+    ['nuevo', 'En "Rayos" y "No tocar" los bots cruzan de a uno y esperan a que se apague el rayo.'],
     ['nuevo', 'Los bots patean su pelota y agarran su reloj, sin tocar el tuyo.'],
     ['cambio', 'Cuando hay que juntarse en un botón o en un ascensor, los bots se acomodan en fila sin saltarse por encima.'],
     ['fix', 'Los bots ya no se quedan esperando antes de los pisos frágiles si entrás primero al portal.'],

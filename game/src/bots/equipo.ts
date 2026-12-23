@@ -7,6 +7,8 @@ export type Juega = (m: Mundo, j: Jugador, e: Equipo) => number;
 
 /** Lo que hizo cada persona, en pasos. */
 interface Visto { x: number; y: number; quieto: number; salto: number; teclas: number; toco: number }
+/** Un paso del camino de una persona. */
+export interface Paso { x: number; pies: number; piso: boolean; tick: number }
 const NUNCA = 1e6;
 /** Píxeles entre uno y otro al acompañar, y cuánto se tiene que alejar la persona para que el bot arranque. */
 const AIRE = 18, ARRANCA = 16;
@@ -37,6 +39,10 @@ export class Equipo {
   mano = false;
   /** Cerca de los pozos no salta por encima de nadie ni le tapa la carrera a la persona. */
   cuidado = false;
+  /** Por dónde fue cada persona en este intento. Quieta no suma. */
+  readonly camino = new Map<number, Paso[]>();
+  /** Los que quedaron cortados porque reapareció más atrás: a quien iba adelante todavía le sirven. */
+  readonly viejos: Paso[][] = [];
   /** Quién cumple cada tarea que dura varios pasos. */
   readonly tareas = new Map<string, number>();
 
@@ -51,6 +57,7 @@ export class Equipo {
     // Se vence aunque el bot esté en otra cosa: si no, ninguno más cedería el paso.
     for (const [id, c] of this.cede) if (--c.queda <= 0 || m.jugadores.some((j) => j.id === id && !vivo(j))) this.cede.delete(id);
     for (const j of m.jugadores) if (j.muerto) this.vuelve.add(j.id); else if (j.piso) this.vuelve.delete(j.id);
+    if (m.reglas.vuelo) this.anotar(m);
     const ids = m.mandos.length ? m.mandos.map((q) => q.id) : m.jugadores.map((j) => j.id);
     for (const id of ids) {
       if (this.bots.has(id)) continue;
@@ -60,6 +67,19 @@ export class Equipo {
       this.visto.set(id, { x: j.x, y: j.y, quieto: igual ? v.quieto + 1 : 0, teclas: t,
         salto: t & SALTAR && !(v.teclas & SALTAR) ? 0 : v.salto + 1, toco: t ? 0 : v.toco + 1 });
       if (m.jugadores.some((q) => q.en === id)) this.mano = true;
+    }
+  }
+  private anotar(m: Mundo): void {
+    for (const j of m.jugadores) {
+      if (this.bots.has(j.id) || j.dentro) continue;
+      const c = this.camino.get(j.id) ?? [], u = c[c.length - 1];
+      this.camino.set(j.id, c);
+      // Lo que terminó mal no se repite.
+      if (j.muerto) { if (u && u.tick === m.tick - 1) while (c.length && (!c[c.length - 1].piso || m.tick - c[c.length - 1].tick < 45)) c.pop(); continue; }
+      const p = { x: j.x, pies: j.y + j.h, piso: j.piso, tick: m.tick };
+      // Reapareció más atrás: el camino sigue desde ahí.
+      if (u && Math.abs(u.x - p.x) > 3 * T) { this.viejos.unshift([...c]); let k = c.length; while (k > 0 && !(c[k - 1].piso && Math.abs(c[k - 1].x - p.x) < 2 * T)) k--; c.length = k; }
+      if (u && p.piso && u.piso && u.x === p.x && u.pies === p.pies) c[c.length - 1] = p; else c.push(p);
     }
   }
   private de(id: number): Visto { return this.visto.get(id) ?? { x: 0, y: 0, quieto: 0, salto: NUNCA, teclas: 0, toco: NUNCA }; }
@@ -152,6 +172,10 @@ export class Equipo {
   private cerca(j: Jugador, q: { x: number }): number { return Math.abs(j.x - q.x) * 10 + j.id; }
   /** ¿Hay piso abajo de alguien parado en `x`? */
   private suelo(m: Mundo, x: number): boolean {
+    // Un botón con calavera tampoco es lugar para pararse.
+    if (m.prohibidos.some((p) => p.x < x + 20 && x - 6 < p.x + p.w)) return false;
+    // Ni donde se prende un rayo.
+    if (m.rayos.some((r) => !(r.canal && !r.e) && r.x < x + 16 && x - 4 < r.x + r.w)) return false;
     return [x, x + 11].every((q) => { const c = Math.floor(q / T); return c < 0 || (m.nivel.mapa.some((f, y) => y * T > m.alto / 3 && f[c] === '#') && !m.nivel.mapa.some((f) => f[c] === '^' || f[c] === '~')); });
   }
   /** El lugar con piso más cercano a `x`, del lado del que viene. */
@@ -232,6 +256,8 @@ export class Equipo {
     const b = this.baja.get(j.id);
     if (!b) return null;
     if (m.tick - b.desde > BAJA || j.en || j.tiro || j.auto > 0 || (j.piso && !this.sobre(m, j))) { this.baja.delete(j.id); return null; }
+    // Que no se baje justo sobre un botón con calavera.
+    if (!j.piso && m.prohibidos.length && this.suelo(m, j.x) && !this.suelo(m, j.x + b.s * 8)) return 0;
     return j.piso ? null : b.s > 0 ? DER : IZQ;
   }
   private choca(m: Mundo, j: Jugador, s: number): boolean {

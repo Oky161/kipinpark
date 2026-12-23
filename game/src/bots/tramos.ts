@@ -4,7 +4,7 @@ import type { Jugador, Mundo } from '../sim/mundo';
 import type { Bicho, Pelota } from '../sim/tipos';
 import { cazar, hacia, pasar, patear, pulso } from './andar';
 import { enFila, huecos, pies, pisa, previa, Propio, salta } from './comun';
-import { DER, IZQ, SALTAR, T, vivo } from './equipo';
+import { DER, ENTRAR, IZQ, SALTAR, T, vivo } from './equipo';
 
 type Tramo = NonNullable<Propio['antes']>;
 /** El primero de estos tramos al que le toque. */
@@ -55,13 +55,15 @@ export const corre = (desde: number, hasta: number, piso: number): Tramo => (m, 
 /** Una pared que se abre con un botón de cada lado, mientras lo pisan. Si las personas sostienen el de acá, un bot pasa al otro; si pasan ellas, los bots lo sostienen. `borde`: enseguida hay algo que cruzar, y esperan en fila hasta que les toque. */
 export const puerta = (aca: number, alla: number, pared: number, borde = false): Tramo => (m, j, e) => {
   const a = m.botones[aca], b = m.botones[alla], x = pared * T, vivos = m.jugadores.filter(vivo), gente = e.gente(m);
-  if (borde && !vivos.some((q) => q.x < x - 4)) {
+  // Un rayo quema mientras no se lo pasa del todo.
+  const pasado = m.rayos.length ? x + T + 2 : x - 4, entra = m.rayos.length ? x + T + 6 : x + 2;
+  if (borde && !vivos.some((q) => q.x < pasado)) {
     if (!j.piso || j.x > b.x + b.w + 4) return null;
     const fila = e.suyos(m).filter((q) => q.x < b.x + b.w + 4).sort((p, q) => q.x - p.x || p.id - q.id);
     return e.sobre(m, j) ? e.despejar(m, j) : enFila(m, j, e, huecos(x + 2, b.x + b.w + 2, j.w, gente.filter((q) => q.x > x && q.x < b.x + b.w + T && e.quieto(q) > 5).map((q) => q.x))[fila.indexOf(j)] ?? x + 2);
   }
   // Ya pasaron todos: no vuelven a meterse en la abertura mientras las personas no sigan.
-  if (!vivos.some((q) => q.x < x - 4)) return j.piso && j.x < b.x + b.w + 4 && !e.sobre(m, j) && !gente.some((q) => q.x > b.x + b.w + T) ? (j.x < x + 2 ? DER : 0) : null;
+  if (!vivos.some((q) => q.x < pasado)) return !m.abierto && j.piso && j.x < b.x + b.w + 4 && !e.sobre(m, j) && !gente.some((q) => q.x > b.x + b.w + T) ? (j.x < entra ? DER : 0) : null;
   if (j.x >= x - 4) {
     const pasaron = e.suyos(m).filter((q) => q.x >= x).sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x));
     if (!gente.some((q) => pisa(q, b)) && e.toma('alla', j, pasaron)) return e.pasar(m, j, b.x + 4);
@@ -69,8 +71,10 @@ export const puerta = (aca: number, alla: number, pared: number, borde = false):
     // Los demás se aprietan de los dos lados del botón, para que entren todos.
     const otros = pasaron.filter((q) => q.id !== e.tareas.get('alla')).sort((p, q) => q.x - p.x || p.id - q.id), k = otros.indexOf(j);
     // Cuenta también a los que faltan pasar, que si no se traban en la abertura.
-    const antes = huecos(x + 2, b.x - 14, j.w, gente.filter((q) => q.x > x).map((q) => q.x)), sobran = borde ? 1 : Math.max(1, e.suyos(m).length - antes.length);
-    return enFila(m, j, e, [...huecos(b.x + b.w + 2, b.x + b.w + 2 + (sobran - 1) * 13, j.w, []), ...antes][k] ?? x + 2);
+    const antes = huecos(entra, b.x - 14, j.w, gente.filter((q) => q.x > x).map((q) => q.x)), sobran = borde ? 1 : Math.max(1, e.suyos(m).length - antes.length);
+    const lugar = [...huecos(b.x + b.w + 2, b.x + b.w + 2 + (sobran - 1) * 13, j.w, []), ...antes][k] ?? entra;
+    // Al que ya está apretando se lo pasa por encima: no se va a correr.
+    return !borde && j.x < b.x && lugar > b.x && !otros.some((q) => q.x > j.x && q.x < b.x) ? e.pasar(m, j, lugar) : enFila(m, j, e, lugar);
   }
   if (b.activo) return e.pasar(m, j, x + 3 * T);
   const sobre = gente.filter((q) => pisa(q, a) || salta(q, a, e)), pasa = gente.some((q) => q.x > a.x + a.w + 4);
@@ -193,4 +197,36 @@ export const relojes: Tramo = (m, j, e) => {
   const orden = [...m.relojes].sort((p, q) => q.x - p.x), mio = orden[k], primeroX = orden[orden.length - 1].x;
   if (!mio || j.x < primeroX - 5 * T || (!e.gente(m).some((q) => q.x > primeroX - 5 * T) && j.queda > 15 * 60)) return null;
   return Math.abs(j.x - mio.x) < 20 && pies(j) > mio.y + 20 ? hacia(j, mio.x) | pulso(m, SALTAR) : e.pasar(m, j, mio.x);
+};
+
+/** Un cañón que hay que ir a apagar: esperan arriba de la pared, donde no llega. Va la persona; si se queda ahí arriba, va un bot. Entre qué casillas esperan. */
+export const canon = (cual: number, boton: number, desde: number, hasta: number): Tramo => (m, j, e) => {
+  const k = m.canones[cual], b = m.botones[boton], gente = e.gente(m).filter((q) => q.x > desde * T);
+  if ((k.apagado && !m.tiros.length) || !gente.length || j.x < (desde - 4) * T) return null;
+  if (gente.every((q) => q.x < hasta * T && e.quieto(q) > 180) && e.toma('apaga', j, e.suyos(m).sort((p, q) => q.x - p.x))) return pasar(m, j, b.x + 4);
+  if (j.x > hasta * T) return e.tareas.get('apaga') === j.id ? pasar(m, j, b.x + 4) : j.piso ? pasar(m, j, (hasta - 1) * T) : null;
+  if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
+  const bots = e.suyos(m).sort((p, q) => q.x - p.x || p.id - q.id);
+  return e.pasar(m, j, huecos(desde * T + 2, (hasta - 1) * T, j.w, gente.filter((q) => e.quieto(q) > 5).map((q) => q.x))[bots.indexOf(j)] ?? desde * T + 2);
+};
+
+/** Uno va por el techo con el imán y abre desde ahí. Los demás esperan abajo cada cosa que abre, y aprietan el último botón. */
+export const iman: Tramo = (m, j, e) => {
+  const [primera] = [...m.compuertas].sort((a, b) => a.x - b.x);
+  const [, sostiene, ultimo] = m.botones, techo = m.jugadores.find((q) => vivo(q) && m.poder(q) === 'techo'), gente = e.gente(m);
+  if (m.poder(j) === 'techo') {
+    if (!primera.abierta) return hacia(j, m.botones[0].x + 8);
+    if (!ultimo.activo) return gente.some((q) => q.x > 22 * T) || m.puentes[0].firme ? hacia(j, sostiene.x + 8) : null;
+    return j.x > 56 * T ? pulso(m, ENTRAR) : DER;
+  }
+  if (ultimo.activo && !techo) return null;
+  // El imán lo agarra una persona: antes no lo tocan.
+  if (!techo) return e.seguir(m, j, 0, 8 * T, 8 * T);
+  if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
+  const lejos = !primera.abierta ? 20 * T - 20 : !m.puentes[0].firme && j.x < 36 * T ? 36 * T - 22 : 0;
+  if (lejos) { const fila = e.suyos(m).filter((q) => q !== j && q.x < 36 * T && (q.x > j.x || (q.x === j.x && q.id < j.id))).length; return j.x > lejos ? (j.x > lejos + 14 ? hacia(j, lejos) : 0) : e.pasar(m, j, lejos - fila * 14); }
+  const cruzaron = e.suyos(m).filter((q) => q.x > 46 * T).sort((p, q) => q.x - p.x);
+  if (!ultimo.activo && j.x > 46 * T && !gente.some((q) => pisa(q, ultimo)) && e.toma('ultimo', j, cruzaron)) return e.pasar(m, j, ultimo.x + 4);
+  const antes = m.jugadores.filter((q) => q !== j && q !== techo && vivo(q) && (q.x > j.x || (q.x === j.x && q.id < j.id))).length;
+  return e.pasar(m, j, ultimo.activo ? 62 * T - antes * 14 : ultimo.x - 16 - antes * 13);
 };

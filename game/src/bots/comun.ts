@@ -5,6 +5,7 @@ import { PISO_AUSENTE, PISO_AVISO } from '../sim/constantes';
 import type { Jugador, Mundo } from '../sim/mundo';
 import type { Bloque, Caja } from '../sim/tipos';
 import { hacia, pulso } from './andar';
+import { cuida } from './rastro';
 import { DER, Equipo, IZQ, Juega, SALTAR, T } from './equipo';
 
 /** Lo poco que cambia de un nivel a otro. */
@@ -118,7 +119,7 @@ export function previa(m: Mundo): number {
   const libre = (k: number) => mapa[fila + 1]?.[k] === '#' && [fila, fila - 1].every((y) => { const q = mapa[y]?.[k] ?? '.'; return '.!*P'.includes(q) || (objetos[q]?.tipo === 'gravedad'); });
   while (c < mapa[0].length && libre(c)) c++;
   // Con poca gravedad los saltos son largos: más lugar para tomar carrera. Antes de unas espinas también: si alguien los empuja, caen ahí.
-  const x = Math.max(m.inicio.x, c * T - (m.reglas.gravedad! < 1 ? 7 : mapa[fila][c] === '^' ? 6 : 2.5) * T);
+  const x = Math.max(m.inicio.x, c * T - (m.reglas.gravedad! < 1 ? 7 : '^_'.includes(mapa[fila][c]) ? 6 : 2.5) * T);
   previas.set(m, x);
   return x;
 }
@@ -150,7 +151,7 @@ function fragiles(m: Mundo, j: Jugador, e: Equipo): number | null {
 
 /** Si pasó un punto de control sin tocarlo, vuelve: al caerse quedaría del otro lado de lo que ya se cerró. */
 function bandera(m: Mundo, j: Jugador, e: Equipo): number | null {
-  const falta = m.reglas.reaparecer && m.postas.find((p, i) => i > j.posta && p.x + p.w < j.x && j.x - p.x < 6 * T && Math.abs(p.y + p.h - pies(j)) < 2 * T);
+  const falta = m.reglas.reaparecer && !m.reglas.vuelo && m.postas.find((p, i) => i > j.posta && p.x + p.w < j.x && j.x - p.x < 6 * T && Math.abs(p.y + p.h - pies(j)) < 2 * T);
   return falta && j.piso ? e.pasar(m, j, falta.x) : null;
 }
 
@@ -174,7 +175,7 @@ export const comun = (propio: Propio = {}): Juega => (m, j, e) => {
   const x = previa(m), desde = propio.desde && j.x > propio.desde * T - 13 ? propio.desde * T : 0;
   const pide = bandera(m, j, e) ?? fragiles(m, j, e) ?? propio.antes?.(m, j, e) ?? ((e.alBorde(m, j) || e.seBaja(m, j)) && e.sobre(m, j) ? e.despejar(m, j) : null) ?? (m.abierto ? e.final(m, j) : null) ?? empujar(m, j, e) ?? juntarse(m, j, e)
     ?? (propio.par ? repartirse(m, j, e, propio.par, x, desde) : null) ?? e.final(m, j) ?? e.abrePaso(m, j) ?? e.seguir(m, j, desde, Infinity, x);
-  return obedece(m, j, pide);
+  return obedece(m, j, cuida(m, j, pide));
 };
 
 /** Pasó la zona que agranda sin lugar para crecer: vuelve a entrar. */
