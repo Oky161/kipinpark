@@ -1,6 +1,6 @@
 // Personas simuladas para jugar con los bots de la sala: cada nivel, con las formas en que lo encararía alguien.
 // La primera lleva la partida; las demás la acompañan. Reaccionan tarde y cada tanto se quedan quietas.
-import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../game/src/sim/mundo';
+import { ACCION, CINTAS, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../game/src/sim/mundo';
 import { Cerebro } from '../game/src/bots/cerebro';
 import { agachate, alPortal, cazar, conducir, hacia, ir, montar, pasar, patear, pulso } from '../game/src/bots/andar';
 import { apuro, queda, resorte } from '../game/src/bots/comun';
@@ -108,7 +108,7 @@ const camino = (...tramos: Tramo[]): Persona => (m, j, yo, bots) => {
   if (pide === null) pide = salir(m, j);
   pide = cuida(m, j, pide);
   const s = m.senal(), celda = (x: number) => m.nivel.mapa[Math.floor((j.y + j.h + 2) / T)]?.[Math.floor(x / T)] ?? '.', bajo = celda(j.x + 6);
-  if (s === 2 || (s === 1 && j.piso && !'<~'.includes(bajo))) return 0;
+  if (s === 2 || (s === 1 && j.piso && bajo !== '~' && !((CINTAS[bajo] ?? 0) < 0))) return 0;
   // Quedó un rato parada sobre otro sin avanzar: se baja para atrás, como haría cualquiera.
   const f = frenada.get(j) ?? { x: j.x, t: m.tick, baja: false, desde: 0 };
   frenada.set(j, f);
@@ -337,7 +337,10 @@ export const PERSONAS: Record<string, Record<string, Persona>> = {
   '33-no-tocar': { 'empuja la caja': camino(empuja(() => 0, 29 * T, abre)) },
   '54-el-iman': { 'lleva el imán': camino(conIman) },
   '73-un-tuki-por-el-techo': { 'aprieta lo suyo': comparte(porElTecho) },
-  '09-contra-la-corriente': { 'empuja la caja': camino((m, j, yo) => (m.compuertas[0].abierta ? null : pasar(m, j, 15 * T + yo * 26)), empuja(() => 0, 70 * T, (m) => m.compuertas[1].abierta)) },
+  '09-contra-la-corriente': {
+    'pisa el botón': camino(papel(28 * T + 8, abre2)),
+    'cruza el puente': camino((m, j, yo, b) => (abre2(m) ? null : yo ? detras(m, j, yo, b) : pasar(m, j, m.puentes[0].firme || j.x > 44 * T ? 49 * T + 4 : 32 * T))),
+  },
   '10-el-transbordador': { 'sostiene el botón': camino(orillas(true)), 'sube primero': camino(orillas(false)) },
   '17-puntos-de-control': { 'pisa el bicho': camino((m, j, yo, b) => (!m.bichos.length ? null : yo ? (j.x < 32 * T ? detras(m, j, yo, b) : 0) : j.x > 34 * T ? cazar(m, j) : pasar(m, j, 36 * T)), para(54 * T, abre)) },
   '22-ventiladores': { 'sostiene el botón': camino(papel(10 * T + 4, (m) => m.botones[0].activo)), 'sube': camino(papel(22 * T + 2, (m) => m.botones[0].activo)) },

@@ -1,5 +1,5 @@
 // Planes de bots del mundo "Sin ayuda".
-import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../../game/src/sim/mundo';
+import { ACCION, CINTAS, DER, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../../game/src/sim/mundo';
 import { alPortal, Etapa, hacia, Planes, pulso } from '../bots';
 
 /** Niveles de pruebas individuales: sale uno cuando los de adelante ya entraron. `antes`: a cuántos píxeles reacciona. */
@@ -117,15 +117,20 @@ export const eligeLado: Solo = (m, j, antes = 14) => {
   if (llego(m, j)) return alPortal(m, j);
   const s = m.reglas.semaforo!, t = m.tick % ((s.verde + s.rojo) * 60), queda = s.verde * 60 - t;
   if (queda <= 0) return 0;
-  const cinta = m.nivel.mapa[10][Math.floor((j.x + 6) / T)], d = cinta === '>' ? 0.5 : cinta === '<' ? -0.5 : 0;
-  const pega = (lado: number, a: number, b: number) => m.espinas.some((e) => (e.y > 100) === lado > 0 && e.x < b && e.x + e.w > a);
-  const fin = j.x + d * (s.rojo * 60 + queda + 12), a = Math.min(j.x, fin) - 6, b = Math.max(j.x, fin) + j.w + 6;
+  const mapa = m.nivel.mapa, cinta = mapa[10][Math.floor((j.x + 6) / T)];
+  // Hasta dónde lo llevan las cintas de un lado, que cambian de velocidad en el camino.
+  const lleva = (lado: number) => { let x = j.x; for (let k = s.rojo * 60 + queda + 12; k > 0; k--) x += CINTAS[mapa[lado > 0 ? 10 : 3][Math.floor((x + 6) / T)]] ?? 0; return x; };
+  const pega = (lado: number, a: number, b: number): boolean => m.espinas.some((e) => (e.y > 100) === lado > 0 && e.x < b && e.x + e.w > a);
+  const mal = (lado: number) => { const f = lleva(lado); return pega(lado, Math.min(j.x, f) - 6, Math.max(j.x, f) + j.w + 6); };
   // Quieto desde ahora hasta que vuelva el verde: de este lado y del otro.
-  // Contra la corriente solo entra si le alcanza el verde.
-  if (cinta === '#' && m.nivel.mapa[10][Math.floor((j.x + j.w + 4) / T)] === '<' && queda < 338) return 0;
-  if (queda < 60 && !pega(j.s, a, b)) return 0;
-  if (queda < 60 && queda > 4 && j.piso && !pega(-j.s, a, b)) return pulso(m, ACCION);
-  const frente = pega(j.s, j.x, j.x + j.w + antes + 12);
+  // Solo entra a una cinta si le alcanza el verde para pasar lo primero.
+  const entra = CINTAS[mapa[10][Math.floor((j.x + j.w + 4) / T)]];
+  if (cinta === '#' && entra && queda < (entra < 0 ? 338 : 200)) return 0;
+  if (queda < 60 && !mal(j.s)) return 0;
+  if (queda < 60 && queda > 4 && j.piso && !mal(-j.s)) return pulso(m, ACCION);
+  // En la rápida se llega antes a las espinas: cambia de lado con más tiempo.
+  const rapida = CINTAS[mapa[j.s > 0 ? 10 : 3][Math.floor((j.x + 6) / T)]] === 1;
+  const frente = pega(j.s, j.x, j.x + j.w + antes + (rapida ? 48 : 12));
   const baja = m.portal.x - j.x < 14 * T && j.s < 0;
   return DER | (j.piso && (frente || baja) ? pulso(m, ACCION) : 0);
 };

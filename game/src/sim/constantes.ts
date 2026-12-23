@@ -23,6 +23,8 @@ export const PISO_AVISO = 45;
 export const PISO_AUSENTE = 225;
 export const REBOTE = 2.82;
 export const TIRO = 1.35;
+/** Cuánto más lentos van los tiros de cañón con 8 jugadores; con 2 van a lo que dice el nivel y en el medio, en proporción. */
+export const TIRO_AFLOJA = 0.15;
 export const AVISO = 60;
 export const GRACIA = 36;
 export const NIEBLA_ESPERA = 180;
@@ -69,8 +71,10 @@ export const CUESTA = { vel: 1.2, pierde: 0.036, gana: 0.013 };
 export const HUECO = 4.5;
 /** Lo que mide cada tamaño de personaje. */
 export const TAMANOS = { chico: { w: 7, h: 8 }, normal: { w: ANCHO, h: ALTO }, grande: { w: 20, h: 24 } };
+/** Cintas: píxeles por paso y hacia dónde. La lenta, la normal y la rápida, que va a lo que se camina: en contra no se avanza. */
+export const CINTAS: Readonly<Record<string, number>> = { '›': 0.25, '‹': -0.25, '>': 0.5, '<': -0.5, '»': 1, '«': -1 };
 /** Símbolos del mapa que son pared: suelo y cintas. */
-export const SOLIDOS = '#<>';
+export const SOLIDOS = `#${Object.keys(CINTAS).join('')}`;
 /** Jefes, en pasos: descanso entre fases, salto a su lugar y lo que tarda en sacar las púas, cuánto aguanta mareado si sueltan la caja, golpe de pelota, caída final y pelota trabada.
  * `frena`: píxeles que rueda, como mínimo, antes de que lo paren. `junto`: en cuántos pasos le tienen que caer todos. `sopla`: cuánto tira de una pelota. */
 export const JEFE = { descanso: 120, salto: 65, aterriza: 35, suelta: 45, aturdido: 135, cae: 90, trabada: 90, frena: 96, junto: 90, sopla: 0.018 };

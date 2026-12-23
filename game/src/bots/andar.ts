@@ -1,5 +1,5 @@
 // Cómo se mueve un bot: caminar, saltar lo que haya, pasar por encima de otro y montarse. Lo usan los bots de la sala y los de las pruebas.
-import { DER, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../sim/mundo';
+import { CINTAS, DER, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../sim/mundo';
 import type { Caja } from '../sim/tipos';
 import { toca } from '../sim/geometria';
 
@@ -16,9 +16,11 @@ export const ir = (m: Mundo, j: Jugador, s: 1 | -1): number => {
   const frente = celda(adelante, pies - 2), espina = celda(adelante + s * 2, pies - 2) === '^', abajo = celda(adelante, pies + 2);
   if (abajo === '~' && firme(celda(s > 0 ? j.x + j.w - 1 : j.x, pies + 2)) && m.pisos.some((p) => p.t && Math.abs(p.x - j.x) < 7 * T)) return 0;
   const junta = (o: { x: number; y: number }) => Math.abs(o.x - j.x) < 20 && o.y < j.y - 4;
+  // Una cinta en contra acorta el salto: sale recién del borde.
+  const corto = (CINTAS[celda(j.x + j.w / 2, pies + 2)] ?? 0) * s < 0 ? 7 * s : 0;
   let pozo = true;
-  for (let y = pies + 2; y < m.alto; y += T) if (celda(adelante, y) !== '.') pozo = false;
-  const tiro = m.tiros.some((t) => (t.x - j.x) * -t.dir > 0 && Math.abs(t.x - j.x) < 28 && t.y < pies && t.y > j.y - 4);
+  for (let y = pies + 2; y < m.alto; y += T) if (celda(adelante - corto, y) !== '.') pozo = false;
+  const tiro = m.tiros.some((t) => (t.x - j.x) * -t.dir > 0 && Math.abs(t.x - j.x) < 28 + (t.vel - 1.35) * 8 && t.y < pies && t.y > j.y - 4);
   const salta = m.bloques.some(choca) || m.ladrillos.some(choca) || m.canones.some(choca) || firme(frente) || espina || pozo || tiro
     || m.prohibidos.some((p) => p.x > j.x === s > 0 && Math.abs(p.x - j.x) < 18 && p.y < pies && p.y > j.y)
     || (m.farol.de < 0 && junta(m.farol)) || m.semillas.some(junta);
@@ -86,7 +88,7 @@ export const conducir = (m: Mundo, j: Jugador, q: Caja & { vy: number }, s: 1 | 
   const d = (q.x + q.w / 2 - j.x - j.w / 2) * s, celda = (x: number, y: number) => m.nivel.mapa[Math.floor(y / T)]?.[Math.floor(x / T)] ?? '.';
   const punta = s > 0 ? q.x + q.w + 20 : q.x - 21, piso = q.y + q.h + 2;
   const puente = m.puentes.some((c) => c.firme && c.x <= punta && punta < c.x + c.w && Math.abs(c.y - piso) < 6);
-  const traba = celda(punta, q.y + 5) !== '.' && '#<>^'.includes(celda(punta, q.y + 5)) || (!puente && !'#<>-='.includes(celda(punta, piso))) || m.canones.some((c) => c.x - 34 < q.x && q.x < c.x && c.y < q.y + q.h);
+  const traba = celda(punta, q.y + 5) !== '.' && `${SOLIDOS}^`.includes(celda(punta, q.y + 5)) || (!puente && !`${SOLIDOS}-=`.includes(celda(punta, piso))) || m.canones.some((c) => c.x - 34 < q.x && q.x < c.x && c.y < q.y + q.h);
   if (d > 24) return ir(m, j, s);
   if (d <= 0 || traba || !j.piso || q.y + q.h < j.y + 4) return patear(m, j, q, s, true);
   return s > 0 ? DER : IZQ;

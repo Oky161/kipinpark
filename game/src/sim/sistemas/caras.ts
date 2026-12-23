@@ -12,7 +12,7 @@ export function pisarCara(w: Mundo, j: Jefe, p: Jugador): void {
   if (faseDe(j).debil !== 'caras' || j.vencido || p.vy * p.s < 0 || solapeX(p, j) <= 0) return;
   const arriba = p.s > 0;
   if (arriba ? p.y + p.h !== j.y : p.y !== j.y + j.h) return;
-  Object.assign(p, { vy: -REBOTE * p.s, restoY: 0, coyote: 0, buffer: 0, envion: 0, salto: 0, piso: false });
+  Object.assign(p, { vy: -REBOTE * p.s, restoY: 0, coyote: 0, buffer: 0, envion: 0, inercia: 0, salto: 0, piso: false });
   if (!j.caras.has(p.id)) j.caras.set(p.id, { arriba, t: recibe(j) ? w.tick : -JEFE.junto });
 }
 

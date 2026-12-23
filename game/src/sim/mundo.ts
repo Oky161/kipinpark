@@ -2,7 +2,7 @@
 // Acá está el estado y el orden de cada paso. Lo que hace cada etapa está en `sistemas/`, como funciones que reciben el mundo (`w`).
 
 import { Encastre } from './encastre';
-import { PASE, T } from './constantes';
+import { CINTAS, PASE, T } from './constantes';
 import { invertible, rampasDe } from './nivel';
 import { armar } from './armar';
 import { enFase } from './fases';
@@ -30,7 +30,7 @@ import type {
 } from './tipos';
 
 export { ACCION, BAJAR, DER, IZQ, SALTAR, TECLAS } from './teclas';
-export { ALTO, ANCHO, ANCHO_VISTA, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
+export { ALTO, ANCHO, ANCHO_VISTA, CINTAS, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 export { acostado } from './geometria';
 export { enFase, jefeDe } from './fases';
 export { cuelga, escalar, invertible, rampasDe, repartirTeclas, talloDe, turnoDe, usaAccion } from './nivel';
@@ -94,6 +94,8 @@ export class Mundo {
   /** Con la regla `girar: "todos"`, si están todos dados vuelta. */
   volteado = false;
   readonly invierte: boolean;
+  /** ¿Hay alguna cinta? */
+  readonly cintas: boolean;
 
   // Lo que se junta o se lleva.
   semillas: (Caja & { de: number })[] = [];
@@ -163,6 +165,7 @@ export class Mundo {
     this.reglas = nivel.reglas ?? {};
     this.rampas = rampasDe(nivel);
     this.invierte = invertible(nivel);
+    this.cintas = nivel.mapa.some((f) => [...f].some((c) => c in CINTAS));
     armar(this, ids, azar);
   }
 

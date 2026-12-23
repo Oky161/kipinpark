@@ -109,7 +109,7 @@ const casilla = (q: { x: number; y: number }): [number, number] => [Math.floor(q
 
 const planes: Planes = {
   '16-paso-de-luna': [{ bot: (m, j, i) => llegar(m, j, lugar(36, i)), hasta: (m) => m.compuertas[0].abierta }, fin],
-  '23-escudo': [{ bot: (m, j, i) => (i < m.jugadores.length - 1 ? 0 : j.x < 38 * T ? ir(m, j, 1) : hacia(j, 39 * T + 2)),
+  '23-escudo': [{ bot: (m, j, i) => (i < m.jugadores.length - 1 ? 0 : j.x < 16 * T ? ir(m, j, 1) : j.x < 38 * T ? DER : hacia(j, 39 * T + 2)),
     hasta: (m) => m.botones[0].activo && !m.tiros.length }, fin],
   // Crecen más allá de la caja y vuelven a empujarla.
   '26-chicos-y-grandes': [
@@ -149,7 +149,7 @@ const planes: Planes = {
     }, hasta: (m) => m.jugadores.every((j, i) => (deArriba(m, i) ? j.x > 23 * T : j.piso && j.w === 20 && j.x > 29 * T && j.y > 9 * T)) },
     { bot: (m, j, i) => { // sobre la cinta, el grande camina en contra para quedarse en el lugar
       const carga = m.jugadores.find((q, k) => !deArriba(m, k) && !delante(m, q))!;
-      if (abierta(m, 'c')) return deArriba(m, i) && j.x > 66 * T ? (j.w === 7 ? crecer(m, j, 67) : hacia(j, 77.5 * T - delante(m, j) * 21)) : !deArriba(m, i) && j.w === 7 && j.x > 66 * T ? 0 : ir(m, j, 1);
+      if (abierta(m, 'c')) return deArriba(m, i) && j.x > 66 * T ? (j.w === 7 ? crecer(m, j, 67) : hacia(j, 77.5 * T - delante(m, j) * 23)) : !deArriba(m, i) && j.w === 7 && j.x > 66 * T ? 0 : ir(m, j, 1);
       if (!deArriba(m, i)) return j === carga ? (j.x < 48 * T ? pasar(m, j, 49 * T) : hacia(j, 844)) : hacia(j, 42 * T - delante(m, j) * 22);
       return carga.x < 48 * T ? 0 : j.x < 34 * T ? DER : j.x < 48 * T ? pasar(m, j, 49 * T) : alHueco(m, j, carga, 54 * T, 8 * T, 60.5 * T);
     }, hasta: (m) => m.jugadores.every((j, i) => j.x > 64 * T && j.piso && j.y > 9 * T && (j.w === 20 || !deArriba(m, i))) },

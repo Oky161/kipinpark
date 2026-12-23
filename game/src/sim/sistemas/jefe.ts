@@ -122,7 +122,7 @@ export function pisarJefe(w: Mundo, j: Jefe, p: Jugador): void {
   pisarCara(w, j, p);
   const c = faseDe(j).debil === 'pisar' && tirado(j) ? cuerpo(j) : null;
   if (!c || p.s < 0 || p.vy < 0 || p.y + p.h !== c.y || solapeX(p, c) <= 0) return;
-  Object.assign(p, { vy: -REBOTE, restoY: 0, coyote: 0, buffer: 0, envion: 0, salto: 0, piso: false });
+  Object.assign(p, { vy: -REBOTE, restoY: 0, coyote: 0, buffer: 0, envion: 0, inercia: 0, salto: 0, piso: false });
   j.pisaron.add(p.id);
 }
 

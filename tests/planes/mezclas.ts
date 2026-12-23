@@ -18,7 +18,7 @@ const trasEscudo = (m: Mundo, j: Jugador, k: number, fila: Jugador[], x: number)
   if (j.x >= meta - 1) return 0;
   if (!pozo(13)) return k && fila[k - 1].x - j.x < 14 ? 0 : DER;
   // En el borde.
-  if (k ? fila[k - 1].x - j.x < 58 || !fila[k - 1].piso : m.tiros.some((t) => t.x > j.x && t.x - j.x < 130) || fila.some((q) => !q.piso)) return 0;
+  if (k ? fila[k - 1].x - j.x < 58 || !fila[k - 1].piso : m.tiros.some((t) => t.x > j.x && t.x - j.x < 40 * (1 + t.vel)) || fila.some((q) => !q.piso)) return 0;
   return DER | pulso(m, SALTAR);
 };
 /** Por la galería, saltando los pinchos. */

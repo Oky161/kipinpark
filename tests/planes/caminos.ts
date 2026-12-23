@@ -81,7 +81,7 @@ const dormidos: Bot = (m, j, i) => {
     return pasar(m, j, (arriba ? 82 : 75) * T + puesto * 13);
   }
   const cruzaron = otros.every((q) => q.x > 73 * T);
-  if (!arriba && !cruzaron) return otros.every(subidos) ? puesto ? 0 : alBoton(57 * T) : pasar(m, j, 54 * T + puesto * 13);
+  if (!arriba && !cruzaron) return otros.every(subidos) ? puesto ? 0 : alBoton(57 * T) : pasar(m, j, 52.5 * T + puesto * 13);
   if (p.x === p.hasta && j.x > 68 * T) return DER;
   if (pies(j) <= 8 * T && j.x < 61 * T) return IZQ;
   const adelante = grupo.filter((q) => q.x > j.x).length;
@@ -89,6 +89,13 @@ const dormidos: Bot = (m, j, i) => {
   if (p.x !== p.desde && pies(j) <= 9 * T && j.x > 55 * T && j.x < 61 * T) return IZQ;
   if (p.x !== p.desde) return j.x < 61 * T ? hacia(j, 60 * T - adelante * 13) : 0;
   return (j.x < 59 * T && arriba ? pasar : (_m: Mundo, q: Jugador, x: number) => hacia(q, x))(m, j, p.x + 4 + (grupo.length - 1 - adelante) * 13);
+};
+
+/** Cruzan los pozos de a uno: quien está en el borde espera a que el de adelante haya caído y se haya corrido. */
+const deAUnoEnPozos = (b: Bot): Bot => (m, j, i) => {
+  const fila = m.nivel.mapa[Math.floor(pies(j) / T)] ?? '', borde = [2, 8, 14].some((d) => fila[Math.floor((j.x + j.w + d) / T)] === '.');
+  const hace = b(m, j, i);
+  return j.piso && borde && hace & DER && m.jugadores.some((q) => q !== j && !q.dentro && q.x > j.x && q.x - j.x < 5 * T && q.y !== pies(j)) ? 0 : hace;
 };
 
 const planes: Planes = {
@@ -101,10 +108,11 @@ const planes: Planes = {
   '17-puntos-de-control': [
     { bot: (m, j, i) => (!m.bichos.length ? llegar(m, j, lugar(52, i)) : i < m.jugadores.length - 1 ? 0 : j.x > 34 * T ? cazar(m, j) : ir(m, j, 1)),
       hasta: (m) => m.compuertas[0].abierta }, fin],
-  // Caminar en el lugar y dejar que la cinta lleve el bloque.
+  // Uno sostiene el puente, otro cruza y lo deja puesto.
   '09-contra-la-corriente': [
-    { bot: (_m, j, i) => (j.x < lugar(14, i) + 4 ? DER : 0), hasta: (m) => m.compuertas[0].abierta },
-    { bot: (m, j) => (j.x < 45 * T ? ir(m, j, 1) : DER), hasta: (m) => m.compuertas[1].abierta }, fin],
+    { bot: deAUnoEnPozos((m, j, i) => pasar(m, j, i ? lugar(29, i - 1) : 28 * T + 4)), hasta: (m) => m.jugadores.every((j) => j.x > 24 * T) && Math.abs(m.jugadores[0].x - 28 * T - 4) < 3 },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? pasar(m, j, 49 * T + 4) : 0), hasta: (m) => m.botones[1].activo },
+    { bot: deAUnoEnPozos(avanzar), hasta: fin.hasta }],
   // El primero sostiene el botón, los demás cruzan y después lo buscan.
   '10-el-transbordador': [
     { bot: (m, j, i) => (i ? (m.botones[0].activo ? 0 : hacia(j, lugar(18, i - 1))) : m.jugadores.slice(1).every((q) => q.x >= 18 * T)

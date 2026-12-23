@@ -2,7 +2,7 @@
 
 Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `modo` (solo sin fin y duelos, que no llevan `L` ni `G`; con la regla `encastre` tampoco va `P`: el mapa es solo suelo, de 24 de ancho y 11 a 15 de alto), `reglas` (opcional, ver `mecanicas.md`), `mapa` (filas de igual largo; cada letra es una casilla de 16 px) y `objetos`.
 
-- `#` suelo, `.` aire, `P` inicio (dejar 7 casillas libres a la derecha), `L` farol, `G` base del portal, `^` espinas, `S` resorte, `~` piso frágil, `>` y `<` cintas, `%` bicho, `*` semilla, `!` punto de control (pide la regla `reaparecer`; varios apilados son uno solo, alto, para que no se pueda saltar), `$` gomoso, `&` erizo, `?` fantasma, `)` escudo, `(` pelota, `@` reloj, `_` botón prohibido, `-` piso que se traspasa desde abajo, `=` media casilla maciza, con hueco abajo para los chicos.
+- `#` suelo, `.` aire, `P` inicio (dejar 7 casillas libres a la derecha), `L` farol, `G` base del portal, `^` espinas, `S` resorte, `~` piso frágil, `>` y `<` cintas (`›` y `‹` lentas, `»` y `«` rápidas), `%` bicho, `*` semilla, `!` punto de control (pide la regla `reaparecer`; varios apilados son uno solo, alto, para que no se pueda saltar), `$` gomoso, `&` erizo, `?` fantasma, `)` escudo, `(` pelota, `@` reloj, `_` botón prohibido, `-` piso que se traspasa desde abajo, `=` media casilla maciza, con hueco abajo para los chicos.
 - Cualquier otra letra se define en `objetos` y ocupa un rectángulo completo. Una letra por objeto. La excepción es `gravedad`: alcanza con marcar las esquinas, vale para todo el rectángulo que las encierra y adentro puede haber otras cosas; dos zonas no se pueden encimar.
 - Una `rampa` ocupa un rectángulo tan ancho como alto (empinada) o del doble de ancho (suave), con suelo en toda su base.
 - Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad) o `"cuarto"` (y `"bloque"` en botones); se ajustan a los jugadores presentes.
@@ -21,6 +21,20 @@ Todo nivel de campaña va también en `levels/orden.json`, que define los mundos
 Medidas, manteniendo saltar (con un toque sube 1 casilla): un salto sube 1,5 casillas y cruza un pozo de 2 o una espina de 1: una pared de 1 se pasa solo, la de 2 pide un hombro o una caja, y la de 3, una caja y un hombro. Con `gravedad` 0.5 sube 3 y cruza 4. Una semilla suelta se alcanza solo hasta 2 casillas de aire por debajo; con 3, pide un escalón; el resorte sube 5; el rebote en un gomoso, 3. Una patada cruza un pozo de 2; de un cabezazo la pelota sube unas 3 casillas sobre la cabeza. Un impulsor cae a `largo` casillas de donde se lo pisa, media más o media menos. Con las botas se suben 4 casillas y se cruza un pozo de 4; planeando, uno de 7. El vehículo, con 7 casillas de carrera, cruza un pozo de hasta 8, pero ahí el salto tiene que ser exacto: en los niveles, hasta 6. No llega a pasar dos espinas. Una rampa resbalosa empinada de 2 casillas de alto pide 2 jugadores en cadena; de 3, pide 3; de 4, más de 3 (con 5 llegan). La suave de 1 la pasa uno solo, la de 2 pide 5 y la de 3 no se pasó ni con 5. Con botas, uno solo pasa la empinada de 2. Dejar lugar para 8 después del portal.
 
 Con botones prohibidos `_` seguidos, dejar dos casillas libres entre uno y otro es lo más justo que se pasa saltando entero; con una no se pasa. Dos pegados solo se cruzan entre escalones de la misma altura, no bajando al suelo. Un rebote en un gomoso manteniendo saltar cruza hasta el que sigue a 3 casillas; sin mantener, a 2. Escalones que suben de a una casilla: huecos de 2 y escalones de 2 de ancho.
+
+Pozos que se cruzan de un salto entero desde una cinta que llega hasta el borde, en casillas. Entre paréntesis, los que salen solo si se salta en el último momento: no pedirlos. Medido en `gravedad` normal y en 0.5:
+
+| Desde | Normal | Con 0.5 |
+|---|---|---|
+| rápida en contra `«` | 0 | 0 |
+| normal en contra `<` | 1 | 2 |
+| lenta en contra `‹` | 1 (2) | 3 |
+| suelo | 2 | 4 |
+| lenta a favor `›` | 2 (3) | 5 |
+| normal a favor `>` | 3 (4) | 6 (7) |
+| rápida a favor `»` | 4 (5) | 8 (9) |
+
+Con cañones, la `vel` sube de a poco según el lugar del nivel: 1.35 en los primeros, 1.5 a 1.75 en el medio y hasta 2.25 al final. Al subirla, los tiros quedan más separados: revisar `cada`, y que se vean venir desde donde se camina.
 
 Dos trozos separados con la misma letra son un solo objeto, del rectángulo que los encierra: usar letras distintas. Una `pista` que diga segundos hay que revisarla al cambiar los del nivel.
 
@@ -47,6 +61,7 @@ Al diseñar:
 - Con un jefe que aspira, que caminar en contra siempre alcance y que haya dónde pararse lejos de la boca. Todos los ataques tienen que poder esquivarse también con el equipo entero vivo.
 - Si en una fase hace falta una habilidad, que quien la tiene pueda volver siempre: con vidas del equipo, los que caen reaparecen y nadie queda solo.
 - Contra un jefe que embiste, dejar cintas que alejen de las paredes: quien queda contra una no tiene salida.
+- Un pozo que pide el envión de una cinta va pegado a ella: con una casilla de suelo en el medio, se pierde.
 - Una cinta deja al que no camina parado en el borde: para que caiga al pozo, sumar un ventilador en esa casilla.
 - Con cámara que avanza y `reaparecer`, caerse sirve para cruzar un pozo: no juntarlos si el pozo importa.
 - Con `cuerda`, los pozos tienen que ser más hondos que la cuerda, con lugar para retroceder y subir al que cae.

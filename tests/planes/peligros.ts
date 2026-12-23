@@ -13,7 +13,9 @@ const fuegos = (canon: number, boton: number): Etapa[] => {
   /** Sin saltar los tiros: de eso se encarga el escudo. */
   // El de adelante salta el pozo recién frenado un tiro, para no dejar pasar al que sigue.
   const sigue = rayos((m, j, i) => (m.nivel.mapa[10][Math.floor((j.x + j.w + 3) / T)] !== '.' || !j.piso ? DER
-    : papel(m, i) === 'primero' && m.tiros.some((t) => t.dir < 0 && t.x > j.x && t.x - j.x < 100) ? 0 : DER | pulso(m, SALTAR)));
+    : papel(m, i) === 'primero' && m.tiros.some((t) => t.dir < 0 && t.x > j.x && t.x - j.x < 100)
+      // Los demás, con el de adelante ya del otro lado: si no, le caen encima y al pozo.
+      || papel(m, i) !== 'primero' && m.jugadores.some((q) => q.x > j.x && q.x - j.x < 60 && (!q.piso || q.x - j.x < 47)) ? 0 : DER | pulso(m, SALTAR)));
   const recien = (m: Mundo) => m.tick % 90 > 2 && m.tick % 90 < 18 && !m.tiros.some((t) => t.dir < 0 && t.x > boca - 20 && t.x < boca + 70);
   return [
     { bot: (m, j, i) => (j.y > 8 * T && papel(m, i) !== 'ultimo' && m.tiros.some((t) => t.dir < 0 && t.x < boca) ? 0 // los que ya venían
@@ -34,7 +36,7 @@ const fuegos = (canon: number, boton: number): Etapa[] => {
     }, hasta: (m) => m.jugadores.every((j) => j.piso && j.y > 8 * T) },
     { bot: (m, j, i) => {
       const n = m.jugadores.length, ultimo = m.jugadores[n - 2], p = puesto(m, i);
-      if (p === 0) return j.x - ultimo.x < (n - 1) * 13 + 24 ? sigue(m, j, i) : 0;
+      if (p === 0) return !j.piso || j.x - ultimo.x < (n - 1) * 13 + 44 ? sigue(m, j, i) : 0;
       const previo = m.jugadores.find((_, k) => puesto(m, k) === p - 1)!, lejos = previo.x - j.x > 14;
       if (p < n - 1) return lejos || !j.piso ? sigue(m, j, i) : 0;
       // Camina entre tiro y tiro.

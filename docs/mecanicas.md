@@ -32,8 +32,9 @@ Izquierda (A), derecha (D), saltar (Espacio), Acción (E) y Bajar (S). Se cambia
 | Botón con tiempo | letra + `boton` | `modo: "tiempo"` y `segundos`; la cuenta empieza al soltarlo y se ve en el puente o la compuerta |
 | Puente | letra + `puente` | `canal`; existe mientras el botón está activo, no aparece encima de nadie |
 | Plataforma móvil | letra + `plataforma` | `dx` o `dy` en casillas. Con `canal` va si está activo y vuelve si no; sin `canal` va y viene sola, y espera 1,5 s en cada punta |
-| Cañón | letra + `canon` | `dir`, `cada` (segundos), `canal` opcional que lo apaga. Los tiros mueren contra bloques y paredes |
-| Cinta | `>` y `<` | es suelo; lleva jugadores, bloques y bichos a la mitad de la velocidad de caminar; el bicho que va en contra se da vuelta |
+| Cañón | letra + `canon` | `dir`, `cada` (segundos), `canal` opcional que lo apaga y `vel` opcional, los píxeles por paso del tiro (si falta, 1.35; de 0.5 a 3). Con más de 2 jugadores el tiro va un poco más lento, en proporción, hasta 15 % menos con 8. Los tiros mueren contra bloques y paredes; en los niveles a oscuras brillan |
+| Cinta | `>` y `<`, normal; `›` y `‹`, lenta; `»` y `«`, rápida | es suelo; lleva jugadores, bloques y bichos. La lenta va a un cuarto de la velocidad de caminar, la normal a la mitad y la rápida a la misma: caminando en contra de la rápida uno queda en el lugar. Se ven iguales: la velocidad es la de los puntos. El bicho que va en contra se da vuelta |
+| Envión de la cinta | al saltar o caerse de una cinta | en el aire se suma la velocidad de la cinta, hasta tocar suelo, pared u otro jugador. Parado sobre otro o sobre una caja, vale la cinta que los lleva. De una cinta a otra vale la última que se pisó. Bicho, resorte, impulsor, portal, cuerda y vuelo lo cortan; con planeo y con gravedad baja o invertida sigue. Cajas, bichos y pelotas no lo tienen |
 | Bicho | `%` | patrulla entre paredes y bordes; se elimina pisándolo o con un bloque, de costado hace perder |
 | Semillas | `*` | son del equipo; el portal no abre hasta juntarlas todas |
 

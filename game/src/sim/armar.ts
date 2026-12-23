@@ -1,6 +1,6 @@
 // Pone en el mundo lo que dice el mapa del nivel.
 import { jefeDe } from './fases';
-import { ALTO, ANCHO, ARCO, GRAVEDAD, T } from './constantes';
+import { ALTO, ANCHO, ARCO, GRAVEDAD, T, TIRO, TIRO_AFLOJA } from './constantes';
 import { Encastre, LADO } from './encastre';
 import { nacer } from './sistemas/jefe';
 import { cuelga, escalar, repartirTeclas, zonasDe } from './nivel';
@@ -37,7 +37,7 @@ function ponerJugadores(w: Mundo, ids: number[]): void {
   ids.forEach((id, i) => w.jugadores.push({
     tipo: 'jugador', id, x: w.inicio.x + i * (ANCHO + 1), y: w.inicio.y + T - ALTO, w: ANCHO, h: ALTO,
     vy: 0, restoX: 0, restoY: 0, dir: 1, piso: true, coyote: 0, buffer: 0, previo: 0, andando: false, dentro: false, cuelga: false,
-    muerto: 0, posta: -1, en: 0, tiro: 0, lejos: 0, alza: 0, envion: 0, queda: (w.reglas.relojes ?? 0) * 60, auto: 0, planea: false, golpe: 0,
+    muerto: 0, posta: -1, en: 0, tiro: 0, lejos: 0, alza: 0, envion: 0, inercia: 0, queda: (w.reglas.relojes ?? 0) * 60, auto: 0, planea: false, golpe: 0,
     s: 1, vuelta: false, resbala: false, salto: 0,
   }));
 }
@@ -67,6 +67,9 @@ function ponerSimbolo(w: Mundo, c: string, f: number, k: number): void {
   else if (c === '-') w.pasables.push({ x, y, w: T, h: 6 });
   else if (c === '=') w.medios.push({ x, y, w: T, h: T / 2 });
 }
+
+/** A cuánto van los tiros de un cañón según cuántos juegan: con más gente en el camino, un poco más lento. */
+export const velocidadTiro = (n: number, vel = TIRO): number => vel * (1 - TIRO_AFLOJA * Math.max(0, Math.min(6, n - 2)) / 6);
 
 const segundos = (s: number) => Math.round(s * 60);
 /** Esquina de cada casilla de la zona, por filas. */
@@ -104,7 +107,7 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
         canal: o.canal ?? '', ida: true, pausa: 0 });
       break;
     }
-    case 'canon': w.canones.push({ ...z, dir: o.dir === 'izq' ? -1 : 1, cada: segundos(o.cada), canal: o.canal ?? '', apagado: false }); break;
+    case 'canon': w.canones.push({ ...z, dir: o.dir === 'izq' ? -1 : 1, cada: segundos(o.cada), vel: velocidadTiro(n, o.vel), canal: o.canal ?? '', apagado: false }); break;
     case 'viento': w.vientos.push({ ...z, dir: o.dir, canal: o.canal ?? '', activo: false }); break;
     case 'semilla': for (const { x, y } of casillas(z)) w.semillas.push({ x: x + 4, y: y + 4, w: 8, h: 8, de: dueno(o.dueno) }); break;
     case 'gravedad': w.gravedades.push({ ...z, fuerza: o.fuerza, canal: o.canal ?? '', activo: !o.canal }); break;
