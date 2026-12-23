@@ -1,6 +1,6 @@
 // El parpadeo: cuándo empieza, por qué pasos va y que cada tuki lleve su propio tiempo.
 import assert from 'assert';
-import { ESPERA, Parpadeos } from '../../game/src/cliente/dibujo/parpadeo';
+import { ESPERA, ESPERA_MENU, Parpadeos } from '../../game/src/cliente/dibujo/parpadeo';
 import { prueba } from '../marco';
 
 /** Los pasos que se ven de `desde` a `hasta`, sin repetidos. */
@@ -39,4 +39,10 @@ prueba('cada tuki sortea su propio tiempo', () => {
   p.ojo(1, true, 0); p.ojo(2, true, 0);
   assert.strictEqual(p.ojo(1, true, ESPERA.min), 'medio');
   assert.strictEqual(p.ojo(2, true, ESPERA.min), '');
+});
+
+prueba('en el menú tarda mucho más en parpadear', () => {
+  const p = new Parpadeos(() => 0, ESPERA_MENU);
+  assert.deepStrictEqual(ver(p, 0, ESPERA_MENU.min), []);
+  assert.strictEqual(p.ojo(1, true, ESPERA_MENU.min), 'medio');
 });

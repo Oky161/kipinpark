@@ -14,6 +14,7 @@ let elegido = 0;
 /** El que estaba marcado antes de sumar el primer bot, para volver a él; -1 si no hay bots. */
 let antes = -1;
 const juegan = () => (conBots() ? sabenJugar : undefined);
+const yaHechos = () => hechos(losNiveles(), juegan());
 
 const mundos = () => [...new Set(losNiveles().map((n) => n.mundo!))];
 /** El mundo y el número dentro del suyo: "2-4". */
@@ -42,7 +43,7 @@ function mini(i: number): HTMLCanvasElement {
 
 /** Muestra un mundo; si el nivel elegido no es de ahí, pasa al que toca jugar. Sin bots siempre hay uno: el primero está abierto. */
 function verMundo(m: number): void {
-  const niveles = losNiveles(), g = hechos(), practica = practicas(), saben = juegan(), nombres = mundos(), { marcas } = guardado();
+  const niveles = losNiveles(), g = yaHechos(), practica = practicas(), saben = juegan(), nombres = mundos(), { marcas } = guardado();
   const suyos = niveles.flatMap((n, i) => (n.mundo === nombres[m] ? [i] : [])), libres = suyos.filter((i) => abierto(niveles, i, g, saben));
   if (!libres.includes(elegido)) elegido = libres.find((i) => !g.has(niveles[i].id)) ?? libres[0] ?? -1;
   const campaña = !niveles[suyos[0]].modo;
@@ -86,21 +87,21 @@ function verMundo(m: number): void {
 }
 
 function elegir(i: number): void { elegido = i; verMundo(mundos().indexOf(losNiveles()[i].mundo!)); }
-export const elegirSiguiente = () => elegir(siguiente(losNiveles(), hechos(), 0, juegan()));
+export const elegirSiguiente = () => elegir(siguiente(losNiveles(), yaHechos(), 0, juegan()));
 /** Después de jugar `i`: el mismo o, si se ganó, el que sigue. */
 export function elegirDespuesDe(i: number): void {
   const n = losNiveles()[i];
-  if (!n.modo && hechos().has(n.id)) elegir(siguiente(losNiveles(), hechos(), i, juegan())); else elegir(i);
+  if (!n.modo && yaHechos().has(n.id)) elegir(siguiente(losNiveles(), yaHechos(), i, juegan())); else elegir(i);
 }
 /** Al sumar o sacar bots cambia qué se puede jugar: con el primero se pasa al próximo que sepan; sin ninguno, se vuelve al de antes. */
 let habia = false;
 export function revisarNiveles(): void {
   if (!losNiveles().length || conBots() === habia) return;
   habia = conBots();
-  const libre = (i: number) => i >= 0 && abierto(losNiveles(), i, hechos(), juegan());
-  if (habia) { antes = elegido; elegir(libre(elegido) ? elegido : siguiente(losNiveles(), hechos(), Math.max(0, elegido), juegan())); return; }
+  const libre = (i: number) => i >= 0 && abierto(losNiveles(), i, yaHechos(), juegan());
+  if (habia) { antes = elegido; elegir(libre(elegido) ? elegido : siguiente(losNiveles(), yaHechos(), Math.max(0, elegido), juegan())); return; }
   // Si mientras tanto jugaron y ganaron, se queda en lo que sigue.
-  elegir(libre(elegido) ? elegido : libre(antes) ? antes : siguiente(losNiveles(), hechos()));
+  elegir(libre(elegido) ? elegido : libre(antes) ? antes : siguiente(losNiveles(), yaHechos()));
 }
 
 export function pintarEmpezar(): void {

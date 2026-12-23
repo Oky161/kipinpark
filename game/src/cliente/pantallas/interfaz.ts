@@ -1,6 +1,6 @@
 // Lo que hace que los menús sean parte del juego: marcos, título y paisaje pintados con las mismas piezas.
 import { FONDO, NUBE, pintarLomas, pintarNube, pintarTerreno } from '../dibujo/piezas/fondo';
-import { Parpadeos } from '../dibujo/parpadeo';
+import { ESPERA_MENU, Parpadeos } from '../dibujo/parpadeo';
 import { mezclar, pintarTuki } from '../dibujo/sprites';
 
 type G = CanvasRenderingContext2D;
@@ -42,10 +42,10 @@ export function brincar(fila: HTMLElement): void {
   }, 1000);
 }
 
-/** Cada tuki de la fila parpadea a su tiempo, nunca en el aire. */
+/** Cada tuki de la fila parpadea cada tanto, a su tiempo, nunca en el aire. */
 export function parpadear(fila: HTMLElement): void {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const parpadeos = new Parpadeos();
+  const parpadeos = new Parpadeos(Math.random, ESPERA_MENU);
   const cuadro = (ahora: number) => {
     requestAnimationFrame(cuadro);
     if (document.body.dataset.pantalla === 'juego') { parpadeos.limpiar(); return; }

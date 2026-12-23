@@ -5,6 +5,10 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.11.3', cambios: [
+    ['ui', 'En el inicio y en la sala los tukis parpadean bastante más de vez en cuando.'],
+    ['fix', 'Ganar un nivel con bots ya no abre niveles sin bots si te falta ganar los de antes.'],
+  ] },
   { v: '1.11.2', cambios: [
     ['ui', 'La bandera del punto de control se pinta del color que elegiste. Cada uno ve la suya.'],
     ['ui', 'Los tukis parpadean cuando están quietos, en el juego, en la sala y en el inicio.'],

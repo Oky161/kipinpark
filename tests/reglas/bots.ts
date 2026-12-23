@@ -79,7 +79,7 @@ prueba('con bots se abre el próximo que sepan jugar y al sacarlos se cierra', (
   const abre = (con: boolean, ...g: string[]) => lista.filter((_, i) => abierto(lista, i, new Set(g), con ? saben : undefined)).map((n) => n.id).join('');
   assert.strictEqual(abre(true), 'b', 'el primero no lo saben: se abre el segundo, y el cuarto espera');
   assert.strictEqual(abre(false), 'ax', 'sin bots, como siempre');
-  // Ganar "b" con bots abre "d", que está detrás de otro que no saben. Al sacarlos queda lo ganado y el que le sigue.
+  // Ganar "b" abre "d" con bots, que está detrás de otro que no saben. Sin bots, lo ganado y el que le sigue.
   assert.strictEqual(abre(true, 'b'), 'bd');
   assert.strictEqual(abre(false, 'b'), 'abcx');
   assert.strictEqual(siguiente(lista, new Set(['b']), 1, saben), 3);
@@ -98,7 +98,21 @@ prueba('lo ganado con bots abre niveles pero no cuenta para los logros', () => {
   g.localStorage = { getItem: (k: string) => datos.get(k) ?? null, setItem: (k: string, v: string) => datos.set(k, v) };
   try {
     ganar('a'); ganar('b', true);
-    assert.deepStrictEqual([[...ganados()], [...practicas()], [...hechos()]], [['a'], ['b'], ['a', 'b']]);
+    assert.deepStrictEqual([[...ganados()], [...practicas()], [...hechos(['a', 'b'].map((id) => ({ id, mundo: '1' })))]], [['a'], ['b'], ['a', 'b']]);
+  } finally { g.localStorage = antes; }
+});
+prueba('sin bots, una práctica no abre nada hasta que se llega a ese nivel', () => {
+  const g = globalThis as any, antes = g.localStorage, datos = new Map<string, string>();
+  g.localStorage = { getItem: (k: string) => datos.get(k) ?? null, setItem: (k: string, v: string) => datos.set(k, v) };
+  try {
+    const lista = ['a', 'b', 'c', 'd'].map((id) => ({ id, mundo: '1' })), saben = (id: string) => 'bd'.includes(id);
+    const abre = (juegan?: typeof saben) => lista.filter((_, i) => abierto(lista, i, hechos(lista, juegan), juegan)).map((n) => n.id).join('');
+    ganar('b', true);
+    assert.deepStrictEqual([abre(), abre(saben)], ['a', 'bd'], 'se salteó el primero: sin bots sigue todo cerrado');
+    ganar('a');
+    assert.strictEqual(abre(), 'abc', 'al llegar, la práctica vale y abre el que sigue');
+    datos.clear(); ganar('b');
+    assert.strictEqual(abre(), 'abc', 'ganado sin bots en la sala de otro, vale siempre');
   } finally { g.localStorage = antes; }
 });
 prueba('el host no empieza con bots un nivel que no saben, y al ganar saltea esos', () => {

@@ -144,6 +144,15 @@ Tomadas el 2026-12-22 después de jugar la prueba de bots. Donde contradicen a u
 | Cuántos faltan | El número sobre jefes, pelotas y vehículo lleva un tuki al lado |
 | Banderas de punto de control | Del color de quien las toca, y cada uno ve la suya en su pantalla. Con un personaje para todos, del color que cada uno eligió en la sala, no blanca |
 
+Tomadas el 2026-12-22 para mejorar los bots, después de la 1.11.2. Donde contradicen a una de arriba, valen estas.
+
+| Tema | Decisión |
+|---|---|
+| Arranque de los bots | Se acomodan solos: arrancan enseguida y van hasta el primer obstáculo, pero no lo resuelven sin las personas |
+| Papeles de los bots | El bot mira qué papel toma la persona y hace el otro. Si ella cambia de idea, suelta el suyo y cambia. Si no elige, espera |
+| Escaleras y torres de bots | Cuando la persona lo muestra: si salta contra una pared alta, se apilan de a uno hasta que llegue; si se queda quieta contra ella, se le suben. No dan la pista antes |
+| Orden para sumar niveles con bots | Los más fáciles primero, de cualquier mundo |
+
 ## Derivadas (elegidas por Claude, revisables)
 
 - El servicio público de PeerJS solo presenta a los jugadores; la partida viaja directo entre navegadores.
@@ -244,9 +253,9 @@ Tomadas el 2026-12-22 después de jugar la prueba de bots. Donde contradicen a u
 - Si en un duelo empatan todos, no cuenta como ganado para los logros. Lo caminado en un intento perdido sí suma. El aviso de un logro no lleva sonido.
 - El ojo del bot es un visor oscuro, de esquinas redondeadas, con una luz que mira para adelante; al caer se le ve una cruz y dormido, una raya. La bolita de la antena lleva el color puro.
 - Si una persona elige el color de un bot, se lo queda y el bot toma otro. Con la sala llena, se los cambian.
-- Los niveles salteados por los bots no quedan ganados ni abiertos: al sacar al último bot se cierran, y queda lo que se ganó y el que le sigue. El selector vuelve al que estaba marcado, si todavía se puede.
+- Los niveles salteados por los bots no quedan ganados ni abiertos: al sacar al último bot se cierran. Lo ganado con bots tampoco queda abierto ni abre el que sigue si faltan los de antes: vale recién cuando se llega a ese nivel sin saltear ninguno. La tuerca se ve igual. El selector vuelve al que estaba marcado, si todavía se puede.
 - Al ganar con bots se pasa al próximo que saben jugar; si no hay más, a la sala.
 - Expulsar no impide volver a entrar con el código.
 - La medalla "Práctica" es una tuerca. Se guarda aparte de lo ganado sin bots, y por eso no toca logros, medallas ni tiempos.
-- Los tukis parpadean y los robots no. El párpado baja desde arriba hasta la curva del dormido y vuelve a subir, en 0,3 segundos; cada tuki sortea su tiempo, entre 4 y 10 segundos.
+- Los tukis parpadean y los robots no. El párpado baja desde arriba hasta la curva del dormido y vuelve a subir, en 0,3 segundos; cada tuki sortea su tiempo, entre 4 y 10 segundos en los niveles y entre 20 y 60 en el inicio y la sala, donde tiene que ser algo raro.
 - En el juego parpadea quien no camina ni salta, aunque lo lleve una plataforma o quien tiene abajo. En el menú, solo la fila de la sala y del inicio, nunca en pleno salto.

@@ -11,10 +11,8 @@ function leer(clave: string): Set<string> {
 
 /** Sin bots: de acá salen los logros. */
 export const ganados = () => leer(CLAVE);
-/** Con algún bot en la sala: abren niveles y dan la medalla de práctica, pero no cuentan para los logros. */
+/** Con algún bot en la sala: dan la medalla de práctica y abren niveles, pero no cuentan para los logros. */
 export const practicas = () => leer(PRACTICAS);
-/** Lo ganado de las dos formas: decide qué está abierto. */
-export const hechos = () => new Set([...ganados(), ...practicas()]);
 export function ganar(id: string, bots = false): void {
   const clave = bots ? PRACTICAS : CLAVE, g = leer(clave); // Se relee: puede haber otra pestaña jugando.
   if (g.has(id)) return;
@@ -32,6 +30,12 @@ type Puesto = Pick<Nivel, 'id' | 'modo' | 'mundo'>;
 /** Está abierto el primero de cada mundo, lo ya ganado y lo que sigue a un ganado. Los modos aparte, siempre. */
 const normal = (niveles: Puesto[], i: number, g: Set<string>): boolean =>
   !!niveles[i].modo || !i || niveles[i].mundo !== niveles[i - 1].mundo || g.has(niveles[i].id) || g.has(niveles[i - 1].id);
+/** Lo que decide qué está abierto. Con bots vale todo lo ganado. Sin bots, una práctica vale recién cuando se llega a ese nivel: haber salteado los de antes no los da por hechos. */
+export function hechos(niveles: Puesto[], juegan?: Juegan): Set<string> {
+  const g = ganados(), p = practicas();
+  niveles.forEach((n, i) => { if (p.has(n.id) && (juegan || normal(niveles, i, g))) g.add(n.id); });
+  return g;
+}
 /** Con bots, los que no saben jugar se cierran y no traban a los que siguen. Es solo mientras estén: nada de esto se guarda. */
 export function abierto(niveles: Puesto[], i: number, g: Set<string>, juegan?: Juegan): boolean {
   if (!juegan) return normal(niveles, i, g);
