@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Caminos".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, cazar, Etapa, fin, escalar, hacia, ir, llegar, lugar, pasar, Planes, pulso, sostener, ventilador } from '../bots';
+import { acompanan, avanzar, Bot, cazar, Etapa, fin, hacia, ir, llegar, lugar, pasar, Planes, pulso, sostener, ventilador, escalar } from '../bots';
 
 /** Nivel 18: sube a la plataforma cuando está de este lado y baja cuando llega al otro. */
 const cruzar: Bot = (m, j) => {
@@ -81,7 +81,7 @@ const dormidos: Bot = (m, j, i) => {
     return pasar(m, j, (arriba ? 82 : 75) * T + puesto * 13);
   }
   const cruzaron = otros.every((q) => q.x > 73 * T);
-  if (!arriba && !cruzaron) return otros.every(subidos) ? puesto ? 0 : alBoton(57 * T) : pasar(m, j, 54 * T + puesto * 13);
+  if (!arriba && !cruzaron) return otros.every(subidos) ? puesto ? 0 : alBoton(57 * T) : pasar(m, j, 52.5 * T + puesto * 13);
   if (p.x === p.hasta && j.x > 68 * T) return DER;
   if (pies(j) <= 8 * T && j.x < 61 * T) return IZQ;
   const adelante = grupo.filter((q) => q.x > j.x).length;
@@ -91,6 +91,13 @@ const dormidos: Bot = (m, j, i) => {
   return (j.x < 59 * T && arriba ? pasar : (_m: Mundo, q: Jugador, x: number) => hacia(q, x))(m, j, p.x + 4 + (grupo.length - 1 - adelante) * 13);
 };
 
+/** Cruzan los pozos de a uno: quien está en el borde espera a que el de adelante haya caído y se haya corrido. */
+const deAUnoEnPozos = (b: Bot): Bot => (m, j, i) => {
+  const fila = m.nivel.mapa[Math.floor(pies(j) / T)] ?? '', borde = [2, 8, 14].some((d) => fila[Math.floor((j.x + j.w + d) / T)] === '.');
+  const hace = b(m, j, i);
+  return j.piso && borde && hace & DER && m.jugadores.some((q) => q !== j && !q.dentro && q.x > j.x && q.x - j.x < 5 * T && q.y !== pies(j)) ? 0 : hace;
+};
+
 const planes: Planes = {
   '04-pisos-timidos': [{
     bot: (m, j, i) => (i < Math.ceil(m.jugadores.length / 2) ? (j.x < 10 * T + i * 13 ? DER : 0) : j.x < 21 * T + i * 13 - 80 || !m.botones[1].activo
@@ -98,13 +105,14 @@ const planes: Planes = {
     hasta: (m) => m.botones[1].activo },
     { bot: (m, j) => sostener(m, j, 22 * T + 2), hasta: (m) => m.jugadores.every((j) => j.x + j.w > 16 * T) }, fin],
   // Se puede morir en el camino.
-  '17-puntos-de-control': [
+  '17-puntos-de-control': acompanan([
     { bot: (m, j, i) => (!m.bichos.length ? llegar(m, j, lugar(52, i)) : i < m.jugadores.length - 1 ? 0 : j.x > 34 * T ? cazar(m, j) : ir(m, j, 1)),
-      hasta: (m) => m.compuertas[0].abierta }, escalar(74, (m) => m.farol.de >= 0), fin],
-  // Caminar en el lugar y dejar que la cinta lleve el bloque.
+      hasta: (m) => m.compuertas[0].abierta }, escalar(74, (m) => m.farol.de >= 0), fin]),
+  // Uno sostiene el puente, otro cruza y lo deja puesto.
   '09-contra-la-corriente': [
-    { bot: (_m, j, i) => (j.x < lugar(14, i) + 4 ? DER : 0), hasta: (m) => m.compuertas[0].abierta },
-    { bot: (m, j) => (j.x < 45 * T ? ir(m, j, 1) : DER), hasta: (m) => m.compuertas[1].abierta }, fin],
+    { bot: deAUnoEnPozos((m, j, i) => pasar(m, j, i ? lugar(29, i - 1) : 28 * T + 4)), hasta: (m) => m.jugadores.every((j) => j.x > 24 * T) && Math.abs(m.jugadores[0].x - 28 * T - 4) < 3 },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? pasar(m, j, 46 * T + 4) : 0), hasta: (m) => m.botones[1].activo },
+    { bot: deAUnoEnPozos(avanzar), hasta: fin.hasta }],
   // El primero sostiene el botón, los demás cruzan y después lo buscan.
   '10-el-transbordador': [
     { bot: (m, j, i) => (i ? (m.botones[0].activo ? 0 : hacia(j, lugar(18, i - 1))) : m.jugadores.slice(1).every((q) => q.x >= 18 * T)
@@ -138,7 +146,7 @@ const planes: Planes = {
       return j.x < 27 * T ? brincar(m, j) : hacia(j, x);
     }, hasta: (m) => m.jugadores.every((j) => j.x > 27 * T) },
     { bot: (m, j, i) => {
-      if (!i) return pasar(m, j, 29 * T + 4);
+      if (!i) return pasar(m, j, 31 * T + 10);
       if (j.x < 41 * T) return apretado(m, 'b') ? DER | pulso(m, SALTAR) : 0;
       return enIsla(m, j);
     }, hasta: (m) => m.jugadores.slice(1).every((j) => j.piso && j.x >= 41 * T && !enIsla(m, j)) },
@@ -148,7 +156,7 @@ const planes: Planes = {
     }, hasta: (m) => m.jugadores[0].piso && m.jugadores[0].x >= 41 * T + 2 },
     { bot: (m, j) => {
       const [punta] = [...m.jugadores].sort((a, b) => b.x - a.x);
-      if (j === punta) return j.x >= 60 * T ? hacia(j, 64 * T + 4) : !j.piso ? DER : j.x < 849 ? brincar(m, j) : apretado(m, 'c') ? DER | pulso(m, SALTAR) : 0;
+      if (j === punta) return j.x >= 60 * T ? hacia(j, 63 * T - 4) : !j.piso ? DER : j.x < 849 ? brincar(m, j) : apretado(m, 'c') ? DER | pulso(m, SALTAR) : 0;
       return j !== [...m.jugadores].filter((q) => q !== punta).sort((p, q) => Math.abs(p.x - 771) - Math.abs(q.x - 771))[0] ? 0 : j.x < 47 * T - 4 ? brincar(m, j) : asomar(m, j, 771, 1, punta.piso && punta.x >= 848);
     }, hasta: (m) => m.botones.some((b) => b.fijo && b.activo) },
     { bot: (m, j, i) => (m.abierto || j.x > 53 * T ? avanzar(m, j, i) : brincar(m, j)), hasta: fin.hasta }],

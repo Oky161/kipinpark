@@ -18,7 +18,7 @@ export function bichos({ a, f, mezcla, im, ahora }: Cuadro): void {
     }
     // El gomoso se aplasta un poco al avanzar; el erizo camina a pasitos.
     const late = Math.floor(ahora / 180) % 2;
-    if (b.clase === 1) im.figura('gomoso', x, b.y + late, b.dir > 0).setScale(1, late ? 0.9 : 1);
+    if (b.clase === 1) im.figura('gomoso', x, b.y + late, b.dir < 0).setScale(1, late ? 0.9 : 1);
     else im.figura('erizo', x, b.y - late, b.dir < 0);
   }
 }

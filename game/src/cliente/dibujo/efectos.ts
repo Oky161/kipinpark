@@ -1,10 +1,10 @@
 // Lo que se ve al cambiar de fase: una onda que sale del jefe, el temblor y una nubecita donde aparece o se va una pieza.
 import type Phaser from 'phaser';
 import { Foto, Nivel, T } from '../../sim/mundo';
-import type { Cuadro } from './cuadro';
+import { Cuadro, menosMovimiento } from './cuadro';
 
 /** Cuánto duran, en milisegundos. */
-const NUBE = 520, ONDA = 700;
+const NUBE = 520, ONDA = 700, TEMBLOR = 260;
 interface Lugar { x: number; y: number }
 
 export class Efectos {
@@ -15,14 +15,20 @@ export class Efectos {
   limpiar(): void { this.desde = -9999; this.nubes = []; }
 
   /** `antes` y `ahora`: el nivel y la foto de cada fase. */
-  cambiarFase(antes: Nivel, ahora: Nivel, a: Foto, f: Foto, hora: number, camara: Phaser.Cameras.Scene2D.Camera): void {
+  cambiarFase(antes: Nivel, ahora: Nivel, a: Foto, f: Foto, hora: number): void {
     const q = a.jefe!;
     this.desde = hora;
     this.onda = { x: q.x + q.w / 2, y: q.y + q.h / 2 };
     this.nubes = ahora.mapa.flatMap((fila, y) => [...fila].flatMap((c, x) => (c !== antes.mapa[y][x] && c !== 'P' && antes.mapa[y][x] !== 'P' ? [{ x: x * T + 8, y: y * T + 8 }] : [])));
     // Las que siguen pero volvieron a su lugar.
     f.bloques.forEach((b, i) => { const p = a.bloques[i]; if (p && Math.abs(p.x - b.x) > T) this.nubes.push({ x: b.x + b.w / 2, y: b.y + b.h / 2 }); });
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) camara.shake(260, 0.004);
+  }
+
+  /** Después de encuadrar. No usa el temblor de Phaser, que no se frena en pausa. */
+  temblar(camara: Phaser.Cameras.Scene2D.Camera, ahora: number): void {
+    const t = ahora - this.desde;
+    if (t < 0 || t >= TEMBLOR || menosMovimiento()) return;
+    camara.setScroll(camara.scrollX + 1.5 * Math.sin(t * 0.37), camara.scrollY + Math.cos(t * 0.29));
   }
 
   dibujar({ frente: g, ahora }: Cuadro): void {

@@ -23,7 +23,7 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '06-puente-apurado': comun({ antes: corre(20, 30, 37), desde: 30, par: { suelta: 1, fija: 2, espera: [30, 37], va: (m, j) => pasar(m, j, m.botones[2].x + 4) } }),
   '07-la-ronda': comun({ antes: primero(semillas, bichos) }),
   '08-detras-del-escudo': comun({ antes: canon(2, 1, 44, 54) }),
-  '09-contra-la-corriente': comun(),
+  '09-contra-la-corriente': comun({ par: { suelta: 0, fija: 1 } }),
   '10-el-transbordador': comun({ antes: primero(muelle(18, 36), montacargas(1)) }),
   '12-quietos': comun(),
   '13-a-oscuras': comun(),

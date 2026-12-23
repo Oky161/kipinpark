@@ -1,6 +1,7 @@
 {
   "nombre": "Piso que se va",
   "pista": "Estos pisos aguantan un momento. Quien se queda parado cae a las espinas.",
+  "reglas": {"camara": "grupo"},
   "mapa": [
     ".................................................................................",
     ".................................................................................",

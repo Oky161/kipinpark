@@ -2,7 +2,7 @@
 import { Foto, TECLAS } from '../sim/mundo';
 import { Cambios, comparar } from './cambios';
 import type { Paquete } from './host';
-import { MAX, MAX_CAMBIOS, NOMBRE_BOT, Persona, SIN_NOMBRE, Sala, entero, esColor, esObjeto, limpiarNombre } from './validacion';
+import { MAX, MAX_CAMBIOS, NOMBRE_BOT, Persona, SIN_NOMBRE, Sala, entero, esColor, esObjeto, leerEco, limpiarNombre } from './validacion';
 import { VERSION } from './version';
 
 const MAX_CANALES = 16;
@@ -133,6 +133,7 @@ export class Anfitrion {
       this.anunciar();
     } else if (m.t === 'teclas') this.teclear(i, m);
     else if (m.t === 'entera') i.base = i.confirmada = null;
+    else if (m.t === 'eco' && i.persona) { const n = leerEco(m); if (n !== null) canal.enviar({ t: 'eco', n }); }
     else if (m.t === 'color' && i.persona) this.pintar(i.persona, m.c);
     else if (m.t === 'pausa' && i.persona && ahora - i.pauso >= ENTRE_PAUSAS) { i.pauso = ahora; this.alPausar(i.persona.id); }
   }

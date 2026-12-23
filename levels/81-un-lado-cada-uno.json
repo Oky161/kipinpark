@@ -1,7 +1,7 @@
 {
   "nombre": "Un lado cada uno",
   "pista": "Por el hueco se pasa chico. Lo que se rompe de un lado destapa los ladrillos del otro.",
-  "reglas": {},
+  "reglas": {"camara": "grupo"},
   "mapa": [
     "##########...................#######............#####........###......",
     "##########...................#######............#####........###......",

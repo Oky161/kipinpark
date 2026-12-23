@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Peligros".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, cazar, Etapa, fin, escalar, hacia, ir, llegar, lugar, montar, nada, pasar, Planes, pulso, rayos, saltarBicho } from '../bots';
+import { acompanan, avanzar, Bot, cazar, Etapa, fin, hacia, ir, llegar, lugar, montar, nada, pasar, Planes, pulso, rayos, saltarBicho, escalar } from '../bots';
 
 /** Nivel 68: de un cañón al otro. El primero cubre adelante; el segundo se queda contra el cañón de atrás hasta que pasan todos y cierra la fila. */
 const fuegos = (canon: number, boton: number): Etapa[] => {
@@ -13,7 +13,9 @@ const fuegos = (canon: number, boton: number): Etapa[] => {
   /** Sin saltar los tiros: de eso se encarga el escudo. */
   // El de adelante salta el pozo recién frenado un tiro, para no dejar pasar al que sigue.
   const sigue = rayos((m, j, i) => (m.nivel.mapa[10][Math.floor((j.x + j.w + 3) / T)] !== '.' || !j.piso ? DER
-    : papel(m, i) === 'primero' && m.tiros.some((t) => t.dir < 0 && t.x > j.x && t.x - j.x < 100) ? 0 : DER | pulso(m, SALTAR)));
+    : papel(m, i) === 'primero' && m.tiros.some((t) => t.dir < 0 && t.x > j.x && t.x - j.x < 100)
+      // Los demás, con el de adelante ya del otro lado: si no, le caen encima y al pozo.
+      || papel(m, i) !== 'primero' && m.jugadores.some((q) => q.x > j.x && q.x - j.x < 60 && (!q.piso || q.x - j.x < 47)) ? 0 : DER | pulso(m, SALTAR)));
   const recien = (m: Mundo) => m.tick % 90 > 2 && m.tick % 90 < 18 && !m.tiros.some((t) => t.dir < 0 && t.x > boca - 20 && t.x < boca + 70);
   return [
     { bot: (m, j, i) => (j.y > 8 * T && papel(m, i) !== 'ultimo' && m.tiros.some((t) => t.dir < 0 && t.x < boca) ? 0 // los que ya venían
@@ -34,7 +36,7 @@ const fuegos = (canon: number, boton: number): Etapa[] => {
     }, hasta: (m) => m.jugadores.every((j) => j.piso && j.y > 8 * T) },
     { bot: (m, j, i) => {
       const n = m.jugadores.length, ultimo = m.jugadores[n - 2], p = puesto(m, i);
-      if (p === 0) return j.x - ultimo.x < (n - 1) * 13 + 24 ? sigue(m, j, i) : 0;
+      if (p === 0) return !j.piso || j.x - ultimo.x < (n - 1) * 13 + 44 ? sigue(m, j, i) : 0;
       const previo = m.jugadores.find((_, k) => puesto(m, k) === p - 1)!, lejos = previo.x - j.x > 14;
       if (p < n - 1) return lejos || !j.piso ? sigue(m, j, i) : 0;
       // Camina entre tiro y tiro.
@@ -92,18 +94,20 @@ const alcanzar = (x: number, resto: Bot, base = 7): Bot => (m, j, i) => {
 
 const planes: Planes = {
   // Uno limpia los bichos, dos alcanzan la semilla alta.
-  '07-la-ronda': [
+  '07-la-ronda': acompanan([
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? cazar(m, j) : 0), hasta: (m) => !m.bichos.length },
-    escalar(29, (m) => !m.semillas.some((q) => q.y < 8 * T), { meta: 30 * T + 2, junta: true }), fin],
-  '20-gomosos-y-erizos': [{ bot: saltarBicho(13, 19, true), hasta: (m) => m.jugadores.every((j) => j.x > 19 * T) },
-    { bot: (m, j, i) => (j.x < 28 * T && j.y < 8 * T ? ir(m, j, 1) : saltarBicho(33, 44, false)(m, j, i)),
-      hasta: (m) => m.jugadores.every((j) => j.x > 44 * T) }, fin],
-  '33-no-tocar': [{ bot: (m, j, i) => (i < Math.floor(m.jugadores.length / 2) ? 0 : j.x < 11 * T ? ir(m, j, 1) : DER),
-    hasta: (m) => m.compuertas[0].abierta }, fin],
+    escalar(29, (m) => !m.semillas.some((q) => q.y < 8 * T), { meta: 30 * T + 2, junta: true }), fin]),
+  '20-gomosos-y-erizos': [...acompanan([{ bot: saltarBicho(13, 19, true), hasta: (m) => m.jugadores.every((j) => j.x > 19 * T) }], 14, 8),
+    ...acompanan([{ bot: (m, j, i) => (j.x < 28 * T && j.y < 8 * T ? ir(m, j, 1) : j.x > 44 * T && j.y < 8.6 * T ? DER : saltarBicho(33, 44, false)(m, j, i)),
+      hasta: (m) => m.jugadores.every((j) => j.x > 44 * T) }], 14, 29), fin],
+  '33-no-tocar': acompanan([{ bot: (m, j, i) => (i < Math.floor(m.jugadores.length / 2) ? 0 : j.x < 11 * T ? ir(m, j, 1) : DER),
+    hasta: (m) => m.compuertas[0].abierta },
+    // Los que empujaron esperan a los demás antes de las calaveras de la salida.
+    { bot: (m, j) => (j.x > 33 * T ? 0 : ir(m, j, 1)), hasta: (m) => m.jugadores.every((j) => j.x > 27 * T) }, fin], 10, 7.4),
   // Detrás del bloque; después uno corre a apagar el último cañón.
   '08-detras-del-escudo': [
     { bot: () => DER, hasta: (m) => m.bloques[0].x === 40 * T },
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? llegar(m, j, 67 * T + 2) : j.x < 45 * T + i * 13 ? ir(m, j, 1) : 0),
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? (j.piso && j.x > 52 * T && j.x < 54.5 * T && m.tiros.some((t) => t.x > 54 * T && t.x < 60 * T) ? 0 : llegar(m, j, 60 * T + 2)) : j.x < 45 * T + i * 13 ? ir(m, j, 1) : 0),
       hasta: (m) => m.botones[1].activo && !m.tiros.length }, fin],
   '24-rayos': [{ bot: rayos((m, j, i) => (i ? (j.x < 42 * T + i * 13 ? ir(m, j, 1) : 0) : llegar(m, j, 33 * T + 6))),
     hasta: (m) => m.jugadores.slice(1).every((j) => j.x > 42 * T) },

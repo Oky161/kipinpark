@@ -89,7 +89,7 @@ function sentar(w: Mundo, v: Vehiculo): void {
   const cols = Math.min(w.jugadores.length, 4);
   w.jugadores.filter((j) => j.auto > 0).forEach((j, i) => {
     Object.assign(j, { x: v.x + (v.w - cols * ANCHO) / 2 + (i % 4) * ANCHO, y: v.y + (i < 4 ? 6 : -4), restoX: v.restoX, restoY: v.restoY,
-      vy: 0, dir: 1, piso: true, andando: false, cuelga: false, tiro: 0, envion: 0, planea: false });
+      vy: 0, dir: 1, piso: true, andando: false, cuelga: false, tiro: 0, envion: 0, inercia: 0, planea: false });
   });
 }
 

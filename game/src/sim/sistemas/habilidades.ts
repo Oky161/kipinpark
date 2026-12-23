@@ -74,7 +74,7 @@ export function accionar(w: Mundo, j: Jugador, cargado: boolean): void {
 function lanzar(w: Mundo, j: Jugador, lleva: Jugador): boolean {
   const x = j.dir > 0 ? j.x + j.w : j.x - lleva.w, lejos = Math.round((w.reglas.mano! - 1) * T / DISPARO);
   if (ocupado(w, { x, y: j.y, w: lleva.w, h: lleva.h }, [lleva])) return false;
-  Object.assign(lleva, { x, y: j.y, en: 0, vy: 0, restoX: 0, restoY: 0, dir: j.dir, envion: 0, tiro: j.dir * lejos, lejos, alza: 0 });
+  Object.assign(lleva, { x, y: j.y, en: 0, vy: 0, restoX: 0, restoY: 0, dir: j.dir, envion: 0, inercia: 0, tiro: j.dir * lejos, lejos, alza: 0 });
   return true;
 }
 

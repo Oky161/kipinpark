@@ -9,6 +9,8 @@ export interface Eventos {
   fin(motivo: string): void;
 }
 export interface Conexion { teclas(b: number): void; color(c: number): void; pausa(): void; elegir(n: number): void; publicar(p: Paquete): void; cerrar(): void;
+  /** Ida y vuelta hasta el host, en ms; null si todavía no se midió o si el host es uno mismo. */
+  ping(): number | null;
   /** Solo hacen algo para el host. */
   agregarBot(): void; sacar(id: number): void }
 

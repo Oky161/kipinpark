@@ -117,7 +117,8 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, n: Nivel, yo: number, q
   const ancho = (ps: Pieza[]) => ps.reduce((t, p) => t + p.w + 2, -2);
   c.width = grupos.reduce((t, ps) => t + ancho(ps) + 10, -10);
   c.height = teclas.length ? ALTO_TECLAS : ALTO;
-  c.style.width = `${c.width * 3}px`;
+  // Con teclas es más alto: más chico, para que entre en la barra.
+  c.style.width = `${c.width * (teclas.length ? 2 : 3)}px`;
   c.setAttribute('aria-label', dice.join(', '));
   const g = c.getContext('2d')!;
   let x = 0;

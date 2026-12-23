@@ -1,5 +1,5 @@
 // Lo que se saca del nivel sin armar una partida: cantidades, reparto de teclas, zonas y rampas.
-import { SOLIDOS, T } from './constantes';
+import { ANCHO_VISTA, SOLIDOS, T } from './constantes';
 import { ACCION, BAJAR, DER, IZQ, SALTAR } from './teclas';
 import type { Caja, Cantidad, Nivel, Rampa, Reglas } from './tipos';
 
@@ -36,6 +36,10 @@ export function repartirTeclas(ids: number[], reglas: Reglas, vehiculo: boolean,
   }
   return sale;
 }
+
+/** ¿El grupo tiene que ir junto? Es lo normal en la campaña. No si el nivel elige otra cámara, si hay jefe o si entra entero en la pantalla. */
+export const vaJunto = (n: Nivel): boolean => !n.modo && !n.reglas?.camara && !n.reglas?.oscuro && !n.reglas?.encastre
+  && n.mapa[0].length * T > ANCHO_VISTA && !Object.values(n.objetos).some((o) => o.tipo === 'jefe');
 
 /** Rectángulo de cada letra del mapa, en píxeles. */
 export function zonasDe(nivel: Nivel): Map<string, Caja> {

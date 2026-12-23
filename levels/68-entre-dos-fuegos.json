@@ -16,16 +16,16 @@
     "####################################################################..################################"
   ],
   "objetos": {
-    "q": {"tipo": "canon", "dir": "der", "cada": 1.5, "canal": "q"},
-    "r": {"tipo": "canon", "dir": "izq", "cada": 1.2, "canal": "r"},
+    "q": {"tipo": "canon", "dir": "der", "cada": 1.5, "vel": 1.5, "canal": "q"},
+    "r": {"tipo": "canon", "dir": "izq", "cada": 1.2, "vel": 1.5, "canal": "r"},
     "c": {"tipo": "boton", "canal": "r", "requiere": "todos", "modo": "fijo"},
     "C": {"tipo": "compuerta", "canal": "r"},
     "D": {"tipo": "compuerta", "canal": "t"},
     "g": {"tipo": "boton", "canal": "q", "requiere": 1, "modo": "fijo"},
     "R": {"tipo": "rayo", "prendido": 2.2, "apagado": 3},
     "T": {"tipo": "rayo", "prendido": 2.2, "apagado": 3},
-    "s": {"tipo": "canon", "dir": "der", "cada": 1.5},
-    "t": {"tipo": "canon", "dir": "izq", "cada": 1.8, "canal": "t"},
+    "s": {"tipo": "canon", "dir": "der", "cada": 1.5, "vel": 1.5},
+    "t": {"tipo": "canon", "dir": "izq", "cada": 1.8, "vel": 1.5, "canal": "t"},
     "U": {"tipo": "rayo", "prendido": 2.2, "apagado": 3},
     "V": {"tipo": "rayo", "prendido": 2.2, "apagado": 2.6},
     "d": {"tipo": "boton", "canal": "t", "requiere": "todos", "modo": "fijo"}

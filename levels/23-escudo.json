@@ -16,7 +16,7 @@
     "####################################################################"
   ],
   "objetos": {
-    "k": {"tipo":"canon","dir":"izq","cada":1.5,"canal":"a"},
+    "k": {"tipo":"canon","dir":"izq","cada":1.5,"vel":1.6,"canal":"a"},
     "c": {"tipo":"boton","canal":"a","requiere":1,"modo":"fijo"}
   }
 }

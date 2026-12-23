@@ -2,7 +2,7 @@
 import { BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
 import { PELOTA, ROMPE } from '../../game/src/sim/constantes';
 import type { Pelota } from '../../game/src/sim/tipos';
-import { bajarse, conducir, fin, escalar, hacia, ir, pasar, patear, Planes, pulso } from '../bots';
+import { acompanan, bajarse, conducir, fin, hacia, ir, pasar, patear, Planes, pulso, escalar } from '../bots';
 
 type Vuelo = { x: number; y: number };
 /** ¿Una pelota que sale así le pega con envión a algún ladrillo de `grupo`, o cae en una diana si no se pide ninguno? */
@@ -155,7 +155,7 @@ const planes: Planes = {
     { bot: (m, j, i) => (i === m.jugadores.length - 1 && m.pelotas[0].x < 27 * T ? conducir(m, j, m.pelotas[0], 1) : 0), hasta: (m) => m.pelotas[0].x > 27 * T && m.pelotas[0].vy === 0 },
     { bot: (m, j, i) => (i === m.jugadores.length - 2 && m.pelotas[0] ? conducir(m, j, m.pelotas[0], 1) : 0), hasta: (m) => m.dianas[0].activo }, escalar(48, (m) => m.farol.de >= 0), fin],
   // Uno solo patea.
-  '35-ladrillos': [{ bot: (m, j, i) => (i === m.jugadores.length - 1 ? patear(m, j, m.pelotas[0], 1) : 0),
+  '35-ladrillos': acompanan([{ bot: (m, j, i) => (i === m.jugadores.length - 1 ? patear(m, j, m.pelotas[0], 1) : 0),
     hasta: (m) => m.ladrillos.filter((l) => l.grupo === 'b').length < 2 },
     { bot: (m, j, i) => {
       const n = m.jugadores.length;
@@ -163,7 +163,7 @@ const planes: Planes = {
         .sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x))[0];
       if (!l) return 0;
       return i === n - 1 ? apuntar(m, j, q, 'c', l.x + 8, 10 * T) : 0;
-    }, hasta: (m) => m.compuertas[0].abierta }, fin],
+    }, hasta: (m) => m.compuertas[0].abierta }, fin], 10, 12),
   // Cada uno lleva la suya.
   '36-una-para-cada-uno': [{ bot: (m, j, i) => {
     // Recién reaparecido, espera a tocar el piso.

@@ -15,8 +15,8 @@ export interface Oyentes {
   /** Empieza el nivel `n`. */
   nivel(n: number): void;
   foto(f: Foto): void;
-  /** `de`: quién pausó, o 0 si la partida sigue. `habia`: si ya estaba en pausa. */
-  pausa(de: number, habia: boolean): void;
+  /** `de`: quién pausó, o 0 si la partida sigue. */
+  pausa(de: number): void;
   /** De vuelta en la sala; `n` es el nivel que se jugaba, o -1. */
   espera(n: number): void;
   /** Se terminó la conexión. */
@@ -45,6 +45,8 @@ export const losNiveles = (): Nivel[] => niveles;
 export const laSala = () => sala;
 export const persona = (id: number): Persona | undefined => sala?.gente.find((g) => g.id === id);
 export const soyHost = () => !!sala && sala.host === sala.yo;
+/** Ida y vuelta hasta el host, en ms; null si no se midió o si el host es uno mismo. */
+export const ping = (): number | null => conexion?.ping() ?? null;
 export const conectado = () => !!conexion;
 export const jugando = (): Nivel | undefined => niveles[nivelActual];
 /** ¿Hay algún bot en la sala? */
@@ -105,9 +107,8 @@ function aplicar(p: Paquete): void {
   else avisar.foto(p.f);
 }
 function ponerPausa(de: number): void {
-  const habia = !!pausado;
   pausado = de;
-  avisar.pausa(de, habia);
+  avisar.pausa(de);
 }
 
 // ---------- Lo que hace quien juega ----------

@@ -68,7 +68,7 @@ export function sacarFoto(m: Mundo): Foto {
     semillas: m.semillas.map(({ x, y, de }) => ({ x, y, de })),
     total: m.total,
     resta: !tiempo ? -1 : duelo === 'reloj' && m.tick > 180 && m.fase !== 'fin' ? -2 : Math.max(0, Math.ceil(resta(m))),
-    senal: m.senal(), niebla: m.niebla(), camara: m.camara(),
+    senal: m.senal(), niebla: m.niebla(), camara: m.camara(), borde: m.borde || null,
     mandos: m.vehiculo ? m.jugadores.flatMap((j) => { const b = m.reparto.get(j.id)!; return j.auto > 0 ? [{ id: j.id, b, ya: m.teclas(j) & b }] : []; })
       : m.mandos.map((q) => ({ ...q })),
   };

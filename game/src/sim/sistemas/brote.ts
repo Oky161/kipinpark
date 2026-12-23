@@ -42,7 +42,7 @@ export function moverBrotes(w: Mundo): void {
     b.vuelve = !!q || largo === w.reglas.mano! * T;
     // Quien ya lleva a otro pesa demasiado.
     if (!q || lleva(w, q)) continue;
-    Object.assign(q, { en: j.id, tiro: 0, envion: 0, planea: false });
+    Object.assign(q, { en: j.id, tiro: 0, envion: 0, inercia: 0, planea: false });
     b.trae = q.id;
     // Cuenta como moverse solo si se lanzó en rojo: a quien ya lo había lanzado no se lo castiga.
     if (b.rojo) w.accionaron.push(j);

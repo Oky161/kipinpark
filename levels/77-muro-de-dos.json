@@ -23,13 +23,13 @@
     "Z": {"tipo": "compuerta", "canal": "a"},
     "k": {"tipo": "boton", "canal": "b", "requiere": 1, "modo": "fijo"},
     "E": {"tipo": "puente", "canal": "b"},
-    "c": {"tipo": "canon", "dir": "izq", "cada": 1.8, "canal": "b"},
-    "d": {"tipo": "canon", "dir": "izq", "cada": 1.8, "canal": "b"},
+    "c": {"tipo": "canon", "dir": "izq", "cada": 1.8, "vel": 1.75, "canal": "b"},
+    "d": {"tipo": "canon", "dir": "izq", "cada": 1.8, "vel": 1.75, "canal": "b"},
     "q": {"tipo": "boton", "canal": "c", "requiere": "todos", "modo": "fijo"},
     "Y": {"tipo": "compuerta", "canal": "c"},
     "h": {"tipo": "boton", "canal": "d", "requiere": 1, "modo": "fijo"},
     "H": {"tipo": "puente", "canal": "d"},
-    "e": {"tipo": "canon", "dir": "izq", "cada": 1.8, "canal": "d"},
-    "f": {"tipo": "canon", "dir": "izq", "cada": 1.8, "canal": "d"}
+    "e": {"tipo": "canon", "dir": "izq", "cada": 1.8, "vel": 1.75, "canal": "d"},
+    "f": {"tipo": "canon", "dir": "izq", "cada": 1.8, "vel": 1.75, "canal": "d"}
   }
 }

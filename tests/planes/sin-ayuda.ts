@@ -1,5 +1,5 @@
 // Planes de bots del mundo "Sin ayuda".
-import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../../game/src/sim/mundo';
+import { ACCION, CINTAS, DER, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../../game/src/sim/mundo';
 import { alPortal, Etapa, hacia, Planes, pulso } from '../bots';
 
 /** Niveles de pruebas individuales: sale uno cuando los de adelante ya entraron. `antes`: a cuántos píxeles reacciona. */
@@ -7,6 +7,13 @@ type Solo = (m: Mundo, j: Jugador, antes?: number) => number;
 /** `lejos`: casilla que tienen que haber pasado los de adelante; si no se pone, tienen que haber entrado. */
 const deAUno = (solo: Solo, lejos = Infinity): Etapa[] => [{ bot: (m, j, i) =>
   (m.jugadores.slice(i + 1).every((q) => q.dentro || q.x > lejos * T) ? solo(m, j) : 0), hasta: (m) => m.fase === 'victoria' }];
+/** Todos juntos, en fila: cada uno sale cuando el de adelante le sacó `aire` casillas, y de ahí sigue por su cuenta. */
+const enFila = (solo: Solo, aire = 2.5): Etapa[] => [{ bot: (m, j, i) => {
+  const q = m.jugadores[i + 1];
+  // El que pasó de largo antes de que abriera el portal vuelve.
+  if (m.abierto && !j.dentro && j.x > m.portal.x + 9) return IZQ;
+  return !q || q.dentro || q.x - j.x > aire * T || j.x > m.inicio.x + i * 13 + 1 ? solo(m, j) : 0;
+}, hasta: (m) => m.fase === 'victoria' }];
 /** Entra al portal si ya está abierto y lo tiene delante. */
 const llego = (m: Mundo, j: Jugador) => m.abierto && Math.abs(m.portal.x + 2 - j.x) < 8;
 /** Nivel 56: de a uno. Salta apenas antes de cada botón prohibido o escalón, y entra al portal. */
@@ -23,6 +30,8 @@ export const cruzaRayos: Solo = (m, j, antes = 4) => {
   if (llego(m, j)) return alPortal(m, j);
   const r = m.rayos.filter((q) => q.x + 12 > j.x).sort((a, b) => a.x - b.x)[0];
   if (!r || r.x + 4 - j.x - j.w > 2 || j.x + j.w > r.x + 4) return DER;
+  // Del otro lado tiene que haber lugar, y el último no puede haber quedado lejos: el borde lo frenaría justo en el rayo.
+  if (m.jugadores.some((q) => q !== j && !q.dentro && (q.x > r.x - 8 && q.x < r.x + 2 * T || j.x - q.x > 19 * T))) return 0;
   const t = m.tick % (r.prendido + r.apagado);
   return t > 1 && t < r.apagado - 16 - antes ? DER : 0;
 };
@@ -117,26 +126,31 @@ export const eligeLado: Solo = (m, j, antes = 14) => {
   if (llego(m, j)) return alPortal(m, j);
   const s = m.reglas.semaforo!, t = m.tick % ((s.verde + s.rojo) * 60), queda = s.verde * 60 - t;
   if (queda <= 0) return 0;
-  const cinta = m.nivel.mapa[10][Math.floor((j.x + 6) / T)], d = cinta === '>' ? 0.5 : cinta === '<' ? -0.5 : 0;
-  const pega = (lado: number, a: number, b: number) => m.espinas.some((e) => (e.y > 100) === lado > 0 && e.x < b && e.x + e.w > a);
-  const fin = j.x + d * (s.rojo * 60 + queda + 12), a = Math.min(j.x, fin) - 6, b = Math.max(j.x, fin) + j.w + 6;
+  const mapa = m.nivel.mapa, cinta = mapa[10][Math.floor((j.x + 6) / T)];
+  // Hasta dónde lo llevan las cintas de un lado, que cambian de velocidad en el camino.
+  const lleva = (lado: number) => { let x = j.x; for (let k = s.rojo * 60 + queda + 12; k > 0; k--) x += CINTAS[mapa[lado > 0 ? 10 : 3][Math.floor((x + 6) / T)]] ?? 0; return x; };
+  const pega = (lado: number, a: number, b: number): boolean => m.espinas.some((e) => (e.y > 100) === lado > 0 && e.x < b && e.x + e.w > a);
+  const mal = (lado: number) => { const f = lleva(lado); return pega(lado, Math.min(j.x, f) - 6, Math.max(j.x, f) + j.w + 6); };
   // Quieto desde ahora hasta que vuelva el verde: de este lado y del otro.
-  // Contra la corriente solo entra si le alcanza el verde.
-  if (cinta === '#' && m.nivel.mapa[10][Math.floor((j.x + j.w + 4) / T)] === '<' && queda < 338) return 0;
-  if (queda < 60 && !pega(j.s, a, b)) return 0;
-  if (queda < 60 && queda > 4 && j.piso && !pega(-j.s, a, b)) return pulso(m, ACCION);
-  const frente = pega(j.s, j.x, j.x + j.w + antes + 12);
+  // Solo entra a una cinta si le alcanza el verde para pasar lo primero.
+  const entra = CINTAS[mapa[10][Math.floor((j.x + j.w + 4) / T)]];
+  if (cinta === '#' && entra && queda < (entra < 0 ? 338 : 200)) return 0;
+  if (queda < 60 && !mal(j.s)) return 0;
+  if (queda < 60 && queda > 4 && j.piso && !mal(-j.s)) return pulso(m, ACCION);
+  // En la rápida se llega antes a las espinas: cambia de lado con más tiempo.
+  const rapida = CINTAS[mapa[j.s > 0 ? 10 : 3][Math.floor((j.x + 6) / T)]] === 1;
+  const frente = pega(j.s, j.x, j.x + j.w + antes + (rapida ? 48 : 12));
   const baja = m.portal.x - j.x < 14 * T && j.s < 0;
   return DER | (j.piso && (frente || baja) ? pulso(m, ACCION) : 0);
 };
 
 const planes: Planes = {
-  '57-rayos-seguidos': deAUno(cruzaRayos),
+  '57-rayos-seguidos': enFila(cruzaRayos),
   '59-piso-que-se-va': deAUno(noFrena),
   '58-rebotes': deAUno(rebota),
-  '56-con-cuidado': deAUno(saltaCalaveras),
-  '60-quietos-y-calaveras': deAUno(enVerde, 40),
-  '61-al-derecho-y-al-reves': deAUno(gira),
+  '56-con-cuidado': enFila(saltaCalaveras),
+  '60-quietos-y-calaveras': enFila(enVerde),
+  '61-al-derecho-y-al-reves': enFila(gira),
   '94-sin-frenar': [{ bot: (m, j) => sinFrenar(m, j), hasta: (m) => m.fase === 'victoria' }],
   '95-vuelo-rasante': deAUno(vuelaBajo, 44),
   '96-elegir-antes-del-rojo': deAUno(eligeLado, 45),

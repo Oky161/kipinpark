@@ -1,7 +1,7 @@
 {
   "nombre": "Cada uno a su puesto",
   "pista": "Por el techo, por el túnel o detrás del escudo: cada camino abre el que sigue. Bajar suelta el imán.",
-  "reglas": {"reaparecer":true},
+  "reglas": {"reaparecer":true,"camara":"grupo"},
   "mapa": [
     "#################################..########################################..############...............",
     "#################################..########################################..############...............",
@@ -27,7 +27,7 @@
     "b": {"tipo":"boton","canal":"b","requiere":1,"modo":"fijo"},
     "X": {"tipo":"compuerta","canal":"b"},
     "W": {"tipo":"compuerta","canal":"b"},
-    "q": {"tipo":"canon","dir":"izq","cada":2.7,"canal":"c"},
+    "q": {"tipo":"canon","dir":"izq","cada":2.7,"vel":2.25,"canal":"c"},
     "e": {"tipo":"boton","canal":"c","requiere":1,"modo":"fijo"},
     "U": {"tipo":"compuerta","canal":"c"},
     "d": {"tipo":"boton","canal":"d","requiere":1,"modo":"fijo"},

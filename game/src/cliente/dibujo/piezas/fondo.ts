@@ -1,5 +1,5 @@
 // Lo que arma el lugar: suelo, rampas, lomas, nubes, el árbol del portal y los banderines.
-import { Nivel, Rampa, SOLIDOS, T } from '../../../sim/mundo';
+import { CINTAS, Nivel, Rampa, SOLIDOS, T } from '../../../sim/mundo';
 import { COLORES } from '../sprites';
 import { G, Pintor, Tonos, MADERA, PASTO, PASTO_SOMBRA, TIERRA, TINTA, bloque, disco, r, tonos } from './comun';
 
@@ -14,7 +14,7 @@ export function pintarTerreno(g: G, mapa: string[], arriba = 0, objetos: Nivel['
     const x = c * T, y = f * T, izq = !es(f, c - 1) && !rampa(f, c - 1), der = !es(f, c + 1) && !rampa(f, c + 1);
     r(g, TIERRA, x, y, T, T);
     if (!es(f + 1, c)) r(g, '#264d53', x, y + T - 2, T, 2);
-    if (f <= 0 || es(f - 1, c) || rampa(f - 1, c) || '<>'.includes(mapa[f][c])) continue;
+    if (f <= 0 || es(f - 1, c) || rampa(f - 1, c) || mapa[f][c] in CINTAS) continue;
     r(g, PASTO, x, y, T, 4); r(g, PASTO_SOMBRA, x, y + 4, T, 2);
     // Las puntas que dan al aire, redondeadas.
     if (izq) g.clearRect(x, y, 1, 1);

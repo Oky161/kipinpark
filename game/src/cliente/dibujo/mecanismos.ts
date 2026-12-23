@@ -1,16 +1,38 @@
 // Mecanismos: cintas, puentes, plataformas, compuertas, botones, cajas, ascensores, pisos frágiles y marcos de tamaño.
-import { jefeDe, T } from '../../sim/mundo';
+import { CINTAS, jefeDe, T } from '../../sim/mundo';
 import { pintarLengua } from './piezas/jefes-finales';
 import { Cuadro, hastaElCielo } from './cuadro';
-import { TONOS } from './sprites';
+import type { Caritas } from './caritas';
 import { pintarAscensor, pintarBoton, pintarCajon, pintarCinta, pintarCompuerta, pintarMarco, pintarPiso,
-  pintarPlataforma, pintarPuente } from './piezas/mecanismos';
+  pintarPlataforma, pintarPuente, PUNTO } from './piezas/mecanismos';
 
-export const cintasDe = (mapa: string[]) =>
-  mapa.flatMap((fila, f) => [...fila].flatMap((c, k) => (c === '<' || c === '>' ? [{ x: k * T, y: f * T, izq: c === '<' }] : [])));
-export function cintas({ im, ahora }: Cuadro, cuales: ReturnType<typeof cintasDe>): void {
-  const paso = Math.floor(ahora / 22) % 8;
-  for (const c of cuales) im.pieza(`cinta-${paso}`, T, 7, () => pintarCinta(paso), c.x, c.y, c.izq);
+/** Cada tramo seguido de casillas iguales es una sola cinta. `vel`: píxeles por paso, con signo. */
+export const cintasDe = (mapa: string[]) => mapa.flatMap((fila, f) => {
+  const tramos: { x: number; y: number; w: number; vel: number }[] = [];
+  [...fila].forEach((c, k) => {
+    const u = tramos[tramos.length - 1], x = k * T;
+    if (!(c in CINTAS)) return;
+    if (u && u.x + u.w === x && u.vel === CINTAS[c]) u.w += T; else tramos.push({ x, y: f * T, w: T, vel: CINTAS[c] });
+  });
+  return tramos;
+});
+/**
+ * Los puntos van a la misma velocidad que la gente y se trazan sobre el tramo entero: pintados en cada casilla, se cortaban al pasar de una a otra.
+ * Miden una cantidad entera de píxeles de la pantalla: si no, cambiarían de tamaño mientras avanzan.
+ */
+export function cintas({ im, g, ahora, camara }: Cuadro, cuales: ReturnType<typeof cintasDe>): void {
+  const z = camara.zoom, lado = Math.max(1, Math.round(PUNTO.lado * z)) / z;
+  for (const c of cuales) {
+    const fin = c.x + c.w;
+    im.pieza('cinta', c.w, 7, () => pintarCinta, c.x, c.y).setDepth(-0.4);
+    g.fillStyle(PUNTO.color);
+    const fase = ((ahora * 60 / 1000 * c.vel) % PUNTO.cada + PUNTO.cada) % PUNTO.cada;
+    // Todos, aunque no se vean: la cámara de este cuadro todavía no se movió y al saltar faltarían.
+    for (let x = c.x - PUNTO.cada + fase; x < fin; x += PUNTO.cada) {
+      const a = Math.max(c.x, x), b = Math.min(fin, x + lado);
+      if (b > a) g.fillRect(a, c.y + 2, b - a, lado);
+    }
+  }
 }
 
 export function puentes({ f, im, camara }: Cuadro): void {
@@ -73,29 +95,20 @@ export function botones({ f, g, im }: Cuadro): void {
   }
 }
 
-/** Cuántos hacen falta para empujarla: una marca por fuerza, que se llena con el color de quien la pone. De a ocho por fila. */
-function marcas({ frente: g, color }: Cuadro, x: number, y: number, ancho: number, pide: number, empujan: number[]): void {
-  const filas = Math.ceil(pide / 8), cols = Math.ceil(pide / filas), paso = Math.min(8, (ancho - 6) / cols), lado = Math.min(6, paso - 1), alto = filas > 1 ? 6 : 8;
-  for (let i = 0; i < pide; i++) {
-    const f = Math.floor(i / cols), enFila = Math.min(cols, pide - f * cols);
-    const px = x - enFila * paso / 2 + (i % cols) * paso + (paso - lado) / 2, py = y - (filas * (alto + 2) - 2) / 2 + f * (alto + 2);
-    g.fillStyle(0x5a3c2b).fillRect(px, py, lado, alto);
-    if (i < empujan.length) g.fillStyle(TONOS[color(empujan[i])]).fillRect(px + 0.75, py + 0.75, lado - 1.5, alto - 1.5);
-  }
-}
-
-export function cajas(c: Cuadro): void {
+export function cajas(c: Cuadro, caritas: Caritas): void {
   const { a, f, mezcla, im, color, cuerpo } = c;
   f.bloques.forEach((b, i) => {
     const p = a.bloques[i], x = mezcla(p.x, b.x), y = mezcla(p.y, b.y), giro = Math.atan(mezcla(p.inclina, b.inclina));
     // La caja de color lleva el del único que la puede empujar.
     const tono = b.de ? color(b.de) : -1;
     im.pieza(b.de ? `cajon-${tono}` : 'cajon', b.w, b.h, () => pintarCajon(tono), x + b.w / 2, y + b.h).setOrigin(0.5, 1).setRotation(giro);
-    // El centro de la caja, girada sobre el medio de lo que apoya.
-    const mx = x + b.w / 2 + Math.sin(giro) * b.h / 2, my = y + b.h - Math.cos(giro) * b.h / 2;
+    // Un punto del eje de la caja, a `h` de lo que apoya: gira sobre el medio de su base.
+    const eje = (h: number) => [x + b.w / 2 + Math.sin(giro) * h, y + b.h - Math.cos(giro) * h] as const;
+    const [mx, my] = eje(b.h / 2);
     if (b.de) im.figura(`${cuerpo(b.de)}-quieto`, mx - 6, my - 8);
-    else if (b.pide > 1) marcas(c, mx, my, b.w, b.pide, b.empujan);
+    else if (b.pide > 1) caritas.dibujar(c, i, b, ...eje(b.h));
   });
+  caritas.terminar(c.ahora);
 }
 
 export function ascensores({ a, f, mezcla, im }: Cuadro): void {
