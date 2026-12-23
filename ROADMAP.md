@@ -1,6 +1,6 @@
 # Roadmap
 
-Al 2026-12-23, con la 1.12.0 publicada. Las decisiones están en `docs/decisiones.md`, el detalle de cada mecánica en `docs/mecanicas.md` y el registro del último contenido en `docs/mega-pack.md`.
+Al 2026-12-23, con la 1.12.1 publicada. Las decisiones están en `docs/decisiones.md`, el detalle de cada mecánica en `docs/mecanicas.md` y el registro del último contenido en `docs/mega-pack.md`.
 
 ## Dónde estamos
 
@@ -50,6 +50,7 @@ Al 2026-12-23, con la 1.12.0 publicada. Las decisiones están en `docs/decisione
 | 1.11.5 | 23/12 | Bots en 17 niveles más, 36 en total |
 | 1.11.6 | 23/12 | Bots en 6 niveles más, 42 en total |
 | 1.12.0 | 23/12 | Salto y velocidad nuevos con todos los mapas adaptados, Saltar e Interactuar en una tecla, teclas sorteadas, muertes a la vista, tallos que muestran la habilidad y medallas más exigentes |
+| 1.12.1 | 23/12 | Escaleras que crecen con la cantidad, cámara que mantiene junto al grupo, cintas con envión, cañones por nivel, barra nueva con fps y ping, y dibujos que explican las teclas |
 
 ### El plan de refactorización, niveles y logros: cumplido
 

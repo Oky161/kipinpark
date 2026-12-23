@@ -329,3 +329,13 @@ Tomadas el 2026-12-23, después de probar la 1.12.0. Donde contradicen a una de 
 - El aire que queda es una barra y no un número: los botones duran menos de un segundo y la cuenta diría siempre "1".
 - Al perder, la cámara se queda donde estaba, para que se vea quién murió.
 - Con un personaje compartido, Bajar no se reparte: ningún nivel así tiene pisos finos.
+- Escaleras que crecen (1.12.1): 2 casillas con 2 o 3 jugadores, 3 con 4 a 6 y 4 con 7 u 8, lo más alto que se alcanza con n - 1 de escalera. Es el dato `crece` del nivel. Si los demás también tienen que pasar, quien sube les abre. La miniatura muestra la altura de 2. "Por turnos" quedó sin crecer: los bots no lo resolvían.
+- El borde de la cámara deja 22,5 casillas de punta a punta, frena solo a quien queda en la punta y afloja a los 5 segundos si la otra no se acerca. Un salto con envión siempre termina. Avisa con un brillo ámbar.
+- Se sigue alejando en 23 niveles, con `"camara": "grupo"`. No puede llegar a un tercio de la campaña: lo cuida una prueba.
+- Contra la cinta rápida no se avanza. El envión se pierde con suelo, pared o compañero; el impulsor, el resorte y el vuelo mandan sobre él, y cajas, bichos y pelotas no lo tienen.
+- Los tiros van hasta 15 % más lentos con 8 jugadores, y su velocidad nunca baja a lo largo de la campaña. A oscuras brillan.
+- En "Cintas" el botón que sostiene el puente está en el camino, para que al pasar se vea el puente.
+- El lugar de Agregar bot desaparece con 8 en la sala. Menú no pide confirmación: si lo toca el host, se cierra la sala.
+- Ping: bueno hasta 80 ms y regular hasta 160. El host ve "host".
+- La lámpara se lleva adelante, y atrás si se tiene un escudo.
+- "Con cuidado", "Rayos seguidos", "Quietos y calaveras" y "Al derecho y al revés" conservan los límites de medalla de antes: los bots ahora cruzan en fila, y el oro con muchos habría quedado casi imposible.
