@@ -5,6 +5,13 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.11.0', cambios: [
+    ['nuevo', 'Bots: el host los agrega y los saca desde la sala, hasta completar ocho. Con uno ya se puede jugar solo.'],
+    ['nuevo', 'Son tukis robot, con un color que no use nadie. Acompañan y ayudan, pero no resuelven el nivel por ustedes.'],
+    ['nuevo', 'Por ahora saben jugar seis niveles: "Escalón", "El Rodador", "Mano larga", "Un personaje para todos", "Todos al carro" y "Unos arriba, otros abajo". Los demás avisan que todavía no.'],
+    ['nuevo', 'Ganar con bots da la medalla "Práctica" y abre niveles, pero no suma logros ni tiempos.'],
+    ['nuevo', 'El host puede expulsar a alguien de la sala: al pasar por encima aparece una cruz.'],
+  ] },
   { v: '1.10.0', cambios: [
     ['nuevo', 'Mundo 12: "Mezclas". Nueve niveles que cruzan mecánicas de los otros mundos.'],
     ['nuevo', 'Mundo 13: "El último tramo". Ocho niveles y el jefe final de la campaña, que ahora tiene 117.'],
