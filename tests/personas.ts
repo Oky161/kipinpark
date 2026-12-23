@@ -1,6 +1,6 @@
 // Personas simuladas para jugar con los bots de la sala: cada nivel, con las formas en que lo encararía alguien.
 // La primera lleva la partida; las demás la acompañan. Reaccionan tarde y cada tanto se quedan quietas.
-import { ACCION, CINTAS, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../game/src/sim/mundo';
+import { ACCION, alcanza, CINTAS, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../game/src/sim/mundo';
 import { Cerebro } from '../game/src/bots/cerebro';
 import { agachate, alPortal, cazar, conducir, hacia, ir, montar, pasar, patear, pulso } from '../game/src/bots/andar';
 import { apuro, queda, resorte } from '../game/src/bots/comun';
@@ -301,7 +301,7 @@ const pisaBichos: Tramo = (m, j, yo, b) => (!m.bichos.length ? null : yo ? detra
 const salvo = (c: number, fin: number, rebota: boolean): Tramo => (m, j, yo) => {
   if (j.x >= fin * T) return null;
   const libre = j.x >= c * T + 1 || !vivos(m).some((q) => q !== j && q.x >= c * T + 1 && q.x < fin * T);
-  return libre && (!yo || j.x >= c * T + 1 || vivos(m).some((q) => q.x > fin * T)) ? brinca(m, j, c, fin, rebota) : pasar(m, j, (c - 3) * T - yo * 20);
+  return libre && (j.x >= c * T + 1 || alcanza(m, j, fin * T)) && (!yo || j.x >= c * T + 1 || vivos(m).some((q) => q.x > fin * T)) ? brinca(m, j, c, fin, rebota) : pasar(m, j, (c - 3) * T - yo * 20);
 };
 /** Sube por los pisos finos, de a una. */
 const trepan: Tramo = (m, j, yo) => {
@@ -355,7 +355,7 @@ export const PERSONAS: Record<string, Record<string, Persona>> = {
   '13-a-oscuras': { 'pisa el botón': camino(para(34 * T, abre)) },
   '14-se-viene-la-niebla': {
     'pisa el primer botón': camino(trepa(18, abre), papel(23 * T + 4, abre), papel(49 * T + 4, (m) => m.botones[2].activo)),
-    'cruza el puente': camino(trepa(18, abre), papel(23 * T + 4, abre), (m, j, yo, b) => (m.botones[2].activo ? null : yo ? detras(m, j, yo, b) : pasar(m, j, m.puentes[0].firme || j.x > 55 * T ? 65 * T + 4 : 52 * T))),
+    'cruza el puente': camino(trepa(18, abre), papel(23 * T + 4, abre), (m, j, yo, b) => (m.botones[2].activo ? null : yo ? detras(m, j, yo, b) : pasar(m, j, m.puentes[0].firme || j.x > 55 * T ? 62 * T + 4 : 52 * T))),
   },
   '16-paso-de-luna': { 'pisa el botón': camino(para(38 * T, abre)) },
   '18-cruce-largo': { 'va adelante': camino(enPlataforma) },

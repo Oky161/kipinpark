@@ -207,6 +207,7 @@ export class Escena extends Phaser.Scene {
     this.juntadas.dibujar(c);
     this.efectos.dibujar(c);
     flecha(c);
+    this.camara.brillar(c, encuadre, this.reloj.frenado ? 0 : this.game.loop.rawDelta);
     this.farol.dibujar(todos, this.personajes.tukis);
     this.niebla.acechar(c);
     this.oscuridad.cubrir(c, c.foco && this.personajes.tukis.get(c.foco.id), this.farol.imagen);

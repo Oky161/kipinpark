@@ -1,7 +1,7 @@
 {
   "nombre": "Cada uno a su puesto",
   "pista": "Por el techo, por el túnel o detrás del escudo: cada camino abre el que sigue. Bajar suelta el imán.",
-  "reglas": {"reaparecer":true},
+  "reglas": {"reaparecer":true,"camara":"grupo"},
   "mapa": [
     "#################################..########################################..############...............",
     "#################################..########################################..############...............",

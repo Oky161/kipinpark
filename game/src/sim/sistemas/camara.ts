@@ -1,5 +1,6 @@
-// La cámara que avanza sola (regla `camara: { avance }`). Las otras las resuelve el dibujo.
-import { ANCHO_VISTA, CAMARA_ESPERA, PRISA, T } from '../constantes';
+// Lo que la cámara le hace al juego: la que avanza sola (regla `camara: { avance }`) y el borde que mantiene junto al grupo, que es lo normal.
+// Lo demás lo resuelve el dibujo.
+import { ANCHO_VISTA, CAMARA_ESPERA, JUNTOS, PRISA, T } from '../constantes';
 import { toca } from '../geometria';
 import { moverX } from './movimiento';
 import type { Mundo } from '../mundo';
@@ -41,4 +42,39 @@ function correr(w: Mundo, j: Jugador): boolean {
 export function enCuadro(w: Mundo, j: Jugador, s: number): boolean {
   const c = w.camara();
   return c < 0 || (s < 0 ? j.x - 1 >= c : j.x + j.w < c + ANCHO_VISTA);
+}
+
+/** Los que estiran al grupo. Ni en el portal, ni esperando reaparecer, ni guardado por otro; los del vehículo cuentan donde va. */
+const estira = (j: Jugador): boolean => !j.dentro && !j.muerto && !j.en;
+
+/** ¿Puede `j` moverse un píxel hacia `s` sin que el grupo se estire más de lo que entra en la pantalla? Acercarse se puede siempre.
+ * Sale solo de dónde está cada uno, no de lo que muestra cada pantalla. */
+export function cabe(w: Mundo, j: Jugador, s: number): boolean {
+  if (!w.junto || w.tiron.cede || !estira(j)) return true;
+  const largo = JUNTOS.largo + (j.piso ? 0 : JUNTOS.salto);
+  return w.jugadores.every((q) => q === j || !estira(q) || (s > 0 ? j.x + 1 + j.w - q.x : q.x + q.w - j.x + 1) <= largo);
+}
+/** ¿Llega caminando o saltando hasta `x`, a la derecha, con los demás donde están ahora? Es para los bots: que no los frene en medio de un salto.
+ * No cuenta que el borde haya aflojado: puede volver a frenar a mitad de camino. */
+export const alcanza = (w: Mundo, j: Jugador, x: number): boolean =>
+  !w.junto || w.jugadores.every((q) => q === j || !estira(q) || x + j.w - q.x <= JUNTOS.largo + JUNTOS.salto);
+/** Lo mismo que `cabe`, para quien camina: si no lo deja, se anota de qué lado. */
+export function juntos(w: Mundo, j: Jugador, s: number): boolean {
+  const deja = cabe(w, j, s);
+  if (!deja) w.borde |= s > 0 ? 2 : 1;
+  return deja;
+}
+
+/** Afloja el borde si alguien tira un buen rato y la otra punta no se acerca: está ausente, o encerrada y la salida la abren los de adelante. */
+export function aflojar(w: Mundo): void {
+  const lado = w.borde, c = w.tiron;
+  w.borde = 0;
+  if (!w.junto) return;
+  const js = w.jugadores.filter(estira), x1 = Math.min(...js.map((j) => j.x)), x2 = Math.max(...js.map((j) => j.x + j.w));
+  if (c.cede) { if (!(x2 - x1 > JUNTOS.largo - 3 * T)) Object.assign(c, { t: 0, cede: false }); return; }
+  if (!lado) { c.t = Math.max(0, c.t - 0.25); return; }
+  const lejos = lado & 2 ? x1 : -x2;
+  // Que ande yendo y viniendo no alcanza: tiene que llegar más cerca que antes.
+  if (!c.t || lejos >= c.ancla + T) { c.t = 0; c.ancla = lejos; }
+  c.cede = ++c.t >= JUNTOS.cede;
 }

@@ -1,7 +1,7 @@
 {
   "nombre": "Patear bajo tiros",
   "pista": "El escudo frena los tiros. La diana se abre mientras alguien cubre al pie: los demás llegan de cabeza.",
-  "reglas": {"pelotas": "mitad", "reaparecer": true},
+  "reglas": {"pelotas": "mitad", "reaparecer": true, "camara": "grupo"},
   "mapa": [
     "..........................................................###...............",
     ".........................................................g###...............",

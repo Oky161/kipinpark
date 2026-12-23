@@ -1,7 +1,7 @@
 {
   "nombre": "Aleteo",
   "pista": "Cada toque de saltar es un aleteo, también en el aire.",
-  "reglas": {"vuelo": true, "gravedad": 0.45, "reaparecer": true},
+  "reglas": {"vuelo": true, "gravedad": 0.45, "reaparecer": true, "camara": "grupo"},
   "mapa": [
     "................##.....##...................##.....##....................##.....................",
     "................##.....##...................##.....##....................##.....................",

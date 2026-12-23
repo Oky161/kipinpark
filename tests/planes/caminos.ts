@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Caminos".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, cazar, Etapa, fin, hacia, ir, llegar, lugar, pasar, Planes, pulso, sostener, ventilador } from '../bots';
+import { acompanan, avanzar, Bot, cazar, Etapa, fin, hacia, ir, llegar, lugar, pasar, Planes, pulso, sostener, ventilador } from '../bots';
 
 /** Nivel 18: sube a la plataforma cuando está de este lado y baja cuando llega al otro. */
 const cruzar: Bot = (m, j) => {
@@ -105,9 +105,9 @@ const planes: Planes = {
     hasta: (m) => m.botones[1].activo },
     { bot: (m, j) => sostener(m, j, 22 * T + 2), hasta: (m) => m.jugadores.every((j) => j.x + j.w > 16 * T) }, fin],
   // Se puede morir en el camino.
-  '17-puntos-de-control': [
+  '17-puntos-de-control': acompanan([
     { bot: (m, j, i) => (!m.bichos.length ? llegar(m, j, lugar(52, i)) : i < m.jugadores.length - 1 ? 0 : j.x > 34 * T ? cazar(m, j) : ir(m, j, 1)),
-      hasta: (m) => m.compuertas[0].abierta }, fin],
+      hasta: (m) => m.compuertas[0].abierta }, fin]),
   // Uno sostiene el puente, otro cruza y lo deja puesto.
   '09-contra-la-corriente': [
     { bot: deAUnoEnPozos((m, j, i) => pasar(m, j, i ? lugar(29, i - 1) : 28 * T + 4)), hasta: (m) => m.jugadores.every((j) => j.x > 24 * T) && Math.abs(m.jugadores[0].x - 28 * T - 4) < 3 },
@@ -146,7 +146,7 @@ const planes: Planes = {
       return j.x < 27 * T ? brincar(m, j) : hacia(j, x);
     }, hasta: (m) => m.jugadores.every((j) => j.x > 27 * T) },
     { bot: (m, j, i) => {
-      if (!i) return pasar(m, j, 29 * T + 4);
+      if (!i) return pasar(m, j, 31 * T + 10);
       if (j.x < 41 * T) return apretado(m, 'b') ? DER | pulso(m, SALTAR) : 0;
       return enIsla(m, j);
     }, hasta: (m) => m.jugadores.slice(1).every((j) => j.piso && j.x >= 41 * T && !enIsla(m, j)) },
@@ -156,7 +156,7 @@ const planes: Planes = {
     }, hasta: (m) => m.jugadores[0].piso && m.jugadores[0].x >= 41 * T + 2 },
     { bot: (m, j) => {
       const [punta] = [...m.jugadores].sort((a, b) => b.x - a.x);
-      if (j === punta) return j.x >= 60 * T ? hacia(j, 64 * T + 4) : !j.piso ? DER : j.x < 849 ? brincar(m, j) : apretado(m, 'c') ? DER | pulso(m, SALTAR) : 0;
+      if (j === punta) return j.x >= 60 * T ? hacia(j, 63 * T - 4) : !j.piso ? DER : j.x < 849 ? brincar(m, j) : apretado(m, 'c') ? DER | pulso(m, SALTAR) : 0;
       return j !== [...m.jugadores].filter((q) => q !== punta).sort((p, q) => Math.abs(p.x - 771) - Math.abs(q.x - 771))[0] ? 0 : j.x < 47 * T - 4 ? brincar(m, j) : asomar(m, j, 771, 1, punta.piso && punta.x >= 848);
     }, hasta: (m) => m.botones.some((b) => b.fijo && b.activo) },
     { bot: (m, j, i) => (m.abierto || j.x > 53 * T ? avanzar(m, j, i) : brincar(m, j)), hasta: fin.hasta }],

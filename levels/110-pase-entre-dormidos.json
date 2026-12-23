@@ -1,7 +1,7 @@
 {
   "nombre": "Pase entre dormidos",
   "pista": "La mitad duerme, pero la pelota no. Patéenla justo antes del cambio, para que la reciban los que se despiertan.",
-  "reglas": {"turnos":{"de":"mitad","segundos":6},"reaparecer":true},
+  "reglas": {"turnos":{"de":"mitad","segundos":6},"reaparecer":true,"camara":"grupo"},
   "mapa": [
     "..................................U.......................V............................................W............",
     "..................................U.......................V............................................W............",

@@ -18,9 +18,9 @@ prueba('en Con cuidado hay margen para saltar bien', () => {
   const nivel = niveles.find((n) => n.id.startsWith('56'))!;
   // Saltando siempre a la misma distancia, de cuántas maneras se pasa entero.
   const sirven = [2, 4, 6, 8, 10, 12, 14].filter((antes) => {
-    const m = new Mundo(nivel, [1, 2]);
-    correr(m, 1500, (_m, j, i) => (i ? saltaCalaveras(m, j, antes) : 0));
-    return m.jugadores[1].dentro;
+    const m = new Mundo(nivel, [1]);
+    correr(m, 1500, (_m, j) => saltaCalaveras(m, j, antes));
+    return m.jugadores[0].dentro;
   });
   assert(sirven.length >= 2, `solo sirven ${sirven}`);
   return `(sirve saltar a ${sirven.join(', ')} px)`;

@@ -1,6 +1,7 @@
 {
   "nombre": "Rebotes",
   "pista": "Hay que cruzar saltando sobre los gomosos. Manteniendo saltar se llega más lejos.",
+  "reglas": {"camara": "grupo"},
   "mapa": [
     "................................................................................",
     "................................................................................",

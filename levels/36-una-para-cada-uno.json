@@ -1,7 +1,7 @@
 {
   "nombre": "Una para cada uno",
   "pista": "Hay una pelota por jugador y la diana las pide todas.",
-  "reglas": {"pelotas": "todos", "reaparecer": true},
+  "reglas": {"pelotas": "todos", "reaparecer": true, "camara": "grupo"},
   "mapa": [
     ".................................................D..........................",
     ".................................................D..........................",
