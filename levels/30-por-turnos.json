@@ -2,7 +2,6 @@
   "nombre": "Por turnos",
   "pista": "Se mueve uno por vez. El que duerme pesa y también sirve de escalón.",
   "reglas": {"turnos": {"de": 1, "segundos": 5}, "reaparecer": true},
-  "crece": [{"de": 23, "a": 23, "fila": 9}],
   "mapa": [
     "............D................................",
     "............D................................",

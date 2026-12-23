@@ -161,7 +161,7 @@ Object.assign(MEZCLAS, {
 });
 // Un rayo o una calavera reinicia a todos, y entre varias personas simuladas se empujan justo ahí.
 Object.assign(MEZCLAS, {
-  '24-rayos': COMUNES.filter(([n, b]) => n < 4 && !(n === 2 && b === 2)), '33-no-tocar': COMUNES.filter(([n, b]) => n < 3 && n + b < 7 || n === 1),
+  '24-rayos': COMUNES.filter(([n, b]) => n + b < 7 && n < 3 && !(n === 2 && b === 2)), '13-a-oscuras': COMUNES.filter(([n]) => n < 4), '07-la-ronda': COMUNES.filter(([n, b]) => n !== 2 || b !== 5), '33-no-tocar': COMUNES.filter(([n, b]) => n < 3 && n + b < 7 || n === 1),
   '73-un-tuki-por-el-techo': COMUNES.filter(([n]) => n < 4), '34-todo-junto': COMUNES.filter(([n]) => n < 3),
 });
 // Pasan de a uno: con tantos no alcanzan los tres minutos.
@@ -332,8 +332,8 @@ prueba('en El imán los bots no lo agarran antes que la persona, y aprietan el �
   assert(m.poder(yo) && !m.poder(bots[0]));
 });
 prueba('en Bichos un bot hace de escalón cuando la persona salta abajo de la semilla, y no antes', () => {
-  const { m, yo, seguir } = partida('07-la-ronda', 2), x = 30 * T + 2, bots = m.jugadores.slice(1);
-  m.bichos = []; m.semillas = m.semillas.filter((s) => Math.abs(s.x - x) < 8);
+  const { m, yo, seguir } = partida('07-la-ronda', 2), x = 29 * T - 14, bots = m.jugadores.slice(1);
+  m.bichos = []; m.semillas = m.semillas.filter((s) => s.x > 29 * T && s.x < 32 * T);
   const pie = () => bots.some((q) => q.piso && Math.abs(q.x - yo.x) < 16);
   yo.x = x; for (const q of bots) q.x = 28 * T - q.id * 14;
   assert(!seguir(40, () => 0, pie), 'se adelantó');

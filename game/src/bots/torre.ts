@@ -26,10 +26,14 @@ export const creceEn = (m: Mundo, c: number): boolean => !!m.nivel.crece?.some((
 /** Lo que hay que subir en la columna `c`, parado en `suelo`: cuánto mide, en píxeles, y si por abajo se pasa. `null` si no hay nada. */
 export function muroEn(m: Mundo, c: number, suelo: number): { alto: number; hueca: boolean } | null {
   const en = (z: { x: number; w: number }) => z.x < (c + 1) * T && c * T < z.x + z.w, letra = (y: number) => m.nivel.mapa[Math.floor(y / T)]?.[c] ?? '.';
+  const cosas = [...m.canones, ...m.compuertas.filter((g) => !g.abierta)].filter(en);
   let techo = suelo;
-  for (let y = suelo - 2; y > suelo - 5 * T; y -= T) if (SOLIDOS.includes(letra(y)) || (letra(y) === '-' && creceEn(m, c))) techo = Math.floor(y / T) * T;
-  for (const g of m.canones) if (en(g) && g.y < suelo && g.y > suelo - 5 * T) techo = Math.min(techo, g.y);
-  for (const g of m.compuertas) if (!g.abierta && en(g) && g.y < suelo && g.y + g.h >= suelo - T) techo = Math.min(techo, g.y);
+  // Lo primero que haya desde el piso; si más arriba hay un hueco, por ahí se pasa.
+  for (let y = suelo - 2; y > suelo - 5 * T; y -= T) {
+    if (SOLIDOS.includes(letra(y)) || (letra(y) === '-' && creceEn(m, c))) techo = Math.floor(y / T) * T;
+    else if (cosas.some((g) => g.y <= y && y < g.y + g.h)) techo = Math.min(...cosas.filter((g) => g.y <= y && y < g.y + g.h).map((g) => g.y));
+    else if (techo < suelo) break;
+  }
   if (techo === suelo) return null;
   // Debajo de una plataforma flotante se puede pasar: también sirve quien quedó del otro lado.
   const hueca = !SOLIDOS.includes(letra(suelo - 2)) && !m.canones.some((g) => en(g) && g.y + g.h >= suelo) && !m.compuertas.some((g) => !g.abierta && en(g));
@@ -67,9 +71,12 @@ export function torre(m: Mundo, j: Jugador, e: Equipo, x: number, alto: number, 
   if (!mio) return null;
   const [c, k] = mio, en = x - c * (ANCHO + 1), izq = x - Math.max(...puestos.map((p) => p[0])) * (ANCHO + 1);
   if (!k) return e.sobre(m, j) ? e.despejar(m, j) : Math.abs(j.x - en) < (lleva(m, j) ? 5 : 4) ? 0 : e.pasar(m, j, en);
-  const orden = puestos.findIndex((p) => p[0] === c && p[1] === k), listos = !baja && puestos.slice(0, orden).every((p) => ocupa(m, x, suelo, p, m.jugadores));
-  if (listos || (pies(j) < suelo && j.x > izq - ANCHO)) {
+  // Uno quedó del otro lado: primero vuelve. Con dos de alto ya no podría pasar.
+  const falta = fila.some((q) => q !== j && q.x > x + 6 && pies(q) > suelo - alto);
+  const orden = puestos.findIndex((p) => p[0] === c && p[1] === k), listos = !baja && !falta && puestos.slice(0, orden).every((p) => ocupa(m, x, suelo, p, m.jugadores));
+  if (listos || (pies(j) < suelo && j.x > izq - ANCHO && !falta)) {
     const meta = suelo - k * ALTO;
+    e.subiendo(j);
     if (pies(j) <= meta) return hacia(j, en);
     if (pies(j) < suelo || listos) return trepar(m, j, x, suelo, alto, (w, q, a) => e.pasar(w, q, a));
   }
@@ -87,5 +94,6 @@ export function trepar(m: Mundo, j: Jugador, x: number, suelo: number, alto: num
   if (pies(j) >= suelo && j.piso) return izq - j.x > 26 ? pasa(m, j, izq) : j.x > izq - 6 ? pasa(m, j, izq - 14) : DER | pulso(m, SALTAR);
   // Una plataforma fina se atraviesa de costado: contra ella salta derecho y avanza recién arriba. Si la pasó de largo, vuelve.
   if (j.x > x + 8 && pies(j) > suelo - alto) return IZQ;
-  return (j.x < x || pies(j) <= suelo - alto ? DER : 0) | (j.piso ? pulso(m, SALTAR) : 0);
+  const c = Math.floor((x + ANCHO + 4) / T), fina = m.nivel.mapa.some((f) => f[c] === '-');
+  return (!fina || j.x < x || pies(j) <= suelo - alto ? DER : 0) | (j.piso ? pulso(m, SALTAR) : 0);
 }

@@ -66,17 +66,8 @@ const planes: Planes = {
       return Math.abs(j.x - x) < 3 ? pulso(m, SALTAR) : hacia(j, x);
     }, hasta: (m) => !m.grietas.some((g) => g.y === 10 * T) },
     { bot: (m, j, i) => pasar(m, j, lugar(24, i)), hasta: (m) => m.compuertas[0].abierta },
-    { bot: (m, j, i) => { // el del casco rompe la ventana desde los hombros de otro
-      const n = m.jugadores.length, abajo = m.jugadores[n - 2];
-      if (i === n - 2) return pasar(m, j, 42 * T - 13);
-      if (i < n - 2) return j.x > 37 * T ? pasar(m, j, 36.5 * T) : filaEn(m, j, i, 38 * T);
-      if (j.x > 41.6 * T && j.y < 8 * T + 2) return DER;
-      if (j.x > 43 * T) return hacia(j, 48 * T + 8);
-      if (j.y + j.h <= 8 * T + 2) return DER;
-      if (encima(j, abajo) || (!j.piso && j.x > 40.5 * T && j.y + j.h < abajo.y)) return j.y + j.h <= abajo.y - 18 ? DER : j.piso ? pulso(m, SALTAR)
-        : hacia(j, 42 * T - 13);
-      return Math.abs(abajo.x - (42 * T - 13)) < 2 && abajo.piso ? montar(m, j, abajo) : j.x < 36 * T ? ir(m, j, 1) : 0;
-    }, hasta: (m) => m.compuertas[1].abierta }, fin],
+    // El del casco rompe la ventana desde los hombros de otro.
+    escalar(42, (m) => m.compuertas[1].abierta, { meta: 48 * T + 8, quien: (m) => m.jugadores[m.jugadores.length - 1], espera: 3, lejos: true }), fin],
   '48-todos-al-carro': [
     { bot: manejar([borde(32), [52 * T - 48 - 50, 52 * T - 48 - 36], borde(70)]), hasta: (m) => m.vehiculo!.x === 81 * T && !m.vehiculo!.vx },
     { bot: bajen, hasta: (m) => m.fase === 'victoria' }],

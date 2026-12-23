@@ -274,6 +274,8 @@ export class Equipo {
     for (let d = 2; d < 14 * T; d += 2) for (const s of [...lados]) if (!this.suelo(m, j.x + s * d) || caja(j.x + s * d)) lados.delete(s); else if (libre(j.x + s * d)) return elige(s);
     return elige((j.x < q.x) !== caja(j.x + (j.x < q.x ? -14 : 14)) ? -1 : 1);
   }
+  /** Está parado sobre otro a propósito: ya no se baja. */
+  subiendo(j: Jugador): void { this.baja.delete(j.id); }
   /** Eligió un lado para bajarse hace poco: sigue con eso. */
   seBaja(m: Mundo, j: Jugador): boolean { const b = this.baja.get(j.id); return !!b && j.piso && m.tick - b.desde <= BAJA; }
   /** Ya dejó a quien pisaba: sigue para el mismo lado hasta tocar el piso. Si no, acompañar lo devolvería arriba, y así sin fin. */

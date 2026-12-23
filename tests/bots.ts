@@ -86,8 +86,8 @@ export const nada: Bot = () => 0;
 interface Obra { e: Equipo; tick: number; firme: number; sube: number; alto: number; suelo: number }
 const obras = new WeakMap<Mundo, Map<number, Obra>>();
 /** Se apilan contra lo que hay en la columna `col`, con la altura que tenga, y uno sube, llega a `meta` y ahí espera a que pase `hasta`.
- * `meta` y `piso`, en píxeles y casillas; sin `meta`, la lámpara. `quien`: cuál sube; si no, el de más atrás. */
-export const escalar = (col: number, hasta: Etapa['hasta'], { meta, piso = 10, quien, espera = 5 }: { meta?: number; piso?: number; quien?: (m: Mundo) => Jugador; espera?: number } = {}): Etapa => ({
+ * `meta` y `piso`, en píxeles y casillas; sin `meta`, la lámpara. `quien`: cuál sube; si no, el de más atrás. `espera`: a cuántas casillas, o donde esté si está más atrás; con `lejos`, se acerca. `junta`: arriba salta, para agarrar lo que flota. */
+export const escalar = (col: number, hasta: Etapa['hasta'], { meta, piso = 10, quien, espera = 5, lejos = false, junta = meta === undefined }: { meta?: number; piso?: number; quien?: (m: Mundo) => Jugador; espera?: number; lejos?: boolean; junta?: boolean } = {}): Etapa => ({
   bot: (m, j) => {
     const van = obras.get(m) ?? new Map<number, Obra>(), suelo = piso * T;
     obras.set(m, van);
@@ -100,7 +100,7 @@ export const escalar = (col: number, hasta: Etapa['hasta'], { meta, piso = 10, q
     if (j.dentro) return 0;
     if (j.id !== o.sube) return o.e.bajando(m, j) ?? torre(m, j, o.e, x, o.alto, o.e.suyos(m).sort((p, q) => q.x - p.x || p.id - q.id), suelo) ?? (j.piso && o.e.sobre(m, j) ? o.e.despejar(m, j) : 0);
     const llego = j.y + j.h <= suelo - o.alto && j.x + j.w > col * T, va = (meta ?? m.farol.x - 2);
-    if (llego || j.x > col * T + 2) return Math.abs(j.x - va) < 10 ? hacia(j, va) | (meta === undefined ? pulso(m, SALTAR) : 0) : ir(m, j, j.x < va ? 1 : -1);
+    if (llego || j.x > col * T + 2) return Math.abs(j.x - va) < 10 ? hacia(j, va) | (junta ? pulso(m, SALTAR) : 0) : ir(m, j, j.x < va ? 1 : -1);
     if (o.firme > 20 || j.y + j.h < suelo) return trepar(m, j, x, suelo, o.alto, pasar);
-    return j.x < x - espera * T ? 0 : hacia(j, x - espera * T);
+    return j.x < x - espera * T ? (lejos ? pasar(m, j, x - espera * T) : 0) : hacia(j, x - espera * T);
   }, hasta });

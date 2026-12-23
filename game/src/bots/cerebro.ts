@@ -36,7 +36,7 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '21-cajas-de-colores': comun(),
   '22-ventiladores': comun({ par: { suelta: 1, fija: 0 } }),
   '23-escudo': comun({ antes: detras }),
-  '24-rayos': comun({ antes: puerta(0, 1, 38) }),
+  '24-rayos': comun({ antes: puerta(0, 1, 38), desde: 40 }),
   '26-chicos-y-grandes': comun({ antes: crecer(42, 58) }),
   '27-aleteo': comun({ antes: vuela }),
   '30-por-turnos': comun({ par: { suelta: 0, fija: 1 } }),

@@ -94,7 +94,7 @@ const planes: Planes = {
   // Uno limpia los bichos, dos alcanzan la semilla alta.
   '07-la-ronda': [
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? cazar(m, j) : 0), hasta: (m) => !m.bichos.length },
-    escalar(29, (m) => !m.semillas.some((q) => q.y < 8 * T), { meta: 30 * T + 2 }), fin],
+    escalar(29, (m) => !m.semillas.some((q) => q.y < 8 * T), { meta: 30 * T + 2, junta: true }), fin],
   '20-gomosos-y-erizos': [{ bot: saltarBicho(13, 19, true), hasta: (m) => m.jugadores.every((j) => j.x > 19 * T) },
     { bot: (m, j, i) => (j.x < 28 * T && j.y < 8 * T ? ir(m, j, 1) : saltarBicho(33, 44, false)(m, j, i)),
       hasta: (m) => m.jugadores.every((j) => j.x > 44 * T) }, fin],
@@ -109,9 +109,9 @@ const planes: Planes = {
     hasta: (m) => m.jugadores.slice(1).every((j) => j.x > 42 * T) },
     { bot: rayos((m, j, i) => (i ? (i === 1 ? hacia(j, 42 * T + 6) : 0) : m.jugadores[1].x < 43 * T ? DER : 0)), hasta: (m) => m.jugadores[0].x > 39 * T },
     { bot: rayos((m, j, i) => (j.x < 41 * T + i * 13 ? ir(m, j, 1) : 0)), hasta: (m) => m.jugadores.every((j) => j.x > 40 * T) },
-    escalar(48, (m) => m.farol.de >= 0),
+    escalar(52, (m) => m.farol.de >= 0),
     // De a uno por el último rayo.
-    { bot: rayos((m, j, i) => (j.x > 52 * T && j.x < 58 * T && m.jugadores.some((q) => q !== j && !q.dentro && q.x > j.x && q.x < 59 * T) ? 0 : avanzar(m, j, i))), hasta: fin.hasta }],
+    { bot: rayos((m, j, i) => (j.x > 55 * T && j.x < 58 * T && m.jugadores.some((q) => q !== j && !q.dentro && q.x > j.x && q.x < 59 * T) ? 0 : avanzar(m, j, i))), hasta: fin.hasta }],
   // El que mira se queda atrás.
   '25-no-le-des-la-espalda': (() => {
     const mirar = (b: Bot): Bot => (m, j, i) => {

@@ -45,8 +45,8 @@ interface Pedido { muro: Muro; tick: number }
 const pedidos = new WeakMap<Equipo, Map<number, Pedido>>();
 const abajoDe = (q: Jugador, { x, alto, suelo, hueca }: Muro) => pies(q) > suelo - alto && (hueca ? q.x < x + 6 * T : q.x + q.w <= x + 2) && q.x > x - 9 * T;
 
-/** Lo que hace un bot si alguna persona está con un muro; `null` si no le toca. */
-export function hombro(m: Mundo, j: Jugador, e: Equipo): number | null {
+/** Lo que hace un bot si alguna persona está con un muro; `null` si no le toca. `desde`: de dónde no vuelven los que esperan. */
+export function hombro(m: Mundo, j: Jugador, e: Equipo, desde = 0): number | null {
   const gente = e.gente(m).filter((g) => g.s > 0), suyos = pedidos.get(e) ?? new Map<number, Pedido>();
   pedidos.set(e, suyos);
   const premio = buscar(m, j, e);
@@ -56,19 +56,21 @@ export function hombro(m: Mundo, j: Jugador, e: Equipo): number | null {
     if (muro && abajoDe(g, muro) && e.salto(g) < INTENTA) suyos.set(g.id, { muro, tick: Math.max(m.tick - e.salto(g), era?.muro.x === muro.x ? era.tick : 0) });
     else if (era && (m.tick - era.tick > (era.muro.varios ? PACIENCIA * (m.reglas.turnos ? 3 : 1) : INTENTA) || !abajoDe(g, era.muro) || muroEn(m, era.muro.x / T, era.muro.suelo)?.alto !== era.muro.alto)) suyos.delete(g.id);
   }
+  // La que se quedó quieta en un puesto ya no pide subir: es parte de la escalera.
+  for (const g of gente) { const p = suyos.get(g.id); if (p?.muro.varios && e.quieto(g) > 20 && g.x > p.muro.x - 3.5 * g.w && pies(g) > p.muro.suelo - p.muro.alto) suyos.delete(g.id); }
   for (const g of gente) {
     const visto = pared(m, g, sueloDe(m, e, g)), contra = visto ? visto.x - g.x - g.w : 99;
     const libre = !gente.some((q) => q !== g && e.sobre(m, q) === g);
     // Se ofrece de escalón, y nadie más quiere subir.
     if (visto && g.piso && contra <= 3 && e.quieto(g) > OFRECE && e.salto(g) > 90) {
       if ((!libre && !visto.varios) || [...suyos].some(([id, p]) => id !== g.id && p.muro.x === visto.x)) continue;
-      const va = sube(m, j, e, visto, g);
+      const va = sube(m, j, e, visto, g, desde);
       if (va !== null) return va;
       continue;
     }
     const p = suyos.get(g.id);
     if (!p || (p.muro.varios ? !libre : visto?.x !== p.muro.x)) continue;
-    const va = arma(m, j, e, p.muro, g);
+    const va = arma(m, j, e, p.muro, g, desde);
     if (va !== null) return va;
   }
   return null;
@@ -76,7 +78,7 @@ export function hombro(m: Mundo, j: Jugador, e: Equipo): number | null {
 const filaDe = (m: Mundo, e: Equipo, { x, hueca }: Muro) => e.suyos(m).filter((q) => hueca || q.x <= x).sort((a, b) => Math.abs(x - a.x) - Math.abs(x - b.x));
 
 /** La persona es el primer escalón: los que hacen falta completan la escalera y sube el que sigue. */
-function sube(m: Mundo, j: Jugador, e: Equipo, muro: Muro, g: Jugador): number | null {
+function sube(m: Mundo, j: Jugador, e: Equipo, muro: Muro, g: Jugador, desde: number): number | null {
   const { x, alto, suelo, varios, hueca } = muro, fila = filaDe(m, e, muro);
   if (j.x > x && pies(j) <= suelo - alto) return null;
   if (varios) {
@@ -88,18 +90,19 @@ function sube(m: Mundo, j: Jugador, e: Equipo, muro: Muro, g: Jugador): number |
   if (varios && quedan.some((q) => q.x < g.x)) quedan.sort((p, q) => +(p.x > g.x) - +(q.x > g.x));
   // Mientras nadie subió, le toca al que está más cerca: si no, el elegido podría quedar atrás de otro.
   if (varios && !quedan.some((q) => q.id === e.tareas.get('sube') && pies(q) < suelo)) e.tareas.delete('sube');
-  if (!e.toma('sube', j, quedan.filter((q) => !lleva(m, q)))) return varios && quedan.includes(j) ? aparte(m, j, e, g.x, alto) : null;
-  if (varios && pies(j) >= suelo && !armada(m, g.x, suelo, alto)) return aparte(m, j, e, g.x, alto);
+  if (!e.toma('sube', j, quedan.filter((q) => !lleva(m, q)))) return varios && quedan.includes(j) ? aparte(m, j, e, g.x, alto, desde) : null;
+  if (varios && pies(j) >= suelo && !armada(m, g.x, suelo, alto)) return aparte(m, j, e, g.x, alto, desde);
+  e.subiendo(j);
   return trepar(m, j, g.x, suelo, alto, (w, q, a) => e.pasar(w, q, a));
 }
 /** Los que no tienen puesto esperan atrás, sin tapar el primer escalón. */
-function aparte(m: Mundo, j: Jugador, e: Equipo, x: number, alto: number): number {
+function aparte(m: Mundo, j: Jugador, e: Equipo, x: number, alto: number, desde: number): number {
   const izq = x - Math.max(...escalera(alto).map(([c]) => c)) * (j.w + 1);
-  return e.seguir(m, j, 0, izq - 3 * T);
+  return e.seguir(m, j, desde, izq - 3 * T);
 }
 
 /** Una persona quiere pasar: le hacen de escalón. */
-function arma(m: Mundo, j: Jugador, e: Equipo, muro: Muro, g: Jugador): number | null {
+function arma(m: Mundo, j: Jugador, e: Equipo, muro: Muro, g: Jugador, desde: number): number | null {
   const { x, alto, suelo } = muro, fila = filaDe(m, e, muro), clave = `pie${x}`, { varios } = muro;
   if (!varios && escalera(alto).length !== 1) return null;
   const caja = m.bloques.find((b) => b.y === suelo && b.x < x && b.x + b.w > x - 5 * T);
@@ -119,7 +122,7 @@ function arma(m: Mundo, j: Jugador, e: Equipo, muro: Muro, g: Jugador): number |
   if (e.tareas.get('torre0-0') === j.id && e.sobre(m, j) && caja && !e.sobre(m, j)!.piso) return 0;
   // Con ella entre la pared y la escalera no podría subir: hasta que salga, solo se paran los de abajo.
   const va = torre(m, j, e, pie, alto, fila, suelo, varios, varios && pie < x - j.w - 4 && !base);
-  return va ?? (varios && fila.includes(j) && pies(j) > suelo - alto ? aparte(m, j, e, pie, alto) : null);
+  return va ?? (varios && fila.includes(j) && pies(j) > suelo - alto ? aparte(m, j, e, pie, alto, desde) : null);
 }
 
 /** Llegó arriba y ella no: junta la lámpara o la semilla que está ahí. */
