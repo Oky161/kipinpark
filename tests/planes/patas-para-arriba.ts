@@ -1,5 +1,5 @@
 // Planes de bots del mundo "Patas para arriba".
-import { ACCION, DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
 import { avanzar, bajarse, Etapa, fin, hacia, ir, pasar, Planes, pulso } from '../bots';
 
 /** Con la tecla que da vuelta a todos: se juntan en fila hasta `x` y el primero gira al equipo hacia `s`. */
@@ -36,7 +36,7 @@ const planes: Planes = {
     { bot: (m, j) => (m.poder(j) ? hacia(j, 40 * T + 8) : j.x < 30 * T ? DER : 0), hasta: (m) => m.puentes[0].firme },
     { bot: (m, j, i) => (m.poder(j) ? hacia(j, 40 * T + 8) : hacia(j, 52 * T - (m.jugadores.length - 1 - i) * 13)), hasta: (m) => m.botones[2].activo
       && m.jugadores.every((j) => m.poder(j) || j.x > 46 * T - 8) },
-    { bot: (m, j) => (!m.poder(j) ? avanzar(m, j, 0) : j.x > 56 * T ? pulso(m, ENTRAR) : DER), hasta: (m) => !m.jugadores.some((j) => m.poder(j)) }, fin],
+    { bot: (m, j) => (!m.poder(j) ? avanzar(m, j, 0) : j.x > 56 * T ? pulso(m, BAJAR) : DER), hasta: (m) => !m.jugadores.some((j) => m.poder(j)) }, fin],
   '53-unos-arriba-otros-abajo': [
     { bot: (_m, j) => (j.x < 27 * T ? DER : 0), hasta: (m) => m.jugadores.every((j) => j.x > 25 * T && j.piso && j.s > 0) },
     { bot: (m, j, i) => { // el último va por el techo
@@ -59,9 +59,9 @@ const planes: Planes = {
     { bot: (m, j, i) => { // los demás suben por el puente
       if (!m.puentes[0].firme) return j.x < 18 * T && j.x > 11 * T ? IZQ : 0;
       const x = 32 * T - i * 12;
-      if (j.y + j.h <= 8 * T + 1 || j.x > 18 * T) return hacia(j, x) | ((j.x > 15 * T && j.x < 18 * T) || (j.x > 22 * T && j.x < 25 * T)
+      if (j.y + j.h <= 9 * T + 1 || j.x > 18 * T) return hacia(j, x) | ((j.x > 15 * T && j.x < 18 * T) || (j.x > 22 * T && j.x < 25 * T)
         ? pulso(m, SALTAR) : 0);
-      return !j.piso ? 0 : j.x > 12 * T + 3 ? IZQ : j.x > 11.5 * T ? pulso(m, SALTAR) : DER;
+      return !j.piso ? DER : j.x > 12 * T + 3 ? IZQ : DER | (j.x > 11.5 * T ? pulso(m, SALTAR) : 0);
     }, hasta: (m) => m.jugadores.every((j) => j.x > 25 * T && j.piso) },
     { bot: () => DER, hasta: (m) => m.botones[1].activo }, fin],
   '55-todos-de-cabeza': [
@@ -84,7 +84,7 @@ const planes: Planes = {
       return j.s < 0 ? hacia(j, 80 * T + 1, 2) | (Math.abs(j.x - 80 * T - 1) < 8 ? pulso(m, SALTAR) : 0) : m.botones[0].activo && j.x > 100 * T ? DER : m.poder(m.jugadores[n - 1]) ? pasar(m, j, 108 * T - i * 13) : hacia(j, 86 * T - i * 13);
     }, hasta: (m) => m.botones[0].activo && m.jugadores.slice(0, -1).every((j) => j.x > 120 * T) },
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? IZQ : j.x < 125 * T ? DER : 0), hasta: (m) => m.botones[2].activo },
-    { bot: (m, j, i) => (i < m.jugadores.length - 1 ? j.x < 127 * T ? DER : 0 : !m.poder(j) ? DER : j.x > 104 * T ? pulso(m, ENTRAR) : DER),
+    { bot: (m, j, i) => (i < m.jugadores.length - 1 ? j.x < 127 * T ? DER : 0 : !m.poder(j) ? DER : j.x > 104 * T ? pulso(m, BAJAR) : DER),
       hasta: (m) => m.jugadores.every((j) => j.x > 121 * T) }, fin],
   '92-romper-el-techo': ((): Etapa[] => {
     // Con el casco empieza el último; el primero se queda arriba y aprieta los botones, y después lo recibe abajo.
@@ -98,7 +98,7 @@ const planes: Planes = {
         hasta: (m) => casco(m).s < 0 && casco(m).y < 2 * T && casco(m).piso && m.jugadores[0].x > 42 * T },
       { bot: (m, j, i) => (j === casco(m) ? hacia(j, 52 * T + 8) : m.botones[1].activo ? pasar(m, j, i ? 62 * T - i * 13 : 67 * T) : 0),
         hasta: (m) => m.jugadores.slice(0, -1).every((j) => j.x > 56 * T) },
-      { bot: (m, j, i) => (j === casco(m) ? !m.poder(j) ? 0 : Math.abs(j.x - 63.5 * T - 2) > 1 ? hacia(j, 63.5 * T + 2) : pulso(m, ENTRAR) : i ? 0 : casco(m).x > 63 * T ? pasar(m, j, 64 * T) : 0),
+      { bot: (m, j, i) => (j === casco(m) ? !m.poder(j) ? 0 : Math.abs(j.x - 63.5 * T - 2) > 1 ? hacia(j, 63.5 * T + 2) : pulso(m, BAJAR) : i ? 0 : casco(m).x > 63 * T ? pasar(m, j, 64 * T) : 0),
         hasta: (m) => m.poder(m.jugadores[0]) === 'romper' },
       { bot: (_m, _j, i) => (i ? 0 : DER), hasta: (m) => m.botones[3].activo },
       { bot: (m, j, i) => (!i ? gira(m, j, 78 * T, -1) || (j.x < 79 * T ? 0 : hacia(j, 86.5 * T + 2)) : 0), hasta: (m) => m.jugadores[0].s < 0 },

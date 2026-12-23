@@ -59,9 +59,9 @@ Los límites salen de lo que tardan los bots con 2, 3, 5 y 8 jugadores, en `leve
 
 | | Veces el bot | En un jefe | Al menos, sobre el bot |
 |---|---|---|---|
-| Oro | 1,4 | 1,6 | 5 s |
-| Plata | 2 | 2,3 | 12 s |
-| Bronce | 3 | 3,5 | 25 s |
+| Oro | 1,3 | 1,45 | 3 s |
+| Plata | 1,75 | 2 | 8 s |
+| Bronce | 2,5 | 2,9 | 18 s |
 
 Se redondea para arriba, a segundos enteros. Más lento que el bronce, no hay medalla. Se guardan la mejor medalla y el mejor tiempo: la medalla no se pierde si después cambia el límite.
 
@@ -77,7 +77,7 @@ Cada nivel tiene en `tiempos.json` su `bot` y, si hace falta:
 
 En los niveles de encastrar, el tiempo del bot es la mediana de las partidas que gana, entre 21.
 
-"El Muro" lleva `mano`: con 8 el bot tuvo suerte y tardó 20 segundos, contra 59 con 5. "Patear bajo tiros", también: tardó 26 con 3 y 96 con 5, y es suerte: va 34,7 con 2 y 3, y 68,5 con 5 y 8. El bot tiene que seguir sacando oro: lo revisa una prueba.
+Llevan `mano` los niveles donde el tiempo del bot es cuestión de suerte: los jefes "El Muro", "Doble Cara" y "El Tragón", "Patear bajo tiros", "Cargar al dormido" y "Pase entre dormidos". En "El Muro", por ejemplo, tarda 169 segundos con 2 y 43 con 5. En los demás niveles el bot tiene que sacar oro, y en estos, alguna medalla: lo revisa una prueba.
 
 ## Medir los tiempos
 

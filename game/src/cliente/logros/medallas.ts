@@ -4,7 +4,7 @@ import type { Nivel, Tiempos } from '../../sim/mundo';
 export type Medalla = 1 | 2 | 3;
 export const NOMBRES = ['', 'Bronce', 'Plata', 'Oro'];
 /** Cuántas veces el tiempo del bot, y al menos cuántos segundos más. De bronce a oro. */
-const FACTOR = [3, 2, 1.4], FACTOR_JEFE = [3.5, 2.3, 1.6], MARGEN = [25, 12, 5];
+const FACTOR = [2.5, 1.75, 1.3], FACTOR_JEFE = [2.9, 2, 1.45], MARGEN = [18, 8, 3];
 /** Con cuántos juegan los bots. */
 export const CANTIDADES = [2, 3, 5, 8];
 
@@ -19,7 +19,7 @@ export function limites(t: Tiempos, n: number): number[] {
   const medidos = t.mano ?? t.bot, bot = t.unico ? Math.max(...medidos) : para(medidos, n);
   // Lo que marca el ritmo del nivel no se puede apurar: los multiplicadores van solo sobre lo demás.
   const fijo = Math.min(bot, t.minimo ? (t.unico ? Math.max(...t.minimo) : para(t.minimo, n)) : 0);
-  // El redondeo previo saca la basura de los decimales: 10 x 1,4 es 14 y no 15.
+  // El redondeo previo saca la basura de los decimales: 10 x 1,3 es 13 y no 14.
   const arriba = (s: number) => Math.ceil(Math.round(s * 1000) / 1000);
   const [bronce, plata, oro] = (t.jefe ? FACTOR_JEFE : FACTOR).map((k, i) => arriba(Math.max(fijo + (bot - fijo) * k, bot + MARGEN[i])));
   const { tope } = t;

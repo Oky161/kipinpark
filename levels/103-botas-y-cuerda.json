@@ -1,6 +1,6 @@
 {
   "nombre": "Botas y cuerda",
-  "pista": "El de las botas cruza primero y, caminando, sube a los que cuelgan. Interactuar las deja en el piso para otro.",
+  "pista": "El de las botas cruza primero y, caminando, sube a los que cuelgan. Bajar las deja en el piso para otro.",
   "reglas": {"cuerda":6},
   "mapa": [
     ".............................................................................................D.........",

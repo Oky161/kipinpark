@@ -25,13 +25,13 @@
   ],
   "objetos": {
     "a": {"tipo": "boton", "canal": "a", "requiere": "mitad", "modo": "mantener"},
-    "c": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 0.5},
-    "d": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 0.5},
+    "c": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 0.8},
+    "d": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 0.8},
     "W": {"tipo": "viento", "dir": "arriba", "canal": "a"},
     "g": {"tipo": "boton", "canal": "b", "requiere": 1, "modo": "mantener"},
-    "h": {"tipo": "boton", "canal": "b", "requiere": 1, "modo": "tiempo", "segundos": 0.75},
+    "h": {"tipo": "boton", "canal": "b", "requiere": 1, "modo": "tiempo", "segundos": 1.1},
     "Y": {"tipo": "viento", "dir": "arriba", "canal": "b"},
-    "k": {"tipo": "boton", "canal": "c", "requiere": 1, "modo": "tiempo", "segundos": 0.75},
+    "k": {"tipo": "boton", "canal": "c", "requiere": 1, "modo": "tiempo", "segundos": 1.1},
     "q": {"tipo": "boton", "canal": "c", "requiere": 1, "modo": "fijo"},
     "Z": {"tipo": "viento", "dir": "arriba", "canal": "c"}
   }

@@ -58,11 +58,13 @@ function usoDeAccion({ reglas }: Nivel): string {
   const gira = reglas?.girar === 'todos' ? 'dar vuelta a todos' : reglas?.girar ? 'darse vuelta' : '';
   return !reglas?.mano ? gira : gira ? `agarrar, lanzar o ${gira}` : 'agarrar y lanzar';
 }
+/** En la pausa. En el juego lo dicen el tallo y, la primera vez de cada mundo, un cartel. */
 function explicarAccion(): void {
   const n = jugando(), uso = n ? usoDeAccion(n) : '', baja = !!n?.mapa.some((f) => f.includes('-'));
-  const textos = [...(uso ? [`${nombreTecla('accion')}: ${uso}`] : []), ...(baja ? [`${nombreTecla('bajar')}: bajar`] : [])];
+  const vuela = n?.reglas?.vuelo, suelta = n?.reglas?.mano;
+  const textos = [...(vuela ? [`${nombreTecla('saltar')}: aletear, también en el aire`] : []), ...(uso ? [`${nombreTecla('accion')}: ${uso}`] : []), ...(baja || suelta ? [`${nombreTecla('bajar')}: ${[baja && 'bajar', suelta && 'soltarse'].filter(Boolean).join(' o ')}`] : [])];
   $('accion').hidden = !textos.length;
-  $('accion').textContent = textos.join(' · ');
+  $('accion').textContent = textos.join('\n');
 }
 
 /** Cuánto queda el cartel de la fase nueva, en pasos. */

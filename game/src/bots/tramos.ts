@@ -2,9 +2,9 @@
 // Ninguna empieza sin una persona: ella elige de qué lado va, o arranca primero.
 import type { Jugador, Mundo } from '../sim/mundo';
 import type { Bicho, Pelota } from '../sim/tipos';
-import { cazar, hacia, pasar, patear, pulso } from './andar';
+import { cazar, conducir, hacia, pasar, patear, pulso } from './andar';
 import { enFila, huecos, pies, pisa, previa, Propio, salta } from './comun';
-import { DER, ENTRAR, IZQ, SALTAR, T, vivo } from './equipo';
+import { DER, BAJAR, IZQ, SALTAR, T, vivo } from './equipo';
 
 type Tramo = NonNullable<Propio['antes']>;
 /** El primero de estos tramos al que le toque. */
@@ -56,7 +56,7 @@ export const corre = (desde: number, hasta: number, piso: number): Tramo => (m, 
 export const puerta = (aca: number, alla: number, pared: number, borde = false, firme = false): Tramo => (m, j, e) => {
   const a = m.botones[aca], b = m.botones[alla], x = pared * T, vivos = m.jugadores.filter(vivo), gente = e.gente(m);
   // Un rayo quema mientras no se lo pasa del todo.
-  const fin = Math.max(0, ...m.rayos.filter((r) => r.canal && r.x >= x).map((r) => r.x + r.w)), pasado = fin ? fin + 2 : x - 4, entra = fin ? fin + 6 : x + 2;
+  const fin = Math.max(m.camara() >= 0 ? x + T : 0, ...m.rayos.filter((r) => r.canal && r.x >= x).map((r) => r.x + r.w)), pasado = fin ? fin + 2 : x - 4, entra = fin ? fin + 6 : x + 2;
   if (borde && !vivos.some((q) => q.x < pasado)) {
     if (!j.piso || j.x > b.x + b.w + 4) return null;
     const fila = e.suyos(m).filter((q) => q.x < b.x + b.w + 4).sort((p, q) => q.x - p.x || p.id - q.id);
@@ -66,12 +66,12 @@ export const puerta = (aca: number, alla: number, pared: number, borde = false, 
   if (!vivos.some((q) => q.x < pasado)) return !m.abierto && j.piso && j.x < b.x + b.w + 4 && !e.sobre(m, j) && !gente.some((q) => q.x > b.x + b.w + T) ? (j.x < entra ? DER : 0) : null;
   if (j.x >= x - 4) {
     const pasaron = e.suyos(m).filter((q) => q.x >= x).sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x));
-    if (!gente.some((q) => pisa(q, b)) && e.toma('alla', j, pasaron)) return e.pasar(m, j, b.x + 4);
+    if (gente.some((q) => pisa(q, b))) e.tareas.delete('alla'); else if (e.toma('alla', j, pasaron)) return e.pasar(m, j, b.x + 4);
     if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
     // Los demás se aprietan de los dos lados del botón, para que entren todos.
     const otros = pasaron.filter((q) => q.id !== e.tareas.get('alla')).sort((p, q) => q.x - p.x || p.id - q.id), k = otros.indexOf(j);
     // Cuenta también a los que faltan pasar, que si no se traban en la abertura.
-    const antes = huecos(entra, b.x - 14, j.w, gente.filter((q) => q.x > x).map((q) => q.x)), sobran = borde ? 1 : Math.max(1, e.suyos(m).length - antes.length);
+    const antes = huecos(entra, b.x - 14, j.w, gente.filter((q) => q.x > x).map((q) => q.x)), sobran = borde ? 0 : Math.max(1, e.suyos(m).length - antes.length);
     const lugar = [...huecos(b.x + b.w + 2, b.x + b.w + 2 + (sobran - 1) * 13, j.w, []), ...antes][k] ?? entra;
     // Al que ya está apretando se lo pasa por encima: no se va a correr.
     return !borde && j.x < b.x && lugar > b.x && !otros.some((q) => q.x > j.x && q.x < b.x) ? e.pasar(m, j, lugar) : enFila(m, j, e, lugar);
@@ -105,7 +105,7 @@ export const muelle = (borde: number, orilla: number): Tramo => (m, j, e) => {
     }
     return e.pasar(m, j, falta.every(viaja) ? alla.x + 4 : alla.x - 16);
   }
-  const sostiene = gente.some((q) => pisa(q, aca)), encara = gente.some((q) => q.x + q.w > fin - 4);
+  const sostiene = gente.some((q) => q.x + q.w > aca.x && q.x < aca.x + aca.w && pies(q) > aca.y - 3 * T), encara = gente.some((q) => q.x + q.w > fin - 4);
   // Esperan arriba, que todavía no avanza. Si sube una persona, uno baja a sostenerle el botón.
   const orden = e.suyos(m).filter((q) => q.x < fin || (quieta && viaja(q))).sort((q, r) => q.x - r.x), quedan = falta.filter((q) => q !== j);
   if (!sostiene && encara && (!viaja(j) || quieta) && e.toma('aca', j, orden) && quedan.length) {
@@ -166,6 +166,8 @@ const suyas = new WeakMap<Jugador, Pelota>();
 /** Hay una pelota por jugador: cuando una persona patea, cada bot se ocupa de una que ella no haya tocado. `pozo`: a dónde hay que tirarlas primero, en casillas. */
 export const cadaUna = (pozo: number): Tramo => (m, j, e) => {
   if (!m.pelotas.length || m.abierto) return null;
+  // Si las personas pararon hace rato, ellos también.
+  if (j.piso && e.gente(m).every((g) => e.quieto(g) > 300)) return e.sobre(m, j) ? e.despejar(m, j) : 0;
   if (!m.pelotas.some((p) => p.toques) || (j.vy > 0 && j.y < 5 * T)) return j.vy > 0 && j.y < 5 * T ? 0 : null;
   const de = (q: Jugador) => { const p = suyas.get(q); return p && m.pelotas.includes(p) ? p : undefined; };
   let q = de(j);
@@ -181,12 +183,33 @@ export const cadaUna = (pozo: number): Tramo => (m, j, e) => {
   const tuya = q;
   if (j.piso && e.gente(m).some((g) => !(e.teclas(g.id) & (DER | IZQ)) && g.x > tuya.x && g.x < pozo * T)) return null;
   // Viene rápido para atrás: espera a que frene, que si no la corre de un lado al otro.
-  if (j.piso && tuya.vx < -0.2) return 0;
+  if (j.piso && tuya.vx < -0.13) return 0;
   const pide = patear(m, j, q, 1), s = pide & DER ? 1 : -1;
   // Si tarda, a veces primero la patea para atrás: si no, puede repetir para siempre la misma patada al pozo.
   if (pide & IZQ && m.tick > 2400 && Math.floor(m.tick / 600) % 2) return IZQ;
   const tapa = m.jugadores.some((p) => p !== j && vivo(p) && (p.x - j.x) * s > 0 && Math.abs(p.x - j.x) < 16 && Math.abs(p.y - j.y) < 12);
   return pide | (pide && tapa && (Math.floor(m.tick / 30) + j.id) % 3 ? pulso(m, SALTAR) : 0);
+};
+
+/** Una pelota que cruza un puente que alguien tiene que sostener. Si la persona lleva la pelota, un bot pisa el botón; si lo pisa ella, un bot la lleva. Entre qué casillas está el puente. */
+export const pase = (desde: number, hasta: number): Tramo => (m, j, e) => {
+  const [p] = m.pelotas, [d] = m.dianas, b = m.botones[0], gente = e.gente(m);
+  if (d.activo || !p) return null;
+  // Se quedó quieta al lado del botón: es para ella, aunque se mueva un poco para acomodarse.
+  const ahi = gente.filter((q) => Math.abs(q.x - b.x - 8) < 2.5 * T && Math.abs(q.x - p.x) > 2.2 * T);
+  if (ahi.some((q) => e.quieto(q) > 15)) e.tareas.set('quiso', m.tick);
+  const sostiene = ahi.length > 0 && m.tick - (e.tareas.get('quiso') ?? -999) < 200, lleva = p.toques > 0 && p.x > b.x + b.w;
+  // Se les fue para atrás: los que quedaron adelante le hacen lugar, que si no la dejan apretada en el medio.
+  const delante = e.suyos(m).filter((q) => q.x > p.x - 4 && q.x < b.x).sort((a, c) => c.x - a.x || a.id - c.id);
+  if (!sostiene && !lleva && p.x < p.x0 - 24) return j.x > hasta * T ? 0 : j.piso && e.sobre(m, j) ? e.despejar(m, j) : delante.includes(j) ? e.pasar(m, j, b.x - 24 - delante.indexOf(j) * 14) : e.seguir(m, j, 0, Math.max(4, p.x - 40), Math.max(4, p.x - 40));
+  if (!sostiene && !lleva) return j.x > hasta * T ? 0 : e.seguir(m, j, 0, p.x0 - 24, Math.min(previa(m), p.x0 - 24));
+  if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
+  const cerca = (x: number) => e.suyos(m).filter((q) => q.x < hasta * T).sort((a, c) => Math.abs(a.x - x) - Math.abs(c.x - x));
+  if (sostiene) { e.tareas.delete('sostiene'); if (e.toma('lleva', j, e.suyos(m).sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x)))) return j.piso && p.x - j.x > 26 ? e.pasar(m, j, p.x - 20) : conducir(m, j, p, 1); }
+  else { e.tareas.delete('lleva'); if (lleva && e.toma('sostiene', j, cerca(b.x))) return e.pasar(m, j, b.x + 8); }
+  // Los demás dejan libre el camino de la pelota: esperan atrás, o ya del otro lado.
+  const fila = e.suyos(m).filter((q) => q !== j && q.x < desde * T && (q.x > j.x || (q.x === j.x && q.id < j.id))).length;
+  return j.x > hasta * T ? 0 : e.pasar(m, j, Math.max(4, Math.min(p.x0, p.x) - 40 - fila * 13));
 };
 
 /** Lo que le quedaba a cada uno, para darse cuenta de que ya agarró su reloj. */
@@ -197,7 +220,7 @@ export const relojes: Tramo = (m, j, e) => {
   const sin = e.suyos(m).filter((q) => !agarro.get(q)!.ya).sort((p, q) => p.id - q.id), k = sin.indexOf(j);
   if (k < 0 || !m.relojes.length) return null;
   const orden = [...m.relojes].sort((p, q) => q.x - p.x), mio = orden[k], primeroX = orden[orden.length - 1].x;
-  if (!mio || j.x < primeroX - 5 * T || (!e.gente(m).some((q) => q.x > primeroX - 5 * T) && j.queda > 15 * 60)) return null;
+  if (!mio || j.x < primeroX - 5 * T || (!e.gente(m).some((q) => q.x > primeroX - 5 * T) && j.queda > 22 * 60)) return null;
   return Math.abs(j.x - mio.x) < 20 && pies(j) > mio.y + 20 ? hacia(j, mio.x) | pulso(m, SALTAR) : e.pasar(m, j, mio.x);
 };
 
@@ -219,7 +242,7 @@ export const iman: Tramo = (m, j, e) => {
   if (m.poder(j) === 'techo') {
     if (!primera.abierta) return hacia(j, m.botones[0].x + 8);
     if (!ultimo.activo) return gente.some((q) => q.x > 22 * T) || m.puentes[0].firme ? hacia(j, sostiene.x + 8) : null;
-    return j.x > 56 * T ? pulso(m, ENTRAR) : DER;
+    return j.x > 56 * T ? pulso(m, BAJAR) : DER;
   }
   if (ultimo.activo && !techo) return null;
   // El imán lo agarra una persona: antes no lo tocan.

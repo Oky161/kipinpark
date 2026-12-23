@@ -12,25 +12,25 @@
     "..........................D...........",
     "......................JJJJD...........",
     "......................JJJJD...........",
-    "......AA....BB..CC....JJJJD...........",
+    "......................JJJJD...........",
     ".q....AA.p..BB..CC....JJJJD...L....G..",
     ">>>>##################<<<<############",
     "######################################"
   ],
   "objetos": {
     "J": {"tipo": "jefe", "aspecto": "rodador", "canal": "a", "muerte": "todo", "puas": true, "fases": [
-      {"golpes": 2, "debil": "pisar", "pide": "resto", "ritmo": 1.5, "patron": [
-        {"tipo": "embiste", "desde": "der", "aviso": 1.6, "vel": 3, "mareo": 4}]},
-      {"golpes": 2, "debil": "pisar", "pide": "resto", "ritmo": 1.5, "patron": [
-        {"tipo": "suelta", "aviso": 1, "en": [6, 9]},
-        {"tipo": "embiste", "desde": "der", "aviso": 1.4, "vel": 3, "mareo": 4},
-        {"tipo": "suelta", "aviso": 1, "en": [16, 19]},
-        {"tipo": "embiste", "desde": "izq", "aviso": 1.4, "vel": 3, "mareo": 4}]},
-      {"golpes": 2, "debil": "pisar", "pide": "resto", "ritmo": 1.2, "patron": [
-        {"tipo": "suelta", "aviso": 1, "en": [6, 9]},
-        {"tipo": "embiste", "desde": "der", "aviso": 1.2, "vel": 4, "mareo": 4},
-        {"tipo": "suelta", "aviso": 1, "en": [15, 18]},
-        {"tipo": "embiste", "desde": "izq", "aviso": 1.2, "vel": 4, "mareo": 4}]}]},
+      {"golpes": 2, "debil": "pisar", "pide": "resto", "ritmo": 2.25, "patron": [
+        {"tipo": "embiste", "desde": "der", "aviso": 2.4, "vel": 2, "mareo": 6}]},
+      {"golpes": 2, "debil": "pisar", "pide": "resto", "ritmo": 2.25, "patron": [
+        {"tipo": "suelta", "aviso": 1.5, "en": [6, 9]},
+        {"tipo": "embiste", "desde": "der", "aviso": 3, "vel": 2, "mareo": 6},
+        {"tipo": "suelta", "aviso": 1.5, "en": [14, 18]},
+        {"tipo": "embiste", "desde": "izq", "aviso": 3, "vel": 2, "mareo": 6}]},
+      {"golpes": 2, "debil": "pisar", "pide": "resto", "ritmo": 1.8, "patron": [
+        {"tipo": "suelta", "aviso": 1.5, "en": [6, 9]},
+        {"tipo": "embiste", "desde": "der", "aviso": 3, "vel": 3, "mareo": 6},
+        {"tipo": "suelta", "aviso": 1.5, "en": [15, 18]},
+        {"tipo": "embiste", "desde": "izq", "aviso": 3, "vel": 3, "mareo": 6}]}]},
     "q": {"tipo": "simbolo", "es": "P", "fases": [1, 2]},
     "p": {"tipo": "simbolo", "es": "P", "fases": [3]},
     "B": {"tipo": "bloque", "empuje": "mitad", "fases": [1, 2]},

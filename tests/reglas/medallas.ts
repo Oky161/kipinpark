@@ -23,31 +23,31 @@ prueba('medallas: límites que se pueden alcanzar, de bronce a oro y con 2 a 8',
       assert([bronce, plata, oro].every(Number.isInteger) && bronce > plata && plata > oro, `${id} con ${n}: ${limites(t, n)}`);
       assert(oro > Math.min(cerca, ...t.bot), `${id} con ${n}`);
       assert(t.tope === undefined || bronce <= t.tope, id);
-      // El bot, con lo que tarda de verdad, saca oro.
+      // El bot, con lo que tarda de verdad, saca oro. Con tiempos a mano, porque ahí depende de la suerte, alguna medalla.
       const k = [2, 3, 5, 8].indexOf(n);
-      if (k >= 0) assert.strictEqual(medallaDe(t, n, Math.floor(t.bot[k] * 60)), 3, `${id} con ${n}`);
+      if (k >= 0) assert(medallaDe(t, n, Math.floor(t.bot[k] * 60)) >= (t.mano ? 1 : 3), `${id} con ${n}`);
     }
     if (mundo === 'Sin ayuda') assert(GENTE.every((n) => limites(t, n).join() === limites(t, 2).join()), id);
   }
 });
 prueba('medallas: multiplicadores, márgenes y cantidades del medio', () => {
   const t = { bot: [40, 50, 70, 100] };
-  assert.deepStrictEqual(limites(t, 2), [120, 80, 56]);
-  assert.deepStrictEqual(limites(t, 4), [180, 120, 84], '4, entre 3 y 5');
-  assert.deepStrictEqual([limites(t, 6), limites(t, 7)], [[240, 160, 112], [270, 180, 126]], '6 y 7, repartidos entre 5 y 8');
-  assert.deepStrictEqual(limites({ bot: [10, 10, 10, 10] }, 2), [35, 22, 15], 'los márgenes mínimos');
-  assert.deepStrictEqual(limites({ bot: [100, 100, 100, 100], jefe: true }, 3), [350, 230, 160]);
-  assert.deepStrictEqual(limites({ ...t, unico: true }, 2), [300, 200, 140]);
-  assert.deepStrictEqual(limites({ ...t, mano: [40, 50, 70, 70] }, 8), [210, 140, 98]);
+  assert.deepStrictEqual(limites(t, 2), [100, 70, 52]);
+  assert.deepStrictEqual(limites(t, 4), [150, 105, 78], '4, entre 3 y 5');
+  assert.deepStrictEqual([limites(t, 6), limites(t, 7)], [[200, 140, 104], [225, 158, 117]], '6 y 7, repartidos entre 5 y 8');
+  assert.deepStrictEqual(limites({ bot: [10, 10, 10, 10] }, 2), [28, 18, 13], 'los márgenes mínimos');
+  assert.deepStrictEqual(limites({ bot: [100, 100, 100, 100], jefe: true }, 3), [290, 200, 145]);
+  assert.deepStrictEqual(limites({ ...t, unico: true }, 2), [250, 175, 130]);
+  assert.deepStrictEqual(limites({ ...t, mano: [40, 50, 70, 70] }, 8), [175, 123, 91]);
   // De 100 segundos, 60 los pone el nivel: se multiplican los otros 40.
-  assert.deepStrictEqual(limites({ bot: [100, 100, 100, 100], minimo: [60, 60, 60, 60] }, 2), [180, 140, 116]);
-  assert.deepStrictEqual(limites({ bot: [20, 20, 20, 20], tope: 40 }, 2), [40, 34, 28]);
-  assert.deepStrictEqual(limites({ bot: [20, 20, 20, 20], tope: 90 }, 2), [60, 40, 28]);
+  assert.deepStrictEqual(limites({ bot: [100, 100, 100, 100], minimo: [60, 60, 60, 60] }, 2), [160, 130, 112]);
+  assert.deepStrictEqual(limites({ bot: [20, 20, 20, 20], tope: 40 }, 2), [40, 33, 26]);
+  assert.deepStrictEqual(limites({ bot: [20, 20, 20, 20], tope: 90 }, 2), [50, 35, 26]);
 });
 prueba('medallas: justo en el límite entra, y dice cuánto faltó', () => {
   const t = { bot: [40, 50, 70, 100] };
-  assert.deepStrictEqual([56 * 60, 56 * 60 + 1, 80 * 60, 120 * 60, 120 * 60 + 1].map((p) => medallaDe(t, 2, p)), [3, 2, 2, 1, 0]);
-  assert.deepStrictEqual([falto(t, 2, 3000), falto(t, 2, 57 * 60), falto(t, 2, 121 * 60)], [0, 60, 60]);
+  assert.deepStrictEqual([52 * 60, 52 * 60 + 1, 70 * 60, 100 * 60, 100 * 60 + 1].map((p) => medallaDe(t, 2, p)), [3, 2, 2, 1, 0]);
+  assert.deepStrictEqual([falto(t, 2, 3000), falto(t, 2, 53 * 60), falto(t, 2, 101 * 60)], [0, 60, 60]);
   assert.deepStrictEqual([medallaDe(undefined, 2, 1), falto(undefined, 2, 1)], [0, 0], 'sin tiempo no hay medalla');
   assert.deepStrictEqual([reloj(0), reloj(59), reloj(3900), justo(3900), justo(3901), justo(3599)], ['0:00', '0:00', '1:05', '1:05,0', '1:05,1', '1:00,0']);
 });

@@ -2,7 +2,7 @@
 import type { Foto } from '../../sim/mundo';
 import { DER, IZQ, SALTAR } from '../../sim/teclas';
 import { ACCIONES } from '../asignacion';
-import { colorNombre, pintarEn, pintarMini, SIGNOS } from './sprites';
+import { colorNombre, mezclar, pintarEn, pintarMini, SIGNOS } from './sprites';
 
 export const ALTO_TECLAS = 32;
 const TINTA = '#1b1730';
@@ -34,10 +34,12 @@ export function pintarTecla(g: CanvasRenderingContext2D, t: Tecla, x: number): v
   const n = t.duenos.length, tramo = (w - 2) / n;
   t.duenos.forEach((d, i) => { const a = Math.round(i * tramo), b = Math.round((i + 1) * tramo); r(colorNombre(d.color), 1 + a, y + 1, b - a, 16 - baja); });
   r(sombra, 3, y + 3, w - 6, 12 - baja); r(tapa, 3, y + 3, w - 6, 10);
+  // Si es de varios, también la tapa se parte: cada uno ve su pedazo.
+  if (n > 1 && !t.estado) t.duenos.forEach((d, i) => { const a = Math.max(3, 1 + Math.round(i * tramo)), b = Math.min(w - 3, 1 + Math.round((i + 1) * tramo)); r(mezclar(colorNombre(d.color), '#ffffff', 0.55), a, y + 3, b - a, 10); });
   pintarEn(g, SIGNOS[t.signo], x + Math.floor((w - 7) / 2), y + 5);
-  // Debajo, la carita de cada uno: si faltan, se apagan los que no aprietan.
+  // Debajo, la carita de cada uno. Mientras alguno aprieta se apagan los que no: así se ve quién la está usando.
   t.duenos.forEach((d, i) => {
-    g.globalAlpha = t.estado === 1 && !d.ya ? 0.35 : 1;
+    g.globalAlpha = t.duenos.some((q) => q.ya) && !d.ya ? 0.35 : 1;
     pintarMini(g, d.color, d.bot, x + Math.round((w - n * 8 + 1) / 2) + i * 8, ALTO_TECLAS - 9);
     g.globalAlpha = 1;
   });

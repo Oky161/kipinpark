@@ -1,7 +1,7 @@
 {
   "nombre": "Filas contra reloj",
-  "pista": "Una pieza por jugador y 90 segundos para completar 6 filas. Conviene repartirse las columnas.",
-  "reglas": {"encastre": {"cada": 1, "meta": 6}, "tiempo": 90},
+  "pista": "Una pieza por jugador y 135 segundos para completar 6 filas. Conviene repartirse las columnas.",
+  "reglas": {"encastre": {"cada": 1, "meta": 6}, "tiempo": 135},
   "mapa": [
     "........................",
     "........................",

@@ -7,6 +7,9 @@ import { salida } from './jefe';
 /** Cuánto mira cómo se abre la salida al vencer a un jefe, en milisegundos. */
 const MIRA = 2200;
 
+/** Cuánto cielo se deja libre arriba para el cartel de las teclas repartidas, que si no tapa el techo. */
+const AIRE = 46;
+
 /** Centro y ancho visible, en píxeles del juego. */
 interface Vista { x: number; y: number; w: number }
 /** Lo que quedó en pantalla, ya sin pasarse del nivel. */
@@ -54,7 +57,8 @@ export class Camara {
     // Sin mostrar lo que hay fuera del nivel; si el nivel es más chico, centrado y apoyado abajo.
     const alto = n.w * VISTA.h / VISTA.w;
     const x = n.w >= w ? w / 2 : Math.max(n.w / 2, Math.min(w - n.w / 2, n.x));
-    const y = alto >= h ? h - alto / 2 : Math.max(alto / 2, Math.min(h - alto / 2, n.y));
+    const aire = f.mandos.length ? AIRE * n.w / VISTA.w : 0;
+    const y = alto - aire >= h ? h - alto / 2 : Math.max(alto / 2 - aire, Math.min(h - alto / 2, n.y));
     this.camara.setZoom(this.camara.width / n.w).centerOn(x, y);
     return { x, y, w: n.w, alto, altoNivel: h };
   }

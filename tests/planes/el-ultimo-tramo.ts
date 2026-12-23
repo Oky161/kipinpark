@@ -1,5 +1,6 @@
 // Planes de bots del mundo "El último tramo".
-import { ACCION, DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
+import { PELOTA } from '../../game/src/sim/constantes';
 import type { Pelota } from '../../game/src/sim/tipos';
 import { avanzar, Bot, Etapa, fin, hacia, ir, pasar, patear, Planes, pulso } from '../bots';
 
@@ -24,7 +25,7 @@ const formar = (x: number, s: 1 | -1): Etapa => ({
 /** Cruzan lanzados de `a` a `b`: el de adelante atrae y lanza a los demás, y a él lo trae uno del otro lado. Del otro lado hacen fila hasta `x`. */
 const lanzados = (a: number, b: number, x: number): Etapa => ({
   bot: (m, j) => {
-    if (j.en) return j.x > b * T - 12 ? pulso(m, ENTRAR) : 0;
+    if (j.en) return j.x > b * T - 12 ? pulso(m, BAJAR) : 0;
     if (j.tiro) return 0;
     const aca = activos(m).filter((q) => q.x < a * T).sort((p, q) => q.x - p.x), alla = activos(m).filter((q) => q.x > b * T - 12).sort((p, q) => p.x - q.x);
     if (j.x > b * T - 12) {
@@ -48,15 +49,15 @@ const ultimo = (m: Mundo) => activos(m).sort((p, q) => p.s - q.s || p.x - q.x)[0
 
 const mitad = (m: Mundo) => Math.ceil(m.jugadores.length / 2);
 /** Con turnos de 4 segundos: si el jugador `i` está despierto y cuántos pasos le quedan. */
-const despierto = (m: Mundo, i: number) => Math.floor(m.tick / 240) % 2 === (i < mitad(m) ? 0 : 1);
-const queda = (m: Mundo) => 240 - m.tick % 240;
+const despierto = (m: Mundo, i: number) => Math.floor(m.tick / 360) % 2 === (i < mitad(m) ? 0 : 1);
+const queda = (m: Mundo) => 360 - m.tick % 360;
 /** Dónde va a estar la pelota cuando baje hasta la cabeza de alguien parado en `piso`. */
 const baja = (m: Mundo, p: Pelota, piso: number) => {
   let { x, y, vx, vy } = p;
   for (let t = 0; t < 150; t++) {
-    vy += 0.2; x += vx; y += vy;
+    vy += PELOTA.cae; x += vx; y += vy;
     if (vy > 0 && y + 10 >= piso - 14 && y + 10 < piso - 6) return { x: x + 5, t };
-    if (y + 10 >= piso && Math.floor((x + 5) / T) >= 0) { if (m.nivel.mapa[piso / T]?.[Math.floor((x + 5) / T)] !== '#') return undefined; y = piso - 10; vy *= -0.55; vx *= 0.9; if (Math.abs(vy) < 1.9) return undefined; }
+    if (y + 10 >= piso && Math.floor((x + 5) / T) >= 0) { if (m.nivel.mapa[piso / T]?.[Math.floor((x + 5) / T)] !== '#') return undefined; y = piso - 10; vy *= -0.55; vx *= 0.9; if (Math.abs(vy) < 1.27) return undefined; }
   }
   return undefined;
 };
@@ -97,7 +98,7 @@ const planes: Planes = {
     { bot: (m, j) => {
       const u = activos(m).find((q) => q.x < 102 * T), trae = activos(m).filter((q) => q !== u).sort((p, q) => p.x - q.x)[0];
       if (!u && !j.en) return j.x < 110 * T ? DER : 0;
-      if (j !== trae || j.en) return j.en ? pulso(m, ENTRAR) : j === u ? 0 : j.x < 112 * T ? DER : 0;
+      if (j !== trae || j.en) return j.en ? pulso(m, BAJAR) : j === u ? 0 : j.x < 112 * T ? DER : 0;
       return j.s > 0 ? hacia(j, 109 * T) || girar(m, j, -1) : j.x > 108 * T + 8 || j.dir > 0 ? IZQ : pulso(m, ACCION);
     }, hasta: (m) => m.jugadores.every((j) => j.x > 107 * T && !j.en && j.piso) },
     { bot: (m, j) => girar(m, j, 1), hasta: (m) => m.jugadores.every((j) => j.s > 0 && j.piso) }, fin,
@@ -119,14 +120,14 @@ const planes: Planes = {
     const enTurno = (b: Bot): Bot => (m, j, i) => {
       if (!despierto(m, i)) return 0;
       const pide = b(m, j, i), s = pide & DER ? 1 : -1, x = s > 0 ? j.x + j.w + 3 : j.x - 4;
-      return j.piso && queda(m) < 50 && pide & (DER | IZQ) && m.nivel.mapa[Math.floor((pies(j) + 2) / T)]?.[Math.floor(x / T)] === '.' ? 0 : pide;
+      return j.piso && queda(m) < 60 && pide & (DER | IZQ) && m.nivel.mapa[Math.floor((pies(j) + 2) / T)]?.[Math.floor(x / T)] === '.' ? 0 : pide;
     };
     const quieta = (p: Pelota) => Math.abs(p.vx) < 0.05 && Math.abs(p.vy) < 0.5;
     /** Sobre el final del turno, y con el otro listo, el primero patea la pelota hacia `s` y se aparta. */
     const patea = (m: Mundo, j: Jugador, p: Pelota, s: 1 | -1, listo: boolean, sale = p.x0) => {
       const x = s > 0 ? p.x - 20 : p.x + 18;
       if (quieta(p) && Math.abs(p.x - sale) > 12 && s > 0 === p.x < sale) return patear(m, j, p, s);
-      return listo && quieta(p) && queda(m) < 40 && Math.abs(j.x - x) < 20 ? (s > 0 ? DER : IZQ) : pasar(m, j, s > 0 ? Math.min(x, sale - 20) : Math.max(x, sale + 18));
+      return listo && quieta(p) && queda(m) < (Math.abs(j.x - x) > 20 ? 70 : 45) && Math.abs(j.x - x) < 32 ? patear(m, j, p, s) : pasar(m, j, s > 0 ? Math.min(x, sale - 20) : Math.max(x, sale + 18));
     };
     const a = (m: Mundo, i: number) => i < mitad(m), k = (m: Mundo, i: number) => (a(m, i) ? i : i - mitad(m));
     /** El primero del grupo `b` está quieto en su lugar para recibir. */
@@ -137,9 +138,13 @@ const planes: Planes = {
         const p = m.pelotas[0];
         if (a(m, i)) return k(m, i) ? 0 : patea(m, j, p, 1, espera(m, false, 21 * T));
         if (pies(j) < 7.5 * T && j.x < 28 * T || j.x < 17 * T) return porArriba(m, j, 7, 28 * T + 4);
+        // Si se pasó de largo, la devuelve quien quedó más cerca de la compuerta.
+        const vuelve = p.x > 28 * T - 8 && quieta(p) && queda(m) > 135;
+        const otros = m.jugadores.filter((_q, l) => !a(m, l) && k(m, l)), cerca = otros.filter((q) => q.x > p.x).sort((q, r) => q.x - r.x)[0] ?? otros[0];
+        if (j === cerca && vuelve) return patear(m, j, p, -1);
         if (k(m, i)) return pasar(m, j, 33 * T - k(m, i) * 14);
         if (pies(j) < 7 * T) return hacia(j, 28 * T + 8);
-        if (p.x > 28 * T - 8 && quieta(p) && queda(m) > 90) return patear(m, j, p, -1);
+        if (vuelve && m.jugadores.length < 4) return patear(m, j, p, -1);
         return j.x > 26 * T - 12 ? ir(m, j, -1) : cabecear(m, j, p, 'u', 21 * T, 20, 26);
       }), hasta: (m) => m.compuertas[0].abierta },
       // Los de la isla siguen hasta el otro lado y ahora patean ellos, para atrás.
@@ -156,16 +161,22 @@ const planes: Planes = {
         const p = m.pelotas.find((q) => q.x0 === 68 * T + 3)!;
         const patean = !a(m, i) && !k(m, i);
         if (patean) {
-          if (p.x === p.x0) return j.x < p.x0 - 16 ? pasar(m, j, p.x0 - 14) : DER;
+          if (p.x === p.x0 && pies(j) < 7.5 * T) return (j.x > 62 * T ? IZQ : 0) | pulso(m, BAJAR);
+          if (p.x === p.x0) return j.x < p.x0 - 16 ? pasar(m, j, p.x0 - 14) : patear(m, j, p, 1);
           if (pies(j) > 9 * T && j.x > 74 * T) return patea(m, j, p, 1, espera(m, true, p.x + 89), 1348);
           return j.x < 77 * T ? escalera(m, j, 61.5 * T, 77 * T + 4) : 0;
         }
         if (j.x < 37 * T || (j.x < 50 * T && pies(j) <= 6 * T)) return escalera(m, j, 36 * T, 51 * T + 8);
         if (j.x < 47 * T) return pasar(m, j, 37 * T - 6);
-        if (j.x < 97 * T && pies(j) <= 5 * T) return DER | (j.piso && j.x + j.w > 77 * T - 6 && j.x < 77 * T ? pulso(m, SALTAR) : 0);
+        if (j.x < 97 * T && pies(j) <= 5 * T) return DER | (j.piso && j.x > 77 * T - 6 && j.x < 77 * T ? pulso(m, SALTAR) : 0);
         // Quien se cayó a la isla del medio se tira al pozo, para no taparle el paso a la pelota.
         if (j.x > 73 * T && j.x < 88 * T && pies(j) > 7 * T) return IZQ;
         if (j.x < 88 * T) return p.x === p.x0 ? 0 : escalera(m, j, 61.5 * T, 99 * T);
+        // La que se pasó de largo vuelve a la isla de una patada.
+        if (quieta(p) && p.x > 96 * T && (j.x > 95 * T || a(m, i) && !k(m, i))) {
+          const [cerca] = m.jugadores.filter((q, l) => (a(m, l) || k(m, l)) && q.x > p.x && pies(q) > 9 * T).sort((q, r) => q.x - r.x);
+          return j === cerca && queda(m) > 120 ? patear(m, j, p, -1) : !cerca && a(m, i) && !k(m, i) && queda(m) > 120 ? patear(m, j, p, -1) : 0;
+        }
         if (k(m, i) || !a(m, i)) return pasar(m, j, 102 * T - i * 13);
         return pies(j) < 7 * T ? 0 : j.x > 95 * T - 12 ? ir(m, j, -1) : cabecear(m, j, p, 'w', quieta(p) ? p.x + 89 : 90 * T, 89, 95);
       }), hasta: (m) => m.puentes[0].firme },
@@ -208,12 +219,12 @@ const planes: Planes = {
       return j.x > x ? 0 : hueco(16) ? DER | (j.piso && hueco(6) ? pulso(m, SALTAR) : 0) : ir(m, j, 1);
     };
     /** Sigue por arriba y, al pasar sobre el hueco que empieza en `c`, suelta lo que lleva. */
-    const suelta = (m: Mundo, j: Jugador, c: number, x: number) => (j.x > c * T && j.x < (c + 1) * T + 4 && m.poder(j) ? pulso(m, ENTRAR) : 0) | alBorde(m, j, x * T);
+    const suelta = (m: Mundo, j: Jugador, c: number, x: number) => (j.x > c * T && j.x < (c + 1) * T + 4 && m.poder(j) ? pulso(m, BAJAR) : 0) | alBorde(m, j, x * T);
     /** Uno solo va a buscar la habilidad `da`, que cayó a la derecha de `x`, y sigue hasta `sigue`; los demás esperan en `x`. */
     const recibe = (m: Mundo, j: Jugador, i: number, da: string, x: number, sigue: number) => {
       const p = poder(m, da);
       if (i !== 1 || (p.de && p.de !== j.id) || p.y < 5 * T) return pasar(m, j, x * T - (i - 1) * 13);
-      return m.poder(j) === da ? alBorde(m, j, sigue * T) : m.poder(j) ? pulso(m, ENTRAR) : Math.abs(p.x - j.x) > 20 ? pasar(m, j, p.x) : hacia(j, p.x, 0);
+      return m.poder(j) === da ? alBorde(m, j, sigue * T) : m.poder(j) ? pulso(m, BAJAR) : Math.abs(p.x - j.x) > 20 ? pasar(m, j, p.x) : hacia(j, p.x, 0);
     };
     return [
       { bot: (m, j, i) => (!i ? alBorde(m, j, 28 * T) | (j.x < 10 * T ? pulso(m, SALTAR) : 0) : m.jugadores[0].x < 20 * T ? 0 : j.x < 21 * T ? DER : pasar(m, j, 28 * T - i * 13)), hasta: (m) => m.jugadores[0].x > 24 * T && m.jugadores[0].piso },
@@ -224,7 +235,7 @@ const planes: Planes = {
         const botas = poder(m, 'salto');
         if (!i || botas.de === j.id) return alBorde(m, j, 105 * T) | (j.x < 90 * T ? pasar(m, j, 90 * T) : 0);
         if (botas.de || i > 1) return pasar(m, j, 82 * T - i * 13);
-        return m.poder(j) ? pulso(m, ENTRAR) : pasar(m, j, botas.x);
+        return m.poder(j) ? pulso(m, BAJAR) : pasar(m, j, botas.x);
       }, hasta: (m) => firme(m, 'd') },
       fin,
     ];
@@ -266,11 +277,17 @@ const planes: Planes = {
     const atado: Bot = (m, j, i) => {
       const previo = m.jugadores[i - 1];
       if (j.cuelga) return 0;
-      const caido = [previo, m.jugadores[i + 1]].find((q) => q && !q.dentro && pies(q) > 8 * T);
-      if (caido && j.piso) return caido.x > j.x ? IZQ : DER;
+      const caido = m.jugadores.find((q) => q !== j && !q.dentro && pies(q) > 8 * T);
+      if (caido && j.piso) {
+        // Tiran todos para el lado donde hay más.
+        const izq = m.jugadores.filter((q) => q.x < caido.x).length > m.jugadores.filter((q) => q.x > caido.x).length;
+        return caido.x > j.x === izq ? (izq ? IZQ : DER) : 0;
+      }
       // Cerca del borde de la cámara no salta: lo frenaría en el aire.
-      return j.piso && (previo && !previo.dentro && !m.abierto && j.x - previo.x > 36 || j.x > m.camara() + 19 * T) ? 0
-        : avanzar(m, j, i) | (j.piso && m.nivel.mapa[14][Math.floor((j.x + 15) / T)] === '^' ? pulso(m, SALTAR) : 0);
+      return j.piso && (previo && !previo.dentro && (!m.abierto || j.x < 112 * T) && j.x - previo.x > 46 || (j.x < 112 * T && j.x > m.camara() + 19 * T)) ? 0
+        // En el borde, primero salta: si da un paso antes, se cae.
+        : j.piso && j.x > 22 * T && m.nivel.mapa[14][Math.floor((j.x + 14) / T)] === '^' && !pulso(m, SALTAR) ? 0
+        : avanzar(m, j, i) | (j.piso && m.nivel.mapa[14][Math.floor((j.x + 14) / T)] === '^' ? pulso(m, SALTAR) : 0);
     };
     const enFila = (x: number): Etapa => ({ bot: (m, j, i) => (j.x < x * T - 14 - atras(m, i) * 13 ? atado(m, j, i) : 0), hasta: (m) => m.jugadores.every((j, i) => j.piso && Math.abs(j.x - x * T + 14 + atras(m, i) * 13) < 4) });
     const bucear = (x: number, puente: number): Etapa[] => [enFila(x),
@@ -292,12 +309,12 @@ const planes: Planes = {
   '115-lanzados-en-verde': (() => {
     const islas = [[0, 14], [20, 24], [30, 43], [49, 53], [59, 62], [68, 81], [87, 91], [97, 100], [106, 109], [115, 128]].map(([a, b]) => ({ a: a * T, b: b * T, chica: b - a < 6 }));
     const donde = (j: Jugador) => islas.findIndex((q) => j.x + j.w > q.a && j.x < q.b);
-    const verde = (b: Bot): Bot => (m, j, i) => (m.tick % 300 > 172 ? 0 : b(m, j, i));
+    const verde = (b: Bot): Bot => (m, j, i) => (m.tick % 390 > 250 ? 0 : b(m, j, i));
     /** Va hasta `x` y se queda mirando hacia `s`. */
     const mira = (j: Jugador, x: number, s: 1 | -1) => (Math.abs(j.x - x) > 3 ? hacia(j, x, 3) : j.dir !== s ? (s > 0 ? DER : IZQ) : 0);
     const cadena: Bot = (m, j) => {
       // Recién rescatado en una isla grande donde hay más gente, sale; si no, sigue viaje guardado.
-      if (j.en) { const e = donde(j), q = islas[e]; return e === islas.length - 1 || (e > 0 && !q.chica && j.x < q.a + 40 && activos(m).filter((v) => donde(v) === e).length > 1) ? pulso(m, ENTRAR) : 0; }
+      if (j.en) { const e = donde(j), q = islas[e]; return e === islas.length - 1 || (e > 0 && !q.chica && j.x < q.a + 40 && activos(m).filter((v) => donde(v) === e).length > 1) ? pulso(m, BAJAR) : 0; }
       if (j.tiro || !j.piso) return 0;
       const k = donde(j), isla = islas[k], en = (f: (n: number) => boolean) => activos(m).filter((q) => f(donde(q)));
       const aca = en((n) => n === k).sort((p, q) => q.x - p.x), antes = en((n) => n === k - 1).sort((p, q) => q.x - p.x), lejos = en((n) => n >= 0 && n < k - 1);
@@ -331,7 +348,7 @@ const planes: Planes = {
     const salta = (si: boolean) => (si && j.piso ? pulso(m, SALTAR) : 0);
     if (j.x > 88 * T && j.s > 0) return hacia(j, 100 * T - puesto(m, j) * 14);
     // Si levantó el imán que dejó el primero, lo deja donde está.
-    if (i && m.poder(j)) return pulso(m, ENTRAR);
+    if (i && m.poder(j)) return pulso(m, BAJAR);
     // Los huecos del techo.
     if (j.s < 0 && !(m.poder(j) && j.x > 39 * T)) return DER | salta(m.nivel.mapa[1][Math.floor((j.x + 15) / T)] === '.');
     if (i % 2) {
@@ -344,7 +361,7 @@ const planes: Planes = {
       return pies > 11 * T ? (j.x < 13 * T ? pasar(m, j, 13 * T + 4) : hacia(j, 15 * T)) | (j.x > 13 * T ? pulso(m, SALTAR) : 0) : DER | salta(j.x > 17 * T);
     }
     if (i) return !m.canones[0].apagado ? pasar(m, j, (abierta('b') ? 40 : 28) * T - puesto(m, j) * 13) : ir(m, j, 1);
-    if (m.poder(j)) return j.x > 39 * T ? pulso(m, ENTRAR) : 0;
+    if (m.poder(j)) return j.x > 39 * T ? pulso(m, BAJAR) : 0;
     if (!abierta('a')) return hacia(j, 23 * T);
     if (!m.escudos[0].de) return hacia(j, 32 * T);
     // El escudo solo tapa de frente: baja del escalón y salta los pinchos entre tiro y tiro.

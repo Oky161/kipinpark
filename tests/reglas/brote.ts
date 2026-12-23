@@ -1,7 +1,7 @@
 // El brote que agarra a un compañero: cuándo acierta, cuándo se corta, cómo se suelta y cómo vuela el lanzado.
 import assert from 'assert';
 import { leerPaquete } from '../../game/src/red/sala';
-import { ACCION, ENTRAR, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { ACCION, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
 import { nada } from '../bots';
 import { aire, mini } from '../escenas';
 import { correr, oir, prueba } from '../marco';
@@ -23,7 +23,7 @@ prueba('el brote sale, se estira y trae al primero que toca', () => {
   while (!b.en) { correr(m, 1, nada); assert(m.brotes[0].largo > antes); antes = m.brotes[0].largo; }
   assert.deepStrictEqual([b.en, c.en, m.brotes[0].trae], [a.id, 0, b.id]);
   // Mientras lo trae no se lo puede lanzar ni soltar.
-  toca(m, ACCION); toca(m, ENTRAR, 1);
+  toca(m, ACCION); toca(m, BAJAR, 1);
   assert.strictEqual(b.en, a.id);
   correr(m, 30, nada);
   assert(!m.brotes.length && b.en === a.id);
@@ -48,7 +48,7 @@ prueba('de quien lo lleva se suelta con Interactuar, no saltando', () => {
   toca(m, ACCION); correr(m, 30, nada);
   correr(m, 10, (_m, _j, i) => (i ? SALTAR : 0)); assert.strictEqual(b.en, a.id);
   correr(m, 2, nada);
-  toca(m, ENTRAR, 1); assert(!b.en);
+  toca(m, BAJAR, 1); assert(!b.en);
   correr(m, 60, nada); assert(b.piso && !b.muerto);
 });
 prueba('el lanzado hace una curva chica y cae donde caía', () => {

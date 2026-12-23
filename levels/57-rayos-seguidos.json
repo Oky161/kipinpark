@@ -16,15 +16,15 @@
     "########################################################################"
   ],
   "objetos": {
-    "A": {"tipo": "rayo", "prendido": 1.5, "apagado": 1.5},
-    "B": {"tipo": "rayo", "prendido": 1, "apagado": 1.2},
-    "C": {"tipo": "rayo", "prendido": 3.1, "apagado": 0.9},
-    "D": {"tipo": "rayo", "prendido": 2.6, "apagado": 1.4},
-    "E": {"tipo": "rayo", "prendido": 2.1, "apagado": 1.9},
-    "F": {"tipo": "rayo", "prendido": 1.6, "apagado": 2.4},
-    "H": {"tipo": "rayo", "prendido": 1, "apagado": 3},
-    "I": {"tipo": "rayo", "prendido": 1.2, "apagado": 1},
-    "J": {"tipo": "rayo", "prendido": 1.8, "apagado": 0.9},
-    "K": {"tipo": "rayo", "prendido": 1, "apagado": 0.8}
+    "A": {"tipo": "rayo", "prendido": 2.2, "apagado": 2.2},
+    "B": {"tipo": "rayo", "prendido": 1.5, "apagado": 1.8},
+    "C": {"tipo": "rayo", "prendido": 4.7, "apagado": 1.4},
+    "D": {"tipo": "rayo", "prendido": 3.9, "apagado": 2.1},
+    "E": {"tipo": "rayo", "prendido": 3.2, "apagado": 2.8},
+    "F": {"tipo": "rayo", "prendido": 2.4, "apagado": 3.6},
+    "H": {"tipo": "rayo", "prendido": 1.5, "apagado": 4.5},
+    "I": {"tipo": "rayo", "prendido": 1.8, "apagado": 1.5},
+    "J": {"tipo": "rayo", "prendido": 2.7, "apagado": 1.4},
+    "K": {"tipo": "rayo", "prendido": 1.5, "apagado": 1.2}
   }
 }

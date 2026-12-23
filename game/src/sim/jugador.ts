@@ -17,7 +17,7 @@ import { resbalon } from './sistemas/rampas';
 import { morir } from './sistemas/reaparecer';
 import { resta } from './sistemas/reglas';
 import { bajar } from './sistemas/vehiculo';
-import { ACCION, BAJAR, DER, ENTRAR, IZQ, SALTAR } from './teclas';
+import { ACCION, BAJAR, DER, IZQ, SALTAR } from './teclas';
 import type { Mundo } from './mundo';
 import type { Bicho, Caja, Jugador, Movil } from './tipos';
 
@@ -57,10 +57,10 @@ function salir(w: Mundo, j: Jugador, nuevo: number): void {
     j.x = p.x; j.y = p.y; j.dir = p.dir;
     // Sale del lado de la cabeza.
     const y = p.s > 0 ? p.y - j.h : p.y + p.h;
-    if (nuevo & ENTRAR && !viene(w, j) && !ocupado(w, { x: p.x, y, w: j.w, h: j.h }, [j])) Object.assign(j, { en: 0, y, vy: -REBOTE * p.s, salto: 0, restoX: 0, restoY: 0 });
+    if (nuevo & BAJAR && !viene(w, j) && !ocupado(w, { x: p.x, y, w: j.w, h: j.h }, [j])) Object.assign(j, { en: 0, y, vy: -REBOTE * p.s, salto: 0, restoX: 0, restoY: 0 });
   } else if (j.auto > 0) {
-    if (nuevo & ENTRAR && !w.vehiculo!.muerto) bajar(w, j);
-  } else if (nuevo & ENTRAR) {
+    if (nuevo & BAJAR && !w.vehiculo!.muerto) bajar(w, j);
+  } else if (nuevo & SALTAR) {
     const x = w.portal.x + 2, y = w.portal.y + w.portal.h - j.h;
     // Si la puerta está ocupada, sale por encima de quien la tapa.
     for (let k = 0; k < 3; k++) {
@@ -79,17 +79,21 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   const cae = resbalar(w, j, firme);
   caminar(w, j, cae !== 0 || !!monta);
   apoyarse(w, j, cae !== 0 || firme);
-  if (nuevo & BAJAR) soltarse(w, j);
+  const cruza = (nuevo & BAJAR) > 0 && soltarse(w, j);
   j.buffer = nuevo & SALTAR ? BUFFER : Math.max(0, j.buffer - 1);
   const cargado = encima(w, j).some((m) => m.tipo === 'jugador');
-  if (j.buffer && (j.coyote || w.reglas.vuelo) && (!cargado || w.reglas.vuelo || alas)) saltar(w, j, monta?.envion ?? 0);
+  if (j.buffer && (j.coyote || w.reglas.vuelo) && (!cargado || w.reglas.vuelo || alas)) {
+    // Rebotar justo al caer también rompe el piso.
+    if (j.vy * j.s > 1.3) golpear(w, j, 0, j.s);
+    saltar(w, j, monta?.envion ?? 0);
+  }
   frenarSubida(w, j);
   if (j.tiro) volar(w, j);
   else {
     const caia = j.vy;
     j.planea = alas && !j.piso && j.vy * j.s >= 0 && (w.teclas(j) & SALTAR) > 0;
     caer(w, j);
-    if (caia * j.s > 2 && !j.vy) golpear(w, j, 0, j.s);
+    if (caia * j.s > 1.3 && !j.vy) golpear(w, j, 0, j.s);
   }
   const pisado = pisarBicho(w, j);
   if (w.jefe) pisarJefe(w, w.jefe, j);
@@ -101,7 +105,7 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   if (posta >= 0) j.posta = posta;
   if (alcanzaFarol(w, j)) w.farol.de = j.id;
   if (entrar(w, j, nuevo)) return true;
-  if (nuevo & ENTRAR) soltarPoder(w, j);
+  if (nuevo & BAJAR && !cruza) soltarPoder(w, j);
   if (nuevo & ACCION) accionar(w, j, cargado);
   return true;
 }
@@ -155,13 +159,14 @@ function apoyarse(w: Mundo, j: Jugador, yaSeSabe: boolean): void {
   j.coyote = j.resbala ? 0 : j.piso ? COYOTE : Math.max(0, j.coyote - 1);
 }
 
-/** Baja a través del piso traspasable donde está parado, uno por toque. No si además lo sostiene otra cosa. */
-function soltarse(w: Mundo, j: Jugador): void {
-  if (!j.piso || j.s < 0 || !apoya(w, j, 1) || ocupado(w, { x: j.x, y: j.y + 1, w: j.w, h: j.h }, [j]) || !cuerdaDeja(w, j, 0, 1)) return;
+/** Baja a través del piso traspasable donde está parado, uno por toque. No si además lo sostiene otra cosa. Devuelve si bajó. */
+function soltarse(w: Mundo, j: Jugador): boolean {
+  if (!j.piso || j.s < 0 || !apoya(w, j, 1) || ocupado(w, { x: j.x, y: j.y + 1, w: j.w, h: j.h }, [j]) || !cuerdaDeja(w, j, 0, 1)) return false;
   // Con los pies apenas por debajo del borde, el piso ya no lo frena.
   Object.assign(j, { y: j.y + 1, vy: 0, restoY: 0, piso: false, coyote: 0 });
   // En rojo cuenta como moverse.
   w.accionaron.push(j);
+  return true;
 }
 
 function saltar(w: Mundo, j: Jugador, envion: number): void {
@@ -182,7 +187,7 @@ function frenarSubida(w: Mundo, j: Jugador): void {
     else if (!(w.teclas(j) & SALTAR) && sube <= j.salto * CORTE.desde) { j.vy = -j.s * Math.min(sube, j.salto * CORTE.queda); j.salto = 0; }
   }
   // En la corriente de aire se sube flotando.
-  if (w.vientos.some((v) => v.activo && v.dir === 'arriba' && toca(j, v))) { j.vy = Math.max(j.vy - 0.7, -2.4); j.salto = 0; }
+  if (w.vientos.some((v) => v.activo && v.dir === 'arriba' && toca(j, v))) { j.vy = Math.max(j.vy - 0.31, -1.6); j.salto = 0; }
 }
 
 /** Después de que lo lanzan va derecho, con una curva suave: termina a la altura de la que salió. */
@@ -210,9 +215,9 @@ function pisarBicho(w: Mundo, j: Jugador): Bicho | undefined {
   return b;
 }
 
-/** Semillas, relojes, cambios de tamaño y escudos. */
+/** Semillas, relojes, cambios de tamaño y escudos. Una semilla se junta con rozarla: hasta 2 píxeles. */
 function juntar(w: Mundo, j: Jugador, nuevo: number): void {
-  const { duelo } = w.reglas, junta = (x: Caja & { de: number }) => (!x.de || x.de === j.id) && toca(j, x);
+  const { duelo } = w.reglas, junta = (x: Caja & { de: number }) => (!x.de || x.de === j.id) && toca(j, { x: x.x - 2, y: x.y - 2, w: x.w + 4, h: x.h + 4 });
   if (w.semillas.some(junta)) {
     w.semillas = w.semillas.filter((x) => !junta(x));
     if (duelo === 'semillas') {
@@ -240,12 +245,13 @@ function despegar(w: Mundo, j: Jugador): void {
     restoX: 0, restoY: 0, coyote: 0, buffer: 0, tiro: 0, salto: 0 });
 }
 
-/** En el portal: lo abre quien trae la lámpara, y se entra con la tecla. Devuelve si entró. */
+/** En el portal: lo abre quien trae la lámpara, y se entra con saltar. Devuelve si entró. */
 function entrar(w: Mundo, j: Jugador, nuevo: number): boolean {
   if (!toca(j, w.portal)) return false;
   if (w.farol.de === j.id && !w.semillas.length) w.abierto = true;
-  if (!w.abierto || !(nuevo & ENTRAR) || w.jugadores.some((q) => q.en === j.id)) return false;
+  if (!w.abierto || !(nuevo & SALTAR) || w.jugadores.some((q) => q.en === j.id)) return false;
   soltarPoder(w, j);
-  j.dentro = true; j.envion = 0;
+  // El salto que abrió la puerta no sigue: adentro queda quieto.
+  Object.assign(j, { dentro: true, envion: 0, vy: 0, salto: 0, buffer: 0, coyote: 0, restoX: 0, restoY: 0 });
   return true;
 }

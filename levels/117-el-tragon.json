@@ -12,23 +12,23 @@
     "JJJJdd....................D............",
     "JJJJdd....................D............",
     "JJJJllll.......aaaa.......D............",
-    "JJJJ......................D............",
-    "JJJJ.........BB....ooo....D............",
-    "JJJJ..pppp.eeBB.P.....cc..D....L....G..",
+    "JJJJ...............ooo....D............",
+    "JJJJ...............ooo....D............",
+    "JJJJ..pppp.eeBB.P..ooocc..D....L....G..",
     "####fffffff############################",
     "####.......############################"
   ],
   "objetos": {
     "J": {"tipo": "jefe", "aspecto": "tragon", "canal": "a", "muerte": {"vidas": 4, "mas": "mitad"}, "mira": "der", "fases": [
-      {"golpes": 2, "debil": "caja", "ritmo": 2.5, "boca": {"alto": 0, "mide": 4}, "patron": [
-        {"tipo": "aspira", "aviso": 1.4, "dura": 5, "vel": 1},
-        {"tipo": "suelta", "aviso": 1, "en": [17,22]}]},
-      {"golpes": 3, "debil": "pelota", "pide": 2, "ritmo": 1.2, "boca": {"alto": 2.5, "mide": 4}, "patron": [
-        {"tipo": "dispara", "aviso": 1, "alturas": [1,2], "veces": 3, "cada": 1.4, "vel": 1.25},
-        {"tipo": "aspira", "aviso": 1.2, "dura": 6, "vel": 0.75}]},
-      {"golpes": 2, "debil": "grieta", "ritmo": 3, "boca": {"alto": 4, "mide": 2}, "patron": [
-        {"tipo": "dispara", "aviso": 1.4, "alturas": [5], "veces": 2, "cada": 1.6, "vel": 1.25},
-        {"tipo": "lengua", "aviso": 0.8, "dura": 3, "canal": "l"}]}]},
+      {"golpes": 2, "debil": "caja", "ritmo": 3.75, "boca": {"alto": 0, "mide": 4}, "patron": [
+        {"tipo": "aspira", "aviso": 2.1, "dura": 7.5, "vel": 0.67},
+        {"tipo": "suelta", "aviso": 1.5, "en": [17,22]}]},
+      {"golpes": 2, "debil": "pelota", "pide": 2, "ritmo": 1.8, "boca": {"alto": 1.5, "mide": 4}, "patron": [
+        {"tipo": "dispara", "aviso": 1.5, "alturas": [1,2], "veces": 3, "cada": 2.1, "vel": 0.83},
+        {"tipo": "aspira", "aviso": 1.8, "dura": 9, "vel": 0.5}]},
+      {"golpes": 2, "debil": "grieta", "ritmo": 4.5, "boca": {"alto": 4, "mide": 2}, "patron": [
+        {"tipo": "dispara", "aviso": 2.1, "alturas": [5], "veces": 2, "cada": 2.4, "vel": 0.83},
+        {"tipo": "lengua", "aviso": 1.2, "dura": 4.5, "canal": "l"}]}]},
     "B": {"tipo": "bloque", "empuje": "todos", "fases": [1]},
     "p": {"tipo": "simbolo", "es": "(", "cuantos": "mitad", "fases": [2]},
     "e": {"tipo": "simbolo", "es": ")", "cuantos": "cuarto", "fases": [2]},

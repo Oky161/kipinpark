@@ -2,6 +2,7 @@
 import { jefeDe, T } from '../../sim/mundo';
 import { pintarLengua } from './piezas/jefes-finales';
 import { Cuadro, hastaElCielo } from './cuadro';
+import { TONOS } from './sprites';
 import { pintarAscensor, pintarBoton, pintarCajon, pintarCinta, pintarCompuerta, pintarMarco, pintarPiso,
   pintarPlataforma, pintarPuente } from './piezas/mecanismos';
 
@@ -16,7 +17,7 @@ export function puentes({ f, im, camara }: Cuadro): void {
   for (const p of f.puentes) {
     if (p.queda) { // en el medio del puente, o en la parte que se ve
       const c = camara.worldView, medio = Math.max(c.x + 16, Math.min(c.right - 16, p.x + p.w / 2));
-      im.numero(Math.max(p.x + 8, Math.min(p.x + p.w - 8, medio)), p.y - 48, p.queda, 'ocre', 3);
+      im.numero(Math.max(p.x + 8, Math.min(p.x + p.w - 8, medio)), p.y - 30, p.queda, 'ocre', 1.75);
     }
     im.pieza(`puente-${p.firme}`, p.w, p.h, () => pintarPuente(p.firme), p.x, p.y).setAlpha(p.firme ? 1 : 0.55);
   }
@@ -59,7 +60,7 @@ export function botones({ f, g, im }: Cuadro): void {
     im.pieza(`boton-${b.activo}-${b.fijo}`, b.w + 2, 8, () => pintarBoton(b.activo, b.fijo), b.x - 1, b.techo ? b.y : b.y - 4).setFlipY(b.techo);
     if (b.activo) continue;
     if (!b.caja) {
-      if (b.pide > 1) im.numero(b.x + b.w / 2, b.techo ? b.y + 36 : b.y - 32, b.pide - b.hay);
+      if (b.pide > 1) im.numero(b.x + b.w / 2, b.techo ? b.y + 24 : b.y - 20, b.pide - b.hay);
       continue;
     }
     // Solo sirve la caja: se dibuja su silueta, con una flecha que apunta al botón, esté en el piso o en el techo.
@@ -72,7 +73,19 @@ export function botones({ f, g, im }: Cuadro): void {
   }
 }
 
-export function cajas({ a, f, mezcla, im, color, cuerpo }: Cuadro): void {
+/** Cuántos hacen falta para empujarla: una marca por fuerza, que se llena con el color de quien la pone. De a ocho por fila. */
+function marcas({ frente: g, color }: Cuadro, x: number, y: number, ancho: number, pide: number, empujan: number[]): void {
+  const filas = Math.ceil(pide / 8), cols = Math.ceil(pide / filas), paso = Math.min(8, (ancho - 6) / cols), lado = Math.min(6, paso - 1), alto = filas > 1 ? 6 : 8;
+  for (let i = 0; i < pide; i++) {
+    const f = Math.floor(i / cols), enFila = Math.min(cols, pide - f * cols);
+    const px = x - enFila * paso / 2 + (i % cols) * paso + (paso - lado) / 2, py = y - (filas * (alto + 2) - 2) / 2 + f * (alto + 2);
+    g.fillStyle(0x5a3c2b).fillRect(px, py, lado, alto);
+    if (i < empujan.length) g.fillStyle(TONOS[color(empujan[i])]).fillRect(px + 0.75, py + 0.75, lado - 1.5, alto - 1.5);
+  }
+}
+
+export function cajas(c: Cuadro): void {
+  const { a, f, mezcla, im, color, cuerpo } = c;
   f.bloques.forEach((b, i) => {
     const p = a.bloques[i], x = mezcla(p.x, b.x), y = mezcla(p.y, b.y), giro = Math.atan(mezcla(p.inclina, b.inclina));
     // La caja de color lleva el del único que la puede empujar.
@@ -81,7 +94,7 @@ export function cajas({ a, f, mezcla, im, color, cuerpo }: Cuadro): void {
     // El centro de la caja, girada sobre el medio de lo que apoya.
     const mx = x + b.w / 2 + Math.sin(giro) * b.h / 2, my = y + b.h - Math.cos(giro) * b.h / 2;
     if (b.de) im.figura(`${cuerpo(b.de)}-quieto`, mx - 6, my - 8);
-    else if (b.hay < b.pide) im.numero(mx, my, b.pide - b.hay);
+    else if (b.pide > 1) marcas(c, mx, my, b.w, b.pide, b.empujan);
   });
 }
 
@@ -89,7 +102,7 @@ export function ascensores({ a, f, mezcla, im }: Cuadro): void {
   f.ascensores.forEach((b, i) => {
     const y = mezcla(a.ascensores[i].y, b.y);
     im.pieza(`ascensor-${b.traba}-${b.trabado}`, b.w, b.h, () => pintarAscensor(b.traba, b.trabado), b.x, y);
-    if (!b.trabado && b.hay < b.pide) im.numero(b.x + b.w / 2, y - 40, b.pide - b.hay);
+    if (!b.trabado && b.hay < b.pide) im.numero(b.x + b.w / 2, y - 30, b.pide - b.hay);
   });
 }
 

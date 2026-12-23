@@ -29,11 +29,12 @@ import type {
   Plataforma, Poder, Puente, Rampa, Rayo, Reglas, Roca, Tamano, Tiro, Vehiculo, Viento, Zona,
 } from './tipos';
 
-export { ACCION, BAJAR, DER, ENTRAR, IZQ, SALTAR, TECLAS } from './teclas';
+export { ACCION, BAJAR, DER, IZQ, SALTAR, TECLAS } from './teclas';
 export { ALTO, ANCHO, ANCHO_VISTA, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 export { acostado } from './geometria';
 export { enFase, jefeDe } from './fases';
-export { cuelga, escalar, invertible, mando, parte, rampasDe, usaAccion } from './nivel';
+export { cuelga, escalar, invertible, rampasDe, repartirTeclas, talloDe, turnoDe, usaAccion } from './nivel';
+export type { Tallo } from './nivel';
 export { validar } from './validar';
 export type { Caja, Cantidad, Da, Fase, Foto, Jugador, Nivel, Objeto, ObjetoJefe, Rampa, Reglas, Tamano, Tiempos } from './tipos';
 
@@ -140,11 +141,15 @@ export class Mundo {
   gasto = 0;
   /** Segundos que sumaron los relojes. */
   extra = 0;
+  /** Borde de la niebla que persigue. */
+  acecho = 0;
   /** Borde izquierdo de la cámara que avanza sola. */
   encuadre = 0;
   /** Cuánto se apuró, de 0 (lo que dice el nivel) a 1 (lo más rápido). */
   prisa = 0;
   mandos: Foto['mandos'] = [];
+  /** Con un personaje o un vehículo para todos, qué teclas maneja cada uno. */
+  reparto = new Map<number, number>();
   encastre: Encastre | null = null;
 
   /** Lo que se mueve un píxel cada tantos pasos avanza a tirones: cuánto correr el dibujo en este paso para que se vea parejo. */
@@ -158,7 +163,7 @@ export class Mundo {
     this.reglas = nivel.reglas ?? {};
     this.rampas = rampasDe(nivel);
     this.invierte = invertible(nivel);
-    armar(this, ids);
+    armar(this, ids, azar);
   }
 
   /** Número entre 0 y 1, siempre el mismo para la misma semilla. */

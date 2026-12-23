@@ -113,6 +113,8 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
     case 'poder': return si(!PODERES.includes(o.da) || z.h !== 1 || (o.cuantos !== undefined && !esCantidad(o.cuantos)),
       `necesita da (${PODERES.join(', ')}), una sola fila y cuantos válido`);
     case 'vehiculo': return si(z.w !== CARRO.w || z.h !== CARRO.h, `tiene que medir ${CARRO.w} por ${CARRO.h}`);
+    case 'cartel': return si(!['accion', 'saltar', 'bajar'].includes(o.tecla) || !o.texto || o.texto.split(' ').length > 5 || area !== 1,
+      'necesita tecla (accion, saltar o bajar), un texto de hasta 5 palabras y una sola casilla');
     case 'grieta': return si(o.cuantos !== undefined && !esCantidad(o.cuantos), 'necesita cuantos válido');
     case 'ladrillo': return si(![1, 2, 3].includes(o.golpes ?? 1), 'tiene que romperse con 1, 2 o 3 golpes');
     default: return [];
@@ -127,6 +129,7 @@ function numerosDe(regla: string, v: any): unknown[] {
     case 'turnos': return [v.segundos];
     case 'oleada': return [v.cada, v.vel, v.hueco ?? 1];
     case 'encastre': return [v?.cada, v?.meta ?? 1];
+    case 'niebla': return [v === 'persigue' ? 1 : v];
     default: return SI_O_NO.includes(regla) ? [] : [v];
   }
 }

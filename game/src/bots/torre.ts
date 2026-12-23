@@ -4,14 +4,13 @@ import { encima, hacia, montar } from './andar';
 import { Equipo } from './equipo';
 
 /** Lo que sube un salto entero, en píxeles. */
-const SALTA = 35;
-/** Los puestos, en el orden en que se ocupan: columna, contando desde la pared, y piso. Hasta dos se sube de un salto; para más hace falta un escalón al lado. */
+const SALTA = 24;
+/** Los puestos, en el orden en que se ocupan: columna, contando desde la pared, y piso. De un salto se sube a uno solo: para más hace falta una escalera al lado. */
 const PUESTOS: [number, number][][] = [
   [],
   [[0, 0]],
-  [[0, 0], [0, 1]],
-  [[0, 0], [0, 1], [0, 2], [1, 0]],
-  [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [0, 3]],
+  [[0, 0], [1, 0], [0, 1]],
+  [[0, 0], [1, 0], [0, 1], [2, 0], [1, 1], [0, 2]],
 ];
 /** Los puestos que hacen falta para pasar una pared de `alto` píxeles; con las más altas, hasta donde se llega. */
 export const escalera = (alto: number): [number, number][] => PUESTOS[Math.min(PUESTOS.length - 1, Math.max(0, Math.ceil((alto - SALTA) / ALTO)))];

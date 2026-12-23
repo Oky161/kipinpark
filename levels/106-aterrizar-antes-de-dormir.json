@@ -1,7 +1,7 @@
 {
   "nombre": "Aterrizar antes de dormir",
   "pista": "El que se duerme en el aire se cae. Al pisar su botón, cada grupo arma la repisa del otro o abre el paso.",
-  "reglas": {"vuelo":true,"gravedad":0.5,"turnos":{"de":"mitad","segundos":3},"reaparecer":true},
+  "reglas": {"vuelo":true,"gravedad":0.5,"turnos":{"de":"mitad","segundos":4.5},"reaparecer":true},
   "mapa": [
     "..............................B................D.....................................F..........................",
     "..............................B................D.....................................F..........................",

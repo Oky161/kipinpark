@@ -1,6 +1,7 @@
 // Planes de bots de los dos últimos jefes: Doble Cara y El Tragón.
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { Bot, fin, hacia, pasar, patear, Planes, pulso } from '../bots';
+import { PELOTA } from '../../game/src/sim/constantes';
+import { Bot, conducir, fin, hacia, pasar, patear, Planes, pulso } from '../bots';
 import { aplastar, caen, esquivar, reunirse } from './jefes';
 
 /** Qué parte del piso o del techo quema el ataque de ahora, o el que sigue si ya le dieron. */
@@ -66,7 +67,7 @@ const entra = (m: Mundo, p: { x: number; y: number }, vx: number, vy: number): b
   const q = m.jefe!, { alto, mide } = q.datos.fases[1].boca!, piso = q.base - alto * T;
   if (ataque(m) !== 'aspira' || q.estado !== 'ataca') return false;
   for (let { x, y } = p, t = 0; t < q.t - 2 && y + 10 < q.base; t++) {
-    vy += 0.2; vx -= 0.03; x += vx; y += vy;
+    vy += PELOTA.cae; vx -= 0.03; x += vx; y += vy;
     if (x <= q.x + q.w) return y + 5 < piso - 2 && y + 5 > piso - mide * T + 2;
   }
   return false;
@@ -77,7 +78,11 @@ const pelota: Bot = (m, j) => {
   if (!j.piso && j.y < 3 * T) return 0;
   const alto = m.tiros.some((t) => t.y < q.base - T && t.x < j.x + 20 && j.x - t.x < 110) || (ataque(m) === 'dispara' && q.estado === 'ataca' && j.x < pared + 90);
   const sin = (e: number): number => (alto ? e & ~SALTAR : esquivar(m, j, e));
+  // La que quedó en el rincón la saca él, mientras no hay tiros.
+  if (escudo && !m.tiros.length && ataque(m) !== 'dispara' && m.pelotas.some((p) => p.x > j.x && p.x < pared + 44 && p.y + 10 > q.base - 8)) return DER;
   if (escudo) { const r = m.escudos.filter((e) => e.de && e.de < j.id).length; return j.x > pared + 6 + r * 14 ? sin(pasar(m, j, pared + 4 + r * 14)) : j.x < pared ? DER : j.dir > 0 ? IZQ : 0; }
+  // Arriba de otro queda a la altura de los tiros: se baja.
+  if (j.piso && j.y < piso) return j.x < pared + 60 ? DER : m.tick % 160 < 80 ? DER : IZQ;
   const libres = m.jugadores.filter((p) => !m.escudos.some((e) => e.de === p.id)), van = new Map<number, number>();
   m.pelotas.forEach((p, k) => {
     const { de } = q.pelotas.get(p) ?? { de: new Set<number>() }, lejos = (o: Jugador): number => Math.abs(o.x - p.x) + (de.size < q.pide && de.has(o.id) ? 200 : 0);
@@ -90,15 +95,17 @@ const pelota: Bot = (m, j) => {
   const p = m.pelotas[k], cp = p.x + 5, cj = j.x + j.w / 2, de = q.pelotas.get(p)?.de ?? new Set<number>(), falta = de.size < q.pide;
   // Si él ya la tocó y falta otro, se la manda a quien está contra la pared.
   const pasa = falta && de.has(j.id);
-  if (p.y + 10 > q.base - 8 && Math.abs(p.vy) < 1.5) {
+  if (p.y + 10 > q.base - 8 && Math.abs(p.vy) < 1) {
     // Ya la tocaron los que hacían falta: la deja quieta hasta que abre.
-    if (!falta && !(ataque(m) === 'aspira' && q.estado === 'ataca' && q.t > 60)) return sin(hacia(j, p.x + 26));
-    return sin(patear(m, j, p, pasa || p.x > pared + 100 ? -1 : 1));
+    if (!falta && !(ataque(m) === 'aspira' && q.estado === 'ataca' && q.t > 60)) return sin(j.x < p.x + 8 ? patear(m, j, p, -1) : hacia(j, p.x + 26));
+    // A buena distancia de la boca la patea alta; de lejos, la acerca caminando.
+    if (!falta && p.x < pared + 110 && p.x > pared + 24) return sin(patear(m, j, p, -1, true));
+    return sin(pasa || p.x > pared + 60 ? conducir(m, j, p, -1) : patear(m, j, p, 1));
   }
   let { x, y, vx, vy } = p;
-  while (y + 10 < piso && vx * vx < 99) { vy += 0.2; y += vy; x += vx; if (x < pared || x + 10 > 26 * T) { x -= vx; vx *= -0.7; } }
+  while (y + 10 < piso && vx * vx < 99) { vy += PELOTA.cae; y += vy; x += vx; if (x < pared || x + 10 > 26 * T) { x -= vx; vx *= -0.7; } }
   if (Math.abs(cp - cj) < 12 && p.vy > 0 && j.y - p.y < 26 && p.y < j.y) {
-    const s = pasa ? -1 : [-1, 0, 1].find((d) => entra(m, p, d * 1.6 + (cp - cj) * 0.08, -4.6)) ?? (cp < pared + 45 ? 1 : cp > pared + 100 ? -1 : 0);
+    const s = pasa ? -1 : [-1, 0, 1].find((d) => entra(m, p, d * PELOTA.guia + (cp - cj) * 0.053, -PELOTA.cabeza)) ?? (cp < pared + 45 ? 1 : cp > pared + 100 ? -1 : 0);
     return s > 0 ? DER : s < 0 ? IZQ : 0;
   }
   return sin(hacia(j, x + 5 - j.w / 2, 2));
@@ -106,7 +113,7 @@ const pelota: Bot = (m, j) => {
 
 /** Fase 3: uno se pone el casco, otro lo lanza desde la tarima; rompe los dientes y vuelve caminando por la lengua. */
 const lengua: Bot = (m, j, i) => {
-  const q = m.jefe!, casco = m.jugadores.find((p) => m.poder(p) === 'romper'), tarima = 8 * T - j.h, peldano = 10 * T - j.h;
+  const q = m.jefe!, casco = m.jugadores.find((p) => m.poder(p) === 'romper'), tarima = 8 * T - j.h, peldano = 9 * T - j.h;
   const tira = m.jugadores.find((p) => p !== (casco ?? m.jugadores[0]))!, tiran = m.tiros.some((t) => t.x < j.x + j.w) || (ataque(m) === 'dispara' && (q.estado !== 'normal' || q.t < 90));
   if (j.en) return 0;
   /** Sube por el peldaño y se para en `x` de la tarima. */

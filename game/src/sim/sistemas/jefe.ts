@@ -175,8 +175,8 @@ function moverOjos(w: Mundo, j: Jefe): void {
   const { mueve = 0 } = faseDe(j).ojos ?? {};
   for (const o of j.ojos) {
     if (o.queda) o.queda--;
-    // Sube y vuelve en 6 segundos.
-    if (mueve) o.y = Math.round(j.base - (o.alto + mueve * (1 - Math.cos(w.tick * Math.PI / 180)) / 2) * T - o.h / 2);
+    // Sube y vuelve en 9 segundos.
+    if (mueve) o.y = Math.round(j.base - (o.alto + mueve * (1 - Math.cos(w.tick * Math.PI / 270)) / 2) * T - o.h / 2);
   }
 }
 

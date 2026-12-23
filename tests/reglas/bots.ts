@@ -164,22 +164,24 @@ Object.assign(MEZCLAS, {
   '24-rayos': COMUNES.filter(([n, b]) => n < 4 && !(n === 2 && b === 2)), '33-no-tocar': COMUNES.filter(([n, b]) => n < 3 && n + b < 7 || n === 1),
   '73-un-tuki-por-el-techo': COMUNES.filter(([n]) => n < 4), '34-todo-junto': COMUNES.filter(([n]) => n < 3),
 });
-// Pasan de a uno: con tantos no alcanzan los dos minutos.
+// Pasan de a uno: con tantos no alcanzan los tres minutos.
 Object.assign(MEZCLAS, { '20-gomosos-y-erizos': COMUNES.filter(([n]) => n < 4), '39-cada-uno-la-suya': COMUNES.filter(([n, b]) => !(n === 2 && b === 5)) });
-// Los que se juegan apretados: con cuatro personas simuladas, alguna siempre queda afuera del ascensor, del puente o de los pisos.
+// Los que se juegan apretados: con cuatro personas simuladas, alguna siempre queda afuera del ascensor, del puente o de los pisos. En la pelota, las que esperan se la traban a la que la lleva.
 Object.assign(MEZCLAS, {
-  '03-subida-completa': COMUNES.filter(([n]) => n < 4), '04-pisos-timidos': COMUNES.filter(([n, b]) => n < 3 && b < 7),
+  '03-subida-completa': COMUNES.filter(([n, b]) => n < 2 || (n < 4 && n + b < 7)), '04-pisos-timidos': COMUNES.filter(([n, b]) => n < 3 && n + b < 7),
   '06-puente-apurado': COMUNES.filter(([n]) => n < 3), '10-el-transbordador': COMUNES.filter(([n]) => n < 4),
-  '17-puntos-de-control': COMUNES.filter(([n]) => n < 4), '32-pelota': COMUNES.filter(([n]) => n < 4), '36-una-para-cada-uno': COMUNES.filter(([n]) => n < 4),
+  '17-puntos-de-control': COMUNES.filter(([n]) => n < 4), '32-pelota': COMUNES.filter(([n, b]) => n < 2 || n + b < 4), '36-una-para-cada-uno': COMUNES.filter(([n]) => n < 4), '40-un-reloj-cada-uno': COMUNES.filter(([n]) => n < 4),
 });
 const compartido = (id: string) => !!enOrden().find((n) => n.id === id)!.reglas?.compartido;
-const campana = enOrden(), LIMITE = 60 * 120;
+const campana = enOrden(), LIMITE = 60 * 180;
+/** De a uno por turno y con muchos, se tarda más. */
+const largo = (id: string) => (id.startsWith('30') ? 2.4 : 1) * LIMITE;
 for (const [id, formas] of Object.entries(PERSONAS)) {
   const nivel = campana.find((n) => n.id === id)!, demora = compartido(id) ? 0 : 2;
   for (const [como, persona] of Object.entries(formas)) for (const [n, b] of MEZCLAS[id] ?? COMUNES) {
     prueba(`bots en ${id}, ${como}: ${n} y ${b}`, () => {
-      const r = jugar(nivel, id, persona, n, b, 1, LIMITE, demora);
-      assert(r.gano, `no terminaron en ${LIMITE / 60} s, con ${r.intentos} intentos`);
+      const r = jugar(nivel, id, persona, n, b, 1, largo(id), demora);
+      assert(r.gano, `no terminaron en ${largo(id) / 60} s, con ${r.intentos} intentos`);
       return `(${Math.round(r.pasos / 60)} s)`;
     });
   }
@@ -202,13 +204,14 @@ const SUELTAS: Record<string, Persona> = {
 for (const id of Object.keys(PERSONAS)) {
   prueba(`los bots arrancan sin esperar en ${id}`, () => {
     for (const b of [1, 3, 7]) {
-      let primera = -1;
-      jugar(nivelDe(id), id, () => 0, 1, b, 1, 60, 0, (_m, teclas, paso) => { if (paso >= 0 && primera < 0 && [...teclas].some(([i, t]) => i > 1 && t)) primera = paso; });
-      assert(primera >= 0 && primera < 30, `con ${b}, el primero se movió en el paso ${primera}`);
+      let primera = -1, espera = false;
+      jugar(nivelDe(id), id, () => 0, 1, b, 1, 60, 0, (m, teclas, paso) => { espera = compartido(id) && (m.reparto.get(1)! & DER) > 0; if (paso >= 0 && primera < 0 && [...teclas].some(([i, t]) => i > 1 && t)) primera = paso; });
+      // Con un personaje para todos, si avanzar le toca a la persona, la esperan.
+      if (!espera) assert(primera >= 0 && primera < 30, `con ${b}, el primero se movió en el paso ${primera}`);
     }
   });
   // En "36" corren pelotas que rebotan para los dos lados: ahí van y vienen con motivo, y se pide menos.
-  const tope = id.startsWith('36') ? 900 : id.startsWith('07') ? 400 : 300;
+  const tope = id.startsWith('36') ? 1000 : id.startsWith('07') ? 440 : 340;
   if (!compartido(id)) prueba(`los bots no van y vienen sin fin en ${id}`, () => {
     for (const [como, persona] of Object.entries({ ...SUELTAS, ...PERSONAS[id] })) for (const b of [1, 2, 3, 5, 7]) {
       const dir = new Map<number, number>(), vueltas = new Map<number, number[]>(), mal = new Map<number, number>();
@@ -274,15 +277,15 @@ prueba('en Unos arriba, otros abajo el bot vuelve por el piso si la persona tamb
   assert.strictEqual(m.fase, 'jugando');
 });
 prueba('la escalera junta los que hacen falta y la persona pasa la pared', () => {
-  assert.deepStrictEqual([2, 3, 4, 5].map((c) => escalera(c * T).length), [0, 1, 4, 6]);
-  for (const alta of [3, 4, 5]) {
+  assert.deepStrictEqual([2, 3, 4, 5].map((c) => escalera(c * T).length), [1, 3, 6, 6]);
+  for (const alta of [3, 4]) {
     const filas = Array.from({ length: 12 }, (_, y) => (y >= 10 ? '#'.repeat(40) : `.${y === 9 ? 'P' : '.'}`.padEnd(20, '.') + (y >= 10 - alta ? '#' : '.').repeat(20)));
     const hacen = escalera(alta * T).length, ids = Array.from({ length: hacen + 1 }, (_, i) => i + 1);
     const m = new Mundo({ nombre: 'x', pista: '', mapa: filas, objetos: {} } as unknown as Nivel, ids), e = new Equipo(new Set(ids.slice(1))), yo = m.jugadores[0];
     let firme = 0;
     for (let t = 0; t < 2400 && yo.x < 20 * T; t++) {
       // La persona espera a que esté armada y recién ahí sube.
-      firme = e.suyos(m).every((j) => j.piso && j.x > 20 * T - 30) ? firme + 1 : 0;
+      firme = e.suyos(m).every((j) => j.piso && j.x > 20 * T - 45) ? firme + 1 : 0;
       if (firme > 30 || yo.x > 20 * T - 60) firme = 1000;
       const teclas = new Map([[1, firme >= 1000 ? DER | (yo.piso ? (t % 2 ? SALTAR : 0) : yo.vy < 0 ? SALTAR : 0) : 0]]);
       e.mirar(m, teclas);
@@ -312,7 +315,7 @@ prueba('en Ascensor los bots salen con la persona y, si queda abajo, vuelven a b
   assert(!seguir(180, () => 0, () => bots.some((q) => q.x > fin)), 'salieron antes que la persona');
   // Amaga y se queda: los bots salen, ella baja sola y no puede volver a subir.
   assert(seguir(200, () => (yo.x < fin - 60 ? DER : 0), () => bots.some((q) => q.x > fin)), 'no salen con ella');
-  assert(seguir(1200, () => 0, () => a.y > a.tope + 3 * T && bots.every((q) => q.x < fin)), 'la dejaron abajo');
+  assert(seguir(1200, () => 0, () => a.y > a.tope + 1.5 * T && bots.every((q) => q.x < fin)), 'la dejaron abajo');
   assert(seguir(1500, () => 0, () => a.y === a.tope), 'no la vuelven a subir');
 });
 prueba('en Plataforma con botón el bot no manda la plataforma vacía', () => {

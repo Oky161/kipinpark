@@ -1,6 +1,6 @@
 // La tecla Acción: con cada regla, con las mezclas, en rojo y con control compartido.
 import assert from 'assert';
-import { ACCION, DER, ENTRAR, IZQ, mando, Mundo, Nivel, SALTAR, T, usaAccion } from '../../game/src/sim/mundo';
+import { ACCION, DER, IZQ, Mundo, repartirTeclas, Nivel, SALTAR, T, usaAccion, BAJAR } from '../../game/src/sim/mundo';
 import { Bot, nada } from '../bots';
 import { aire, mini } from '../escenas';
 import { correr, niveles, prueba, validar } from '../marco';
@@ -21,12 +21,12 @@ const lados = (m: Mundo) => m.jugadores.map((j) => j.s);
 
 prueba('atraer, lanzar y girar son de Acción: Interactuar ya no los hace, y sin esas reglas Acción no hace nada', () => {
   const mano = cuarto({ mano: 5 }, [3, 6]), [, b] = mano.jugadores;
-  toca(mano, ENTRAR); assert.strictEqual(b.en, 0);
+  toca(mano, BAJAR); assert.strictEqual(b.en, 0);
   agarra(mano); assert.strictEqual(b.en, 1);
-  toca(mano, ENTRAR); assert.strictEqual(b.en, 1);
+  toca(mano, BAJAR); assert.strictEqual(b.en, 1);
   toca(mano, ACCION); assert(!b.en && b.tiro > 0);
   const gira = cuarto({ girar: 'propia' }, [3, 6]);
-  toca(gira, ENTRAR, 0, 40); assert.deepStrictEqual(lados(gira), [1, 1]);
+  toca(gira, BAJAR, 0, 40); assert.deepStrictEqual(lados(gira), [1, 1]);
   toca(gira, ACCION, 0, 40); assert.deepStrictEqual(lados(gira), [-1, 1]);
   const sin = cuarto({}, [3, 6]), otro = cuarto({}, [3, 6]);
   toca(sin, ACCION, 0, 40); toca(otro, 0, 0, 40);
@@ -38,7 +38,7 @@ prueba('Acción no entra al portal ni suelta la habilidad', () => {
   toca(m, ACCION); assert.strictEqual(m.poder(j), 'salto');
   m.abierto = true; j.x = m.portal.x + 2;
   toca(m, ACCION); assert.strictEqual(j.dentro, false);
-  toca(m, ENTRAR); assert(j.dentro && !m.poder(j));
+  toca(m, SALTAR); assert(j.dentro && !m.poder(j));
 });
 prueba('mano con habilidades: se atrae y se lanza a quien lleva una, y no la pierde', () => {
   const m = cuarto({ mano: 5 }, [1, 3], { p: { tipo: 'poder', da: 'planear' } }, 'P..p................LG..'), [a, b] = m.jugadores;
@@ -52,14 +52,14 @@ prueba('mano con habilidades: se atrae y se lanza a quien lleva una, y no la pie
   correr(m, 60, nada);
   assert(b.x > 5 * T && m.poderes[0].x === b.x, 'la habilidad va con él');
   // Interactuar la suelta, con la regla `mano` puesta.
-  toca(m, ENTRAR, 1); assert.strictEqual(m.poder(b), undefined);
+  toca(m, BAJAR, 1); assert.strictEqual(m.poder(b), undefined);
 });
 prueba('girar con habilidades: se gira con una puesta y se suelta con Interactuar; con el imán manda el imán', () => {
   const con = (da: 'salto' | 'techo', girar: 'propia' | 'todos') => cuarto({ girar }, [3, 8], { p: { tipo: 'poder', da } }, 'P..p................LG..');
   const m = con('salto', 'propia'), [a] = m.jugadores;
   toca(m, ACCION, 0, 40);
   assert(a.s < 0 && a.y === T && m.poder(a) === 'salto');
-  toca(m, ENTRAR, 0, 40);
+  toca(m, BAJAR, 0, 40);
   assert(a.s < 0 && !m.poder(a) && m.poderes[0].y === 7 * T - 10, 'la habilidad cae al piso y él sigue arriba');
   const i = con('techo', 'todos');
   correr(i, 40, nada); assert.deepStrictEqual(lados(i), [-1, 1]);
@@ -111,7 +111,7 @@ prueba('en rojo, Acción hace perder solo si mueve a alguien', () => {
   // Sin efecto: nadie al alcance, dado vuelta en el aire o una regla que no la usa.
   assert.strictEqual(enElPaso(cuarto({ ...LUZ, mano: 4 }, [3, 12]), 200), 'jugando', 'nadie al alcance');
   assert.strictEqual(enElPaso(cuarto(LUZ, [3, 6]), 200), 'jugando', 'sin regla');
-  assert.strictEqual(enElPaso(cuarto({ ...LUZ, mano: 4 }, [3, 6]), 200, ENTRAR), 'jugando', 'Interactuar');
+  assert.strictEqual(enElPaso(cuarto({ ...LUZ, mano: 4 }, [3, 6]), 200, BAJAR), 'jugando', 'Bajar');
   // Mantenerla apretada desde el verde no vuelve a accionar.
   const fija = cuarto({ ...LUZ, girar: 'propia' }, [3]);
   correr(fija, 250, () => ACCION);
@@ -131,26 +131,25 @@ prueba('en rojo, Acción tiene la misma tolerancia que caminar, y quien ya vení
   assert(m.senal() === 2 && m.fase === 'jugando' && b.x > x + T);
 });
 prueba('con control compartido, Acción se reparte solo donde se usa', () => {
-  const de = (n: number, accion: boolean) => Array.from({ length: n }, (_, i) => mando(i, n, accion));
-  assert.deepStrictEqual(de(2, false), [IZQ | SALTAR, DER | ENTRAR]);
-  assert.deepStrictEqual(de(3, false), [IZQ, DER, SALTAR | ENTRAR]);
-  assert.deepStrictEqual(de(8, false), [IZQ, DER, SALTAR, ENTRAR, IZQ, DER, SALTAR, ENTRAR]);
-  // La lleva quien tiene Interactuar; con más de 3, el cuarto y el octavo.
-  for (let n = 2; n <= 8; n++) {
-    de(n, true).forEach((b, i) => assert.strictEqual(b, de(n, false)[i] | (de(n, false)[i] & ENTRAR ? ACCION : 0), `${i + 1} de ${n}`));
-    const quienes = de(n, true).flatMap((b, i) => (b & ACCION ? [i + 1] : []));
-    assert.deepStrictEqual(quienes, n < 4 ? [n] : n < 8 ? [4] : [4, 8]);
+  const cuantas = (b: number) => b.toString(2).split('1').length - 1;
+  for (let n = 2; n <= 8; n++) for (let azar = 1; azar <= 12; azar++) {
     const ids = Array.from({ length: n }, (_, i) => i + 1);
-    const arma = (reglas: Nivel['reglas']) => new Mundo(mini(['#'.repeat(24), ...aire(24, 5), 'P...................LG..', '#'.repeat(24)], {}, reglas), ids);
-    assert.deepStrictEqual(arma({ compartido: true }).foto().mandos.map((q) => q.b), de(n, false));
+    const arma = (reglas: Nivel['reglas']) => new Mundo(mini(['#'.repeat(24), ...aire(24, 5), 'P...................LG..', '#'.repeat(24)], {}, reglas), ids, azar);
+    for (const [reglas, todas] of [[{ compartido: true }, IZQ | DER | SALTAR], [{ compartido: true, girar: 'propia' }, IZQ | DER | SALTAR | ACCION]] as [Nivel['reglas'], number][]) {
+      const de = arma(reglas).foto().mandos.map((q) => q.b), hay = de.map(cuantas);
+      assert.strictEqual(de.reduce((a, b) => a | b), todas);
+      assert(Math.max(...hay) - Math.min(...hay) <= 1, `parejo con ${n}: ${de}`);
+      assert(de.every((b) => (b & (IZQ | DER)) !== (IZQ | DER)), 'nadie lleva los dos lados');
+    }
     // Solo gira cuando la aprieta quien la tiene.
     for (const id of ids) {
       const m = arma({ compartido: true, girar: 'propia' });
-      assert.deepStrictEqual(m.foto().mandos.map((q) => q.b), de(n, true));
       m.paso(new Map()); m.paso(new Map([[id, ACCION]])); m.paso(new Map());
-      assert.strictEqual(m.jugadores[0].s < 0, quienes.includes(id), `el ${id} de ${n}`);
+      assert.strictEqual(m.jugadores[0].s < 0, (m.reparto.get(id)! & ACCION) > 0, `el ${id} de ${n}`);
     }
   }
+  // Cambia de un intento a otro.
+  assert(new Set(Array.from({ length: 12 }, (_, i) => [...repartirTeclas([1, 2, 3], {}, false, i + 1).values()].join())).size > 3);
 });
 prueba('validar acepta las mezclas con Acción y sigue rechazando las demás', () => {
   const p = { p: { tipo: 'poder', da: 'romper' } } as Nivel['objetos'], cuantos = (r: Nivel['reglas'], o = p) => validar(mini(['P.L.G.p.....', '############'], o, r)).length;

@@ -1,5 +1,5 @@
 // Planes de bots del mundo "Mezclas".
-import { ACCION, DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
 import { avanzar, bajarse, Etapa, fin, hacia, ir, lugar, pasar, patear, Planes, pulso } from '../bots';
 import { bajen, borde, manejar } from './cada-uno-lo-suyo';
 import { lanzar } from './en-equipo';
@@ -61,7 +61,7 @@ const alcance = (m: Mundo, j: Jugador, de: Jugador[]): Jugador[] => {
 const contraViento = (a: number, b: number): Etapa => ({
   bot: (m, j) => {
     if (j.muerto || !despierto(m, j)) return 0;
-    if (j.en) return pulso(m, ENTRAR);
+    if (j.en) return pulso(m, BAJAR);
     const carga = m.jugadores.some((q) => q.en === j.id), duermen = m.jugadores.filter((q) => libre(m, q) && !despierto(m, q));
     const faltan = m.jugadores.filter((q) => !q.en && !q.muerto && q.x < b * T), encima = encimado(m, j);
     if (j.x >= b * T) {
@@ -73,7 +73,7 @@ const contraViento = (a: number, b: number): Etapa => ({
         && j === m.jugadores.filter((v) => despierto(m, v) && v.x >= b * T && libre(m, v)).sort((p, v) => p.x - v.x)[0];
       return vuelve ? (queda(m) > (j.dir < 0 ? 130 : 165) ? IZQ : 0) : j.x < b * T + 4 + detras(m, j) * 13 ? DER : 0;
     }
-    if (carga) return j.x < a * T - 18 || j.x > a * T - 10 || queda(m) > 105 ? pasar(m, j, m.ancho) : 0;
+    if (carga) return j.x < a * T - 18 || j.x > a * T - 10 || queda(m) > 158 ? pasar(m, j, m.ancho) : 0;
     if (!j.piso) return j.dir > 0 ? DER : IZQ;
     const cerca = alcance(m, j, duermen.filter((q) => q.x < b * T && (j.x < a * T || q.x > a * T)));
     if (j.y > 10 * T) return pulso(m, SALTAR) | (cerca.length ? 0 : DER);
@@ -86,7 +86,7 @@ const contraViento = (a: number, b: number): Etapa => ({
     if (encima) return DER;
     if (cerca.length) return guardar(m, j, cerca[0]);
     // Quien ya había llegado y vuelve por el último.
-    if (j.dir < 0 && j.x > (b - 5) * T && faltan.length === 2 && duermen.some((q) => q.x < j.x && q.x > a * T) && queda(m) > 130) return IZQ;
+    if (j.dir < 0 && j.x > (b - 5) * T && faltan.length === 2 && duermen.some((q) => q.x < j.x && q.x > a * T) && queda(m) > 195) return IZQ;
     return duermen.some((q) => q.x < b * T) && !duermen.some((q) => q.x > a * T && q.x < b * T) ? ir(m, j, -1) : DER;
   }, hasta: (m) => m.jugadores.every((j) => !j.en && !j.muerto && j.piso && j.x >= b * T) });
 
@@ -94,14 +94,14 @@ const contraViento = (a: number, b: number): Etapa => ({
 const caerDespierto = (a: number, b: number, c0: number): Etapa => ({
   bot: (m, j) => {
     if (j.muerto || !despierto(m, j)) return 0;
-    if (j.en) { const c = m.jugadores.find((q) => q.id === j.en)!; return !despierto(m, c) || c.x >= c0 * T ? pulso(m, ENTRAR) : 0; }
+    if (j.en) { const c = m.jugadores.find((q) => q.id === j.en)!; return !despierto(m, c) || c.x >= c0 * T ? pulso(m, BAJAR) : 0; }
     // Del fondo se sale por la izquierda.
     if (j.y + j.h > 10 * T + 2 && j.x < b * T - 4) return IZQ | pulso(m, SALTAR);
     if (!j.piso) return j.tiro ? 0 : j.x < a * T - 26 && j.dir > 0 || j.x > a * T ? DER : IZQ;
     const carga = m.jugadores.find((q) => q.en === j.id), quedan = m.jugadores.filter((q) => !q.muerto && !q.en && (q.x < a * T || q.y > 10 * T));
     if (j.x > a * T) {
       const trae = !carga && quedan.length === 1 && !m.jugadores.some((q) => q.en || q !== j && q.x > a * T && q.x < j.x);
-      if (trae && (j.x < b * T + 14 || queda(m) > 160 || j.dir < 0 && j.x < c0 * T)) return j.x > b * T + 12 ? IZQ : guardar(m, j, quedan[0]);
+      if (trae && (j.x < b * T + 14 || queda(m) > 240 || j.dir < 0 && j.x < c0 * T)) return j.x > b * T + 12 ? IZQ : guardar(m, j, quedan[0]);
       return j.x < (c0 + 1) * T + detras(m, j) * 13 ? DER : 0;
     }
     const borde = a * T - 13;
@@ -110,7 +110,7 @@ const caerDespierto = (a: number, b: number, c0: number): Etapa => ({
     // Si alguien quieto le corta el paso, lo salta.
     const traba = m.jugadores.some((q) => !q.en && !q.andando && q.y === j.y && q.x > j.x && q.x < j.x + 14);
     if (carga) return j.x < borde ? (traba ? pasar(m, j, borde + 1) : DER) : j.dir < 0 ? DER : m.jugadores.some((q) => !q.en && q.x > b * T - 20 && q.x < (b + 3) * T) ? 0
-      : (despierto(m, carga) ? queda(m) > 135 : queda(m) < 46 && queda(m) > 30) ? pulso(m, ACCION) : 0;
+      : (despierto(m, carga) ? queda(m) > 202 : queda(m) < 69 && queda(m) > 45) ? pulso(m, ACCION) : 0;
     if (j !== listo) return pasar(m, j, borde - 31 - quedan.filter((q) => q.x > j.x || (q.x === j.x && q.id > j.id)).length * 13);
     // Si otro ya lleva a alguien, le deja el borde.
     if (m.jugadores.some((q) => q !== j && q.x < a * T && m.jugadores.some((v) => v.en === q.id))) return pasar(m, j, borde - 60);
@@ -138,7 +138,7 @@ const cruzarAtados = (borde: number, llega: number, s: 1 | -1, alto = 10): Etapa
 const pasarBotas: Etapa = { bot: (m, j, i) => {
   const [p] = m.poderes, h = p.de ? m.jugadores.findIndex((q) => q.id === p.de) : m.jugadores.filter((q) => q.x < p.x).length - 1;
   if (!h && p.de && m.jugadores[0].x < 3 * T + 13) return j.x < 3 * T + 14 + i * 14 ? DER : 0;
-  if (p.de) return i < h ? IZQ : i > h ? 0 : j.piso ? pulso(m, ENTRAR) : 0;
+  if (p.de) return i < h ? IZQ : i > h ? 0 : j.piso ? pulso(m, BAJAR) : 0;
   return i <= h ? IZQ : i === h + 1 ? hacia(j, p.x) : 0;
 }, hasta: (m) => m.poder(m.jugadores[m.jugadores.length - 1]) === 'salto' };
 /** La fila atada va junta hasta `x`; el de adelante trepa los escalones. */
@@ -153,10 +153,10 @@ const deEspaldas = (quien: (m: Mundo) => number, caja: number, sube: number, baj
     const lugares = m.jugadores.filter((v) => v !== q).sort((u, v) => v.x - u.x), k = lugares.indexOf(j);
     return k < b.pide ? DER : mira;
   }
-  if (j.x > (sube + 3) * T) return j.x > baja * T ? 0 : mira;
+  if (j.x > (sube + 3) * T && j.y + j.h < 8 * T) return j.x > baja * T ? 0 : mira;
   // Sube al escalón y de ahí a la cinta.
   if (j.y + j.h > 8 * T) return Math.abs(j.x - (sube + 1) * T) > 12 ? pasar(m, j, (sube + 1) * T) : pulso(m, SALTAR) | hacia(j, (sube + 1) * T);
-  return j.piso || j.vy < -2 || j.y + j.h < 6.8 * T ? DER | pulso(m, SALTAR) : hacia(j, (sube + 1) * T);
+  return j.piso || j.vy < -1.3 || j.y + j.h < 6.8 * T ? DER | pulso(m, SALTAR) : hacia(j, (sube + 1) * T);
 }, hasta });
 /** Todos en fila hasta la columna `c`; el que llega mira para atrás. */
 const enFilaHasta = (c: number): Etapa => {
@@ -178,12 +178,12 @@ const cabezazo = (b: { c: number; borde: number; compuerta: number; cae: number;
   // Con el hueco adelante, la compuerta se abre recién cuando la pelota está quieta.
   const espera = b.hueco && falta > 0 && (!sobre || falta > 4 * T || Math.abs(p.vx) > 0.4);
   if (i < n - 1) {
-    if (b.s > 0 && !k && !sobre && !bajo) return j.x < b.borde * T - 45 ? pasar(m, j, b.borde * T) : p.espera === 0 && Math.abs(p.vx) < 0.1 ? DER : 0;
+    if (b.s > 0 && !k && !sobre && !bajo) return j.x < b.borde * T - 45 ? pasar(m, j, b.borde * T) : p.espera === 0 && Math.abs(p.vx) < 0.1 ? patear(m, j, p, 1) : 0;
     if (b.s < 0 && !k && bajo && p.x < b.borde * T - 19 * T) return patear(m, j, p, -1);
     return espera ? (j.x > (b.c + 4) * T ? 0 : j.x > b.c * T - 14 - k * 13 ? IZQ : 0) : pasar(m, j, b.c * T + 41 - k * 13);
   }
   if (j.s > 0) {
-    if (b.s < 0 && !sobre && !bajo) return p.x < j.x && Math.abs(p.vx) < 0.1 ? IZQ : 0;
+    if (b.s < 0 && !sobre && !bajo) return p.x < j.x + 12 && Math.abs(p.vx) < 0.1 ? patear(m, j, p, -1) : 0;
     if (b.s > 0 && bajo) return Math.abs(p.vx) < 0.5 || (p.x - j.x) > 30 ? patear(m, j, p, b.diana * T > p.x ? 1 : -1) : 0;
     const [q] = m.poderes;
     return q.dejo === j.id ? (b.s > 0 ? IZQ : DER) : hacia(j, q.x) | (Math.abs(j.x - q.x) > 12 ? ir(m, j, q.x > j.x ? 1 : -1) : 0);
@@ -191,14 +191,17 @@ const cabezazo = (b: { c: number; borde: number; compuerta: number; cae: number;
   if (b.s > 0 ? bajo : !sobre && !bajo) {
     // Se baja: a empujarla a la diana, o a patearla desde el otro lado.
     const x = b.s > 0 ? (b.cae + 1) * T : (b.borde + 5) * T;
-    return (j.x - x) * (b.s > 0 ? b.s : 1) > -6 ? pulso(m, ENTRAR) : abierto || (j.x - b.compuerta * T) * b.s < -30 || b.s < 0 && j.x > b.compuerta * T ? porElTecho(m, j, x + 4) : 0;
+    return (j.x - x) * (b.s > 0 ? b.s : 1) > -6 ? pulso(m, BAJAR) : abierto || (j.x - b.compuerta * T) * b.s < -30 || b.s < 0 && j.x > b.compuerta * T ? porElTecho(m, j, x + 4) : 0;
   }
   if (!sobre || bajo) return porElTecho(m, j, (b.borde - 3 * b.s) * T);
   // Atrás de la pelota: la patea cuando está quieta, y con el hueco adelante, solo desde cerca.
   const atras = (p.x - j.x) * b.s;
   if (atras < 0) return porElTecho(m, j, p.x - 30 * b.s) | pulso(m, SALTAR);
   if (Math.abs(p.vx) > 0.5 || b.hueco && falta > 0 && falta < 5 * T && !abierto) return atras > 40 ? porElTecho(m, j, p.x - 40 * b.s) : 0;
-  return va;
+  // Con un hueco adelante la patea en vez de llevarla: salta justo antes de tocarla.
+  const tope = [12, 28, 40].some((d) => casilla(m, p.x + 5 + d * b.s, p.y - 6) === '.');
+  if (tope && j.piso && atras < 34 && Math.abs(p.vx) > 0.1) return 0;
+  return tope && j.piso && atras < 14 ? va | pulso(m, SALTAR) : va;
 }, hasta: (m) => m.dianas.filter((d) => d.x < (b.diana + 1) * T).every((d) => d.activo) });
 /** El del imán pasa la compuerta y se queda en el techo; después cruzan los que sostenían el botón, hasta la columna `x`. */
 const juntosEn = (x: number, c: number): Etapa => ({ bot: (m, j, i) => {
@@ -220,13 +223,13 @@ const aLaRepisa = (m: Mundo, j: Jugador, x: number, y: number, borde = x): numbe
   if (d > 5 * T && x > j.x && suelo(6)) {
     // Por el suelo va hasta el borde; si alguien duerme adelante, lo pasa por arriba.
     if (suelo(14)) return DER | (m.jugadores.some((q) => q !== j && q.x > j.x && q.x - j.x < 17 && Math.abs(q.y - j.y) < 14) ? pulso(m, SALTAR) : 0);
-    if (queda(m) < (borde - j.x) / 1.5 + 14) return 0;
+    if (queda(m) < borde - j.x + 20) return 0;
   }
   // Quedó debajo de la repisa: sale por la izquierda y sube.
-  if (j.y + j.h > y + 2 && j.x > borde - 34 && d < 6 * T) return j.piso && queda(m) < 150 ? 0 : (j.x > borde - 18 ? IZQ : 0) | (j.y > y - 30 && j.vy > -0.5 ? pulso(m, SALTAR) : 0);
+  if (j.y + j.h > y + 2 && j.x > borde - 34 && d < 6 * T) return j.piso && queda(m) < 225 ? 0 : (j.x > borde - 18 ? IZQ : 0) | (j.y > y - 30 && j.vy > -0.33 ? pulso(m, SALTAR) : 0);
   // Llega por arriba y recién ahí baja.
   const alto = d > 10 ? y - 30 : y - 14;
-  return (d < 3 ? 0 : hacia(j, x)) | (!(j.piso && d < 4 * T) && j.y > alto && j.vy > -0.5 ? pulso(m, SALTAR) : 0);
+  return (d < 3 ? 0 : hacia(j, x)) | (!(j.piso && d < 4 * T) && j.y > alto && j.vy > -0.33 ? pulso(m, SALTAR) : 0);
 };
 /** La primera mitad va a la repisa que empieza en `c`, a la altura de la fila `f`, y la segunda a la `g`, cuando ya existe. */
 const repisas = (c: number, f: number, g: number, canal: string, pasa: string): Etapa => ({ bot: (m, j, i) => {
@@ -243,13 +246,9 @@ const aTierra = (c: number, f: number): Etapa => ({ bot: (m, j, i) => {
 const unTuki: Etapa['bot'] = (m, j, i) => {
   if (j.dentro) return 0;
   const pies = j.y + j.h, b = m.bichos.find((q) => q.x > j.x && q.x - j.x < 70 && Math.abs(q.y - j.y) < 20), d = b ? b.x - j.x : 99;
-  // Desde el piso frágil sale para la izquierda, sube entre los dos techos y cae en la repisa.
-  if (j.x > 69 * T && j.x < 73 * T && j.dir < 0 && pies > 5 * T) return IZQ | (j.x < 71.3 * T && pies > 7.9 * T ? pulso(m, SALTAR) : 0);
-  if (!j.piso) return j.dir < 0 && j.x > 66 * T && j.x < 73 * T ? IZQ : DER;
+  if (!j.piso) return DER;
   // Pegado al borde del cuadro el salto queda corto: espera lejos.
   if (m.camara() + 24 * T < m.ancho && m.camara() + 24 * T - j.x < 7 * T && d > 40) return 0;
-  if (pies === 8 * T && j.x > 71 * T) return IZQ;
-  if (pies === 6 * T && j.x > 66 * T && j.x < 71 * T) return DER | (j.x > 69.3 * T ? pulso(m, SALTAR) : 0);
   if (b && d < (b.dir < 0 ? 34 : 24)) return DER | pulso(m, SALTAR);
   return avanzar(m, j, i);
 };
@@ -258,7 +257,7 @@ const unTuki: Etapa['bot'] = (m, j, i) => {
 const romperYSubir = (c: number): Etapa => ({ bot: (m, j, i) => {
   if (m.poder(j) !== 'romper') return 0;
   const quedan = m.grietas.filter((g) => g.x < (c + 3) * T), der = Math.max(...quedan.map((g) => g.x + T)) + 2;
-  if (quedan.length && j.auto > 0) return pulso(m, ENTRAR);
+  if (quedan.length && j.auto > 0) return pulso(m, BAJAR);
   // El de abajo lo rompe caminando; al de arriba le pega de vuelta, saltando.
   if (quedan.some((g) => g.y === (c === 124 ? 5 : 9) * T)) return DER;
   if (quedan.length) return j.y + j.h > (c === 124 ? 6 : 10) * T - 6 ? (j.x < der ? DER : pulso(m, SALTAR)) : IZQ | SALTAR;
@@ -279,7 +278,7 @@ const planes: Planes = {
     // El último va por arriba con la luz y le abre a los del escudo; ellos le abren la salida.
     { bot: (m, j, i) => {
       const fila = [...m.jugadores].reverse().slice(0, -1), bajan = (x: number) => fila.every((q) => q.x > x * T && q.y > 9 * T);
-      if (!i) return j.x < 93 * T ? (fila.every((q) => q.x > 96 * T) ? ir(m, j, 1) : 0) : j.y + j.h > 7 * T && j.x < 97 * T ? DER | pulso(m, SALTAR) : j.x > 127 * T ? pasar(m, j, lugar(130, 0)) : galeria(m, j, (bajan(118) ? abierta(m, 'w') ? 129 : 124 : bajan(108) ? 115 : 105) * T + 2);
+      if (!i) return j.x < 93 * T ? (fila.every((q) => q.x > 96 * T) ? ir(m, j, 1) : 0) : j.y + j.h > 7 * T && j.x < 97 * T ? (j.y + j.h === 9 * T ? hacia(j, 93.5 * T) || pulso(m, SALTAR) : !j.piso && j.x > 93 * T && j.x < 94 * T && j.vy > 0 ? 0 : DER | pulso(m, SALTAR)) : j.x > 127 * T ? pasar(m, j, lugar(130, 0)) : galeria(m, j, (bajan(118) ? abierta(m, 'w') ? 129 : 124 : bajan(108) ? 115 : 105) * T + 2);
       const previo = fila[puesto(m, i) - 1];
       if (j.x < 97 * T) return j.x < 91 * T && previo && previo.x < 96 * T ? 0 : j.y + j.h <= 9 * T && j.x > 93 * T ? DER : ir(m, j, 1);
       return trasEscudo(m, j, puesto(m, i), fila, 136.3 * T);
@@ -292,7 +291,10 @@ const planes: Planes = {
       const d = [5, 6, 7, 8].find((k) => dueno(m, k) === j && !m.botones.some((b) => b.canal === `f${k - 5}` && b.activo));
       if (j.x < 108 * T || j.y + j.h > 13 * T) return ir(m, j, 1);
       // Si no tuvo lugar para crecer, vuelve a la zona.
-      if (j.w < 20 && j.x > 111 * T) return ir(m, j, -1) | pulso(m, SALTAR);
+      // Dos que se cruzan y quedan uno arriba del otro: el de arriba salta y sigue.
+      if (j.piso && m.jugadores.some((q) => q !== j && !q.dentro && q.y === j.y + j.h && q.x < j.x + j.w && j.x < q.x + q.w)) return (d && j.w === 20 && [...m.bloques].sort((p, q) => p.x - q.x)[d].x - j.w < j.x ? IZQ : DER) | pulso(m, SALTAR);
+      if (j.w < 20 && j.x > 111 * T && m.jugadores.some((q) => q !== j && q.w === 20 && q.x < 113 * T && q.x < j.x && j.x - q.x < 34)) return DER;
+      if (j.w < 20 && (j.x > 111 * T || d && j.dir < 0 && j.x > 109 * T)) return ir(m, j, -1) | pulso(m, SALTAR);
       if (!d) return j.w < 20 || j.x < 112 * T + Math.min(3, detras(m, j)) * 21 ? DER : bajarse(m, j);
       const x = [...m.bloques].sort((p, q) => p.x - q.x)[d].x - j.w, s = j.x > x + 2 ? -1 : 1;
       const tapa = m.jugadores.some((q) => (q.x - j.x) * s > 0 && (q.x - j.x) * s < 26 && q.y < j.y + j.h && j.y < q.y + q.h);

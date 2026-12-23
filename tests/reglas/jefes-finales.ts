@@ -41,10 +41,10 @@ prueba('las dos caras cuentan con menos de un segundo de diferencia', () => {
     // El primero queda rebotando: para contar de nuevo tendría que hacer pie.
     for (let t = 0; t < pasos; t++) { if (a.vy > 0) a.vy = -1; correr(m, 1, nada); }
     poner(b, q.x + 40, q.y + q.h + 1, -1);
-    correr(m, 3, nada);
+    correr(m, 7, nada);
     return q.golpes;
   };
-  assert.deepStrictEqual([golpes(20), golpes(50), golpes(70)], [1, 1, 2]);
+  assert.deepStrictEqual([golpes(20), golpes(70), golpes(100)], [1, 1, 2]);
 });
 prueba('Doble Cara hace rebotar para los dos lados, y sus costados matan salvo mareado', () => {
   const m = armar(DOBLE, 2);
@@ -72,7 +72,7 @@ prueba('Doble Cara flota sin salirse y sus rayos avisan', () => {
   // Volando sobre el borde, donde nada los toca.
   const quietos: Bot = (w) => { w.jugadores.forEach((j, i) => poner(j, 2 + i * 13, 60)); return 0; };
   let antes = m.foto().rayos.map((r) => r.e);
-  for (let t = 0; t < 1500; t++) {
+  for (let t = 0; t < 3000; t++) {
     correr(m, 1, quietos);
     xs.push(q.x);
     const es = m.foto().rayos.map((r) => r.e);
@@ -102,7 +102,7 @@ prueba('El Tragón aspira a los que no caminan en contra, y su boca abierta los 
   const m = aspirando(2, 1), [a, b] = m.jugadores;
   m.bloques.length = 0;
   const x = a.x, y = b.x;
-  correr(m, 60, solo(() => DER, 1));
+  correr(m, 90, solo(() => DER, 1));
   assert.strictEqual(x - a.x, 60);
   assert(b.x > y, 'caminando no le gana al aire');
   hasta(m, () => m.jefe!.vidas === 4, solo(() => DER, 1), 200);
@@ -110,7 +110,7 @@ prueba('El Tragón aspira a los que no caminan en contra, y su boca abierta los 
   // Cerrada es una pared.
   const q = armar(TRAGON, 2);
   poner(q.jugadores[0], q.jefe!.w, q.jefe!.base - 14);
-  correr(q, 30, nada);
+  correr(q, 45, nada);
   assert.strictEqual(q.jefe!.vidas, 5);
 });
 prueba('la caja se traga solo con la boca abierta, y siempre vuelve a su lugar', () => {
@@ -139,7 +139,7 @@ prueba('la pelota entra si la tocaron dos y la boca está abierta', () => {
     correr(m, 3, nada);
     return q.golpes;
   };
-  assert.deepStrictEqual([tirar(aspirando(2, 2), [1]), tirar(aspirando(2, 2), [1, 2]), tirar(armar(TRAGON, 2, 2), [1, 2]), tirar(aspirando(2, 2), [1, 2], 1.5)], [3, 2, 3, 3]);
+  assert.deepStrictEqual([tirar(aspirando(2, 2), [1]), tirar(aspirando(2, 2), [1, 2]), tirar(armar(TRAGON, 2, 2), [1, 2]), tirar(aspirando(2, 2), [1, 2], 1)], [2, 1, 2, 2]);
 });
 prueba('con el escudo contra la boca el tiro de abajo no sale, ni aplastado contra la pared', () => {
   for (const x of [64, 66, 68]) {
@@ -240,7 +240,7 @@ prueba('sin vidas se pierde y se empieza de cero; vencido, ya no se gastan', () 
 
 // ---------- Red, revisión y sonido ----------
 prueba('una pieza con símbolo aparece entera, sin importar cuántos jueguen', () => {
-  assert.deepStrictEqual([1, 2, 3].map((f) => { const m = armar(TRAGON, 2, f); return [m.medios.length, m.pasables.length]; }), [[7, 0], [7, 0], [0, 7]]);
+  assert.deepStrictEqual([1, 2, 3].map((f) => { const m = armar(TRAGON, 2, f); return [m.medios.length, m.pasables.length]; }), [[7, 0], [7, 0], [0, 13]]);
 });
 prueba('lo que hace El Tragón y sus vidas viajan, y si llegan rotos se rechazan', () => {
   const pasa = (cambio: object) => {
@@ -282,9 +282,9 @@ prueba('validar rechaza a Doble Cara y a El Tragón mal armados', () => {
   for (const [id, cambio, dice] of casos) { const e = mal(id, cambio); assert(e.some((x) => dice.test(x)), `${dice}: ${JSON.stringify(e)}`); }
 });
 prueba('El Tragón y Doble Cara suenan al avisar, al recibir y al cambiar de fase', () => {
-  const m = armar(DOBLE, 2), una = oir(m, 440, doble), veces = (n: string) => una.filter((x) => x === n).length;
+  const m = armar(DOBLE, 2), una = oir(m, 660, doble), veces = (n: string) => una.filter((x) => x === n).length;
   assert.strictEqual(m.jefe!.fase, 2);
   assert.deepStrictEqual(['golpe', 'fase', 'vencido'].map(veces), [2, 1, 0]);
-  const w = armar(TRAGON, 2), dos = oir(w, 330, tragon);
+  const w = armar(TRAGON, 2), dos = oir(w, 495, tragon);
   assert(dos.includes('amenaza') && dos.includes('golpe'), dos.join());
 });

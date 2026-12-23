@@ -48,13 +48,13 @@ const enIsla = (m: Mundo, j: Jugador) => {
 
 /** Nivel 67: cada uno se mueve en su turno y elige dónde quedarse dormido. */
 const dormidos: Bot = (m, j, i) => {
-  const mio = (q: number) => q < mitad(m), queda = 240 - m.tick % 240, arriba = !mio(i);
-  if (Math.floor(m.tick / 240) % 2 === (mio(i) ? 1 : 0)) return 0;
+  const mio = (q: number) => q < mitad(m), queda = 360 - m.tick % 360, arriba = !mio(i);
+  if (Math.floor(m.tick / 360) % 2 === (mio(i) ? 1 : 0)) return 0;
   const grupo = m.jugadores.filter((q, k) => mio(k) === mio(i) && !q.muerto), atras = (desde: number) => grupo.filter((q) => q.x < j.x && q.x >= desde).length;
   // Hacen fila en el borde y entran juntos, con el turno recién empezado y el túnel libre.
   if (j.x < 11 * T - 6 && j.piso) {
     const x = 11 * T - 13 - grupo.filter((q) => q.x > j.x && q.x < 11 * T - 6).length * 13;
-    return queda > 200 && x - j.x < 4 && !grupo.some((q) => q.x > 20 * T && q.x < 27 * T) ? ir(m, j, 1) : hacia(j, x);
+    return queda > 300 && x - j.x < 4 && !grupo.some((q) => q.x > 20 * T && q.x < 27 * T) ? ir(m, j, 1) : hacia(j, x);
   }
   if (j.x < 12 * T - 2) return DER;
   if (j.x < 27 * T) {
@@ -64,16 +64,18 @@ const dormidos: Bot = (m, j, i) => {
   }
   if (j.x < 61 * T && j.x < 53 * T) {
     const busca = m.semillas.length > 0 && j === grupo.filter((q) => q.x < 49 * T && pies(q) > 9 * T).sort((a, b) => b.x - a.x)[0] && !arriba;
-    if (pies(j) > 9 * T && j.x > 37 * T && !busca) return j.x <= 41 * T + 8 && j.x > 40 * T + 8 && queda < 90 ? 0 : IZQ;
-    if (busca) return j.x < 37 * T && queda < 180 ? hacia(j, 33 * T) : DER;
+    if (pies(j) > 9 * T && j.x > 37 * T && !busca) return j.x <= 41 * T + 8 && j.x > 40 * T + 8 && queda < 135 ? 0 : IZQ;
+    if (busca) return j.x < 37 * T && queda < 270 ? hacia(j, 33 * T) : DER;
+    if (pies(j) > 10 * T) return j.x < 31 * T + 2 ? DER : j.x > 33 * T ? IZQ : j.piso ? pulso(m, SALTAR) : 0;
+    if (pies(j) > 9 * T) return DER | (j.piso ? pulso(m, SALTAR) : 0);
     if (pies(j) > 8 * T) return j.x < 34 * T + 2 ? DER : j.x > 36 * T ? IZQ : j.piso ? pulso(m, SALTAR) : 0;
     return DER | (pies(j) > 7 * T && j.piso ? pulso(m, SALTAR) : 0);
   }
   // Un grupo se duerme sobre el botón mientras el otro cruza, y después al revés.
   const p = m.plataformas[0], otros = m.jugadores.filter((_, k) => mio(k) !== mio(i)), puesto = grupo.indexOf(j);
-  const subidos = (q: Jugador) => q.piso && q.x > p.x - 6 && q.x + q.w < p.x + p.w + 6 && q.x > 60 * T, alBoton = (x: number) => (j.piso && pies(j) <= 8 * T ? hacia(j, x)
-    : pasar(m, j, x) || (j.piso ? pulso(m, SALTAR) : 0));
-  if (pies(j) <= 7 * T && j.x < 56 * T) return DER;
+  const subidos = (q: Jugador) => q.piso && q.x > p.x - 6 && q.x + q.w < p.x + p.w + 6 && q.x > 60 * T, alBoton = (x: number) => (j.piso && pies(j) <= 9 * T ? hacia(j, x)
+    : pies(j) > 10 * T ? pasar(m, j, x - 2.5 * T) || (j.piso ? pulso(m, SALTAR) : 0) : hacia(j, x) | (j.piso ? pulso(m, SALTAR) : 0));
+  if (pies(j) <= 8 * T && j.x < 56 * T) return DER;
   if (j.x > 73 * T) {
     if (arriba && !puesto && otros.every((q) => subidos(q) || q.x > 73 * T)) return otros.every((q) => q.x > 73 * T) ? 0 : alBoton(78 * T);
     return pasar(m, j, (arriba ? 82 : 75) * T + puesto * 13);
@@ -83,6 +85,8 @@ const dormidos: Bot = (m, j, i) => {
   if (p.x === p.hasta && j.x > 68 * T) return DER;
   if (pies(j) <= 8 * T && j.x < 61 * T) return IZQ;
   const adelante = grupo.filter((q) => q.x > j.x).length;
+  // Esperar parado en el botón deja la plataforma del otro lado.
+  if (p.x !== p.desde && pies(j) <= 9 * T && j.x > 55 * T && j.x < 61 * T) return IZQ;
   if (p.x !== p.desde) return j.x < 61 * T ? hacia(j, 60 * T - adelante * 13) : 0;
   return (j.x < 59 * T && arriba ? pasar : (_m: Mundo, q: Jugador, x: number) => hacia(q, x))(m, j, p.x + 4 + (grupo.length - 1 - adelante) * 13);
 };
@@ -150,7 +154,8 @@ const planes: Planes = {
     { bot: (m, j, i) => (m.abierto || j.x > 53 * T ? avanzar(m, j, i) : brincar(m, j)), hasta: fin.hasta }],
   // Uno sostiene el botón, los demás cruzan y uno de ellos lo busca con el otro. En el segundo pozo se pasa de una plataforma a la otra.
   '66-trasbordo-en-marcha': (() => {
-    const fila = (m: Mundo, i: number, borde: number) => borde - 14 - (m.jugadores.length - 1 - i) * 13;
+    // En el orden en que quedaron, que en la plataforma se mezclan.
+    const fila = (m: Mundo, i: number, borde: number) => borde - 14 - m.jugadores.filter((q, k) => k && k !== i && (q.x > m.jugadores[i].x || (q.x === m.jugadores[i].x && k > i))).length * 13;
     const resto = (m: Mundo, f: (j: Jugador, i: number) => boolean) => m.jugadores.every((j, i) => !i || f(j, i));
     const quieta = (p: { x: number; desde: number; hasta: number }, ida: boolean) => p.x === (ida ? p.hasta : p.desde);
     /** Los botones están en un piso fino, a un salto del suelo. */
@@ -169,7 +174,7 @@ const planes: Planes = {
         hasta: (m) => quieta(m.plataformas[1], true) && resto(m, (j) => j.x > 64 * T - 4) },
       { bot: (m, j, i) => (i ? quieta(m.plataformas[2], false) || j.x > 74 * T ? hacia(j, lugar(81, i - 1)) : 0
         : hacia(j, quieta(m.plataformas[1], false) || j.x > 54 * T ? 58 * T : 52 * T)),
-        hasta: (m) => uno(m).x > 57 * T && resto(m, (j) => j.x > 79 * T) },
+        hasta: (m) => uno(m).x > 57 * T && resto(m, (j) => j.x > (m.jugadores.length > 5 ? 74.5 : 79) * T) },
       { bot: (m, j, i) => (i === 1 ? alBoton(m, j, 77 * T) : i ? hacia(j, lugar(81, i - 1)) : quieta(m.plataformas[1], true) ? hacia(j, 67 * T) : 0),
         hasta: (m) => quieta(m.plataformas[1], true) && uno(m).x > 65 * T },
       { bot: (m, j, i) => (i ? hacia(j, lugar(81, i - 1)) : quieta(m.plataformas[2], false) || j.x > 74 * T ? DER : 0),

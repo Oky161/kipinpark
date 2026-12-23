@@ -1,6 +1,6 @@
 // Lo que un bot sabe de los demás: a quién acompaña, qué están haciendo las personas y cómo ir con ellas sin estorbar.
-import { ACCION, DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, T } from '../sim/mundo';
-import { hacia, lleva, pasar, pulso } from './andar';
+import { ACCION, BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../sim/mundo';
+import { agachate, alPortal, hacia, lleva, pasar, pulso } from './andar';
 
 /** Las teclas de un bot en este paso. */
 export type Juega = (m: Mundo, j: Jugador, e: Equipo) => number;
@@ -122,7 +122,11 @@ export class Equipo {
     const pozo = this.cuidado && this.carrera(m, guia.x + AIRE);
     const lado = adelanta || pozo || j.x < guia.x || guia.x + AIRE > hasta ? -1 : 1;
     const antes = this.suyos(m).filter((q) => q !== j && (adelanta || pozo || q.x < guia.x || guia.x + AIRE > hasta ? -1 : 1) === lado && this.cerca(q, guia) < this.cerca(j, guia)).length;
-    const quiere = adelanta ? this.lugarLibre(m, previa, antes) : Math.min(hasta, guia.x + lado * AIRE) + lado * AIRE * antes;
+    // Con la cámara que avanza hay poco lugar atrás: se aprietan, para no quedar apilados contra el borde.
+    const borde = m.camara() < 0 ? 0 : m.camara() + 2, punta = adelanta ? previa : Math.min(hasta, guia.x + lado * AIRE);
+    desde = Math.max(desde, borde);
+    const aire = borde && lado < 0 ? Math.max(13, Math.min(AIRE, (punta - borde) / Math.max(1, m.jugadores.length))) : AIRE;
+    const quiere = adelanta ? this.lugarLibre(m, previa, antes, aire) : punta + lado * aire * antes;
     const x = this.apoyo(m, j, Math.max(desde, quiere)), falta = Math.abs(x - j.x);
     // Parado sobre alguien se baja, para no trabarle el salto.
     if (j.piso && this.sobre(m, j)) return this.despejar(m, j);
@@ -163,8 +167,8 @@ export class Equipo {
     return undefined;
   }
   /** El lugar `k` de la fila que termina en `x`, salteando donde haya una persona parada. */
-  lugarLibre(m: Mundo, x: number, k: number): number {
-    for (;; x -= AIRE) {
+  lugarLibre(m: Mundo, x: number, k: number, aire = AIRE): number {
+    for (;; x -= aire) {
       while (this.gente(m).some((q) => (!this.cuidado || this.quieto(q) > 15) && Math.abs(q.x - x) < 14)) x -= 2;
       if (k-- <= 0) return x;
     }
@@ -219,10 +223,33 @@ export class Equipo {
   /** Como `pasar`, sin que dos bots que van para lados opuestos salten a la vez y se traben: uno espera. */
   pasar(m: Mundo, j: Jugador, x: number): number {
     const va = pasar(m, j, x), s = va & DER ? 1 : va & IZQ ? -1 : 0;
-    const tapa = s && j.piso ? this.suyos(m).find((q) => q.id > j.id && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 20 && Math.abs(q.y - j.y) < 30 && this.iba.get(q.id) === -s) : undefined;
+    const tapa = s ? this.suyos(m).find((q) => q.id > j.id && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 20 && Math.abs(q.y - j.y) < 30 && this.iba.get(q.id) === -s) : undefined;
     this.iba.set(j.id, s);
     if (s && j.piso && this.antesDelPozo(m, j, s, x)) return 0;
-    return tapa || (s && j.piso && this.enElPozo(m, j, s)) ? 0 : va;
+    // Una persona viene de frente y salta: si los dos saltan a la vez, chocan en el aire sin fin. Pasa ella primero.
+    const frente = s && m.tick % 90 < 60 && this.gente(m).some((q) => (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 20 && Math.abs(q.y - j.y) < 30 && this.teclas(q.id) & (s > 0 ? IZQ : DER) && this.salto(q) < 30);
+    // En el aire tampoco deja apretado saltar: rebotaría apenas toca el piso.
+    if (!j.piso) return tapa || frente ? va & ~SALTAR : va;
+    return tapa || frente || (s && this.enElPozo(m, j, s)) ? 0 : va;
+  }
+  /** Hacia dónde despegó cada uno, y si era para cruzar algo. */
+  private salio = new Map<number, { s: number; cruza: boolean }>();
+  /** En el aire no cambia de idea sobre un pozo o unas espinas: si saltó para cruzarlos, sigue; si no, no se mete. */
+  enElAire(m: Mundo, j: Jugador, pide: number): number {
+    if (m.tiros.length && agachate(m, j)) pide &= ~SALTAR;
+    if (m.reglas.vuelo || m.pelotas.length || j.s < 0 || j.en || j.tiro || j.auto > 0) return pide;
+    const s = pide & DER ? 1 : pide & IZQ ? -1 : 0, cerca = (d: number, hasta: number) => { for (let k = 0; k <= hasta; k += 4) if (!this.suelo(m, j.x + d * k)) return true; return false; };
+    // Caminando por arriba de los demás no se tira sobre unas espinas o una calavera.
+    if (j.piso && s && !(pide & SALTAR) && this.sobre(m, j) && m.prohibidos.length && cerca(s, 8)) return this.despejar(m, j);
+    if (j.piso && s && !(pide & SALTAR) && this.sobre(m, j) && m.espinas.some((q) => Math.abs(q.x - j.x) < 3 * T) && !m.puentes.some((q) => q.firme && q.x < j.x + j.w + 8 && j.x - 8 < q.x + q.w) && cerca(s, 8)) return 0;
+    if (j.piso) { this.salio.set(j.id, { s, cruza: !!s && !!(pide & SALTAR) && this.suelo(m, j.x) && cerca(s, 20) }); return pide; }
+    const v = this.salio.get(j.id);
+    if (!v || this.vuelve.has(j.id)) return pide;
+    // Va a caer sobre un botón con calavera: se corre para el lado del que venía.
+    const mal = !v.cruza && j.vy > 0 && m.prohibidos.find((p) => p.x - 6 < j.x + j.w && j.x < p.x + p.w + 6);
+    if (mal) return j.x + j.w / 2 < mal.x + mal.w / 2 ? IZQ : DER;
+    if (v.cruza && cerca(v.s, 20)) return (pide & ~(DER | IZQ)) | (v.s > 0 ? DER : IZQ);
+    return s && !v.cruza && j.vy > 0 && this.suelo(m, j.x) && !this.suelo(m, j.x + s * 4) ? pide & ~(DER | IZQ) : pide;
   }
   /** Se quedó quieto: ya no va para ningún lado, y nadie lo tiene que esperar. */
   paro(j: Jugador): void { this.iba.delete(j.id); }
@@ -280,11 +307,11 @@ export class Equipo {
   /** Con el portal a mano: quien lleva la lámpara la acerca cuando ya hay una persona ahí, y con el portal abierto, entra. */
   final(m: Mundo, j: Jugador): number | null {
     const x = m.portal.x + 2, llego = this.gente(m).some((q) => Math.abs(q.x - x) < 5 * T);
-    if (m.abierto) return Math.abs(j.x - x) < 8 && j.piso ? pulso(m, ENTRAR) : this.pasar(m, j, x);
+    if (m.abierto) return Math.abs(j.x - x) < 8 && j.piso ? alPortal(m, j) : this.pasar(m, j, x);
     return m.farol.de === j.id && llego ? this.pasar(m, j, x) : null;
   }
 }
 
 /** Acompaña y, al final, entra. */
 export const acompana: Juega = (m, j, e) => e.final(m, j) ?? e.seguir(m, j);
-export { ACCION, DER, ENTRAR, IZQ, SALTAR, T };
+export { ACCION, BAJAR, DER, IZQ, SALTAR, T };

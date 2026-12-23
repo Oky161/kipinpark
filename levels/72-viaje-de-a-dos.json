@@ -1,7 +1,7 @@
 {
   "nombre": "Viaje de a dos",
   "pista": "Quien va guardado no gasta. La tecla Acción guarda y lanza.",
-  "reglas": {"mano": 8, "energia": 15, "reaparecer": true},
+  "reglas": {"mano": 8, "energia": 22.5, "reaparecer": true},
   "mapa": [
     "...........................................................................................................",
     "...........................................................................................................",

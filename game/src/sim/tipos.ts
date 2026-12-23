@@ -34,6 +34,8 @@ type Pieza =
   /** `cuantos`: las que hay, de izquierda a derecha y de abajo hacia arriba; si no se pone, todas. */
   | { tipo: 'grieta'; cuantos?: Cantidad }
   | { tipo: 'vehiculo' }
+  /** Un cartel clavado: qué hace una tecla. Solo dibujo, no toca nada. */
+  | { tipo: 'cartel'; tecla: 'accion' | 'saltar' | 'bajar'; texto: string }
   /** Vale por un símbolo del mapa (`(`, `)`, `%`...): para que también esos puedan aparecer solo en algunas fases. */
   | { tipo: 'simbolo'; es: string; cuantos?: Cantidad };
 
@@ -94,8 +96,8 @@ export interface Reglas {
   oscuro?: number;
   /** Multiplica la gravedad. */
   gravedad?: number;
-  /** Casillas por segundo que avanza la niebla desde la izquierda. */
-  niebla?: number;
+  /** Casillas por segundo que avanza la niebla desde la izquierda. Con `persigue` se apura si quedó lejos del último y afloja cerca. */
+  niebla?: number | 'persigue';
   /** Un solo personaje; cada jugador maneja algunas teclas. */
   compartido?: boolean;
   /** Quien cae al vacío vuelve a caer del cielo en su último punto de control. Lo demás siempre reinicia el nivel. */
@@ -202,7 +204,9 @@ export interface Vehiculo extends Caja {
   partes: number[];
 }
 /** `lado`: hacia dónde lo empujan. */
-export interface Bloque extends Cuerpo { tipo: 'bloque'; lado: number; de: number; vy: number; restoY: number; pide: number; hay: number }
+export interface Bloque extends Cuerpo { tipo: 'bloque'; lado: number; de: number; vy: number; restoY: number; pide: number; hay: number;
+  /** Quiénes la empujan; quien vale por dos va dos veces. */
+  empujan: number[] }
 export interface Ascensor extends Caja {
   tipo: 'ascensor'; base: number; tope: number; pide: number; hay: number; traba: boolean; trabado: boolean; cede: number;
 }
@@ -232,6 +236,10 @@ export interface Rampa extends Caja { sube: number; pend: number; resbala: boole
 export interface Rayo extends Caja { prendido: number; apagado: number; canal: string; e: number }
 export interface Pelota extends Cuerpo {
   x0: number; y0: number; vx: number; vy: number; rx: number; ry: number; espera: number;
+  /** Pasos que faltan para dejar de contar como llevada por quien la tocó. */
+  pegada: number;
+  /** Pasos que lleva quieta arriba de un ladrillo. */
+  quieta: number;
   /** Último que la tocó y cuántas veces la tocaron. */
   de: number; toques: number;
 }
@@ -300,6 +308,8 @@ export interface Foto {
   farol: { x: number; y: number; de: number; oculto: boolean };
   /** `de`: el único que puede empujarlo; 0 si puede cualquiera. */
   bloques: { x: number; y: number; w: number; h: number; pide: number; hay: number; de: number;
+    /** De quién es cada fuerza que la empuja; quien vale por dos va dos veces. */
+    empujan: number[];
     /** Cuánto baja o sube por cada píxel a la derecha; 0 si está derecha. */
     inclina: number }[];
   ascensores: { x: number; y: number; w: number; h: number; pide: number; hay: number; traba: boolean; trabado: boolean }[];

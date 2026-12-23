@@ -20,8 +20,8 @@
   "objetos": {
     "b": {"tipo":"boton","canal":"a","requiere":1,"modo":"mantener"},
     "c": {"tipo":"boton","canal":"a","requiere":1,"modo":"fijo"},
-    "g": {"tipo":"gravedad","fuerza":0.4,"canal":"a"},
-    "h": {"tipo":"gravedad","fuerza":1.6},
+    "g": {"tipo":"gravedad","fuerza":0.35,"canal":"a"},
+    "h": {"tipo":"gravedad","fuerza":1.3},
     "B": {"tipo":"bloque","empuje":"todos"}
   }
 }

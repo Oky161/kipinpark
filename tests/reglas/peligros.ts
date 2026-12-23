@@ -33,14 +33,14 @@ prueba('el gomoso hace rebotar y mata de costado; el erizo mata siempre', () => 
     const m = new Mundo(mini(['...........LG', 'P............', '.............', '.............', `#..${c}....#...`, '#############']), [1]);
     m.jugadores[0].x = 3 * T + 2; m.jugadores[0].y = T;
     let alto = 999, toco = false;
-    correr(m, 70, (w, j) => { if (j.vy < 0) toco = true; if (toco) alto = Math.min(alto, j.y); return hacia(j, w.bichos[0].x) | tecla; });
+    correr(m, 105, (w, j) => { if (j.vy < 0) toco = true; if (toco) alto = Math.min(alto, j.y); return hacia(j, w.bichos[0].x) | tecla; });
     return { m, alto };
   };
   const g = caer('$', 0), alto = caer('$', SALTAR), e = caer('&', 0);
   assert.deepStrictEqual([g.m.fase, g.m.bichos.length, e.m.fase], ['jugando', 1, 'derrota']);
   assert(alto.alto < g.alto - 8);
   const lado = new Mundo(mini(['...........LG', '.............', 'P....$...#...', '#############']), [1]);
-  correr(lado, 200, nada);
+  correr(lado, 300, nada);
   assert.strictEqual(lado.fase, 'derrota');
 });
 prueba('el escudo frena los tiros de frente y no por la espalda', () => {
@@ -73,7 +73,7 @@ prueba('el rayo acostado quema solo en su franja y puede quedar siempre prendido
   const n = mini(['...........LG', '.............', '...RRRRRR....', 'P............', '#############'], { R: { tipo: 'rayo' } });
   assert.deepStrictEqual(validar(n), []);
   const pasa = new Mundo(n, [1]), salta = new Mundo(n, [1]);
-  correr(pasa, 110, () => DER); correr(salta, 110, (w, j) => DER | (j.x > 4 * T ? pulso(w, SALTAR) : 0));
+  correr(pasa, 165, () => DER); correr(salta, 165, (w, j) => DER | (j.x > 4 * T ? pulso(w, SALTAR) : 0));
   assert.deepStrictEqual([pasa.fase, salta.fase], ['jugando', 'derrota']);
   assert(pasa.jugadores[0].x > 9 * T);
   // Parado sigue necesitando una forma de apagarse.

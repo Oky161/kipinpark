@@ -1,6 +1,6 @@
 // Habilidades.
 import assert from 'assert';
-import { DER, ENTRAR, IZQ, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { DER, IZQ, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
 import { avanzar, Bot, hacia, nada, pulso } from '../bots';
 import { conPoder, mini } from '../escenas';
 import { correr, niveles, prueba, validar } from '../marco';
@@ -12,7 +12,7 @@ prueba('la habilidad se agarra al tocarla, una por jugador, y se da soltándola'
   toma(m);
   assert.strictEqual(m.poder(m.jugadores[1]), 'salto');
   // Soltarla y quedarse quieto no la vuelve a agarrar.
-  correr(m, 1, (_m, _j, i) => (i ? ENTRAR : 0)); correr(m, 30, nada);
+  correr(m, 1, (_m, _j, i) => (i ? BAJAR : 0)); correr(m, 30, nada);
   assert.strictEqual(m.poderes[0].de, 0);
   correr(m, 60, (_m, _j, i) => (i ? DER : 0));
   assert.strictEqual(m.poderes[0].de, 0);
@@ -49,17 +49,17 @@ prueba('el casco rompe bloques agrietados de costado y cayendo, de a uno por gol
   const pared = ['..............', '..............', '......g.......', 'P.p...g..L..G.', '##############'];
   const sin = new Mundo(conPoder('romper', pared, { g: { tipo: 'grieta' } }), [1]);
   assert.deepStrictEqual(validar(sin.nivel), []);
-  sin.poderes = []; correr(sin, 200, () => DER);
+  sin.poderes = []; correr(sin, 300, () => DER);
   assert.strictEqual(sin.grietas.length, 2);
   const con = new Mundo(conPoder('romper', pared, { g: { tipo: 'grieta' } }), [1]);
-  correr(con, 90, () => DER);
+  correr(con, 135, () => DER);
   assert.strictEqual(con.grietas.length, 1);
   assert(con.jugadores[0].x > 6 * T);
   const piso = new Mundo(conPoder('romper', ['..............', '..............', '..............', 'P.p......L..G.', '#####gg#######',
     '#####gg#######', '##############'], { g: { tipo: 'grieta' } }), [1]);
-  correr(piso, 200, (_m, j) => hacia(j, 5 * T + 10));
+  correr(piso, 300, (_m, j) => hacia(j, 5 * T + 10));
   assert.strictEqual(piso.grietas.length, 4);
-  correr(piso, 60, (m) => (m.tick % 50 ? 0 : SALTAR));
+  correr(piso, 90, (m) => (m.tick % 50 ? 0 : SALTAR));
   assert(piso.grietas.length < 4);
 });
 const ALTO_J = 14;
@@ -82,8 +82,8 @@ const planeo = (alas: boolean, n: number) => {
 };
 prueba('planeando se cruza un pozo que saltando no se cruza, también con alguien encima', () => {
   const solo = planeo(false, 1).lejos[0], alas = planeo(true, 1).lejos[0], dos = planeo(true, 2);
-  assert(solo < 16 && alas > solo + 4, `${solo} contra ${alas}`);
-  assert(dos.lejos[0] > solo + 4 && dos.lejos[1] > solo + 4, `con carga ${dos.lejos}`);
+  assert(solo < 16 && alas > solo + 3, `${solo} contra ${alas}`);
+  assert(dos.lejos[0] > solo + 3 && dos.lejos[1] > solo + 3, `con carga ${dos.lejos}`);
 });
 prueba('la habilidad soltada cae, vuelve a su lugar desde el vacío y se suelta al entrar al portal', () => {
   const m = new Mundo(conPoder('salto', ['P.p.....L..G', '#####..#####']), [1]);

@@ -3,14 +3,15 @@ import { jefeDe } from './fases';
 import { ALTO, ANCHO, ARCO, GRAVEDAD, T } from './constantes';
 import { Encastre, LADO } from './encastre';
 import { nacer } from './sistemas/jefe';
-import { cuelga, escalar, mando, zonasDe, usaAccion } from './nivel';
+import { cuelga, escalar, repartirTeclas, zonasDe } from './nivel';
 import type { Mundo } from './mundo';
 import type { Caja, Objeto } from './tipos';
 
-export function armar(w: Mundo, ids: number[]): void {
-  const { nivel, reglas } = w;
+export function armar(w: Mundo, ids: number[], azar: number): void {
+  const { nivel, reglas } = w, carro = Object.values(nivel.objetos).some((o) => o.tipo === 'vehiculo');
+  if (carro || reglas.compartido) w.reparto = repartirTeclas(ids, reglas, carro, azar);
   if (reglas.compartido) {
-    w.mandos = ids.map((id, i) => ({ id, b: mando(i, ids.length, usaAccion(w.reglas)), ya: 0 }));
+    w.mandos = ids.map((id) => ({ id, b: w.reparto.get(id)!, ya: 0 }));
     ids = ids.slice(0, 1);
   }
   nivel.mapa.forEach((fila, f) => [...fila].forEach((c, k) => ponerSimbolo(w, c, f, k)));
@@ -60,7 +61,7 @@ function ponerSimbolo(w: Mundo, c: string, f: number, k: number): void {
   else if (c === ')') w.escudos.push({ x: x + 4, y: y + 2, w: 8, h: 14, de: 0 });
   else if (c === '(') {
     const x0 = x + 3, y0 = y + 6;
-    w.pelotas.push({ x: x0, y: y0, w: 10, h: 10, x0, y0, vx: 0, vy: 0, rx: 0, ry: 0, espera: 0, de: 0, toques: 0, s: 1, vuelta: false });
+    w.pelotas.push({ x: x0, y: y0, w: 10, h: 10, x0, y0, vx: 0, vy: 0, rx: 0, ry: 0, espera: 0, pegada: 0, quieta: 0, de: 0, toques: 0, s: 1, vuelta: false });
   } else if (c === '@') w.relojes.push({ x: x + 3, y: y + 3, w: 10, h: 10 });
   else if (c === '_') w.prohibidos.push({ x: x + 1, y: techo() ? y : y + 12, w: T - 2, h: 4 });
   else if (c === '-') w.pasables.push({ x, y, w: T, h: 6 });
@@ -90,7 +91,7 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
     }
     case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: false }); break;
     case 'bloque':
-      w.bloques.push({ ...z, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, pide: escalar(o.empuje, n), hay: 0, lado: 0, de: o.dueno ? dueno(o.dueno) : 0 });
+      w.bloques.push({ ...z, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, pide: escalar(o.empuje, n), hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0 });
       break;
     case 'ascensor':
       w.ascensores.push({ ...z, h: 8, tipo: 'ascensor', base: z.y, tope: z.y - o.sube * T,

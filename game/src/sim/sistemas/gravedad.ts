@@ -29,9 +29,10 @@ export function orientar(w: Mundo): void {
 export function caer(w: Mundo, m: Jugador | Bloque): void {
   const j = m.tipo === 'jugador' ? m : null, tope = j?.planea ? PLANEO : CAIDA_MAX;
   m.vy = m.s * Math.min(m.s * m.vy + GRAVEDAD * (w.reglas.gravedad ?? 1) * Math.abs(fuerza(w, m)), tope);
-  if (j) j.cuelga = false;
   m.restoY += m.vy;
   let pasos = Math.trunc(m.restoY);
+  // Mientras no junta un píxel entero, quien cuelga sigue colgado.
+  if (j && pasos) j.cuelga = false;
   m.restoY -= pasos;
   for (; pasos !== 0; pasos -= Math.sign(pasos)) {
     const d = Math.sign(pasos), cae = d === m.s;

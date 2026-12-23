@@ -7,7 +7,7 @@ import { acompana, Equipo, Juega, T } from './equipo';
 import { escalon } from './escalon';
 import { mano } from './mano';
 import { pasar } from './andar';
-import { bichos, cadaUna, canon, corre, detras, iman, montacargas, muelle, primero, puerta, relojes, sube } from './tramos';
+import { bichos, cadaUna, canon, corre, detras, iman, montacargas, muelle, pase, primero, puerta, relojes, sube } from './tramos';
 import { vuela } from './rastro';
 import { corral, repisa, semillas, suCaja } from './saltos';
 import { rodador } from './rodador';
@@ -26,26 +26,26 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '10-el-transbordador': comun({ antes: primero(muelle(18, 36), montacargas(1)) }),
   '12-quietos': comun(),
   '13-a-oscuras': comun(),
-  '14-se-viene-la-niebla': comun({ par: { suelta: 0, fija: 1 } }),
+  '14-se-viene-la-niebla': comun({ par: { suelta: 1, fija: 2 } }),
   '15-un-solo-tuki': { hace: unSoloTuki },
   '16-paso-de-luna': comun(),
   '17-puntos-de-control': comun({ antes: bichos }),
   '18-cruce-largo': comun({ antes: plataforma(25, 39) }),
-  '19-camara-en-movimiento': comun(),
+  '19-camara-en-movimiento': comun({ antes: primero(puerta(0, 1, 19), puerta(2, 3, 47)) }),
   '20-gomosos-y-erizos': comun({ antes: primero(corral(13, 19, true), corral(33, 44, false)) }),
   '21-cajas-de-colores': comun(),
   '22-ventiladores': comun({ par: { suelta: 1, fija: 0 } }),
   '23-escudo': comun({ antes: detras }),
   '24-rayos': comun({ antes: puerta(0, 1, 38) }),
-  '26-chicos-y-grandes': comun({ antes: crecer(29, 50) }),
+  '26-chicos-y-grandes': comun({ antes: crecer(42, 58) }),
   '27-aleteo': comun({ antes: vuela }),
-  '30-por-turnos': comun(),
+  '30-por-turnos': comun({ par: { suelta: 0, fija: 1 } }),
   '31-contra-reloj': comun({ antes: semillas }),
-  '32-pelota': comun(),
+  '32-pelota': comun({ antes: pase(21, 26) }),
   '33-no-tocar': comun(),
   '34-todo-junto': comun({ antes: primero(suCaja(13), (m, j, e) => (m.botones[0].activo && j.x > 46 * T ? primero(corral(61, 71, false), sube)(m, j, e) : null)), par: { suelta: 1, fija: 0 } }),
   '36-una-para-cada-uno': comun({ antes: cadaUna(27) }),
-  '38-desde-abajo': comun({ antes: primero(repisa(13, 17, 4), puerta(0, 1, 27, false, true)) }),
+  '38-desde-abajo': comun({ antes: primero(repisa(15, 17, 4), puerta(0, 1, 27, false, true)) }),
   '39-cada-uno-la-suya': comun({ antes: semillas }),
   '40-un-reloj-cada-uno': comun({ antes: primero(relojes, puerta(0, 1, 48)) }),
   '41-liviano-y-pesado': comun({ par: { suelta: 1, fija: 0 } }),
@@ -76,7 +76,7 @@ export class Cerebro {
       if (typeof juega === 'object') { salen.set(id, compartido(m, id, e, juega.hace) | sube(id)); continue; }
       const j = m.jugadores.find((q) => q.id === id);
       if (!j) continue;
-      const pide = j.dentro || j.muerto ? 0 : e.bajando(m, j) ?? juega(m, j, e);
+      const pide = j.dentro || j.muerto ? 0 : e.enElAire(m, j, e.bajando(m, j) ?? juega(m, j, e));
       if (j.piso && !(pide & (DER | IZQ))) e.paro(j);
       salen.set(id, pide | sube(id));
     }

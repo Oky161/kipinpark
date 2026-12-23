@@ -1,10 +1,11 @@
 // "El Rodador": sostener la caja si faltan manos o saltarle a la panza. Lo usan los bots de la sala y los de las pruebas.
-import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../sim/mundo';
+import { BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../sim/mundo';
 import { hacia, ir, pasar, pulso } from './andar';
 
 /** Va hasta el bicho y le cae encima. */
-export const aplastar = (m: Mundo, j: Jugador, b: { x: number }): number =>
-  (!j.piso || Math.abs(b.x - j.x) < 30 ? hacia(j, b.x) | pulso(m, SALTAR) : ir(m, j, b.x > j.x ? 1 : -1));
+export const aplastar = (m: Mundo, j: Jugador, b: { x: number; y?: number }): number =>
+  // Desde un escalón se deja caer encima: saltando, el escalón lo ataja.
+  (j.piso && (b.y ?? 0) >= j.y + j.h - 4 && Math.abs(b.x - j.x) < 30 ? hacia(j, b.x) || pulso(m, BAJAR) : !j.piso || Math.abs(b.x - j.x) < 30 ? hacia(j, b.x) | (j.piso || j.vy < 0 ? pulso(m, SALTAR) : 0) : ir(m, j, b.x > j.x ? 1 : -1));
 /** Dónde van a caer los bichos que está por soltar, o que ya vienen en el aire. */
 export const caen = (m: Mundo): number[] => {
   const q = m.jefe!, { patron } = q.datos.fases[q.fase - 1], a = patron[q.turno % patron.length];

@@ -79,8 +79,8 @@ const volarCon = (c: number, b: number, corte: (m: Mundo) => number, hasta: Etap
   }, hasta });
 /** Relojes y turnos: cada uno junta su parte en la cinta y en el corredor, no se larga a un pozo con poco turno, y el primero hace de escalón para el último. */
 const dormir = (m: Mundo, j: Jugador, i: number): number => {
-  const n = m.jugadores.length, parte = Math.ceil(8 / n), cuota = Math.floor(16 / n), turno = 300 - m.tick % 300, pies = j.y + j.h, c = (j.x + j.w) / T;
-  const junto = Math.round((j.queda + m.tick) / 600 - m.reglas.relojes! / 10);
+  const n = m.jugadores.length, parte = Math.ceil(8 / n), cuota = Math.floor(16 / n), turno = 450 - m.tick % 450, pies = j.y + j.h, c = (j.x + j.w) / T;
+  const junto = Math.round((j.queda + m.tick) / 900 - m.reglas.relojes! / 15);
   if (j.muerto) return 0;
   const cerca = (d: number) => m.relojes.some((r) => r.x + r.w > j.x - 2 && r.x < j.x + j.w + d);
   if (c < 30) return pasar(m, j, 110 * T) | (junto >= parte && c > 12 && pies > 8 * T && cerca(16) ? pulso(m, SALTAR) : 0);
@@ -95,7 +95,9 @@ const dormir = (m: Mundo, j: Jugador, i: number): number => {
   if (m.farol.de > 0) return avanzar(m, j, i);
   const pie = m.jugadores[0], borde = 94 * T - j.w;
   if (!i) return Math.abs(j.x - borde) < 4 ? hacia(j, borde, 0) : pasar(m, j, borde);
-  if (i < n - 1) return j.piso ? bajarse(m, j) || pasar(m, j, (89 - i * 0.8) * T) : 0;
+  // Se acomodan en el orden en que llegan.
+  const orden = 1 + m.jugadores.filter((q, k) => k && k < n - 1 && k !== i && (q.x > j.x || (q.x === j.x && k < i))).length;
+  if (i < n - 1) return j.piso ? bajarse(m, j) || pasar(m, j, (92 - orden * 0.8) * T) : 0;
   if (pies <= 7 * T) return DER;
   if (pie.x < borde - 1) return pasar(m, j, 90 * T);
   // Sube al que duerme y de ahí salta.
@@ -104,16 +106,16 @@ const dormir = (m: Mundo, j: Jugador, i: number): number => {
 const planes: Planes = {
   '39-cada-uno-la-suya': [propias((y) => y < 7 * T, 99), fin],
   '41-liviano-y-pesado': [
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? pasar(m, j, 10 * T + 4) : m.botones[0].activo ? pasar(m, j, 29 * T - 6) : 0),
-      hasta: (m) => m.botones[1].activo },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? pasar(m, j, 10 * T + 4) : m.botones.some((b) => !b.fijo && b.activo) ? pasar(m, j, 29 * T - 6) : 0),
+      hasta: (m) => m.botones.some((b) => b.fijo && b.activo) },
     { bot: (m, j) => (j.x < 44 * T - 20 ? ir(m, j, 1) : DER), hasta: (m) => m.bloques[0].x === 50 * T }, fin],
   '40-un-reloj-cada-uno': [
     { bot: (m, j, i) => { // cada uno el suyo, el de adelante el más lejano
       const n = m.jugadores.length;
-      if (j.queda > 30 * 60) return j.x < 38 * T - (n - i) * 13 ? DER : 0;
+      if (j.queda > 45 * 60) return j.x < 38 * T - (n - i) * 13 ? DER : 0;
       const x = (20 + 2 * i) * T;
       return Math.abs(j.x - x) < 24 && j.x > 18 * T ? hacia(j, x) | pulso(m, SALTAR) : ir(m, j, 1);
-    }, hasta: (m) => m.jugadores.every((j) => j.queda > 20 * 60 && m.relojes.length <= 8 - m.jugadores.length) },
+    }, hasta: (m) => m.jugadores.every((j) => j.queda > 30 * 60 && m.relojes.length <= 8 - m.jugadores.length) },
     // La mitad de atrás sostiene la pared; la de adelante pasa y la sostiene del otro lado.
     { bot: (m, j, i) => { const n = m.jugadores.length, a = Math.ceil(n / 2); return i < a ? hacia(j, lugar(40, i)) : m.compuertas[0].abierta
       || j.x < 44 * T ? hacia(j, lugar(52, i - a)) : 0; },
@@ -127,7 +129,7 @@ const planes: Planes = {
       if (i === n - 1) return j.muerto || j.x > 33 * T ? 0 : lleva(m, j) ? DER : pasar(m, j, x);
       if (i !== n - 2 || j.muerto) return j.x > 26 * T && !j.muerto ? pasar(m, j, 25 * T) : bajarse(m, j);
       if (j.x > 42 * T) return hacia(j, 44 * T + 4);
-      if (j.piso && j.y + j.h === abajo.y && Math.abs(j.x - abajo.x) < 12) return abajo.envion && abajo.vy > -1 ? pulso(m, SALTAR) : 0;
+      if (j.piso && j.y + j.h === abajo.y && Math.abs(j.x - abajo.x) < 12) return abajo.envion && abajo.vy > -0.67 ? pulso(m, SALTAR) : 0;
       if (!abajo.piso || Math.abs(abajo.x - x) > 2) return 0;
       if (j.vy > 0 && j.y + j.h <= abajo.y) return hacia(j, x);
       return Math.abs(x - j.x) > 26 ? pasar(m, j, x) : hacia(j, x) | pulso(m, SALTAR);
@@ -142,8 +144,8 @@ const planes: Planes = {
       return Math.abs(s.x - 2 - j.x) < 20 ? hacia(j, s.x - 2) | pulso(m, SALTAR) : pasar(m, j, s.x - 2);
     }, hasta: (m) => !m.semillas.some((s) => s.x < 28 * T) },
     { bot: (m, j, i) => { // cada uno su reloj
-      if (j.queda > 50 * 60) return 0;
       const x = (30 + 2 * i) * T;
+      if (j.queda > 75 * 60 || !m.relojes.some((r) => Math.abs(r.x - x) < T)) return bajarse(m, j);
       return Math.abs(j.x - x) < 24 ? hacia(j, x) | pulso(m, SALTAR) : pasar(m, j, x);
     }, hasta: (m) => m.relojes.length <= 8 - m.jugadores.length },
     { bot: (m, j, i) => (j.x < 55 * T + i * 13 ? ir(m, j, 1) : 0), hasta: (m) => m.jugadores.every((j) => !j.muerto && j.piso && j.x > 53 * T - 8) },

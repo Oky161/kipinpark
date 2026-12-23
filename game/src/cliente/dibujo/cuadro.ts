@@ -43,6 +43,6 @@ export interface Cuadro {
   color(id: number): number;
   /** El color que cada uno eligió en la sala, aunque manejen todos al mismo. */
   elegido(id: number): number;
-  /** Con qué empieza el nombre de sus imágenes: `tuki3`, o `robot3` si es un bot. */
+  /** Con qué empieza el nombre de sus imágenes: `tuki3-nada`, o `robot3-nada` si es un bot; lo último es el tallo del nivel. */
   cuerpo(id: number): string;
 }

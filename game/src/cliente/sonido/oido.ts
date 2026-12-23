@@ -1,8 +1,9 @@
 // Decide qué suena mirando dos fotos seguidas. Sin audio ni navegador, para poder probarlo.
-import type { Foto } from '../../sim/mundo';
+import { ANCHO, Foto } from '../../sim/mundo';
 import type { Nombre } from './sonidos';
 
-const subia = new Map<number, number>();
+/** Quiénes ya sonaron en esta subida. */
+const subia = new Set<number>();
 /** Lo más rápido que cayó cada uno desde que dejó el suelo. */
 const bajaba = new Map<number, number>();
 /**
@@ -31,14 +32,14 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
     // El reloj de cualquiera apura a todos: si se agota uno, pierden todos.
     if (!j.dentro && j.queda >= 0 && j.queda <= 5 && j.queda < p.queda) s.add('tic');
     // Un tirón hacia arriba es un salto si venía del suelo y un rebote si venía por el aire.
-    const vy = (j.y - p.y) * j.s, antes = subia.get(j.id) ?? 0;
-    subia.set(j.id, vy);
+    const vy = (j.y - p.y) * j.s, sube = vy < -1.5 && !subia.has(j.id);
+    if (vy < -1.5) subia.add(j.id); else if (vy > -0.5) subia.delete(j.id);
     const gira = j.s !== p.s && !j.muerto && !p.muerto && !j.dentro;
     if (gira) s.add('gira');
     const fuera = gira || j.muerto || p.muerto || j.dentro || p.dentro || j.en || p.en || j.auto !== p.auto;
-    if (!fuera && j.piso && !p.piso && (bajaba.get(j.id) ?? 0) > 2) s.add('aterriza');
+    if (!fuera && j.piso && !p.piso && (bajaba.get(j.id) ?? 0) > 1.4) s.add(j.w > ANCHO ? 'retumba' : 'aterriza');
     bajaba.set(j.id, fuera || j.piso ? 0 : Math.max(bajaba.get(j.id) ?? 0, vy));
-    if (vy < -2 && antes > -1 && !fuera && j.w === p.w) s.add(j.lanzado ? 'impulso' : vuelo ? 'aleteo' : p.piso && vy > -7 ? 'salto' : 'rebote');
+    if (sube && !fuera && j.w === p.w) s.add(j.lanzado ? 'impulso' : vuelo ? 'aleteo' : p.piso && vy > -4.6 ? (j.w > ANCHO ? 'salto-grave' : j.w < ANCHO ? 'salto-agudo' : 'salto') : 'rebote');
   }
   if (cada(8) && b.js.some((j) => j.resbala && visible(j.x))) s.add('resbala');
   if (b.brotes?.some((q) => !a.brotes?.some((p) => p.de === q.de))) s.add('brota');
@@ -77,9 +78,9 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   b.poderes.forEach((q, i) => { const p = a.poderes[i]; if (p && p.de !== q.de) s.add(q.de ? 'agarra' : 'deja'); });
   if (a.vehiculo && b.vehiculo && !b.vehiculo.muerto) {
     const antes = Math.abs(a.vehiculo.vx), va = Math.abs(b.vehiculo.vx);
-    if (antes > 1 && !va) s.add('choca');
+    if (antes > 0.7 && !va) s.add('choca');
     // Cuanto más rápido va, más seguido suena.
-    else if (va > 0.2 && Math.floor(b.tick / (va > 2 ? 7 : va > 1 ? 10 : 15)) !== Math.floor(a.tick / (va > 2 ? 7 : va > 1 ? 10 : 15))) s.add('rueda');
+    else if (va > 0.13 && Math.floor(b.tick / (va > 1.3 ? 7 : va > 0.7 ? 10 : 15)) !== Math.floor(a.tick / (va > 1.3 ? 7 : va > 0.7 ? 10 : 15))) s.add('rueda');
   }
   if (b.pintadas.length !== a.pintadas.length || b.pintadas.some((q, i) => q.de !== a.pintadas[i].de)) s.add('pinta');
   if (a.encastre && b.encastre && a.encastre.fijas !== b.encastre.fijas) {

@@ -154,6 +154,31 @@ Tomadas el 2026-12-22 para mejorar los bots, después de la 1.11.2. Donde contra
 | Punto de control de "Botón de caja" | El segundo se agranda hasta arriba de todo, para que no se pueda saltar: quien caía sin tocarlo quedaba abajo, con el ascensor trabado |
 | Orden para sumar niveles con bots | Los más fáciles primero, de cualquier mundo |
 
+Tomadas el 2026-12-23, después de probar la 1.11.5. Donde contradicen a una de arriba, valen estas.
+
+| Tema | Decisión |
+|---|---|
+| Salto y velocidad | Fieles a Pico Park, medidos sobre un video: 3,75 casillas por segundo, salto de 1,6 casillas y 0,6 s en el aire. Los mapas se rehacen para esa medida |
+| Saltar e Interactuar | Un solo botón, Saltar: frente al portal abierto entra, y adentro sale. Acción sigue aparte |
+| Bajar (S) | Suma lo que era soltar: la habilidad, soltarse de quien te lleva, bajar del vehículo y apurar la pieza en encastrar. Sobre un piso fino, primero baja |
+| Muertes durante el nivel | En un renglón bajo el título, las de todos: ícono, muertes en este nivel y, entre paréntesis, las de la sesión, con el color de cada uno. Salen de la pausa y siguen en la sala |
+| Turnos | Tiene que haber niveles de los dos tipos: de a uno, y de a varios. Con aviso de cuánto queda y a quién le toca |
+| Teclas repartidas | Se sortean en cada intento, también las del vehículo, y se reparten parejo. Se tiene que entender cuándo una tecla la comparten dos |
+| Muerte con un personaje para todos | Les cuenta 1 a todos |
+| Bots con un personaje para todos | Usan sus teclas sin esperar a la persona cuando la de ella no hace falta |
+| Cartel de arriba | No tapa el nivel |
+| "Un tuki por el techo" | Pasillos más altos, caída más lenta, sin pinchos sobre los pozos y una idea por piso |
+| Tamaños | Saltan lo mismo, con otra sensación: el grande se aplasta, levanta polvo y suena grave; el chico suena agudo |
+| Cajas | Marquitas que se llenan con el color de quien empuja, en vez del número; el grande llena dos. Los demás números, más chicos y finos |
+| Habilidades | El tallo (o la antena) muestra qué se puede hacer en el nivel: brote cerrado, pinza, dos puntas o hélice. Reemplaza el aviso junto al título; la tecla se lee en la pausa. Un cartel corto en el primer nivel de cada mundo que usa la habilidad |
+| Pelota | Caminando se la lleva, quieto se la frena y saltando se la patea, más alto o más bajo según el salto |
+| Niveles introductorios | Enseñan la mecánica con algo para pensar. Primero "Caja pesada", "Poca energía" y "Cámara en movimiento", y se prueban antes de seguir. "Escalón" pasa a ser el 1-1 |
+| Medallas | Oro hasta 1,3 veces el tiempo del bot, plata 1,75 y bronce 2,5; el mínimo del oro es 3 s más que el bot. Los jefes, en proporción |
+| "El tragón" | Se apura cuando está lejos y afloja cerca, siempre a la vista, con la cara fija. Dos paradas para resolver con él encima |
+| Una sola IA para los bots | Un cerebro común que lea el mapa, después de estos cambios y antes de sumar más niveles con bots |
+
+Detalles resueltos al implementarlas, a revisar jugando: la cámara que avanza sola no deja atrás un botón que todavía hace falta; el ascensor baja al doble de lento de lo que sube, para que salgan todos; con más de cuatro grupos cada turno se acorta hasta el 60 %; "Botón de caja" tiene una pared colgante, porque quien se caía del ascensor trabado no podía volver; y los relojes suman 15 segundos en vez de 10.
+
 ## Pedidos después de jugar con amigos
 
 - Contador de muertes por jugador: se ve en la sala y en la pausa, nunca mientras se juega. Dura lo que la sala. Si el nivel se reinicia, suma solo quien lo causó.

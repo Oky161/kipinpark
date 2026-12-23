@@ -1,5 +1,5 @@
 // Bichos, tiros, rayos, fantasmas y obstáculos de la oleada: cómo se mueven y qué mata a quien lo toca.
-import { ANCHO_VISTA, HUECO, NIEBLA_ESPERA, T, TIRO } from '../constantes';
+import { ANCHO_VISTA, HUECO, LENTO, NIEBLA_ESPERA, T, TIRO } from '../constantes';
 import { cx, cy, filo, toca } from '../geometria';
 import { cosas, paredEn, sigue } from './choques';
 import { cinta } from './cintas';
@@ -16,7 +16,7 @@ export function peligros(w: Mundo): void {
   dispararCanones(w, cerrado);
   for (const r of w.rayos) {
     const t = w.tick % (r.prendido + r.apagado);
-    r.e = r.canal && activo(w, r.canal) ? 0 : t >= r.apagado ? 2 : t >= r.apagado - 30 ? 1 : 0;
+    r.e = r.canal && activo(w, r.canal) ? 0 : t >= r.apagado ? 2 : t >= r.apagado - 45 ? 1 : 0;
     if (w.jefe) r.e = sinRayo(w.jefe, r);
   }
   perseguir(w);
@@ -30,10 +30,12 @@ export const mortales = (w: Mundo): Caja[] => (w.jefe?.pausa ? [] : [...w.espina
 /** Van y vienen: dan la vuelta en paredes y bordes. */
 function moverBichos(w: Mundo, objetos: Movil[]): void {
   w.bichos = w.bichos.filter((b) => b.clase || !w.bloques.some((o) => toca(b, o)));
-  if (w.tick % 2) for (const b of w.bichos) {
+  const va = w.tick % LENTO / LENTO;
+  for (const b of w.bichos) {
     if (b.vuelo) continue;
+    if (va) { if (sigue(w, b, b.dir, objetos)) correrDibujo(w, b, b.dir * va); continue; }
     // Si lo frena algo sobre una cinta que lo empuja para ahí, se queda: dándose vuelta no llegaría a ningún lado.
-    if (!sigue(w, b, b.dir, objetos)) { if (cinta(w, b) !== b.dir) b.dir = -b.dir; } else { b.x += b.dir; correrDibujo(w, b, -b.dir / 2); }
+    if (!sigue(w, b, b.dir, objetos)) { if (cinta(w, b) !== b.dir) b.dir = -b.dir; } else b.x += b.dir;
   }
 }
 
@@ -56,7 +58,7 @@ function perseguir(w: Mundo): void {
     const lejos = (j: Jugador) => Math.hypot(cx(j) - cx(f), cy(j) - cy(f));
     const [j] = [...js].sort((a, b) => lejos(a) - lejos(b));
     if (f.quieto || !j || w.tick < NIEBLA_ESPERA) continue;
-    f.resto += 0.8;
+    f.resto += 0.53;
     if (f.resto < 1) continue;
     f.resto--;
     f.x += Math.sign(Math.round(cx(j) - cx(f)));

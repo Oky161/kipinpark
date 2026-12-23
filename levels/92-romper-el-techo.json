@@ -1,6 +1,6 @@
 {
   "nombre": "Romper el techo",
-  "pista": "La tecla Acción da vuelta a cada uno. El casco rompe lo que tiene debajo, e Interactuar lo deja.",
+  "pista": "La tecla Acción da vuelta a cada uno. El casco rompe lo que tiene debajo, y Bajar lo deja.",
   "reglas": {"girar":"propia"},
   "mapa": [
     "################################################################################################################",

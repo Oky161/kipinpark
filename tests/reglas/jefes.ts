@@ -73,7 +73,7 @@ prueba('a El Rodador no se le gana sin cooperar', () => {
 prueba('El Rodador embiste de los dos lados y sus púas matan, salvo mareado', () => {
   const m = armar(RODADOR, 2, 3), lados: number[] = [];
   m.bloques.length = 0;
-  for (let t = 0; t < 900; t++) { lejos(m); m.bichos.length = 0; const antes = m.jefe!.estado; correr(m, 1, nada); if (m.jefe!.estado === 'ataca' && antes !== 'ataca' && m.jefe!.turno % 2) lados.push(m.jefe!.dir); }
+  for (let t = 0; t < 1350; t++) { lejos(m); m.bichos.length = 0; const antes = m.jefe!.estado; correr(m, 1, nada); if (m.jefe!.estado === 'ataca' && antes !== 'ataca' && m.jefe!.turno % 2) lados.push(m.jefe!.dir); }
   assert.deepStrictEqual(lados.slice(0, 2), [-1, 1]);
   const q = armar(RODADOR, 2);
   Object.assign(q.jugadores[0], { x: q.jefe!.x + 20, y: q.jefe!.base - 14 });
@@ -128,7 +128,7 @@ prueba('El Muro dispara a las alturas de cada fase, y el escudo contra la boca l
     hasta(m, () => m.jefe!.estado !== 'ataca', (w) => { for (const t of w.tiros) ys.add((w.jefe!.base - t.y + 5) / T); return 0; });
     return [...ys];
   };
-  assert.deepStrictEqual([alturas(1), alturas(2), alturas(3)], [[1], [1, 2], [1, 2]]);
+  assert.deepStrictEqual([alturas(1), alturas(2), alturas(3)], [[1], [1], [1]]);
   const m = armar(MURO, 2), q = m.jefe!;
   Object.assign(m.jugadores[0], { x: q.x - 14, y: q.base - 14, dir: 1 }); m.escudos[0].de = 1;
   m.jugadores[1].x = q.x - 60;
@@ -138,8 +138,8 @@ prueba('El Muro dispara a las alturas de cada fase, y el escudo contra la boca l
 prueba('el ojo de la fase 2 sube y baja', () => {
   const m = armar(MURO, 2, 2), ys: number[] = [];
   lejos(m);
-  for (let t = 0; t < 360; t++) { correr(m, 1, nada); ys.push(m.jefe!.ojos[0].y); }
-  assert.strictEqual(Math.max(...ys) - Math.min(...ys), 2 * T);
+  for (let t = 0; t < 540; t++) { correr(m, 1, nada); ys.push(m.jefe!.ojos[0].y); }
+  assert.strictEqual(Math.max(...ys) - Math.min(...ys), T);
 });
 prueba('los tres ojos se cierran un rato y solo cuentan todos juntos', () => {
   const m = armar(MURO, 2, 3), q = m.jefe!, cerrados = () => m.foto().jefe!.ojos.map((o) => o.cerrado);
@@ -147,7 +147,7 @@ prueba('los tres ojos se cierran un rato y solo cuentan todos juntos', () => {
   pelotazo(m, 0, [1, 2]); pelotazo(m, 1, [1, 2]);
   assert.deepStrictEqual([cerrados(), q.golpes], [[true, true, false], 1]);
   m.pelotas[0].x = 40;
-  hasta(m, () => cerrados().every((c) => !c), nada, 6 * 60 + 5);
+  hasta(m, () => cerrados().every((c) => !c), nada, 9 * 60 + 5);
   assert.strictEqual(q.golpes, 1);
   for (const k of [0, 1, 2]) pelotazo(m, k, [1, 2]);
   assert.deepStrictEqual([q.golpes, q.vencido], [0, true]);
@@ -160,13 +160,13 @@ prueba('en la fase 3 los ladrillos rotos vuelven, y no encima de nadie', () => {
     assert(!m.ladrillos.includes(l), 'no se rompió');
     return { m, l };
   };
-  assert.deepStrictEqual([1, 2, 3].map((f) => armar(MURO, 2, f).ladrillos[0].golpes), [1, 2, 1]);
-  const una = romper(1); una.m.pelotas = []; correr(una.m, 800, nada);
+  assert.deepStrictEqual([1, 2, 3].map((f) => armar(MURO, 2, f).ladrillos[0].golpes), [1, 1, 1]);
+  const una = romper(1); una.m.pelotas = []; correr(una.m, 1200, nada);
   assert(!una.m.ladrillos.includes(una.l));
   const { m, l } = romper(3);
   m.pelotas = [];
   Object.assign(m.jugadores[0], { x: l.x, y: l.y });
-  correr(m, 720, (w) => { Object.assign(w.jugadores[0], { x: l.x, y: l.y + 1, vy: 0 }); return 0; });
+  correr(m, 1080, (w) => { Object.assign(w.jugadores[0], { x: l.x, y: l.y + 1, vy: 0 }); return 0; });
   assert(!m.ladrillos.includes(l), 'volvió encima de alguien');
   lejos(m); correr(m, 5, nada);
   assert(m.ladrillos.includes(l));
@@ -181,7 +181,7 @@ prueba('entre fases hay dos segundos sin peligro: las piezas vuelven a su lugar 
     hasta(m, () => m.jefe!.fase === 1 && m.jefe!.pausa <= 62);
     const xs = m.jugadores.map((j) => j.x);
     hasta(m, () => m.jefe!.fase === 2);
-    m.jugadores.forEach((j, i) => assert(Math.abs(j.x - xs[i]) < 3 * T, `${id}: saltó de ${xs[i]} a ${j.x}`));
+    m.jugadores.forEach((j, i) => assert(Math.abs(j.x - xs[i]) < 4 * T, `${id}: saltó de ${xs[i]} a ${j.x}`));
     // Se tiran encima del jefe: en el descanso no pasa nada.
     hasta(m, () => !m.jefe!.pausa, (w) => { w.jugadores[0].x = w.jefe!.x - 6; return 0; });
     assert(Math.abs(m.tick - desde - 120) < 2, `duró ${m.tick - desde}`);
@@ -206,7 +206,7 @@ prueba('la muerte de cada jefe: El Rodador, todo de nuevo; El Muro, la fase', ()
   assert.deepStrictEqual(m.vuelta(), { fase: 2, tick: 910 });
   // La cuenta sigue desde donde estaba, para las medallas.
   const sigue = new Mundo(nivel(MURO), [1, 2], 1, m.vuelta());
-  assert.deepStrictEqual([sigue.foto().tick, sigue.jefe!.fase, sigue.jefe!.golpes], [910, 2, 2]);
+  assert.deepStrictEqual([sigue.foto().tick, sigue.jefe!.fase, sigue.jefe!.golpes], [910, 2, 1]);
 });
 prueba('al vencerlo se abre la salida y ya no lastima', () => {
   const m = armar(MURO, 2, 3), q = m.jefe!;
@@ -266,7 +266,7 @@ prueba('validar rechaza jefes y fases mal armados', () => {
 
 // ---------- Sonido ----------
 prueba('suenan el aviso, el golpe, el cambio de fase y la derrota del jefe', () => {
-  const m = armar(RODADOR, 2), una = oir(m, 700, rodador), veces = (n: string) => una.filter((x) => x === n).length;
+  const m = armar(RODADOR, 2), una = oir(m, 1050, rodador), veces = (n: string) => una.filter((x) => x === n).length;
   assert.strictEqual(m.jefe!.fase, 2);
   // Dos embestidas frenadas y dos golpes; el segundo es el que cambia de fase.
   assert.deepStrictEqual(['amenaza', 'choca', 'golpe', 'fase', 'vencido'].map(veces), [2, 2, 2, 1, 0]);

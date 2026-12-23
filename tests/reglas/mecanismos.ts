@@ -29,9 +29,9 @@ prueba('el botón con tiempo mantiene el puente y después lo suelta', () => {
 prueba('la cinta arrastra y se le puede ganar caminando', () => {
   const m = new Mundo(mini(['........LG', '.....P....', '#<<<<<<<<#']), [1]);
   const x = m.jugadores[0].x;
-  correr(m, 40, nada);
+  correr(m, 60, nada);
   assert.strictEqual(m.jugadores[0].x, x - 30);
-  correr(m, 40, () => DER);
+  correr(m, 60, () => DER);
   assert(m.jugadores[0].x > x - 5);
 });
 prueba('la cinta lleva a los bichos, y a los que van en contra los da vuelta', () => {
@@ -39,21 +39,21 @@ prueba('la cinta lleva a los bichos, y a los que van en contra los da vuelta', (
   for (const cinta of ['>', '<']) {
     const m = new Mundo(mini(['..................LG', 'P.........%.........', `######${cinta.repeat(8)}######`]), [1]), [b] = m.bichos;
     const s = cinta === '>' ? 1 : -1, x = b.x;
-    correr(m, 20, nada);
+    correr(m, 30, nada);
     assert.strictEqual(b.dir, s);
     assert((b.x - x) * s > 20, `${cinta}: anduvo ${b.x - x}`);
   }
 });
 prueba('la plataforma lleva a quien está encima', () => {
   const m = new Mundo(mini(['........LG', 'P.........', 'FF......##'], { F: { tipo: 'plataforma', dx: 4 } }), [1]);
-  correr(m, 150, nada);
+  correr(m, 225, nada);
   assert.strictEqual(m.jugadores[0].x, 4 * T);
 });
 prueba('sin traba el ascensor baja cuando alguien se va', () => {
   const m = new Mundo(niveles[2], [1, 2]);
-  correr(m, 500, (w, _j, i) => (w.jugadores[i].x < 10 * T + 2 + i * 13 ? DER : 0));
+  correr(m, 750, (w, _j, i) => (w.jugadores[i].x < 10 * T + 2 + i * 13 ? DER : 0));
   assert.strictEqual(m.ascensores[0].y, m.ascensores[0].tope);
-  correr(m, 260, (_m, _j, i) => (i ? DER : 0));
+  correr(m, 720, (_m, _j, i) => (i ? DER : 0));
   assert.strictEqual(m.ascensores[0].y, m.ascensores[0].base);
 });
 prueba('el ascensor deja salir a quien quedó abajo', () => {
@@ -65,22 +65,22 @@ prueba('el ascensor deja salir a quien quedó abajo', () => {
   assert(m.jugadores[0].x < 10 * T, `quedó en ${m.jugadores[0].x}`);
 });
 prueba('el piso traspasable deja subir desde abajo y sostiene al que cae, a la caja y a la pelota', () => {
-  const m = new Mundo(mini(['..........LG', '............', '............', 'P.----......', '............', '############']), [1]);
+  const m = new Mundo(mini(['..........LG', '............', '............', 'P.----......', '############']), [1]);
   const [j] = m.jugadores;
-  Object.assign(j, { x: 3 * T, y: 5 * T - 14 });
+  Object.assign(j, { x: 3 * T, y: 4 * T - 14 });
   correr(m, 5, nada);
-  assert.strictEqual(j.y, 5 * T - 14);
-  correr(m, 40, (w) => (w.tick < 12 ? SALTAR : 0));
+  assert.strictEqual(j.y, 4 * T - 14);
+  correr(m, 60, (w) => (w.tick < 25 ? SALTAR : 0));
   assert.deepStrictEqual([j.y + j.h, j.piso], [3 * T, true]);
   // De costado tampoco frena, y al salir del borde se cae.
-  correr(m, 90, () => DER);
-  assert.strictEqual(j.y + j.h, 5 * T);
+  correr(m, 135, () => DER);
+  assert.strictEqual(j.y + j.h, 4 * T);
   const lado = j.x;
-  correr(m, 60, () => IZQ);
+  correr(m, 90, () => IZQ);
   assert(j.x < lado - 80);
   const c = new Mundo(mini(['..BB......LG', '..BB..(...O.', '............', 'P.------....', '............', '############'],
     { B: { tipo: 'bloque', empuje: 1 }, O: { tipo: 'diana', canal: 'a' } }), [1]);
-  correr(c, 200, nada);
+  correr(c, 300, nada);
   assert.deepStrictEqual([c.bloques[0].y + 32, c.pelotas[0].y + 10], [3 * T, 3 * T]);
 });
 prueba('Bajar cruza un piso traspasable por toque, y nada más', () => {
@@ -105,9 +105,9 @@ prueba('en "Ida y vuelta", con la pared abierta no se vuelve por la escalera', (
   const nivel = niveles.find((n) => n.id.startsWith('64-'))!;
   for (const abierta of [false, true]) {
     const m = new Mundo(nivel, [1, 2]), pies = (i: number) => m.jugadores[i].y + m.jugadores[i].h;
-    m.jugadores.forEach((j, i) => Object.assign(j, { x: 2 * T + i * 14, y: 10 * T - j.h }));
+    m.jugadores.forEach((j, i) => Object.assign(j, { x: 5 * T + i * 14, y: 10 * T - j.h }));
     if (abierta) for (const b of m.botones) if (b.canal === 'a') b.activo = true;
-    for (let t = 0; t < 400; t++) m.paso(new Map([1, 2].map((id) => [id, t % 20 ? 0 : BAJAR])));
+    for (let t = 0; t < 400; t++) m.paso(new Map([1, 2].map((id) => [id, IZQ | (t % 20 ? 0 : BAJAR)])));
     assert.strictEqual(pies(0) > 12 * T, !abierta);
   }
 });

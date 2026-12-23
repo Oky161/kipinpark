@@ -1,6 +1,6 @@
 // Niveles mínimos para probar una pieza por vez.
 import assert from 'assert';
-import { DER, Mundo, Nivel, parte } from '../game/src/sim/mundo';
+import { DER, Mundo, Nivel } from '../game/src/sim/mundo';
 import type { Bot } from './bots';
 import { correr } from './marco';
 
@@ -34,7 +34,7 @@ export const subidos = (n: number, nivel = pista()) => {
   return m;
 };
 /** Todos aprietan lo que toque de `que`. */
-export const todosA = (que: number): Bot => (m, _j, i) => que & parte(i, m.jugadores.length);
+export const todosA = (que: number): Bot => (m, j) => que & m.reparto.get(j.id)!;
 export const pon = (s: string, k: number, que: string) => s.slice(0, k) + que + s.slice(k + que.length);
 // ---------- Gravedad invertida ----------
 export const aire = (k: number, n: number) => Array(n).fill('.'.repeat(k)) as string[];

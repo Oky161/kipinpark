@@ -5,6 +5,26 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.12.0', cambios: [
+    ['cambio', 'Salto y velocidad nuevos: se camina más tranquilo y el salto es más bajo. Todos los niveles se adaptaron.'],
+    ['cambio', 'Saltar e Interactuar ahora son la misma tecla: frente al portal, saltás y entrás. Soltar una habilidad, soltarte de quien te lleva y bajar del vehículo pasan a Bajar, la S.'],
+    ['cambio', 'Donde se reparten las teclas, se sortean en cada intento y quedan parejas. En "Todos al carro" y "Frenen a tiempo", también.'],
+    ['cambio', 'Con un tuki para todos, una muerte les cuenta a todos, y los bots usan sus teclas sin esperarte.'],
+    ['cambio', 'La pelota se maneja mejor: caminando la llevás, quieto la frenás y saltando la pateás.'],
+    ['cambio', 'En "Por turnos" juega de a uno. En todos los niveles con turnos se ve quién juega y cuánto queda.'],
+    ['cambio', '"Caja pesada", "Poca energía" y "Cámara en movimiento" son nuevos por dentro: ahora hay que pensar. "Escalón" pasa a ser el 1-1.'],
+    ['cambio', '"Un tuki por el techo" tiene pasillos más altos, una caída más lenta y ningún pincho sobre los pozos.'],
+    ['cambio', 'El monstruo de "El tragón" se apura si te alejás y afloja cerca: siempre lo tenés encima.'],
+    ['cambio', 'Las medallas son más exigentes: el oro pide 1,3 veces el tiempo de los bots. Las que ya ganaste quedan.'],
+    ['cambio', 'Los relojes suman 15 segundos y los ascensores bajan más despacio.'],
+    ['ui', 'El tallo de tu tuki muestra qué podés hacer en el nivel: agarrar, darte vuelta o aletear. Un cartel lo cuenta la primera vez.'],
+    ['ui', 'Las muertes de todos se ven bajo el título, cada una con su color: las del nivel y, entre paréntesis, las de la sesión.'],
+    ['ui', 'Las cajas muestran marquitas que se llenan con el color de quien empuja, y los números son más chicos.'],
+    ['ui', 'El tuki grande se aplasta, levanta polvo y suena grave. El chico suena agudo.'],
+    ['fix', 'El monstruo de "El tragón" tiene la cara fija y ya no se le ve una línea en el borde.'],
+    ['fix', 'El cartel con las teclas ya no tapa los pinchos de arriba.'],
+    ['fix', 'En "Botón de caja" ya no te quedás afuera si te caés del ascensor.'],
+  ] },
   { v: '1.11.6', cambios: [
     ['nuevo', 'Los bots saben jugar 6 niveles más, 42 en total: "Bichos", "Gomosos y erizos", "Contra reloj", "Todo junto", "Desde abajo" y "Cada uno la suya".'],
     ['nuevo', 'Si saltás abajo de una semilla y no llegás, un bot te hace de escalón. Si te quedás quieto abajo, se sube él.'],

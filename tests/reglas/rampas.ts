@@ -1,7 +1,7 @@
 // Rampas.
 import assert from 'assert';
 import { leerPaquete } from '../../game/src/red/sala';
-import { DER, ENTRAR, IZQ, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { DER, IZQ, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
 import { nada } from '../bots';
 import { cuesta, pon } from '../escenas';
 import { correr, niveles, prueba, validar } from '../marco';
@@ -12,12 +12,12 @@ prueba('por una rampa firme se camina en los dos sentidos sin despegarse, y quie
     assert.deepStrictEqual(validar(m.nivel), []);
     // Un compañero lo sostiene apenas despegado un instante: alcanza con que nunca caiga de verdad.
     const firme = () => m.jugadores.forEach((j) => assert(j.vy < 1.3, `se despegó en ${j.x / T}: ${j.vy}`));
-    for (let t = 0; t < 40; t++) { correr(m, 5, () => DER); firme(); }
+    for (let t = 0; t < 60; t++) { correr(m, 5, () => DER); firme(); }
     assert(m.jugadores.every((j) => j.y === 5 * T - 14 && j.x > (12 + a) * T), `${suave} ${n}: ${m.jugadores.map((j) => [j.x / T, j.y])}`);
-    for (let t = 0; t < 70 && m.jugadores.some((j) => j.x > (12 + a / 2) * T); t++) { correr(m, 2, () => IZQ); firme(); }
-    const xs = m.jugadores.map((j) => j.x); correr(m, 60, nada);
+    for (let t = 0; t < 105 && m.jugadores.some((j) => j.x > (12 + a / 2) * T); t++) { correr(m, 2, () => IZQ); firme(); }
+    const xs = m.jugadores.map((j) => j.x); correr(m, 90, nada);
     assert.deepStrictEqual(m.jugadores.map((j) => j.x), xs, 'resbaló');
-    correr(m, 200, () => IZQ);
+    correr(m, 300, () => IZQ);
     assert(m.jugadores.every((j) => j.y === 8 * T - 14));
     assert(leerPaquete({ k: 'foto', f: JSON.parse(JSON.stringify(m.foto())) }, 5));
   }
@@ -26,14 +26,14 @@ prueba('en la rampa se lleva a quien va encima y se puede saltar', () => {
   for (const suave of [false, true]) {
     const m = new Mundo(cuesta(suave), [1, 2]), [a, b] = m.jugadores;
     Object.assign(b, { x: a.x, y: a.y - 14 });
-    correr(m, 220, (_m, _j, i) => (i ? 0 : DER));
+    correr(m, 330, (_m, _j, i) => (i ? 0 : DER));
     assert(a.y === 5 * T - 14 && b.x === a.x && b.y === a.y - 14, `${a.x} ${b.x}`);
-    correr(m, 120, (_m, _j, i) => (i ? 0 : IZQ));
+    correr(m, 180, (_m, _j, i) => (i ? 0 : IZQ));
     assert(b.x === a.x && b.y === a.y - 14);
-    const s = new Mundo(cuesta(suave), [1]), j = s.jugadores[0]; correr(s, 135, () => DER);
+    const s = new Mundo(cuesta(suave), [1]), j = s.jugadores[0]; correr(s, 202, () => DER);
     const y = j.y; assert(y < 8 * T - 14); correr(s, 1, () => SALTAR); let alto = 0;
-    for (let t = 0; t < 40; t++) { correr(s, 1, nada); alto = Math.max(alto, y - j.y); }
-    assert(alto > 2 * T);
+    for (let t = 0; t < 60; t++) { correr(s, 1, nada); alto = Math.max(alto, y - j.y); }
+    assert(alto > 1.4 * T);
   }
 });
 prueba('por la resbalosa no se sube solo, ni caminando ni saltando, y en cadena sí: quien está frenado hace pie', () => {
@@ -42,7 +42,7 @@ prueba('por la resbalosa no se sube solo, ni caminando ni saltando, y en cadena 
     const m = new Mundo(cuesta(suave, { resbala: true }, {}, undefined, h), Array.from({ length: n }, (_, i) => i + 1)), u = m.jugadores[n - 1];
     m.jugadores.forEach((j, i) => { j.x = n > 1 ? 12 * T - 12 + i * 12 : 8 * T;
       j.y = 8 * T - 14 - (n > 1 ? Math.ceil(i * 12 / (suave ? 2 : 1)) + 3 * Math.sign(i) : 0); });
-    for (let t = 0; t < 200; t++) {
+    for (let t = 0; t < 300; t++) {
       correr(m, 1, (_m, _j, i) => (i < n - 1 || (n > 1 && t < 8) ? 0 : DER | (t >= cuando && (t - cuando) % 40 < 1 ? SALTAR : 0)));
       if (u.piso && u.y <= (8 - h) * T - 14) return true;
     }
@@ -50,7 +50,7 @@ prueba('por la resbalosa no se sube solo, ni caminando ni saltando, y en cadena 
   };
   for (const [suave, h] of [[false, 2], [false, 3], [true, 2], [true, 3]] as [boolean, number][])
     for (let c = 0; c < 50; c++) assert(!sube(suave, h, 1, c), `solo: ${suave} ${h} ${c}`);
-  assert(sube(false, 2, 2, 8) && sube(false, 3, 3, 8) && !sube(false, 3, 2, 8) && !sube(false, 4, 3, 8));
+  assert(sube(false, 2, 2, 8) && sube(false, 3, 4, 8) && !sube(false, 3, 3, 8) && !sube(false, 4, 4, 8));
 });
 prueba('la caja sube la rampa si la empujan los de siempre, y en la resbalosa baja si nadie la frena', () => {
   for (const suave of [false, true]) for (const ancho of [1, 2]) for (const resbala of [false, true]) for (const n of [2, 5, 8]) {
@@ -95,7 +95,7 @@ prueba('en los niveles de Patas para arriba, nadie pasa solo ni sin rampas, tech
   frena('54', 2, 20, 0, (m) => { m.poderes = []; });
   frena('54', 1, 54, 0);
   frena('55', 2, 14);
-  frena('55', 1, 75, 59, undefined, ENTRAR);
+  frena('55', 1, 75, 59, undefined, BAJAR);
 });
 prueba('empujando en el hielo se hace pie hasta que la caja termina de subir', () => {
   for (const suave of [false, true]) for (const ancho of [1, 2]) for (const n of [2, 8]) {
@@ -109,7 +109,7 @@ prueba('la pelota rueda siempre cuesta abajo', () => {
   for (const suave of [false, true]) {
     const m = new Mundo(cuesta(suave, {}, { O: { tipo: 'diana', canal: 'z' } },
       (f, i) => (i === 2 ? pon(f, 12 + (suave ? 4 : 2), '(') : i === 0 ? pon(f, 0, 'O') : f)), [1]);
-    correr(m, 260, nada);
+    correr(m, 390, nada);
     assert(m.pelotas[0].x < 12 * T && m.pelotas[0].y === 8 * T - 10, `${m.pelotas[0].x / T} ${m.pelotas[0].y}`);
   }
 });

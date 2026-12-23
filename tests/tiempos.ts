@@ -1,5 +1,5 @@
 // Cuánto tarda el bot en cada nivel y qué límites pone el nivel. Lo corre `tools/tiempos.js`, repartido en varios hilos.
-import { ANCHO_VISTA, jefeDe, Mundo, Nivel, T, Tiempos } from '../game/src/sim/mundo';
+import { ANCHO_VISTA, jefeDe, Mundo, Nivel, T, Tiempos, turnoDe } from '../game/src/sim/mundo';
 import { CAMARA_ESPERA, PRISA, RELOJ_SUMA, VEL } from '../game/src/sim/constantes';
 import { CANTIDADES, limites } from '../game/src/cliente/logros/medallas';
 import type { Etapa } from './bots';
@@ -33,8 +33,8 @@ function minimo(nivel: Nivel, n: number): number {
   if (semaforo) esperas.push(camina + Math.max(0, Math.ceil(camina / semaforo.verde) - 1) * semaforo.rojo);
   if (turnos) {
     // El último grupo espera a los demás antes de cada turno suyo.
-    const de = turnos.de === 'mitad' ? Math.ceil(n / 2) : turnos.de === 'todos' ? n : Number(turnos.de), grupos = Math.ceil(n / de);
-    esperas.push(camina + Math.ceil(camina / turnos.segundos) * (grupos - 1) * turnos.segundos);
+    const { grupos, pasos } = turnoDe(turnos, n, 0), turno = pasos / 60;
+    esperas.push(camina + Math.ceil(camina / turno) * (grupos - 1) * turno);
   }
   return Math.max(...esperas);
 }

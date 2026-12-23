@@ -66,7 +66,7 @@ export function tironear(w: Mundo): void {
     if (!atados(w, a).includes(b) || a.dentro || a.muerto || a.en) continue;
     const dx = cx(b) - cx(a), dy = cy(b) - cy(a), d = Math.hypot(dx, dy), pasa = d - w.reglas.cuerda * T;
     if (pasa <= 0) continue;
-    const fuerza = Math.min(0.7, pasa * 0.12) * dy / d, pasos = Math.round(Math.min(3, pasa / 5) * Math.abs(dx) / d), s = Math.sign(dx);
+    const fuerza = Math.min(0.31, pasa * 0.053) * dy / d, pasos = Math.round(Math.min(3, pasa / 5) * Math.abs(dx) / d), s = Math.sign(dx);
     a.vy += fuerza; b.vy -= fuerza;
     for (let k = 0; k < pasos; k++) {
       if (enCuadro(w, a, s)) moverX(w, a, s);

@@ -4,6 +4,9 @@ interface Efecto { onda: OscillatorType | 'ruido'; notas: Nota[]; vol?: number }
 
 const EFECTOS = {
   salto: { onda: 'square', notas: [[220, 440, 0.09]], vol: 0.5 },
+  'salto-grave': { onda: 'square', notas: [[110, 200, 0.12]], vol: 0.6 },
+  'salto-agudo': { onda: 'square', notas: [[440, 820, 0.07]], vol: 0.4 },
+  retumba: { onda: 'triangle', notas: [[90, 45, 0.14]], vol: 1 },
   aterriza: { onda: 'triangle', notas: [[150, 80, 0.06]], vol: 0.7 },
   aleteo: { onda: 'triangle', notas: [[300, 420, 0.06]] },
   rebote: { onda: 'square', notas: [[180, 720, 0.16]] },

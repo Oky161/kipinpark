@@ -1,6 +1,6 @@
 // Coordina el dibujo: solo muestra las fotos que publica el host. Cada familia de piezas se dibuja en su archivo.
 import Phaser from 'phaser';
-import { enFase, Foto, Nivel, T } from '../../sim/mundo';
+import { enFase, Foto, Nivel, T, talloDe } from '../../sim/mundo';
 import { escuchar } from '../sonido/oido';
 import { sonar } from '../sonido/sonidos';
 import { Camara } from './camara';
@@ -12,6 +12,7 @@ import { Fondo } from './fondo';
 import { giros, impulsores, vientos, zonas } from './gravedad';
 import { Imagenes } from './imagenes';
 import { flecha, jefe, pases } from './jefe';
+import { carteles, cartelesDe } from './carteles';
 import { ascensores, botones, cajas, cintas, cintasDe, compuertas, pisos, plataformas, puentes, tamanos } from './mecanismos';
 import { banderines, escudos, poderes, portal, postasDe, relojes, semillas } from './objetos';
 import { Niebla, Oscuridad } from './oscuridad';
@@ -19,7 +20,7 @@ import { bichos, canones, fantasmas, rayos, rocas } from './peligros';
 import { dianas, pelotas, pintadas, rompibles } from './pelotas';
 import { Personajes } from './personajes';
 import { Reproductor } from './reproductor';
-import { BLANCO, COLORES, crearSprites } from './sprites';
+import { BLANCO, COLORES, crearSprites, crearTallos } from './sprites';
 import { vehiculo } from './vehiculo';
 
 export class Escena extends Phaser.Scene {
@@ -35,6 +36,7 @@ export class Escena extends Phaser.Scene {
   /** Hasta qué foto ya se escuchó. */
   private oida: Foto | null = null;
   private cuadros: number[] = [];
+  private carteles: ReturnType<typeof cartelesDe> = [];
   private cintas: ReturnType<typeof cintasDe> = [];
   private postas: ReturnType<typeof postasDe> = [];
 
@@ -83,6 +85,7 @@ export class Escena extends Phaser.Scene {
   ponerFoto(f: Foto): void { this.fotos.agregar(f, performance.now()); }
 
   private armar(n: Nivel): void {
+    crearTallos(this, talloDe(n.reglas));
     this.personajes.limpiar();
     this.efectos.limpiar();
     this.bajas.limpiar();
@@ -97,6 +100,7 @@ export class Escena extends Phaser.Scene {
     this.fondo.armar(this.visto);
     this.cintas = cintasDe(this.visto.mapa);
     this.postas = postasDe(this.visto.mapa);
+    this.carteles = cartelesDe(this.visto);
   }
 
   /** Lo que muestra F3. */
@@ -122,13 +126,14 @@ export class Escena extends Phaser.Scene {
     }
     // El personaje que manejan entre todos es blanco: el mismo para todos, y de nadie.
     const entreTodos = !!this.nivel.reglas?.compartido, elegido = (id: number) => (this.gente.get(id)?.color ?? id - 1) % COLORES.length;
+    const tallo = talloDe(this.nivel.reglas);
     const c: Cuadro = {
       a, f, ahora, nivel: this.visto, yo: this.yo, im: this.im, camara: this.cameras.main,
       mezcla: (p, q) => (Math.abs(q - p) > 48 ? q : p + (q - p) * k),
       foco: f.js.find((j) => j.id === this.yo) ?? f.js[0],
       g: this.movil.clear(), detras: this.detras.clear(), frente: this.frente.clear(),
       elegido, color: (id) => (entreTodos ? BLANCO : elegido(id)),
-      cuerpo: (id) => (entreTodos ? `tuki${BLANCO}` : `${this.gente.get(id)?.bot ? 'robot' : 'tuki'}${elegido(id)}`),
+      cuerpo: (id) => (entreTodos ? `tuki${BLANCO}-${tallo}` : `${this.gente.get(id)?.bot ? 'robot' : 'tuki'}${elegido(id)}-${tallo}`),
     };
     this.im.empezar();
     this.dibujar(c);
@@ -139,6 +144,7 @@ export class Escena extends Phaser.Scene {
   /** Las etapas de un cuadro. Lo que va después tapa a lo de antes. */
   private dibujar(c: Cuadro): void {
     portal(c);
+    carteles(c, this.carteles);
     pintadas(c);
     encastrar(c);
     cintas(c, this.cintas);

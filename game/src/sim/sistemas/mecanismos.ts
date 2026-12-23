@@ -1,5 +1,5 @@
 // Botones y lo que activan: paredes, puentes, plataformas y ascensores. También los pisos frágiles.
-import { CEDE, PISO_AUSENTE, PISO_AVISO } from '../constantes';
+import { BAJA, CEDE, LENTO, PISO_AUSENTE, PISO_AVISO } from '../constantes';
 import { peso, solapeX, toca } from '../geometria';
 import { cuerpos, moviles } from './choques';
 import { prende } from './cuerpo';
@@ -59,14 +59,14 @@ function apretar(w: Mundo, b: Boton): void {
 /** Con canal va mientras el botón está activo y vuelve si no; sin canal va y viene sola. */
 function viajar(w: Mundo, p: Plataforma): void {
   if (p.canal) p.ida = activo(w, p.canal);
-  else if (p[p.eje] === (p.ida ? p.hasta : p.desde) && ++p.pausa > 60) { p.ida = !p.ida; p.pausa = 0; }
+  else if (p[p.eje] === (p.ida ? p.hasta : p.desde) && ++p.pausa > 90) { p.ida = !p.ida; p.pausa = 0; }
   const s = Math.sign((p.ida ? p.hasta : p.desde) - p[p.eje]);
-  if (!s || w.tick % 2) return;
-  const antes = p[p.eje];
+  if (!s) return;
+  const va = w.tick % LENTO / LENTO;
+  if (va) { correrDibujo(w, p, p.eje === 'x' ? s * va : 0, p.eje === 'y' ? s * va : 0); return; }
   if (p.eje === 'x') moverX(w, p, s);
   else if (s < 0) subir(w, p);
   else if (!moverY(w, p, 1) && !p.canal) p.ida = !p.ida;
-  if (p[p.eje] !== antes) correrDibujo(w, p, p.eje === 'x' ? -s / 2 : 0, p.eje === 'y' ? -s / 2 : 0);
 }
 
 function cargar(w: Mundo, a: Ascensor): void {
@@ -74,7 +74,7 @@ function cargar(w: Mundo, a: Ascensor): void {
   if (a.cede) a.cede--;
   if (a.hay >= a.pide || a.trabado || a.cede) { if (a.y > a.tope) subir(w, a); }
   // Si hay algo debajo, sube un momento para dejarlo salir.
-  else if (a.y < a.base && w.tick % 2 === 0) { if (moverY(w, a, 1)) correrDibujo(w, a, 0, -0.5); else a.cede = CEDE; }
+  else if (a.y < a.base) { if (w.tick % BAJA) correrDibujo(w, a, 0, w.tick % BAJA / BAJA); else if (!moverY(w, a, 1)) a.cede = CEDE; }
   if (a.traba && a.y === a.tope) a.trabado = true;
 }
 

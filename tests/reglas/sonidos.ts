@@ -1,6 +1,6 @@
 // Qué suena y cuándo.
 import assert from 'assert';
-import { ACCION, DER, ENTRAR, IZQ, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { ACCION, DER, IZQ, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
 import { hacia, nada } from '../bots';
 import { aire, conPoder, cuesta, mini, pista, pozo, rampa, zona } from '../escenas';
 import { oir, prueba } from '../marco';
@@ -13,7 +13,7 @@ prueba('cada cosa suena una sola vez', () => {
   assert(vuela.length >= 2);
   const g = new Mundo(mini(['...........LG', 'P............', '.............', '.............', '#...$....#...', '#############']), [1]);
   g.jugadores[0].x = 3 * T; g.jugadores[0].y = T;
-  assert.deepStrictEqual(oir(g, 30, (m, j) => hacia(j, m.bichos[0].x)), ['rebote']);
+  assert.deepStrictEqual(oir(g, 45, (m, j) => hacia(j, m.bichos[0].x)), ['rebote']);
   assert.deepStrictEqual(oir(new Mundo(mini(['........L.G', 'P...^......', '###########']), [1]), 90, () => DER), ['caida', 'derrota']);
   assert.deepStrictEqual(oir(new Mundo(mini(['..........LG', '..S.........', 'P...........',
     '############'].map((f, i) => (i === 1 ? '............' : i === 2 ? 'P..S........' : f))), [1]), 50,
@@ -23,13 +23,13 @@ prueba('suenan paredes, ascensores, puntos de control, escudo y turnos', () => {
   const cuantas = (s: string[], n: string) => s.filter((x) => x === n).length;
   const pared = oir(new Mundo(mini(['.....D....LG', 'P.b..D......', '############'],
     { b: { tipo: 'boton', canal: 'a', requiere: 1, modo: 'mantener' }, D: { tipo: 'compuerta', canal: 'a' } }), [1]), 90,
-    (m, j) => (m.tick < 40 ? hacia(j, 2 * T) : IZQ));
+    (m, j) => (m.tick < 60 ? hacia(j, 2 * T) : IZQ));
   assert.deepStrictEqual(pared, ['aprieta', 'abre', 'suelta', 'cierra']);
   const sube = oir(new Mundo(mini(['........LG', '..........', '..........', 'P.........', 'AA######.#'],
     { A: { tipo: 'ascensor', carga: 1, sube: 2, traba: true } }), [1]), 90, nada);
   assert.strictEqual(cuantas(sube, 'traba'), 1);
   assert(cuantas(sube, 'sube') > 1);
-  const posta = oir(new Mundo(mini(pozo, {}, { reaparecer: true }), [1]), 60, (_m, j) => hacia(j, 5 * T + 2));
+  const posta = oir(new Mundo(mini(pozo, {}, { reaparecer: true }), [1]), 90, (_m, j) => hacia(j, 5 * T + 2));
   assert.deepStrictEqual(posta, ['posta']);
   const e = oir(new Mundo(mini(['.........LG.', '............', 'P.).....k...', '############'], { k: { tipo: 'canon', dir: 'izq', cada: 1 } }),
     [1]), 200, (_m, j) => (j.x < 2 * T ? DER : 0));
@@ -41,10 +41,10 @@ prueba('suenan paredes, ascensores, puntos de control, escudo y turnos', () => {
 prueba('suenan la habilidad, el bloque que se rompe y el vehículo', () => {
   const unicos = (s: string[]) => [...new Set(s)];
   const r = new Mundo(conPoder('romper', ['..............', 'P.p...g..L..G.', '##############'], { g: { tipo: 'grieta' } }), [1]);
-  assert.deepStrictEqual(unicos(oir(r, 60, () => DER)), ['agarra', 'rompe']);
-  assert.deepStrictEqual(unicos(oir(r, 1, () => ENTRAR)), ['deja']);
+  assert.deepStrictEqual(unicos(oir(r, 90, () => DER)), ['agarra', 'rompe']);
+  assert.deepStrictEqual(unicos(oir(r, 1, () => BAJAR)), ['deja']);
   const m = new Mundo(pista(60, (x, f) => (f === 5 || f === 4 ? `${x.slice(0, 30)}#${x.slice(31)}` : x)), [1]);
-  assert.deepStrictEqual(unicos(oir(m, 300, () => DER)), ['entra', 'rueda', 'choca']);
+  assert.deepStrictEqual(unicos(oir(m, 450, () => DER)), ['entra', 'rueda', 'choca']);
 });
 prueba('suenan el impulsor, la zona que se prende y el reloj propio que se acaba', () => {
   const i = new Mundo(rampa('der', 5), [1]); i.jugadores[0].x = 13 * T;

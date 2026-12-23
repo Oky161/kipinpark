@@ -19,7 +19,7 @@
   ],
   "objetos": {
     "F": {"tipo": "plataforma", "dx": 9},
-    "q": {"tipo": "canon", "dir": "izq", "cada": 2, "canal": "c"},
+    "q": {"tipo": "canon", "dir": "izq", "cada": 3.3, "canal": "c"},
     "c": {"tipo": "boton", "canal": "c", "requiere": 1, "modo": "fijo"}
   }
 }

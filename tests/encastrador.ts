@@ -1,6 +1,6 @@
 // El bot que juega a encastrar piezas.
 import { celdas, Pieza } from '../game/src/sim/encastre';
-import { DER, ENTRAR, IZQ, Mundo, SALTAR } from '../game/src/sim/mundo';
+import { DER, BAJAR, IZQ, Mundo, SALTAR } from '../game/src/sim/mundo';
 import { pulso } from './bots';
 
 /** Lleva su pieza donde el tablero queda más parejo, contando con las de los demás que ya van en caída directa. */
@@ -10,7 +10,7 @@ export const encastrador = () => {
     const e = m.encastre!, p = e.turnos.find((t) => t.id === id)!.pieza;
     if (!p) { metas.delete(id); return 0; }
     let g = metas.get(id);
-    if (g?.pieza === p && g.baja) return ENTRAR;
+    if (g?.pieza === p && g.baja) return BAJAR;
     const base = [...e.fijas];
     metas.forEach((q, de) => { if (de !== id && q.baja) q.ocupa.forEach((c) => { base[c] = 9; }); });
     // Si el tablero cambió, lo piensa de nuevo desde donde está.
@@ -52,7 +52,7 @@ export const encastrador = () => {
         }
         if (nota < mejor) { mejor = nota; g = { pieza: p, x, giro, vio, ocupa, baja: false }; }
       }
-      if (!g) return ENTRAR;
+      if (!g) return BAJAR;
       metas.set(id, g);
     }
     if (p.giro !== g.giro) return pulso(m, SALTAR);

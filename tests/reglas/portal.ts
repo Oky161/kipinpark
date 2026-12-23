@@ -1,6 +1,6 @@
 // Lámpara, portal y puntos de control.
 import assert from 'assert';
-import { DER, ENTRAR, IZQ, Mundo, T } from '../../game/src/sim/mundo';
+import { DER, IZQ, Mundo, T, SALTAR } from '../../game/src/sim/mundo';
 import { hacia, nada } from '../bots';
 import { mini, pozo } from '../escenas';
 import { correr, prueba } from '../marco';
@@ -13,14 +13,14 @@ prueba('el portal no abre si faltan semillas', () => {
 prueba('la lámpara cambia de manos al chocar, y pegados no vuelve a pasar', () => {
   const m = new Mundo(mini(['..............G.', '................', 'P.L.............', '################']), [1, 2]);
   m.jugadores[0].x = 2 * T; m.jugadores[1].x = 7 * T;
-  correr(m, 40, nada);
+  correr(m, 60, nada);
   assert.strictEqual(m.farol.de, 1);
+  correr(m, 90, (_m, _j, i) => (i ? 0 : DER));
+  assert.strictEqual(m.farol.de, 2);
+  correr(m, 180, (_m, _j, i) => (i ? 0 : DER));
+  assert.strictEqual(m.farol.de, 2);
+  correr(m, 30, (_m, _j, i) => (i ? 0 : IZQ));
   correr(m, 60, (_m, _j, i) => (i ? 0 : DER));
-  assert.strictEqual(m.farol.de, 2);
-  correr(m, 120, (_m, _j, i) => (i ? 0 : DER));
-  assert.strictEqual(m.farol.de, 2);
-  correr(m, 20, (_m, _j, i) => (i ? 0 : IZQ));
-  correr(m, 40, (_m, _j, i) => (i ? 0 : DER));
   assert.strictEqual(m.farol.de, 1);
 });
 prueba('la lámpara no pasa antes de que termine la espera', () => {
@@ -66,17 +66,17 @@ prueba('se puede salir del portal con la misma tecla', () => {
   const [a] = m.jugadores;
   a.x = m.portal.x + 2; a.y = 3 * T - 14; m.farol.de = 1;
   correr(m, 1, nada);
-  correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR));
+  correr(m, 1, (_m, _j, i) => (i ? 0 : SALTAR));
   assert(a.dentro && m.abierto);
-  correr(m, 30, (_m, _j, i) => (i ? 0 : ENTRAR));
+  correr(m, 30, (_m, _j, i) => (i ? 0 : SALTAR));
   assert(a.dentro);
-  correr(m, 1, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : ENTRAR));
+  correr(m, 1, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : SALTAR));
   assert(!a.dentro && m.fase === 'jugando');
 });
 prueba('la lámpara escondida aparece con la última semilla y el reloj suma tiempo', () => {
   const m = new Mundo(mini(['...............G', '................', 'P.L..*..@.......', '################'], {}, { escondido: true, tiempo: 3 }), [1]);
-  correr(m, 40, () => DER);
-  assert(m.farol.de < 0 && m.foto().farol.oculto);
   correr(m, 60, () => DER);
-  assert(!m.foto().farol.oculto && m.foto().resta === 12);
+  assert(m.farol.de < 0 && m.foto().farol.oculto);
+  correr(m, 90, () => DER);
+  assert(!m.foto().farol.oculto && m.foto().resta === 16);
 });

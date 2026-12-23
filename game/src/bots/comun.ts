@@ -2,11 +2,12 @@
 // Nada de esto empieza sin una persona: ella empuja primero, pisa el botón primero o elige de qué lado va.
 import { contacto } from '../sim/sistemas/bloques';
 import { PISO_AUSENTE, PISO_AVISO } from '../sim/constantes';
-import type { Jugador, Mundo } from '../sim/mundo';
+import { Jugador, Mundo, SOLIDOS, turnoDe } from '../sim/mundo';
 import type { Bloque, Caja } from '../sim/tipos';
-import { hacia, pulso } from './andar';
+import { hacia, lleva, pulso } from './andar';
+import { escalera, torre } from './torre';
 import { cuida } from './rastro';
-import { DER, Equipo, IZQ, Juega, SALTAR, T } from './equipo';
+import { DER, Equipo, IZQ, Juega, SALTAR, T, vivo } from './equipo';
 
 /** Lo poco que cambia de un nivel a otro. */
 export interface Propio {
@@ -49,11 +50,13 @@ function empujar(m: Mundo, j: Jugador, e: Equipo): number | null {
     if (m.tick - v.toco >= SIGUE) continue;
     const s = v.s, tecla = s > 0 ? DER : IZQ, lejos = s > 0 ? b.x - j.x - j.w : j.x - b.x - b.w;
     if (!b.de && Math.abs(b.y + b.h - pies(j)) > 3 * T && j.piso) continue;
+    // Quedó arriba de la caja: se baja para atrás.
+    if (j.piso && pies(j) === b.y && j.x < b.x + b.w && j.x + j.w > b.x) return e.pasar(m, j, s > 0 ? b.x - j.w - 40 : b.x + b.w + 40);
     // Del lado al que va la caja: se corre.
     if (lejos < 0) return e.pasar(m, j, s > 0 ? b.x - j.w - 1 : b.x + b.w + 1);
     // Se está bajando de la caja: que no vuelva a subirse en el aire.
     if (!j.piso && lejos < j.w + 2 && pies(j) <= b.y + j.h) return s > 0 ? IZQ : DER;
-    if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
+    if (j.piso && e.sobre(m, j) && !(b.de && lejos > 3 * T)) return e.despejar(m, j);
     if (b.de) return lejos > 8 ? e.pasar(m, j, b.x - j.w) : tecla;
     // Se suma atrás de los que ya empujan, sin pasarles por encima.
     const fila = contacto(m, b, s, 3).filter((q) => q !== j).reduce((t, q) => t + q.w + 1, 0);
@@ -84,7 +87,7 @@ export function enFila(m: Mundo, j: Jugador, e: Equipo, x: number): number {
 function juntarse(m: Mundo, j: Jugador, e: Equipo): number | null {
   const lugares = [
     ...m.botones.filter((b) => !b.caja && b.pide > 1 && !(b.fijo && b.activo)).map((b) => ({ de: b.x - 8, a: b.x + b.w - 4, sobre: (q: Jugador) => pisa(q, b) || salta(q, b, e) })),
-    ...m.ascensores.filter((a) => a.pide > 1 && !a.trabado).map((a) => ({ de: a.x, a: a.x + a.w - j.w, sobre: (q: Jugador) => q.x + q.w > a.x && q.x < a.x + a.w && pies(q) <= a.y && pies(q) > a.y - 3 * T }))];
+    ...m.ascensores.filter((a) => a.pide > 1 && !a.trabado).map((a) => ({ de: a.x, a: a.x + a.w - j.w - 2, sobre: (q: Jugador) => q.x + q.w > a.x && q.x < a.x + a.w && pies(q) <= a.y && pies(q) > a.y - 3 * T }))];
   const z = lugares.find((q) => e.gente(m).some(q.sobre));
   if (!z) return null;
   if (j.piso && e.sobre(m, j)) return e.despejar(m, j);
@@ -92,11 +95,77 @@ function juntarse(m: Mundo, j: Jugador, e: Equipo): number | null {
   return enFila(m, j, e, huecos(z.de, z.a, j.w, fijas)[bots.indexOf(j)] ?? z.de);
 }
 
+/** Pasos quieta contra la pared para que se le suban, y desde el último salto contra ella para que le hagan de escalón. */
+const OFRECE = 45, INTENTA = 300;
+/** La pared que alguien tiene adelante, a menos de tres casillas: dónde empieza, de qué lado y cuánto mide desde sus pies. Solo las que un salto no pasa y un hombro sí. */
+function pared(m: Mundo, q: Jugador, suelo: number): { x: number; s: 1 | -1; alto: number; hueca: boolean } | null {
+  const salto = 24 / Math.min(1, m.reglas.gravedad ?? 1);
+  for (const s of [1, -1] as const) for (let k = 0; k < 4; k++) {
+    const c = Math.floor((s > 0 ? q.x + q.w + 1 : q.x - 2) / T) + s * k, x = (s > 0 ? c : c + 1) * T;
+    let techo = suelo;
+    for (let y = suelo - 2; y > suelo - 5 * T; y -= T) if (SOLIDOS.includes(m.nivel.mapa[Math.floor(y / T)]?.[c] ?? '.')) techo = Math.floor(y / T) * T;
+    for (const g of m.canones) if (g.x < (c + 1) * T && c * T < g.x + g.w && g.y < suelo && g.y > suelo - 5 * T) techo = Math.min(techo, g.y);
+    for (const g of m.compuertas) if (!g.abierta && g.x < (c + 1) * T && c * T < g.x + g.w && g.y < suelo && g.y + g.h >= suelo - T) techo = Math.min(techo, g.y);
+    if (techo === suelo) continue;
+    const alto = suelo - techo;
+    // Debajo de una plataforma flotante se puede pasar: también sirve quien quedó del otro lado.
+    const hueca = !SOLIDOS.includes(m.nivel.mapa[Math.floor((suelo - 2) / T)]?.[c] ?? '.') && !m.canones.some((g) => g.x < (c + 1) * T && c * T < g.x + g.w && g.y + g.h >= suelo) && !m.compuertas.some((g) => !g.abierta && g.x < (c + 1) * T && c * T < g.x + g.w);
+    if (alto > salto && alto <= salto + 14) return { x, s, alto, hueca };
+    break;
+  }
+  return null;
+}
+/** Una persona salta contra una pared que sola no pasa: un bot le hace de escalón. Si se queda quieta contra ella, se le sube uno. */
+function hombro(m: Mundo, j: Jugador, e: Equipo): number | null {
+  for (const g of e.gente(m)) {
+    // Desde dónde saltó: el piso, o la caja que está usando.
+    const caja = m.bloques.find((b) => j.w && g.x + g.w > b.x && g.x < b.x + b.w && pies(g) <= b.y);
+    let suelo = Math.ceil(pies(g) / T) * T;
+    while (suelo < m.alto && !SOLIDOS.includes(m.nivel.mapa[suelo / T]?.[Math.floor((g.x + 6) / T)] ?? '#')) suelo += T;
+    if (caja) suelo = caja.y;
+    const p = g.s > 0 ? pared(m, g, e.sobre(m, g) ? pies(e.sobre(m, g)!) : suelo) : null;
+    if (!p || p.s < 0) continue;
+    // Donde ya hay otro pisando para ella no hace falta más.
+    const fila = e.suyos(m).filter((q) => p.hueca || q.x + q.w <= p.x + 2).sort((a, b) => Math.abs(p.x - a.x) - Math.abs(p.x - b.x));
+    const contra = p.x - g.x - g.w;
+    if (g.piso && contra <= 3 && e.quieto(g) > OFRECE && e.salto(g) > 90 && !m.jugadores.some((q) => !e.esBot(q) && q !== g && vivo(q) && e.sobre(m, q) === g)) {
+      if (!e.toma('sube', j, fila.filter((q) => !lleva(m, q)))) continue;
+      if (j.x > p.x) return null;
+      if (!j.piso || pies(j) <= g.y) return pies(j) <= g.y || Math.abs(j.x - g.x) < 8 ? DER | (j.piso ? pulso(m, SALTAR) : 0) : hacia(j, g.x);
+      return Math.abs(g.x - j.x) > 26 ? e.pasar(m, j, g.x) : hacia(j, g.x) | pulso(m, SALTAR);
+    }
+    if (e.salto(g) >= INTENTA || escalera(p.alto).length !== 1) continue;
+    // Se planta: con la persona en el aire o parada encima no se corre.
+    const abajo = g.piso && !e.sobre(m, g), x = abajo && contra <= j.w ? g.x - 13 : p.x - j.w, clave = `pie${p.x}`;
+    if (!e.tareas.has(clave) || (abajo && Math.abs(e.tareas.get(clave)! - x) > 3)) e.tareas.set(clave, x);
+    // Le toca al que está más cerca: si otro ya está justo ahí, no lo saltan para ocupar su lugar.
+    const en = e.tareas.get(clave)!, cerca = fila.filter((q) => q.piso && !e.sobre(m, q)).sort((a, b) => Math.abs(a.x - en) - Math.abs(b.x - en))[0], tiene = fila.find((q) => q.id === e.tareas.get('torre0-0'));
+    if (cerca && (!tiene || (Math.abs(tiene.x - en) > 14 && Math.abs(cerca.x - en) < 14))) e.tareas.set('torre0-0', cerca.id);
+    const va = e.tareas.get('torre0-0') === j.id && e.sobre(m, j) && caja && !e.sobre(m, j)!.piso ? 0 : torre(m, j, e, e.tareas.get(clave)!, p.alto, fila);
+    if (va !== null) return va;
+  }
+  return null;
+}
+/** Quedó del otro lado de una compuerta cerrada, sin ninguna persona: va al botón que la abre. */
+function abre(m: Mundo, j: Jugador, e: Equipo): number | null {
+  const gente = e.gente(m);
+  for (const c of m.compuertas) {
+    // Quedó parado arriba de la compuerta: baja del otro lado.
+    if (!c.abierta && j.piso && pies(j) === c.y && j.x + j.w > c.x && j.x < c.x + c.w) return DER;
+    if (c.abierta && !m.botones.some((b) => b.canal === c.canal && !b.fijo && b.activo && pisa(j, b)) || j.x < c.x + c.w || !gente.length || gente.some((q) => q.x > c.x)) continue;
+    const b = m.botones.find((q) => q.canal === c.canal && !q.caja && q.x > c.x);
+    if (b && e.toma(`abre${c.x}`, j, e.suyos(m).filter((q) => q.x > c.x).sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x)))) return e.pasar(m, j, b.x + 4);
+  }
+  return null;
+}
+
 /** Dos botones: si la persona sostiene uno, un bot va al otro; si ella encara el paso, un bot se lo sostiene. */
 function repartirse(m: Mundo, j: Jugador, e: Equipo, { suelta, fija, va, espera }: NonNullable<Propio['par']>, previa: number, desde: number): number | null {
   const a = m.botones[suelta], b = m.botones[fija], gente = e.gente(m), hasta = a.x - 20;
   if (b.activo) return null;
-  const sostiene = gente.some((q) => pisa(q, a) || salta(q, a, e)), pasa = gente.some((q) => q.x > a.x + a.w + T);
+  const pasa = gente.some((q) => q.x > a.x + a.w);
+  // Con otra persona ya adelante, quien solo pasa caminando por el botón no lo está sosteniendo.
+  const sostiene = gente.some((q) => (pisa(q, a) || salta(q, a, e)) && (!pasa || e.quieto(q) > 15));
   const cerca = e.suyos(m).sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x)), punta = espera ? [...cerca].sort((p, q) => q.x - p.x) : cerca;
   if (sostiene) e.tareas.delete('sostiene'); else if (pasa) e.tareas.delete('cruza');
   if (e.tareas.get('cruza') === j.id && !pasa || (sostiene && e.toma('cruza', j, punta))) return j.piso && e.sobre(m, j) ? e.despejar(m, j) : va ? va(m, j, e) : e.pasar(m, j, b.x + 4);
@@ -116,7 +185,7 @@ export function previa(m: Mundo): number {
   if (ya !== undefined) return ya;
   const fila = Math.floor(m.inicio.y / T), { mapa, objetos } = m.nivel;
   let c = Math.floor(m.inicio.x / T) + 1;
-  const libre = (k: number) => mapa[fila + 1]?.[k] === '#' && [fila, fila - 1].every((y) => { const q = mapa[y]?.[k] ?? '.'; return '.!*P'.includes(q) || (objetos[q]?.tipo === 'gravedad'); });
+  const libre = (k: number) => mapa[fila + 1]?.[k] === '#' && [fila, fila - 1].every((y) => { const q = mapa[y]?.[k] ?? '.'; return '.!*P'.includes(q) || ['gravedad', 'cartel'].includes(objetos[q]?.tipo); });
   while (c < mapa[0].length && libre(c)) c++;
   // Con poca gravedad los saltos son largos: más lugar para tomar carrera. Antes de unas espinas también: si alguien los empuja, caen ahí. Y donde cada uno junta lo suyo, que van y vienen.
   const x = Math.max(m.inicio.x, c * T - (m.reglas.gravedad! < 1 ? 7 : '^_'.includes(mapa[fila][c]) || m.semillas.some((s) => s.de) ? 6 : 2.5) * T);
@@ -127,26 +196,33 @@ export function previa(m: Mundo): number {
 /** Pasos que faltan para que se corte el turno o la luz verde. */
 export const queda = (m: Mundo): number => {
   const { turnos: t, semaforo: s } = m.reglas;
-  return t ? t.segundos * 60 - m.tick % (t.segundos * 60) : s ? s.verde * 60 - m.tick % ((s.verde + s.rojo) * 60) : Infinity;
+  return t ? turnoDe(t, m.jugadores.length, m.tick).pasos : s ? s.verde * 60 - m.tick % ((s.verde + s.rojo) * 60) : Infinity;
 };
+/** Cuánto tiene que quedar para animarse a cruzar algo: con semáforo, una luz roja en el medio es una caída segura. */
+export const apuro = (m: Mundo) => (m.reglas.semaforo ? 85 : 60);
 /** Al borde de unos pisos frágiles que una persona ya pasó: sale si ninguno se va a romper antes de que llegue al otro lado. */
 function fragiles(m: Mundo, j: Jugador, e: Equipo): number | null {
   // Parado sobre otro, cuenta el piso del de abajo.
   let base = j;
   for (let q = e.sobre(m, j); q; q = e.sobre(m, q)) base = q;
   const suelo = pies(base), fila = m.nivel.mapa[Math.floor((suelo + 2) / T)] ?? '', fin = Math.floor((j.x + j.w + 5) / T);
-  if (!j.piso || fila[fin] !== '~' || (base === j && fila[Math.floor((j.x + j.w - 1) / T)] === '~')) return null;
+  if (!j.piso || fila[fin] !== '~' || (base === j && fila[Math.floor((j.x + 2) / T)] === '~')) return null;
+  const asoma = base === j && fila[Math.floor((j.x + j.w - 1) / T)] === '~';
   let a = fin;
   while (fila[a - 1] === '~') a--;
   let b = fin;
   while (fila[b] === '~') b++;
   if (!m.abierto && !e.gente(m).some((q) => q.x > b * T - 4)) return null;
   // Que haya lugar del otro lado: si no, queda parado arriba.
-  if (m.jugadores.some((q) => q !== j && !q.dentro && q.piso && !q.andando && q.x > j.x && q.x < b * T + 14)) return 0;
-  const llega = (x: number) => Math.max(0, x - j.x) / 1.5;
+  // Si no se corren, pasa igual y se baja adelante: esperando se trabarían los dos.
+  const lleno = m.jugadores.some((q) => q !== j && !q.dentro && q.piso && !q.andando && q.x > j.x && q.x < b * T + 14), desdeCuando = lleno ? e.tareas.get(`lleno${j.id}`) ?? m.tick : undefined;
+  if (desdeCuando === undefined) e.tareas.delete(`lleno${j.id}`); else e.tareas.set(`lleno${j.id}`, desdeCuando);
+  if (desdeCuando !== undefined && (m.reglas.semaforo || m.tick - desdeCuando < 150)) return 0;
+  const llega = (x: number) => Math.max(0, x - j.x);
   const firme = m.pisos.every((p) => p.x < a * T || p.x >= b * T || p.y !== suelo || !p.t
     || (p.t < PISO_AVISO ? p.t + llega(p.x + T) < PISO_AVISO - 2 : p.t + llega(p.x - j.w) > PISO_AVISO + PISO_AUSENTE + 2));
-  return firme && queda(m) > 60 ? DER : 0;
+  // Con la punta del pie ya lo rompe: si no va a cruzar, se corre.
+  return firme && queda(m) > apuro(m) ? DER : asoma ? IZQ : 0;
 }
 
 /** Si pasó un punto de control sin tocarlo, vuelve: al caerse quedaría del otro lado de lo que ya se cerró. */
@@ -166,20 +242,23 @@ function obedece(m: Mundo, j: Jugador, pide: number): number {
   if (sigue === '~' && j.piso && pide & (IZQ | DER) && pie !== '~') {
     pide &= ~SALTAR;
   }
-  if (queda(m) < 60 && j.piso && '.~'.includes(sigue) && pie === '#') return 0;
+  if (queda(m) < apuro(m) && j.piso && '.~'.includes(sigue) && pie === '#') return 0;
   return pide;
 }
 
 export const comun = (propio: Propio = {}): Juega => (m, j, e) => {
   e.cuidado = true;
   const x = previa(m), desde = propio.desde && j.x > propio.desde * T - 13 ? propio.desde * T : 0;
-  const pide = bandera(m, j, e) ?? fragiles(m, j, e) ?? propio.antes?.(m, j, e) ?? ((e.alBorde(m, j) || e.seBaja(m, j)) && e.sobre(m, j) ? e.despejar(m, j) : null) ?? (m.abierto ? e.final(m, j) : null) ?? empujar(m, j, e) ?? juntarse(m, j, e)
+  const pide = bandera(m, j, e) ?? fragiles(m, j, e) ?? propio.antes?.(m, j, e) ?? resorte(m, j, e) ?? ((e.alBorde(m, j) || e.seBaja(m, j)) && e.sobre(m, j) ? e.despejar(m, j) : null) ?? (m.abierto ? e.final(m, j) : null) ?? empujar(m, j, e) ?? juntarse(m, j, e) ?? abre(m, j, e) ?? hombro(m, j, e)
     ?? (propio.par ? repartirse(m, j, e, propio.par, x, desde) : null) ?? e.final(m, j) ?? e.abrePaso(m, j) ?? e.seguir(m, j, desde, Infinity, x);
   return obedece(m, j, cuida(m, j, pide));
 };
 
-/** Pasó la zona que agranda sin lugar para crecer: vuelve a entrar. */
-export const crecer = (zona: number, hasta: number): NonNullable<Propio['antes']> => (m, j, e) => (j.w < 20 && j.piso && j.x > (zona + 2) * T && j.x < hasta * T ? e.pasar(m, j, zona * T + 8) : null);
+/** Cuando una persona ya creció, crecen los bots: van a la zona, aunque ya la hayan pasado, y entran hasta que haya lugar. En casillas: la zona y hasta dónde sirve. */
+export const crecer = (zona: number, hasta: number): NonNullable<Propio['antes']> => (m, j, e) => {
+  if (j.w >= 20 || j.x > hasta * T || !e.gente(m).some((q) => q.w >= 20 || q.x > hasta * T)) return null;
+  return j.piso && e.sobre(m, j) ? e.despejar(m, j) : e.pasar(m, j, zona * T + 8 + (j.id % 3) * 8);
+};
 
 /** Contra una pared alta con un resorte atrás: vuelve a pisarlo. */
 export const resorte: NonNullable<Propio['antes']> = (m, j) => {

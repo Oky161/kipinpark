@@ -1,6 +1,7 @@
 // Semillas propias, relojes, zonas de gravedad e impulsores.
 import assert from 'assert';
 import { DER, IZQ, Mundo, Nivel, SALTAR, T } from '../../game/src/sim/mundo';
+import { GRAVEDAD } from '../../game/src/sim/constantes';
 import { hacia, nada, pulso } from '../bots';
 import { mini, rampa, zona } from '../escenas';
 import { correr, niveles, prueba, validar, viaja } from '../marco';
@@ -11,10 +12,10 @@ prueba('la semilla propia solo la junta su dueño, y con menos jugadores se repa
   const m = new Mundo(n, [4, 7]);
   assert.deepStrictEqual(m.semillas.map((s) => s.de), [4, 7]);
   // El de adelante es el 7: pasa por la del 4 sin llevársela.
-  correr(m, 130, (_m, j, i) => (i ? hacia(j, 13 * T) : 0));
+  correr(m, 195, (_m, j, i) => (i ? hacia(j, 13 * T) : 0));
   assert.deepStrictEqual(m.semillas.map((s) => s.de), [4]);
   viaja(m);
-  correr(m, 130, (_m, j, i) => (i ? 0 : hacia(j, 10 * T)));
+  correr(m, 195, (_m, j, i) => (i ? 0 : hacia(j, 10 * T)));
   assert.strictEqual(m.semillas.length, 0);
   const ocho = mini(['..............LG', 'P...............', '..abcdefgh......', '################'],
     Object.fromEntries([...'abcdefgh'].map((c, i) => [c, { tipo: 'semilla', dueno: i + 1 }])) as Nivel['objetos']);
@@ -25,19 +26,19 @@ prueba('la semilla propia solo la junta su dueño, y con menos jugadores se repa
 });
 prueba('el portal no abre hasta que cada uno juntó la suya', () => {
   const m = new Mundo(mini(['................', 'P.......L..a..G.', '################'], { a: { tipo: 'semilla', dueno: 1 } }), [1, 2]);
-  correr(m, 170, (w, j, i) => (i ? hacia(j, w.portal.x + 2) : 0));
+  correr(m, 255, (w, j, i) => (i ? hacia(j, w.portal.x + 2) : 0));
   assert(m.farol.de === 2 && !m.abierto);
-  correr(m, 140, (_m, j, i) => (i ? 0 : hacia(j, 11 * T)));
+  correr(m, 210, (_m, j, i) => (i ? 0 : hacia(j, 11 * T)));
   assert(m.abierto);
 });
 prueba('reloj propio: suma solo a quien lo toca, se frena en el portal y si uno llega a cero pierden todos', () => {
   const n = mini(['..........L...G', 'P....@.........', '###############'], {}, { relojes: 5 });
   assert.deepStrictEqual(validar(n), []);
   const m = new Mundo(n, [1, 2]);
-  correr(m, 60, (_m, j, i) => (i ? hacia(j, 5 * T) : 0));
-  assert.deepStrictEqual(m.foto().js.map((j) => j.queda), [4, 14]);
+  correr(m, 90, (_m, j, i) => (i ? hacia(j, 5 * T) : 0));
+  assert.deepStrictEqual(m.foto().js.map((j) => j.queda), [4, 19]);
   assert.strictEqual(m.relojes.length, 0);
-  correr(m, 239, nada);
+  correr(m, 209, nada);
   assert.strictEqual(m.fase, 'jugando');
   correr(m, 1, nada);
   assert.deepStrictEqual([m.fase, m.jugadores.map((j) => j.muerto > 0)], ['derrota', [true, false]]);
@@ -81,7 +82,7 @@ prueba('la gravedad también vale para cajas y pelotas, y sigue por encima del m
   assert(baja[0] < alta[0] && baja[1] < alta[1], `${baja} ${alta}`);
   const m = new Mundo(zona(0.5), [1]), j = m.jugadores[0];
   Object.assign(j, { y: -60, vy: 0 }); correr(m, 5, nada);
-  assert(Math.abs(j.vy - 1) < 0.01, `${j.vy}`);
+  assert(Math.abs(j.vy - 5 * GRAVEDAD * 0.5) < 0.01, `${j.vy}`);
 });
 prueba('el impulsor lanza en arco la distancia pedida, y en el aire no se dobla ni se frena', () => {
   for (const [dir, largo, alto] of [['der', 4, 2], ['der', 10, 3], ['izq', 7, 4]] as const) {
@@ -127,21 +128,21 @@ prueba('una pared o un compañero cortan el vuelo del impulsor', () => {
 prueba('en los niveles de A saltos, lo que pide ayuda no se pasa solo', () => {
   const de = (id: string, n = 2) => new Mundo(niveles.find((x) => x.id.startsWith(id))!, Array.from({ length: n }, (_, i) => i + 1));
   // 39: la semilla alta, saltando justo debajo.
-  const alta = de('39'), s = alta.semillas.find((q) => q.y < 7 * T)!;
+  const alta = de('39'), s = alta.semillas.find((q) => q.y < 8 * T)!;
   const dueno = alta.jugadores.findIndex((j) => j.id === s.de);
   alta.jugadores[dueno].x = s.x - 2;
-  correr(alta, 200, (m, _j, i) => (i === dueno ? pulso(m, SALTAR) : 0));
+  correr(alta, 300, (m, _j, i) => (i === dueno ? pulso(m, SALTAR) : 0));
   assert(alta.semillas.includes(s));
   // 41: sin el botón no se sube el escalón.
   const pared = de('41');
-  correr(pared, 900, (m, j, i) => (i ? (j.x < 9 * T || j.x > 12 * T ? DER | pulso(m, SALTAR) : DER) : 0));
+  correr(pared, 1350, (m, j, i) => (i ? (j.x < 9 * T || j.x > 12 * T ? DER | pulso(m, SALTAR) : DER) : 0));
   assert(pared.jugadores[1].x < 24 * T && pared.jugadores[1].y > 8 * T);
   // 42: solo no se llega al otro lado, salte cuando salte.
   for (let cada = 1; cada < 40; cada += 2) {
     const foso = de('42');
     foso.jugadores[1].x = 28 * T;
     let lejos = 0;
-    correr(foso, 160, (m, j, i) => { if (i && !j.muerto) lejos = Math.max(lejos, j.y <= 10 * T - 14 ? j.x : 0); return i ? DER
+    correr(foso, 240, (m, j, i) => { if (i && !j.muerto) lejos = Math.max(lejos, j.y <= 10 * T - 14 ? j.x : 0); return i ? DER
       | (m.tick % cada < 2 ? SALTAR : 0) : 0; });
     assert(lejos < 42 * T - 12 && !foso.botones[0].activo, `llegó a ${lejos / T}`);
   }

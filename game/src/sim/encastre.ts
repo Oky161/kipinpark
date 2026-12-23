@@ -1,5 +1,5 @@
 // Piezas que caen y se encastran: cada jugador es la suya, todas en el mismo tablero. Pura, como el resto de la simulación.
-import { DER, ENTRAR, IZQ, SALTAR } from './teclas';
+import { DER, BAJAR, IZQ, SALTAR } from './teclas';
 
 /** Lado de cada casilla del tablero, en píxeles. */
 export const LADO = 12;
@@ -173,8 +173,8 @@ export class Encastre {
         // Contra una pared o la pila, se corre un lugar para poder girar.
         for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1]]) if (this.intentar(t, { giro, x: x + dx, y: y + dy })) break;
       }
-      if (nuevo & ENTRAR) t.rapido = true;
-      if (!(e & ENTRAR)) t.rapido = false;
+      if (nuevo & BAJAR) t.rapido = true;
+      if (!(e & BAJAR)) t.rapido = false;
       if (this.choca({ ...t.pieza, y: t.pieza.y + 1 })) {
         t.caida = 0;
         if (++t.apoyo >= (t.rapido ? APOYO_RAPIDO : APOYO)) this.fijar(t);

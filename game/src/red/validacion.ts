@@ -10,8 +10,8 @@ export const MAX_NOMBRE = 8;
 /** Cuántos cambios de teclas entran en un mensaje. */
 export const MAX_CAMBIOS = 16;
 
-/** `bot`: lo maneja el navegador del host. `muertes`: las que lleva desde que entró a la sala. */
-export interface Persona { id: number; nombre: string; color: number; muertes: number; bot?: true }
+/** `bot`: lo maneja el navegador del host. `muertes`: las que lleva desde que entró a la sala; `aca`: las de este nivel. */
+export interface Persona { id: number; nombre: string; color: number; muertes: number; aca: number; bot?: true }
 export interface Sala { codigo: string; yo: number; host: number; gente: Persona[];
   /** Nivel que tiene marcado el host; -1 si ninguno. */
   elegido: number }
@@ -59,7 +59,7 @@ export function leerSala(m: unknown): Sala | null {
   if (!lista(m.gente, MAX, (g) => Number.isInteger(g.id) && g.id >= 1 && g.id <= MAX && typeof g.nombre === 'string' && esColor(g.color))) return null;
   return {
     codigo: limpiarCodigo(m.codigo), yo: m.yo, host: m.host, elegido: m.elegido,
-    gente: m.gente.map((g: Persona) => ({ id: g.id, nombre: limpiarNombre(g.nombre) || SIN_NOMBRE, color: g.color, muertes: entero(g.muertes, 0, 1e6) ? g.muertes : 0, ...(g.bot === true ? { bot: true as const } : {}) })),
+    gente: m.gente.map((g: Persona) => ({ id: g.id, nombre: limpiarNombre(g.nombre) || SIN_NOMBRE, color: g.color, muertes: entero(g.muertes, 0, 1e6) ? g.muertes : 0, aca: entero(g.aca, 0, 1e6) ? g.aca : 0, ...(g.bot === true ? { bot: true as const } : {}) })),
   };
 }
 
@@ -72,7 +72,7 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
   if (p.k !== 'foto' || !esObjeto(f) || !num(f.tick) || !['jugando', 'derrota', 'victoria', 'fin'].includes(f.fase)) return null;
   const ok = esObjeto(f.farol) && num(f.farol.x, f.farol.y, f.farol.de)
     && lista(f.js, MAX, (o) => num(o.id, o.x, o.y, o.dir, o.posta, o.w, o.h, o.en, o.queda, o.s))
-    && lista(f.bloques, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay, o.de, o.inclina))
+    && lista(f.bloques, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay, o.de, o.inclina) && Array.isArray(o.empujan) && o.empujan.length <= MAX * 4 && num(...o.empujan))
     && lista(f.ascensores, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay))
     && lista(f.botones, 50, (o) => num(o.x, o.y, o.w, o.pide, o.hay))
     && lista(f.compuertas, 50, (o) => num(o.x, o.y, o.w, o.h, o.queda))

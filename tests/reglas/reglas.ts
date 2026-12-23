@@ -1,6 +1,6 @@
 // Reglas que valen para todo el nivel.
 import assert from 'assert';
-import { ACCION, BAJAR, DER, IZQ, mando, Mundo, T, TECLAS } from '../../game/src/sim/mundo';
+import { ACCION, BAJAR, DER, IZQ, repartirTeclas, Mundo, T, TECLAS } from '../../game/src/sim/mundo';
 import { Bot, nada } from '../bots';
 import { mini } from '../escenas';
 import { correr, prueba } from '../marco';
@@ -22,15 +22,15 @@ prueba('la niebla y el tiempo hacen perder', () => {
 // Los pisos traspasables no se bajan con un personaje para todos: esa tecla no se reparte.
 prueba('con control compartido cada uno maneja solo sus teclas', () => {
   for (const accion of [false, true]) for (let n = 2; n <= 8; n++) {
-    const juntas = Array.from({ length: n }, (_, i) => mando(i, n, accion)), todas = TECLAS & ~BAJAR & ~(accion ? 0 : ACCION);
+    const juntas = [...repartirTeclas(Array.from({ length: n }, (_, i) => i + 1), accion ? { girar: 'propia' } : {}, false, 1).values()], todas = TECLAS & ~BAJAR & ~(accion ? 0 : ACCION);
     assert.strictEqual(juntas.reduce((a, b) => a | b, 0), todas);
     assert(juntas.every((b) => b && b !== todas));
   }
   const m = new Mundo(mini(['..............LG', '.....P..........', '################'], {}, { compartido: true }), [4, 7]);
-  const x = m.jugadores[0].x;
-  for (let t = 0; t < 20; t++) m.paso(new Map([[4, DER], [7, IZQ]]));
+  const x = m.jugadores[0].x, der = m.reparto.get(4)! & DER ? 4 : 7;
+  for (let t = 0; t < 20; t++) m.paso(new Map([[der, 0], [11 - der, DER]]));
   assert.strictEqual(m.jugadores[0].x, x);
-  for (let t = 0; t < 20; t++) m.paso(new Map([[7, DER]]));
+  for (let t = 0; t < 20; t++) m.paso(new Map([[der, DER]]));
   assert(m.jugadores[0].x > x && m.jugadores.length === 1);
 });
 prueba('la mano atrae y lanza a un compañero al otro lado de un pozo', () => {
@@ -78,10 +78,10 @@ prueba('la cámara se apura si están todos adelante y afloja si uno se atrasa',
   const armar = () => new Mundo(mini(['.'.repeat(158) + 'LG', 'P' + '.'.repeat(159), '#'.repeat(160)], {}, { camara: { avance: 1 } }), [1, 2]);
   const avanza = (m: Mundo, bot: Bot) => { const antes = m.camara(); correr(m, 60, bot); return (m.camara() - antes) / T; };
   const juntos = armar(), separados = armar();
-  correr(juntos, 500, () => DER); correr(separados, 500, (_m, _j, i) => (i ? DER : 0));
-  assert(avanza(juntos, () => DER) > 4 && Math.abs(avanza(separados, (_m, _j, i) => (i ? DER : 0)) - 1) < 0.01);
+  correr(juntos, 750, () => DER); correr(separados, 750, (_m, _j, i) => (i ? DER : 0));
+  assert(avanza(juntos, () => DER) > 2.8 && Math.abs(avanza(separados, (_m, _j, i) => (i ? DER : 0)) - 1) < 0.01);
   // Si se paran, vuelve sola a lo de siempre y nadie se cae del cuadro.
-  correr(juntos, 240, nada);
+  correr(juntos, 360, nada);
   assert(Math.abs(avanza(juntos, nada) - 1) < 0.01 && juntos.jugadores.every((j) => j.x >= juntos.camara()));
 });
 prueba('si la cámara tira a alguien al pozo, vuelve dentro del cuadro', () => {

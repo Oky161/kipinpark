@@ -1,6 +1,6 @@
 // Lo que se saca del nivel sin armar una partida: cantidades, reparto de teclas, zonas y rampas.
 import { SOLIDOS, T } from './constantes';
-import { ACCION, DER, ENTRAR, IZQ, SALTAR } from './teclas';
+import { ACCION, BAJAR, DER, IZQ, SALTAR } from './teclas';
 import type { Caja, Cantidad, Nivel, Rampa, Reglas } from './tipos';
 
 export function escalar(c: Cantidad, n: number): number {
@@ -16,20 +16,25 @@ export function escalar(c: Cantidad, n: number): number {
 /** ¿La tecla Acción hace algo en este nivel? */
 export const usaAccion = (r?: Reglas): boolean => !!r?.mano || !!r?.girar;
 
-/** Teclas que maneja el jugador `i` de `n` cuando comparten un personaje. Con `accion`, esa tecla va con la de interactuar. */
-export function mando(i: number, n: number, accion = false): number {
-  const usar = accion ? ENTRAR | ACCION : ENTRAR;
-  if (n === 1) return IZQ | DER | SALTAR | usar;
-  if (n === 2) return i ? DER | usar : IZQ | SALTAR;
-  if (n === 3) return [IZQ, DER, SALTAR | usar][i];
-  return [IZQ, DER, SALTAR, usar][i % 4];
-}
-
-/** Teclas del vehículo que maneja el jugador `i` de `n`: derecha avanza, izquierda frena, saltar salta. */
-export function parte(i: number, n: number): number {
-  if (n === 1) return DER | IZQ | SALTAR;
-  if (n === 2) return i ? IZQ | SALTAR : DER;
-  return [DER, IZQ, SALTAR][i % 3];
+/** Reparte las teclas de un personaje o un vehículo para todos: parejo, y distinto con cada `azar`. Si sobran jugadores, se repiten. */
+export function repartirTeclas(ids: number[], reglas: Reglas, vehiculo: boolean, azar: number): Map<number, number> {
+  const mezclar = <V>(xs: V[]): V[] => {
+    for (let i = xs.length - 1; i > 0; i--) {
+      azar = (Math.imul(azar, 1664525) + 1013904223) >>> 0;
+      const k = (azar >>> 8) % (i + 1);
+      [xs[i], xs[k]] = [xs[k], xs[i]];
+    }
+    return xs;
+  };
+  const otras = [SALTAR, ...(!vehiculo && usaAccion(reglas) ? [ACCION] : []), ...(reglas.encastre ? [BAJAR] : [])];
+  // Con menos jugadores que teclas, izquierda y derecha nunca son del mismo. En el vehículo, quien frena salta.
+  const teclas = ids.length > otras.length + 2 ? mezclar([IZQ, DER, ...otras]) : [...(vehiculo ? [IZQ, DER] : mezclar([IZQ, DER])), ...mezclar(otras)];
+  const quienes = mezclar([...ids]), sale = new Map(ids.map((id) => [id, 0]));
+  for (let i = 0; i < Math.max(teclas.length, ids.length); i++) {
+    const id = quienes[i % ids.length];
+    sale.set(id, sale.get(id)! | teclas[i % teclas.length]);
+  }
+  return sale;
 }
 
 /** Rectángulo de cada letra del mapa, en píxeles. */
@@ -61,4 +66,18 @@ export const invertible = (n: Nivel): boolean => !!n.reglas?.girar || Object.val
 export function cuelga(n: Nivel, f: number, k: number): boolean {
   const es = (y: number) => SOLIDOS.includes(n.mapa[y]?.[k] || '.');
   return invertible(n) && es(f - 1) && !es(f + 1);
+}
+
+/** De a cuántos van los turnos, qué grupo juega y cuánto le queda, de 1 a 0 y en pasos. Con más de cuatro grupos cada turno se acorta: si no, se espera demasiado. */
+export function turnoDe(t: NonNullable<Reglas['turnos']>, n: number, tick: number): { de: number; grupo: number; grupos: number; queda: number; pasos: number } {
+  const de = escalar(t.de, n), grupos = Math.ceil(n / de), dura = Math.round(t.segundos * 60 * Math.max(0.6, Math.min(1, 4 / grupos)));
+  return { de, grupos, grupo: Math.floor(tick / dura) % grupos, queda: 1 - (tick % dura) / dura, pasos: dura - tick % dura };
+}
+
+/** Lo que muestra el tallo: la habilidad que da el nivel a todos. */
+export type Tallo = 'nada' | 'mano' | 'girar' | 'mano-girar' | 'vuelo';
+export function talloDe(r?: Reglas): Tallo {
+  if (r?.vuelo) return 'vuelo';
+  if (r?.mano) return r.girar ? 'mano-girar' : 'mano';
+  return r?.girar ? 'girar' : 'nada';
 }

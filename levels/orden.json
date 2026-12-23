@@ -1,6 +1,6 @@
 {
   "mundos": [
-    { "nombre": "Primeros pasos", "niveles": ["02-empujon", "01-un-hombro-amigo", "03-subida-completa", "06-puente-apurado", "05-todos-a-una", "62-la-caja-sirve-dos-veces", "38-desde-abajo", "63-pisos-que-se-turnan", "64-ida-y-vuelta"] },
+    { "nombre": "Primeros pasos", "niveles": ["01-un-hombro-amigo", "02-empujon", "03-subida-completa", "06-puente-apurado", "05-todos-a-una", "62-la-caja-sirve-dos-veces", "38-desde-abajo", "63-pisos-que-se-turnan", "64-ida-y-vuelta"] },
     { "nombre": "Caminos", "niveles": ["04-pisos-timidos", "17-puntos-de-control", "09-contra-la-corriente", "10-el-transbordador", "22-ventiladores", "18-cruce-largo", "65-relevo-de-aire", "66-trasbordo-en-marcha", "67-dormidos-en-la-cinta"] },
     { "nombre": "Peligros", "niveles": ["07-la-ronda", "20-gomosos-y-erizos", "33-no-tocar", "08-detras-del-escudo", "24-rayos", "25-no-le-des-la-espalda", "68-entre-dos-fuegos", "69-uno-para-cada-lado", "70-el-rodador"] },
     { "nombre": "En equipo", "niveles": ["21-cajas-de-colores", "11-atados", "28-mano-larga", "30-por-turnos", "29-poca-energia", "15-un-solo-tuki", "72-viaje-de-a-dos", "71-colgados-en-rojo", "73-un-tuki-por-el-techo"] },

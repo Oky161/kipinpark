@@ -18,13 +18,13 @@
   ],
   "objetos": {
     "J": {"tipo": "jefe", "aspecto": "muro", "canal": "a", "muerte": "fase", "fases": [
-      {"golpes": 1, "debil": "pelota", "pide": 2, "ritmo": 2, "ojos": {"altos": [3.5], "mide": 2}, "patron": [
-        {"tipo": "dispara", "aviso": 1.2, "alturas": [1], "veces": 3, "cada": 1.8, "vel": 1}]},
-      {"golpes": 2, "debil": "pelota", "pide": 2, "ritmo": 2, "ojos": {"altos": [3], "mide": 2, "mueve": 2}, "patron": [
-        {"tipo": "dispara", "aviso": 1, "alturas": [1, 2], "veces": 4, "cada": 1.4, "vel": 1.25}]},
-      {"golpes": 1, "debil": "pelota", "pide": 2, "ritmo": 2.5, "ojos": {"altos": [3, 4.25, 5.5], "mide": 1, "dura": 6}, "patron": [
-        {"tipo": "dispara", "aviso": 1, "alturas": [1, 2], "veces": 3, "cada": 1.4, "vel": 1.25}]}]},
-    "b": {"tipo": "ladrillo", "golpes": [1, 2, 1], "vuelve": [0, 0, 12]},
+      {"golpes": 1, "debil": "pelota", "pide": 2, "ritmo": 3, "ojos": {"altos": [2], "mide": 2}, "patron": [
+        {"tipo": "dispara", "aviso": 1.8, "alturas": [1], "veces": 3, "cada": 2.7, "vel": 0.67}]},
+      {"golpes": 1, "debil": "pelota", "pide": 2, "ritmo": 3, "ojos": {"altos": [2], "mide": 2, "mueve": 1}, "patron": [
+        {"tipo": "dispara", "aviso": 1.5, "alturas": [1], "veces": 3, "cada": 2.7, "vel": 0.83}]},
+      {"golpes": 1, "debil": "pelota", "pide": 2, "ritmo": 3.75, "ojos": {"altos": [2, 3.25, 4.5], "mide": 1, "dura": 9}, "patron": [
+        {"tipo": "dispara", "aviso": 1.5, "alturas": [1], "veces": 2, "cada": 2.7, "vel": 0.83}]}]},
+    "b": {"tipo": "ladrillo", "golpes": 1, "vuelve": [0, 0, 18]},
     "e": {"tipo": "simbolo", "es": ")", "cuantos": "cuarto"},
     "D": {"tipo": "compuerta", "canal": "a"}
   }

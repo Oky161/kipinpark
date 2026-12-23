@@ -45,7 +45,7 @@ export class Fondo {
       else if (c === '_') {
         poner(im.lienzo('prohibido', T, 6, pintarProhibido), x, techo ? y : y + 10, techo);
         poner('calavera', x + 3, techo ? y + 8 : y);
-      } else if (c === '^') poner('espina', x, techo ? y : y + 8, techo);
+      } else if (c === '^') poner('espina', x, techo ? y - 1 : y + 7, techo);
       else if (c === 'S') poner(im.lienzo('hongo', T, 10, pintarHongo), x, techo ? y : y + 6, techo);
     }));
   }

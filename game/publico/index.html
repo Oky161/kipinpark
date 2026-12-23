@@ -92,11 +92,11 @@
 
 <header id="barra">
   <strong id="titulo"></strong>
-  <span id="accion" hidden></span>
   <span id="tiempo" aria-label="Tiempo del intento" hidden></span>
   <button id="pausar">Pausa</button>
   <span class="solo-host"><button id="reiniciar">Reiniciar</button><button id="volver">Sala</button></span>
 </header>
+<ul id="muertes" aria-label="Muertes de cada uno: en este nivel y en la sala"></ul>
 <canvas id="estado" role="img" hidden></canvas>
 <button id="salir">Menú</button>
 <div id="pausa" role="dialog" aria-labelledby="pausado" hidden>
@@ -104,7 +104,7 @@
     <h2 id="pausado">Pausa</h2>
     <div id="en-pausa">
       <p id="pausador"></p>
-      <ul id="muertes" aria-label="Muertes de cada uno"></ul>
+      <p id="accion" hidden></p>
       <button id="seguir" class="grande coral">Seguir</button>
       <button id="configurar" class="chico">Configuración</button>
     </div>

@@ -1,7 +1,7 @@
 // Las reglas del nivel: reparto de teclas, relojes, cómo se pierde, cómo se gana y los puntajes.
-import { AVISO, GRACIA, NIEBLA_ESPERA, T } from '../constantes';
+import { AVISO, GRACIA, NIEBLA_ESPERA, PERSIGUE, T } from '../constantes';
 import { cx, toca } from '../geometria';
-import { escalar } from '../nivel';
+import { escalar, turnoDe } from '../nivel';
 import { DER, IZQ, SALTAR } from '../teclas';
 import type { Mundo } from '../mundo';
 import type { Jugador } from '../tipos';
@@ -21,8 +21,8 @@ export function repartir(w: Mundo, entradas: Map<number, number>): Map<number, n
 export function leToca(w: Mundo, j: Jugador): boolean {
   const t = w.reglas.turnos;
   if (!t) return true;
-  const n = w.jugadores.length, de = escalar(t.de, n), grupos = Math.ceil(n / de);
-  return Math.floor(w.jugadores.indexOf(j) / de) === Math.floor(w.tick / (t.segundos * 60)) % grupos;
+  const { de, grupo } = turnoDe(t, w.jugadores.length, w.tick);
+  return Math.floor(w.jugadores.indexOf(j) / de) === grupo;
 }
 
 /** ¿La lámpara sigue escondida? */
@@ -43,7 +43,17 @@ export function senal(w: Mundo): number {
 export function niebla(w: Mundo): number {
   const v = w.reglas.niebla;
   if (!v) return -1;
+  if (v === 'persigue') return Math.floor(w.acecho);
   return Math.min(Math.floor(Math.max(0, w.tick - NIEBLA_ESPERA) * v * T / 60), w.portal.x - 4 * T);
+}
+
+/** Adelanta a la niebla que persigue, según lo lejos que esté del último. */
+function perseguir(w: Mundo): void {
+  const js = w.presentes();
+  if (w.reglas.niebla !== 'persigue' || w.tick < NIEBLA_ESPERA || !js.length) return;
+  const { cerca, lejos, lento, rapido } = PERSIGUE;
+  const k = Math.max(0, Math.min(1, ((Math.min(...js.map(cx)) - w.acecho) / T - cerca) / (lejos - cerca)));
+  w.acecho = Math.min(w.acecho + (lento + (rapido - lento) * k) * T / 60, w.portal.x - 4 * T);
 }
 
 /** Una caja también aprieta los botones prohibidos. */
@@ -51,6 +61,7 @@ export const prohibidoApretado = (w: Mundo): boolean => w.prohibidos.some((p) =>
 
 /** Al final de cada paso: ¿se ganó, se perdió o terminó el duelo? */
 export function terminar(w: Mundo): void {
+  perseguir(w);
   if (w.reglas.duelo) competir(w);
   else if (w.jugadores.every((j) => j.dentro)) w.fase = 'victoria';
   else if (reglasRotas(w)) w.fase = 'derrota';

@@ -13,9 +13,10 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
   const firmes = new Set<Jugador>();
   for (const b of w.bloques) {
     const der = contacto(w, b, 1), izq = contacto(w, b, -1);
-    const a = fuerzaDe(w, b, der, DER), c = fuerzaDe(w, b, izq, IZQ);
+    const da = quienes(w, b, der, DER), ic = quienes(w, b, izq, IZQ), a = da.length, c = ic.length;
     // Las fuerzas opuestas se restan.
     b.hay = Math.abs(a - c); b.lado = Math.sign(a - c);
+    b.empujan = (a > c ? da : ic).slice(0, b.hay);
     const cae = resbalon(w, b);
     // Con margen: al avanzar en fila quedan huecos de un píxel o dos, y ahí no tienen que resbalarse.
     if (w.rampas.some((q) => q.resbala)) for (const s of [1, -1])
@@ -26,7 +27,7 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
       if (a && c) for (const j of [...frente].reverse()) moverX(w, j, s);
       // Quien está quieto entre la caja y los que empujan se mueve con ellos.
       if (moverX(w, b, s)) atras.forEach((j, i) => {
-        if (!(w.teclas(j) & tecla) && fuerzaDe(w, b, atras.slice(i + 1), tecla)) moverX(w, j, s);
+        if (!(w.teclas(j) & tecla) && quienes(w, b, atras.slice(i + 1), tecla).length) moverX(w, j, s);
       });
     } else if (cae) moverX(w, b, cae); // baja sola si nadie la frena con el cuerpo
     caer(w, b);
@@ -34,9 +35,10 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
   return firmes;
 }
 
-/** Lo que suman los de `fila` que aprietan `tecla`. Una caja con dueño solo cuenta al suyo. */
-function fuerzaDe(w: Mundo, b: Bloque, fila: Jugador[], tecla: number): number {
-  return fila.filter((j) => (!b.de || b.de === j.id) && w.teclas(j) & tecla).reduce((t, j) => t + peso(j) * (w.poder(j) === 'fuerza' ? 2 : 1), 0);
+/** Los de `fila` que aprietan `tecla`, tantas veces como lo que vale cada uno. Una caja con dueño solo cuenta al suyo. */
+function quienes(w: Mundo, b: Bloque, fila: Jugador[], tecla: number): number[] {
+  return fila.filter((j) => (!b.de || b.de === j.id) && w.teclas(j) & tecla)
+    .flatMap((j) => Array<number>(peso(j) * (w.poder(j) === 'fuerza' ? 2 : 1)).fill(j.id));
 }
 
 /** Fila de jugadores pegados a `b`, o a menos de `margen`, del lado que lo empujaría hacia `s`, del más cercano al más lejano. */

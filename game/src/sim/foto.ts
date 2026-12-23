@@ -1,7 +1,6 @@
 // Arma la foto: lo único que viaja por la red y lo único que mira el dibujo.
 import { PISO_AUSENTE, PISO_AVISO, T } from './constantes';
 import { cx } from './geometria';
-import { parte } from './nivel';
 import { Fino, fraccion, posado, quieta } from './sistemas/dibujo';
 import { octavos, quedan } from './sistemas/mecanismos';
 import { leToca, oculto, resta } from './sistemas/reglas';
@@ -26,8 +25,8 @@ export function sacarFoto(m: Mundo): Foto {
     farol: { ...m.farol, x: m.farol.x + luz.x, y: m.farol.y + luz.y, oculto: oculto(m) },
     js: m.jugadores.map((j, i) => fotoJugador(m, j, finos[i], carro)),
     bloques: m.bloques.map((b) => {
-      const { x, y, w, h, pide, hay, de } = b, { baja, inclina } = posado(m, b), f = fraccion(m, b);
-      return { x: x + f.x, y: y + baja + f.y, w, h, pide, hay, de, inclina };
+      const { x, y, w, h, pide, hay, de, empujan } = b, { baja, inclina } = posado(m, b), f = fraccion(m, b);
+      return { x: x + f.x, y: y + baja + f.y, w, h, pide, hay, de, empujan, inclina };
     }),
     ascensores: m.ascensores.map((a) => {
       const { x, y, w, h, pide, hay, traba, trabado } = a;
@@ -70,7 +69,7 @@ export function sacarFoto(m: Mundo): Foto {
     total: m.total,
     resta: !tiempo ? -1 : duelo === 'reloj' && m.tick > 180 && m.fase !== 'fin' ? -2 : Math.max(0, Math.ceil(resta(m))),
     senal: m.senal(), niebla: m.niebla(), camara: m.camara(),
-    mandos: m.vehiculo ? m.jugadores.flatMap((j, i) => { const b = parte(i, m.jugadores.length); return j.auto > 0 ? [{ id: j.id, b, ya: m.teclas(j) & b }] : []; })
+    mandos: m.vehiculo ? m.jugadores.flatMap((j) => { const b = m.reparto.get(j.id)!; return j.auto > 0 ? [{ id: j.id, b, ya: m.teclas(j) & b }] : []; })
       : m.mandos.map((q) => ({ ...q })),
   };
 }

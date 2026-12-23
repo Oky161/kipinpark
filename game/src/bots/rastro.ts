@@ -1,7 +1,7 @@
 // Lo que un bot aprende mirando por dónde fue una persona, y los rayos que no conviene cruzar.
 import type { Jugador, Mundo } from '../sim/mundo';
-import { hacia, pulso } from './andar';
-import { DER, ENTRAR, Equipo, IZQ, Paso, SALTAR, T, vivo } from './equipo';
+import { alPortal, hacia, pulso } from './andar';
+import { DER, Equipo, IZQ, Paso, SALTAR, T, vivo } from './equipo';
 
 /** Caminando: no entra en un rayo que no llega a cruzar. */
 export function cuida(m: Mundo, j: Jugador, pide: number): number {
@@ -11,7 +11,7 @@ export function cuida(m: Mundo, j: Jugador, pide: number): number {
     const falta = s > 0 ? r.x - j.x - j.w : j.x - r.x - r.w;
     if (falta < -1 || falta > 6 || j.y >= r.y + r.h || j.y + j.h <= r.y) continue;
     if (r.canal) { if (r.e) return 0; continue; }
-    for (let t = Math.max(0, falta / 1.5 - 2); t < (falta + r.w + j.w) / 1.5 + 4; t += 2) if ((m.tick + Math.floor(t)) % (r.prendido + r.apagado) >= r.apagado - 2) return 0;
+    for (let t = Math.max(0, falta - 2); t < falta + r.w + j.w + 4; t += 2) if ((m.tick + Math.floor(t)) % (r.prendido + r.apagado) >= r.apagado - 2) return 0;
   }
   return pide;
 }
@@ -21,7 +21,7 @@ const van = new WeakMap<Jugador, { c: Paso[]; k: number }>();
 /** Donde se aletea: sigue la curva por la que voló la persona, a unos pasos. Nunca va por donde ella no pasó. */
 export function vuela(m: Mundo, j: Jugador, e: Equipo): number | null {
   const x = m.portal.x + 2, pies = j.y + j.h;
-  if (m.abierto && Math.abs(j.x - x) < 5 * T) return Math.abs(j.x - x) < 8 ? pulso(m, ENTRAR) : hacia(j, x);
+  if (m.abierto && Math.abs(j.x - x) < 5 * T) return Math.abs(j.x - x) < 8 ? alPortal(m, j) : hacia(j, x);
   // Primero la que ya entró al portal, después la que va adelante.
   const [g] = m.jugadores.filter((q) => e.camino.get(q.id)?.length).sort((p, q) => +q.dentro - +p.dentro || q.x - p.x);
   if (!g) return null;
@@ -43,5 +43,5 @@ export function vuela(m: Mundo, j: Jugador, e: Equipo): number | null {
   // Salen de a uno.
   if (j.piso && m.jugadores.some((q) => q !== j && vivo(q) && Math.abs(q.x - j.x) < 5 * T && (!q.piso || !e.esBot(q) ? q.x > j.x - 2 : q.x > j.x || (q.x === j.x && q.id < j.id)))) return 0;
   const va = c[Math.min(k + 4, c.length - 1)];
-  return (cerca ? 0 : hacia(j, va.x)) | (pies > va.pies + 2 && j.vy > -0.5 ? pulso(m, SALTAR) : 0);
+  return (cerca ? 0 : hacia(j, va.x)) | (pies > va.pies + 2 && j.vy > -0.33 ? pulso(m, SALTAR) : 0);
 }

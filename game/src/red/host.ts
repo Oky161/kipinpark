@@ -21,6 +21,8 @@ export class Host {
   /** Decide las teclas de los bots. Uno nuevo por intento. */
   private cerebro: Cerebro | null = null;
   private n = 0;
+  /** Las teclas que tuvo cada uno en el último intento. */
+  private reparto = new Map<number, number>();
   private resto = 0;
   private antes = performance.now();
   private finEn = 0;
@@ -65,12 +67,22 @@ export class Host {
   empezar(n: number, desde?: Desde): void {
     if (this.ids.length < 2 || !this.niveles[n] || !this.sirve(n)) return;
     this.n = n;
-    this.mundo = new Mundo(this.niveles[n], [...this.ids].sort((a, b) => a - b), Math.floor(Math.random() * 2 ** 31), desde);
+    this.mundo = this.armar(this.niveles[n], desde);
     this.cerebro = this.bots.length ? new Cerebro(this.niveles[n].id, this.bots) : null;
     this.finEn = 0;
     this.pausa = 0;
     this.publicar({ k: 'nivel', n });
     this.publicar({ k: 'foto', f: this.mundo.foto() });
+  }
+
+  /** Si las teclas se reparten, prueba varios sorteos y se queda con el que menos le repite a cada uno lo del intento anterior. */
+  private armar(nivel: Nivel, desde?: Desde): Mundo {
+    const ids = [...this.ids].sort((a, b) => a - b), nuevo = () => new Mundo(nivel, ids, Math.floor(Math.random() * 2 ** 31), desde);
+    const repite = (m: Mundo) => ids.filter((id) => m.reparto.get(id) === this.reparto.get(id)).length;
+    let m = nuevo();
+    for (let i = 0; i < 20 && m.reparto.size && repite(m); i++) { const otro = nuevo(); if (repite(otro) < repite(m)) m = otro; }
+    this.reparto = m.reparto;
+    return m;
   }
 
   reiniciar(): void { if (this.mundo) this.empezar(this.n); }

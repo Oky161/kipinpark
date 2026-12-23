@@ -1,5 +1,6 @@
 // Arte original dibujado en código: cada letra es un color de la paleta.
 import type Phaser from 'phaser';
+import type { Tallo } from '../../sim/mundo';
 import type { Ojo } from './parpadeo';
 
 export const COLORES = [0xff8a5c, 0x5cd6c0, 0xeebb1f, 0xa07bf0, 0x7cc6ff, 0xff7fb0, 0x8ccb3f, 0x5a6b8c];
@@ -12,6 +13,15 @@ const FIJOS: Record<string, string> = {
   a: '#7cc6ff', A: '#3f7fc0', g: '#9fb0c8', G: '#5a6b8c', p: '#a56be0', P: '#6b3fa0', q: '#3a1f63',
 };
 
+/** El tallo muestra la habilidad que da el nivel: cerrado si no hay, dos hojas en pinza, una para cada lado o una hélice. `v` y `V` son las hojas. */
+const TALLOS: Record<Tallo | 'vuelo-gira', string[]> = {
+  nada: ['.....vv.....', '.....vV.....', '.....V......'],
+  mano: ['..vvv..vvv..', '..vv....vv..', '...vVVVVv...'],
+  girar: ['.......vvv..', '..VV.vvv....', '..VVVv......'],
+  'mano-girar': ['..vvv..VVV..', '..vv....VV..', '...vvVVVV...'],
+  vuelo: ['.vvvv..vvvv.', '.....VV.....', '.....VV.....'],
+  'vuelo-gira': ['....vVVv....', '.....VV.....', '.....VV.....'],
+};
 // Tuki: gelatina de un solo ojo con un brote. 12x17 (el brote sobresale de la caja de choque).
 const BROTE = ['...vv..vv...', '....vVVv....', '.....V......'];
 const CUERPO = [
@@ -106,23 +116,30 @@ const SUELTOS: Record<string, string[]> = {
     '......................', '......................', '..qqqqqqqqqqqqqqqqqq..', '.qqbbqbbqbbqbbqbbqqqq.', '.qqqbbqbbqbbqbbqbqqqq.',
     '..qqqqqqqqqqqqqqqqqq..', '......................', '......................'],
 };
-/** Números de 5x7: se dibujan con borde para que se lean sobre cualquier fondo. */
+/** Números finos de 4x7, con la forma de la letra del juego: se dibujan con borde para que se lean sobre cualquier fondo. */
 const NUMEROS: Record<string, string[]> = {
-  0: ['.###.', '##.##', '##.##', '##.##', '##.##', '##.##', '.###.'], 1: ['..##.', '.###.', '..##.', '..##.', '..##.', '..##.', '.####'],
-  2: ['.###.', '##.##', '...##', '..##.', '.##..', '##...', '#####'], 3: ['####.', '...##', '...##', '.###.', '...##', '...##', '####.'],
-  4: ['##.##', '##.##', '##.##', '#####', '...##', '...##', '...##'], 5: ['#####', '##...', '####.', '...##', '...##', '##.##', '.###.'],
-  6: ['.###.', '##...', '####.', '##.##', '##.##', '##.##', '.###.'], 7: ['#####', '...##', '...##', '..##.', '..##.', '.##..', '.##..'],
-  8: ['.###.', '##.##', '##.##', '.###.', '##.##', '##.##', '.###.'], 9: ['.###.', '##.##', '##.##', '.####', '...##', '...##', '.###.'],
-  '?': ['.###.', '##.##', '...##', '..##.', '..##.', '.....', '..##.'],
+  0: ['.##.', '#..#', '#..#', '#..#', '#..#', '#..#', '.##.'],
+  1: ['..#.', '.##.', '..#.', '..#.', '..#.', '..#.', '.###'],
+  2: ['.##.', '#..#', '...#', '..#.', '.#..', '#...', '####'],
+  3: ['###.', '...#', '...#', '.##.', '...#', '...#', '###.'],
+  4: ['#..#', '#..#', '#..#', '####', '...#', '...#', '...#'],
+  5: ['####', '#...', '###.', '...#', '...#', '#..#', '.##.'],
+  6: ['.##.', '#...', '###.', '#..#', '#..#', '#..#', '.##.'],
+  7: ['####', '...#', '...#', '..#.', '..#.', '.#..', '.#..'],
+  8: ['.##.', '#..#', '#..#', '.##.', '#..#', '#..#', '.##.'],
+  9: ['.##.', '#..#', '#..#', '.###', '...#', '...#', '.##.'],
+  '?': ['.##.', '#..#', '...#', '..#.', '.#..', '....', '.#..'],
 };
+/** Lo que ocupa cada cifra, con su borde. */
+export const CIFRA = 7;
 export const COLOR_NUMERO = { blanco: '#ffffff', ocre: '#ffd76a', rojo: '#ff8fa6' };
 export type ColorNumero = keyof typeof COLOR_NUMERO;
-/** Flechas, portal y destello: lo que hace cada tecla. Van dentro de una tecla dibujada. */
+/** Flechas y destello: lo que hace cada tecla. Van dentro de una tecla dibujada. */
 export const SIGNOS: Record<string, string[]> = {
   izquierda: ['...n...', '..nn...', '.nnnnnn', 'nnnnnnn', '.nnnnnn', '..nn...', '...n...'],
   derecha: ['...n...', '...nn..', 'nnnnnn.', 'nnnnnnn', 'nnnnnn.', '...nn..', '...n...'],
   saltar: ['...n...', '..nnn..', '.nnnnn.', 'nnnnnnn', '..nnn..', '..nnn..', '..nnn..'],
-  entrar: ['nnnnnnn', 'nooooon', 'nooooon', 'nooooon', 'noooOon', 'nooooon', 'nooooon'],
+  bajar: ['..nnn..', '..nnn..', '..nnn..', 'nnnnnnn', '.nnnnn.', '..nnn..', '...n...'],
   accion: ['...n...', '...n...', '..nnn..', 'nnnnnnn', '..nnn..', '...n...', '...n...'],
 };
 export { SUELTOS };
@@ -130,13 +147,13 @@ export { SUELTOS };
 /** Dibuja un número en `g` y devuelve cuánto ocupa de ancho. */
 export function pintarNumero(g: CanvasRenderingContext2D, texto: string, x: number, y: number, color: ColorNumero): number {
   [...texto].forEach((c, i) => {
-    const puntos = (NUMEROS[c] ?? NUMEROS['?']).flatMap((f, b) => [...f].flatMap((q, a) => (q === '#' ? [[x + 1 + i * 7 + a, y + 1 + b]] : [])));
+    const puntos = (NUMEROS[c] ?? NUMEROS['?']).flatMap((f, b) => [...f].flatMap((q, a) => (q === '#' ? [[x + 1 + i * CIFRA + a, y + 1 + b]] : [])));
     g.fillStyle = FIJOS.n;
     for (const [a, b] of puntos) g.fillRect(a - 1, b - 1, 3, 3);
     g.fillStyle = COLOR_NUMERO[color];
     for (const [a, b] of puntos) g.fillRect(a, b, 1, 1);
   });
-  return texto.length * 7;
+  return texto.length * CIFRA;
 }
 export function pintarEn(g: CanvasRenderingContext2D, filas: string[], x: number, y: number, extra?: Record<string, string>): void {
   g.save(); g.translate(x, y); pintar(g, filas, extra); g.restore();
@@ -163,7 +180,7 @@ export const mezclar = (a: string, b: string, k: number) => {
   return `#${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, '0')).join('')}`;
 };
 
-const filasRobot = (pies: string[], cuerpo = CHAPA) => [...ANTENA, ...cuerpo, ...pies];
+const filasRobot = (pies: string[]) => [...ANTENA, ...CHAPA, ...pies];
 const filasTuki = (pies: string[], cuerpo = CUERPO) => [...BROTE, ...cuerpo, ...pies];
 /** El color de cada uno, aclarado si hace falta para leer un nombre. */
 export const colorNombre = (i: number) => (i === 7 ? '#b9c6dc' : i === 3 ? '#c9b0ff' : hex(COLORES[i % COLORES.length]));
@@ -200,23 +217,38 @@ export function pintarTuki(c: HTMLCanvasElement, i: number, ojo: Ojo): void {
   pintar(g, filasTuki(PIES.quieto, ojo ? PARPADO[ojo] : CUERPO), tinte(i));
 }
 
+/** Los tukis y los robots con el tallo que toca en el nivel. Cada tallo se pinta la primera vez que hace falta. */
+export function crearTallos(s: Phaser.Scene, tallo: Tallo): void {
+  const v = TALLOS[tallo], gira = tallo === 'vuelo' ? TALLOS['vuelo-gira'] : v;
+  // En el robot, lo mismo hecho con la antena.
+  const deRobot = (t: string[]) => (tallo === 'nada' ? ANTENA : t.map((f) => f.replace(/v/g, 'e').replace(/V/g, 'd')));
+  TONOS.forEach((_, i) => {
+    const tuki = (pose: string, cuerpo: string[], pies: string[], t = v) => dibujar(s, `tuki${i}-${tallo}-${pose}`, [...t, ...cuerpo, ...pies], tinte(i));
+    const robot = (pose: string, cuerpo: string[], pies: string[], t = v) => dibujar(s, `robot${i}-${tallo}-${pose}`, [...deRobot(t), ...cuerpo, ...pies], metal(i));
+    for (const [pose, pies] of Object.entries(PIES)) { tuki(pose, CUERPO, pies); robot(pose, CHAPA, pies); }
+    tuki('gira', CUERPO, PIES.aire, gira); robot('gira', CHAPA, PIES.aire, gira);
+    tuki('golpe', CUERPO_GOLPE, PIES.aire); robot('golpe', CHAPA_GOLPE, PIES.aire);
+    tuki('dormido', CUERPO_DORMIDO, PIES.quieto); robot('dormido', CHAPA_DORMIDA, PIES.quieto);
+    for (const ojo of ['medio', 'casi'] as const) tuki(ojo, PARPADO[ojo], PIES.quieto);
+  });
+  dibujar(s, `tallo-${tallo}-tuki`, v); dibujar(s, `tallo-${tallo}-robot`, deRobot(v), { e: FIJOS.g, d: FIJOS.G });
+}
+/** Un tallo suelto, para los carteles. */
+export const pintarTallo = (g: CanvasRenderingContext2D, tallo: Tallo, x: number, y: number): void => {
+  g.save(); g.translate(x, y); g.scale(2, 2); pintarEn(g, TALLOS[tallo], 0, 0); g.restore();
+};
+
 export function crearSprites(s: Phaser.Scene): void {
   TONOS.forEach((_, i) => {
-    for (const [pose, pies] of Object.entries(PIES))
-      dibujar(s, `tuki${i}-${pose}`, filasTuki(pies), tinte(i));
-    dibujar(s, `tuki${i}-golpe`, filasTuki(PIES.aire, CUERPO_GOLPE), tinte(i));
-    for (const [pose, pies] of Object.entries(PIES)) dibujar(s, `robot${i}-${pose}`, filasRobot(pies), metal(i));
-    dibujar(s, `robot${i}-golpe`, filasRobot(PIES.aire, CHAPA_GOLPE), metal(i));
-    dibujar(s, `robot${i}-dormido`, filasRobot(PIES.quieto, CHAPA_DORMIDA), metal(i));
     dibujar(s, `pelota${i}`, SUELTOS.pelota, { r: tinte(i).c, R: tinte(i).d });
     dibujar(s, `semilla${i}`, SUELTOS['semilla-propia'], tinte(i));
-    dibujar(s, `tuki${i}-dormido`, filasTuki(PIES.quieto, CUERPO_DORMIDO), tinte(i));
-    for (const ojo of ['medio', 'casi'] as const) dibujar(s, `tuki${i}-${ojo}`, filasTuki(PIES.quieto, PARPADO[ojo]), tinte(i));
   });
+  // Con una fila vacía de cada lado: si no, la base de la espina asomaba como una raya sobre la punta.
+  dibujar(s, 'espina', ['.'.repeat(16), ...ESPINA, '.'.repeat(16)]);
   for (const [clave, filas] of Object.entries(SUELTOS)) dibujar(s, clave, filas);
   if (s.textures.exists('luz')) return;
   for (const color of Object.keys(COLOR_NUMERO) as ColorNumero[]) for (const c of Object.keys(NUMEROS)) {
-    const t = s.textures.createCanvas(`n${c}-${color}`, 7, 9)!;
+    const t = s.textures.createCanvas(`n${c}-${color}`, 6, 9)!;
     pintarNumero(t.getContext(), c, 0, 0, color);
     t.refresh();
   }
@@ -226,7 +258,9 @@ export function crearSprites(s: Phaser.Scene): void {
   pintarEn(u, MINI.tuki, 1, 1, { c: '#b9c6dc', d: FIJOS.g });
   uno.refresh();
   // Borde del tragón: gelatina con ondas que se repite hacia arriba y abajo.
-  const cuerpo = s.textures.createCanvas('tragon', 32, 64)!, b = cuerpo.getContext();
+  const cuerpo = s.textures.createCanvas('tragon', 64, 64)!, b = cuerpo.getContext();
+  // Con aire a los dos lados: al repetirse, el borde de la textura asomaba como una raya vertical.
+  b.translate(16, 0);
   for (let y = 0; y < 64; y++) {
     const x = Math.round(24 + 5 * Math.sin((y / 32) * Math.PI) + 2 * Math.sin((y / 16) * Math.PI));
     b.fillStyle = FIJOS.P; b.fillRect(0, y, x, 1);

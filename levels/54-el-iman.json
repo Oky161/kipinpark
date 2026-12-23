@@ -1,6 +1,6 @@
 {
   "nombre": "El imán",
-  "pista": "Quien lleva el imán camina por el techo. La tecla de interactuar lo suelta.",
+  "pista": "Quien lleva el imán camina por el techo. La tecla Bajar lo suelta.",
   "reglas": {"reaparecer":true},
   "mapa": [
     "########################################################################",

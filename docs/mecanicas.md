@@ -4,25 +4,25 @@ Ideas del género; no es un inventario verificado de ningún juego. El objetivo 
 
 ## Teclas
 
-Izquierda (A), derecha (D), saltar (Espacio), Interactuar (W), Acción (E) y Bajar (S). Se cambian en Configuración.
+Izquierda (A), derecha (D), saltar (Espacio), Acción (E) y Bajar (S). Se cambian en Configuración.
 
-- **Interactuar:** entrar y salir del portal, soltar la habilidad, soltarse de quien lo lleva, bajar del vehículo y bajar rápido en `encastre`.
+- **Saltar:** además de saltar, entra al portal abierto y sale de él.
 - **Acción:** atraer y lanzar (`mano`) y dar vuelta la gravedad (`girar`). Con las dos reglas: si lleva a alguien, lo lanza; si hay alguien enfrente al alcance, lo atrae; si no, gira (con `mano` sola, el brote sale igual y erra). Si lleva a alguien y no hay lugar para lanzarlo, no pasa nada.
-- **Bajar:** cruzar hacia abajo el piso traspasable. Con la luz roja cuenta como moverse.
+- **Bajar:** cruzar hacia abajo el piso traspasable, que con la luz roja cuenta como moverse. Si no hay uno bajo los pies: soltar la habilidad, soltarse de quien lo lleva, bajar del vehículo y bajar rápido en `encastre`.
 
 ## Implementadas (v0.1)
 
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
-| Salto | siempre | un toque sube 1 casilla; manteniendo la tecla, 2 |
+| Salto | siempre | un toque sube 1 casilla; manteniendo la tecla, 1,6, con 0,6 s en el aire. Se camina a 3,75 casillas por segundo |
 | Apilarse | siempre | quien lleva a otro encima no salta |
-| Farol y portal | `L` y `G` | el portal abre cuando llega el farol, que ahí desaparece; se entra y se sale con la tecla. El farol pasa al chocar con otro, con medio segundo de espera; si quedan pegados no vuelve a pasar hasta que se separen |
+| Farol y portal | `L` y `G` | el portal abre cuando llega el farol, que ahí desaparece; se entra y se sale con Saltar. El farol pasa al chocar con otro, con medio segundo de espera; si quedan pegados no vuelve a pasar hasta que se separen |
 | Botón | letra + `boton` | `canal`, `requiere`, `modo`: `mantener` o `fijo`. Muestra cuántos faltan. Con `requiere: "bloque"` solo lo aprieta una caja y muestra su dibujo; en los demás, la caja cuenta como uno |
 | Compuerta | letra + `compuerta` | `canal`. Con un botón `mantener` vuelve al soltarlo; con uno `fijo` (dos topes a los costados) queda abierta. No se cierra encima de nadie |
-| Bloque pesado | letra + `bloque` | `empuje`. Cuenta toda la fila en contacto que empuja, aunque haya alguien quieto en el medio; las fuerzas opuestas se restan |
-| Ascensor por carga | letra + `ascensor` | `carga`, `sube` (casillas), `traba`: con traba queda arriba al llegar (muestra dos topes); sin traba baja cuando falta carga. Si hay algo debajo, sube un momento para dejarlo salir |
+| Bloque pesado | letra + `bloque` | `empuje`. Muestra una marquita por cada uno que hace falta, que se llena con el color de quien empuja. Cuenta toda la fila en contacto que empuja, aunque haya alguien quieto en el medio; las fuerzas opuestas se restan |
+| Ascensor por carga | letra + `ascensor` | `carga`, `sube` (casillas), `traba`: con traba queda arriba al llegar (muestra dos topes); sin traba baja cuando falta carga, al doble de lento de lo que sube. Si hay algo debajo, sube un momento para dejarlo salir |
 | Hongo resorte | `S` | — |
-| Piso frágil | `~` | se cae a los 0,5 s; el contorno se llena hasta que vuelve |
+| Piso frágil | `~` | se cae a los 0,75 s; el contorno se llena hasta que vuelve |
 | Espinas | `^` | hacen morir |
 
 ## Implementadas (tanda 2)
@@ -31,7 +31,7 @@ Izquierda (A), derecha (D), saltar (Espacio), Interactuar (W), Acción (E) y Baj
 |---|---|---|
 | Botón con tiempo | letra + `boton` | `modo: "tiempo"` y `segundos`; la cuenta empieza al soltarlo y se ve en el puente o la compuerta |
 | Puente | letra + `puente` | `canal`; existe mientras el botón está activo, no aparece encima de nadie |
-| Plataforma móvil | letra + `plataforma` | `dx` o `dy` en casillas. Con `canal` va si está activo y vuelve si no; sin `canal` va y viene sola |
+| Plataforma móvil | letra + `plataforma` | `dx` o `dy` en casillas. Con `canal` va si está activo y vuelve si no; sin `canal` va y viene sola, y espera 1,5 s en cada punta |
 | Cañón | letra + `canon` | `dir`, `cada` (segundos), `canal` opcional que lo apaga. Los tiros mueren contra bloques y paredes |
 | Cinta | `>` y `<` | es suelo; lleva jugadores, bloques y bichos a la mitad de la velocidad de caminar; el bicho que va en contra se da vuelta |
 | Bicho | `%` | patrulla entre paredes y bordes; se elimina pisándolo o con un bloque, de costado hace perder |
@@ -45,11 +45,11 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 | `semaforo` | `verde` y `rojo` en segundos | en rojo, moverse o saltar hace perder; Acción también, si mueve a alguien: girar, atraer o lanzar. Apretarla sin efecto no, y quien ya venía lanzado desde el verde tampoco pierde. Avisa 1 s antes. Se dibuja arriba |
 | `oscuro` | casillas | cada uno ve solo a su alrededor y al farol |
 | `gravedad` | multiplicador | menos de 1, saltos más largos |
-| `niebla` | casillas por segundo | el tragón, un monstruo que avanza desde la izquierda a partir de los 3 s y frena antes del portal |
+| `niebla` | casillas por segundo | el tragón, un monstruo que avanza desde la izquierda a partir de los 3 s y frena antes del portal. Con `"persigue"` en vez de un número, se apura si quedó lejos del último y afloja cerca: siempre se lo ve |
 | `tiempo` | segundos | límite para terminar |
 | `reaparecer` | `true` | quien cae al vacío vuelve al segundo, cayendo del cielo sobre el último `!` que tocó, y conserva el farol. Las demás muertes reinician igual. Pide un pozo sin fondo. No se combina con `niebla` |
-| `camara` | `"grupo"`, `"propia"` o `{"avance": casillas por segundo}` | `grupo` es la normal: todos ven lo mismo y se aleja para que entren todos. `propia` sigue a cada uno; a oscuras siempre es así. `avance` se mueve sola desde los 3 s: nadie sale de cuadro, empuja al que se atrasa y espera al que está trabado. Si están todos cerca del borde de adelante acelera de a poco, hasta 4,5 casillas por segundo, y afloja apenas uno se atrasa. Con `reaparecer` se vuelve dentro del cuadro. No se combina con `oscuro` |
-| `compartido` | `true` | un solo personaje; las teclas se reparten y con más de 4 jugadores se repiten. Acción se reparte solo en los niveles con `mano` o `girar`: con 2 y 3 jugadores la lleva quien tiene Interactuar; con 4 o más, el cuarto y el octavo |
+| `camara` | `"grupo"`, `"propia"` o `{"avance": casillas por segundo}` | `grupo` es la normal: todos ven lo mismo y se aleja para que entren todos. `propia` sigue a cada uno; a oscuras siempre es así. `avance` se mueve sola desde los 3 s: nadie sale de cuadro, empuja al que se atrasa y espera al que está trabado. Si están todos cerca del borde de adelante acelera de a poco, hasta 3 casillas por segundo, y afloja apenas uno se atrasa. Con `reaparecer` se vuelve dentro del cuadro. No se combina con `oscuro` |
+| `compartido` | `true` | un solo personaje; las teclas se reparten y, si sobran jugadores, se repiten. Se sortean en cada intento, parejo: con menos jugadores que teclas, nadie lleva izquierda y derecha. Acción se reparte solo con `mano` o `girar`, y Bajar solo con `encastre`. Una muerte les cuenta a todos |
 
 ## Implementadas (tanda 3)
 
@@ -62,16 +62,16 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 | Ventilador | letra + `viento` | `dir`: `arriba`, `izq` o `der`; con `canal`, sopla solo si está activo. Si lo prende un botón con tiempo, al soltarlo una barra muestra cuánto aire queda |
 | Rayo | letra + `rayo` | `prendido` y `apagado` en segundos, avisa medio segundo antes; o `canal` que lo apaga. Va a lo largo de su zona: acostado si es más ancha que alta. El zigzag quema solo la franja del medio, de 8 px. Acostado y sin parámetros queda siempre prendido |
 | Escudo | `)` | lo lleva quien lo toca; frena los tiros del lado al que mira |
-| Cambio de tamaño | letra + `tamano` | `a`: `chico`, `normal` o `grande`. Chico pasa por los huecos `=`; grande pesa y empuja por dos |
-| Pelota y diana | `(` y letra + `diana` | se patea de costado o se cabecea; al tocar la diana activa su `canal`. En el vacío o las espinas vuelve al principio |
+| Cambio de tamaño | letra + `tamano` | `a`: `chico`, `normal` o `grande`. Chico pasa por los huecos `=`; grande pesa y empuja por dos, y llena dos marquitas de la caja. Todos saltan lo mismo: el grande se aplasta y levanta polvo al caer, y suena más grave |
+| Pelota y diana | `(` y letra + `diana` | caminando se la lleva, quieto se la frena, saltando de costado se la patea (alta si se sube, rasante si se baja) y abajo se cabecea; al tocar la diana activa su `canal`. En el vacío o las espinas vuelve al principio |
 | Botón prohibido | `_` | si lo toca un jugador o una caja, se reinicia |
-| Reloj | `@` | suma 10 s; pide la regla `tiempo` |
+| Reloj | `@` | suma 15 s; pide la regla `tiempo` |
 
 | Regla | Valor | Efecto |
 |---|---|---|
-| `mano` | casillas | con Acción sale un brote que se estira hasta esa distancia y vuelve con el primer compañero que toca; lo frenan las paredes y puede errar. Otra vez, lo lanza con una curva chica. El guardado se suelta con Interactuar y conserva su habilidad. Se combina con habilidades y con `girar` |
+| `mano` | casillas | con Acción sale un brote que se estira hasta esa distancia y vuelve con el primer compañero que toca; lo frenan las paredes y puede errar. Otra vez, lo lanza con una curva chica. El guardado se suelta con Bajar y conserva su habilidad. Se combina con habilidades y con `girar` |
 | `energia` | segundos por jugador | barra de todo el equipo que se gasta al caminar y saltar; las cintas no gastan |
-| `turnos` | `de` (cantidad) y `segundos` | se mueve un grupo por vez; los demás duermen |
+| `turnos` | `de` (cantidad) y `segundos` | se mueve un grupo por vez; los demás duermen y sirven de escalón y de peso. Con más de cuatro grupos cada turno se acorta, hasta el 60 %. El cartel muestra quiénes juegan y una barra que se vacía |
 | `escondido` | `true` | la lámpara aparece al juntar todas las semillas |
 | `vuelo` | `true` | cada toque de saltar es un aleteo |
 | `oleada` | `tipo` (`columnas` o `rodillos`), `cada` y `vel` | obstáculos que cruzan la pantalla, cada vez más rápidos |
@@ -92,9 +92,15 @@ Se usan en Ladrillos, Una para cada uno, A encastrar, Encastrar, Volar atados y 
 | `duelo: "territorio"` | pide `tiempo` y pelotas | la pelota toma el color del último que la tocó y pinta cada casilla de suelo o cinta donde pega o rueda; se puede pintar encima. Gana quien tenga más |
 | `cuerda` + `vuelo` | se combinan | volando, la cuerda es elástica y tira por igual de los dos: quien aletea levanta al otro, quien cae lo baja. Para el modo sin fin, sumar `oleada` |
 | `oleada.hueco` | casillas | alto del hueco entre columnas al empezar; 4.5 si no se pone |
-| `encastre` | `cada` (segundos por casilla) y `meta` (filas) | cada jugador es una pieza que cae en un tablero común de 4 + 3 columnas por jugador. Izquierda y derecha mueven, saltar gira, entrar baja rápido. Las filas completas se borran y apuran la caída un 5 % cada una, hasta el triple. Con `meta` se gana al llegar; sin `meta` es sin fin, un punto por fila. Si alguien no tiene lugar para entrar, pierden todos. Solo se combina con `tiempo` y `compartido` |
+| `encastre` | `cada` (segundos por casilla) y `meta` (filas) | cada jugador es una pieza que cae en un tablero común de 4 + 3 columnas por jugador. Izquierda y derecha mueven, saltar gira, Bajar baja rápido. Las filas completas se borran y apuran la caída un 5 % cada una, hasta el triple. Con `meta` se gana al llegar; sin `meta` es sin fin, un punto por fila. Si alguien no tiene lugar para entrar, pierden todos. Solo se combina con `tiempo` y `compartido` |
 
 En `encastre`, las piezas en el aire no se atraviesan: una sobre otra espera, sin fijarse. Cada uno ve la sombra de dónde cae la suya. Con más jugadores es más difícil, porque hay que coordinar más piezas a la vez: ajustar `cada` y `meta` jugando.
+
+## Lo que muestra el personaje
+
+El tallo dice qué se puede hacer en el nivel: brote cerrado, nada; pinza, atraer y lanzar (`mano`); dos puntas, dar vuelta la gravedad (`girar`); hélice, aletear (`vuelo`). Con `mano` y `girar`, las dos cosas. En los menús lleva siempre el brote.
+
+Un `cartel` (letra, una casilla) recuerda para qué sirve una tecla: `tecla` (`accion`, `saltar` o `bajar`) y `texto`, hasta cinco palabras. Solo se dibuja. Va en el primer nivel de cada mundo que usa la habilidad.
 
 ## Implementadas (tanda 5)
 
@@ -116,7 +122,7 @@ Se usan en el mundo A saltos: Cada uno la suya, Liviano y pesado, Un reloj cada 
 
 | Regla | Valor | Efecto |
 |---|---|---|
-| `relojes` | segundos por jugador | cada uno tiene su cuenta sobre la cabeza; si una llega a cero, pierden todos. El `@` suma 10 s solo a quien lo toca y desaparece. En el portal se frena y al salir sigue; corre también esperando reaparecer o guardado por otro. Solo campaña; no se combina con `tiempo` |
+| `relojes` | segundos por jugador | cada uno tiene su cuenta sobre la cabeza; si una llega a cero, pierden todos. El `@` suma 15 s solo a quien lo toca y desaparece. En el portal se frena y al salir sigue; corre también esperando reaparecer o guardado por otro. Solo campaña; no se combina con `tiempo` |
 
 ## Implementadas (tanda 7)
 
@@ -124,9 +130,9 @@ Se usan en el mundo Cada uno lo suyo: Botas y guantes, Con casco, Todos al carro
 
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
-| Habilidad | letra + `poder`, en una sola fila | `da`: `salto` (botas, salta el doble de alto), `fuerza` (guantes, empuja por dos), `romper` (casco, rompe bloques agrietados) o `planear` (alas, manteniendo saltar cae despacio). `cuantos` opcional; si no se pone, hay una cada cuatro jugadores, repartidas a lo ancho de la letra. Se agarra al tocarla y cada uno lleva una sola. Con la tecla de interactuar se deja en el piso; quien la dejó tiene que separarse para volver a agarrarla. Al entrar al portal queda afuera. Si cae al vacío o a las espinas, vuelve a su lugar. No se combina con `vuelo` ni `compartido` |
+| Habilidad | letra + `poder`, en una sola fila | `da`: `salto` (botas, salta el doble de alto), `fuerza` (guantes, empuja por dos), `romper` (casco, rompe bloques agrietados) o `planear` (alas, manteniendo saltar cae despacio). `cuantos` opcional; si no se pone, hay una cada cuatro jugadores, repartidas a lo ancho de la letra. Se agarra al tocarla y cada uno lleva una sola. Con Bajar se deja en el piso; quien la dejó tiene que separarse para volver a agarrarla. Al entrar al portal queda afuera. Si cae al vacío o a las espinas, vuelve a su lugar. No se combina con `vuelo` ni `compartido` |
 | Bloque agrietado | letra + `grieta` | Ocupa como el suelo. `cuantos` opcional: cuántos hay según los jugadores, de izquierda a derecha y de abajo hacia arriba (con jefe, primero los que tiene más adelante). Lo rompe solo quien lleva el casco, al empujarlo de costado o caerle encima, de a un golpe. Pide que haya una habilidad de `romper` en el nivel |
-| Vehículo | letra + `vehiculo`, de 3 por 2 casillas; uno por nivel | Se sube tocándolo y anda solo con todos arriba. Derecha avanza, izquierda frena (y, si se sigue apretando, retrocede despacio) y saltar salta. Con 2, uno avanza y el otro frena y salta; con más, las tres partes se reparten en orden y se repiten, y cada una responde si la aprieta al menos la mitad de los que la tienen. Se baja con la tecla de interactuar, solo quieto. Una pared lo frena; el vacío, las espinas y los enemigos reinician el nivel, y con `reaparecer` el vacío lo devuelve al último banderín con todos arriba. Junta semillas, relojes y la lámpara. No se combina con ascensores ni plataformas, y solo admite las reglas `tiempo`, `gravedad`, `reaparecer`, `oscuro`, `escondido` y `camara` compartida o propia |
+| Vehículo | letra + `vehiculo`, de 3 por 2 casillas; uno por nivel | Se sube tocándolo y anda solo con todos arriba. Derecha avanza, izquierda frena (y, si se sigue apretando, retrocede despacio) y saltar salta. Con 2, uno avanza y el otro frena y salta; con más, las tres partes se sortean en cada intento y se repiten, y cada una responde si la aprieta al menos la mitad de los que la tienen. Se baja con la tecla Bajar, solo quieto. Una pared lo frena; el vacío, las espinas y los enemigos reinician el nivel, y con `reaparecer` el vacío lo devuelve al último banderín con todos arriba. Junta semillas, relojes y la lámpara. No se combina con ascensores ni plataformas, y solo admite las reglas `tiempo`, `gravedad`, `reaparecer`, `oscuro`, `escondido` y `camara` compartida o propia |
 
 Quien planea puede saltar con alguien encima, y lo lleva.
 
@@ -197,7 +203,7 @@ Objeto `jefe`, uno por nivel y solo en campaña. Se combina con las reglas `pelo
 | `dispara` | `alturas` (casillas desde el piso, 1 es al ras), `veces`, `cada` y `vel`. Un escudo contra la boca no lo deja salir |
 | `suelta` | `en`: columnas donde cae un bicho. No suelta más si quedan |
 | `flota` | `dura` (segundos), `mueve` (casillas que se aparta de su lugar, 0 a 12), `vel` y `canal`. Va y viene; al terminar sigue desde donde quedó |
-| `aspira` | `dura`, `vel` (0,25 a 1,25; se camina a 1,5) y `canal`. Tira de todos hacia la boca, y un poco de las pelotas que van por el aire. Pide `boca` |
+| `aspira` | `dura`, `vel` (0,25 a 1,25; se camina a 1) y `canal`. Tira de todos hacia la boca, y un poco de las pelotas que van por el aire. Pide `boca` |
 | `lengua` | `dura` y `canal`, el de una `plataforma`: la saca mientras dura, y también cuando pierde un diente o queda vencido, para que vuelva quien estaba ahí |
 
 El `canal` de `flota`, `aspira` y `lengua` está activo mientras dura el ataque. Un rayo con ese canal avisa junto con él.

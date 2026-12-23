@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Bajo presión".
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, empujaSolo, encima, Etapa, fin, hacia, ir, llegar, lugar, montar, Planes, pulso, rayos, saltarBicho, ventilador } from '../bots';
+import { avanzar, Bot, empujaSolo, encima, Etapa, fin, hacia, ir, llegar, lugar, montar, Planes, pulso, puertas, rayos, saltarBicho, ventilador } from '../bots';
 
 /** Semillas altas: el último hace de escalón en `c` y el anterior salta desde arriba. */
 const escalon = (c: number): Etapa[] => [
@@ -41,24 +41,26 @@ const planes: Planes = {
   })(),
   // Sin pegarse al borde derecho, que corta los saltos, y de a uno en pozos y espinas.
   '19-camara-en-movimiento': [{
-    bot: (m, j, i) => {
-      const borde = m.camara() + 384;
-      const k = Math.floor((j.x + j.w + 10) / T);
-      const pozo = m.nivel.mapa[10][k] === '.' || m.nivel.mapa[9][k] === '^';
+    bot: puertas([[14, 19, 23], [37, 47, 51]], (m, j, i) => {
+      const borde = m.camara() + 384, k = Math.floor((j.x + j.w + 10) / T), pozo = m.nivel.mapa[10][k] === '.';
       const lleno = m.jugadores.some((q) => q !== j && (q.piso ? q.x > j.x + 24 && q.x < j.x + 70 : Math.abs(q.x - j.x) < 60));
-      if (j.piso && ((borde - j.x < 6 * T && borde < m.ancho) || (pozo && lleno))) return 0;
+      if (j.piso && ((borde - j.x < 2.5 * T && borde < m.ancho) || (pozo && lleno))) return 0;
       return avanzar(m, j, i);
-    }, hasta: fin.hasta }],
+    }), hasta: fin.hasta }],
   '13-a-oscuras': [{ bot: (m, j, i) => llegar(m, j, lugar(32, i)), hasta: (m) => m.compuertas[0].abierta }, fin],
   '31-contra-reloj': [...escalon(31), fin],
-  // Escalón, y uno sostiene el puente.
+  // Uno se sube a otro para pasar la puerta, y el último sostiene el puente.
   '14-se-viene-la-niebla': [
-    { bot: () => DER, hasta: (m) => m.bloques[0].x === 18 * T },
+    { bot: (m, j, i) => {
+      const n = m.jugadores.length;
+      if (i === n - 1) return j.x + j.w < 18 * T ? DER : 0;
+      return i === n - 2 ? DER | (j.x < 19 * T ? pulso(m, SALTAR) : 0) : 0;
+    }, hasta: (m) => m.compuertas[0].abierta },
     { bot: (m, j) => {
       const ultimo = m.jugadores.reduce((p, q) => (q.x < p.x ? q : p));
-      if (j === ultimo) return llegar(m, j, 50 * T + 2);
-      return j.x < 52 * T || j.x > 56 * T || (m.puentes[0].firme && ultimo.x > Math.min(50 * T, 52 * T - 13 * m.jugadores.length + 8)) ? ir(m, j, 1) : 0;
-    }, hasta: (m) => m.botones[1].activo }, fin],
+      if (j === ultimo) return llegar(m, j, 49 * T + 4);
+      return j.x > 55 * T - 8 || j.x + j.w < 54 * T + 8 || (m.puentes[0].firme && ultimo.x > Math.min(49 * T - 12, 54 * T - 13 * m.jugadores.length)) ? ir(m, j, 1) : 0;
+    }, hasta: (m) => m.botones.some((b) => b.x > 60 * T && b.activo) }, fin],
   '34-todo-junto': [{ bot: rayos((m, j) => empujaSolo(m, j, 2, 15)), hasta: (m) => m.bloques[0].x === 24 * T },
     ...ventilador(38, 49, 46).map((e) => ({ ...e, bot: rayos(e.bot) })),
     { bot: (m, j, i) => (j.x < 56 * T ? ir(m, j, 1) : saltarBicho(61, 71, false)(m, j, i)), hasta: (m) => m.jugadores.every((j) => j.x > 71 * T) },
@@ -69,9 +71,9 @@ const planes: Planes = {
     const s = m.reglas.semaforo!, queda = s.verde * 60 - m.tick % ((s.verde + s.rojo) * 60), borde = m.camara() + 24 * T;
     if (queda <= 2) return 0;
     const punta = j.x + j.w, mapa = m.nivel.mapa, peligro = (x: number) => mapa[10][Math.floor(x / T)] === '.' || mapa[9][Math.floor(x / T)] === '^';
-    if (j.piso && borde < m.ancho && borde - punta < 3 * T) return 0;
-    if (j.piso && [4, 12, 20].some((d) => peligro(punta + d))) {
-      const lleno = m.jugadores.some((q) => q !== j && !q.muerto && (q.piso ? q.x > j.x + 24 && q.x < j.x + 48 : Math.abs(q.x - j.x) < 20));
+    if (j.piso && borde < m.ancho && borde - punta < 3 * T && !peligro(j.x + 6)) return 0;
+    if (j.piso && !peligro(j.x + 6) && [4, 12, 20].some((d) => peligro(punta + d))) {
+      const lleno = m.jugadores.some((q) => q !== j && !q.muerto && (q.piso ? q.x > j.x + 24 && q.x < j.x + 62 : q.x > j.x - 20 && q.x < j.x + 50));
       if (queda < 45 || lleno) return 0;
     }
     return avanzar(m, j, i);

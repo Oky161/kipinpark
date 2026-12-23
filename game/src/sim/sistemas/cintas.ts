@@ -13,21 +13,21 @@ export function arrastrar(w: Mundo): void {
   for (const z of w.gravedades) z.activo = !z.canal || activo(w, z.canal);
   for (const v of w.vientos) {
     v.activo = !v.canal || activo(w, v.canal);
-    if (!v.activo || v.dir === 'arriba' || w.tick % 4 === 0) continue;
+    if (!v.activo || v.dir === 'arriba' || w.tick % 2 === 0) continue;
     const s = v.dir === 'der' ? 1 : -1;
     w.presentes().filter((j) => toca(j, v)).sort((a, b) => (b.x - a.x) * s)
-      .forEach((j) => { if (moverX(w, j, s)) correrDibujo(w, j, -s * (w.tick % 4) / 4); });
+      .forEach((j) => { if (moverX(w, j, s)) correrDibujo(w, j, -s / 2); });
   }
-  if (w.tick % 4 === 0) return;
+  if (w.tick % 2 === 0) return;
   [...w.bloques, ...w.presentes()].map((m) => ({ m, s: cinta(w, m) })).filter((c) => c.s)
     .sort((a, b) => a.s - b.s || (b.m.x - a.m.x) * a.s)
-    .forEach(({ m, s }) => { if (moverX(w, m, s)) correrDibujo(w, m, -s * (w.tick % 4) / 4); });
+    .forEach(({ m, s }) => { if (moverX(w, m, s)) correrDibujo(w, m, -s / 2); });
   for (const b of w.bichos) {
     const s = b.vuelo ? 0 : cinta(w, b);
     if (!s || !sigue(w, b, s)) continue;
     // La cinta les gana: van para donde ella va.
     b.x += s; b.dir = s;
-    correrDibujo(w, b, -s * (w.tick % 4) / 4);
+    correrDibujo(w, b, -s / 2);
   }
 }
 

@@ -11,13 +11,21 @@ function apurados(w: Mundo): boolean {
   return js.length > 0 && js.every((j) => !j.muerto && j.x > borde);
 }
 
+/** No deja atrás un botón de mantener mientras alguien no pasó su compuerta: afuera del cuadro no se podría apretar nunca más. Queda lugar para ocho. */
+function tope(w: Mundo): number {
+  let x = Infinity;
+  for (const c of w.compuertas) for (const b of w.botones) {
+    if (b.canal === c.canal && !b.fijo && !b.caja && b.x < c.x && w.jugadores.some((j) => !j.dentro && j.x < c.x)) x = Math.min(x, b.x - 7 * T);
+  }
+  return x;
+}
 /** Avanza la cámara y lleva por delante a los que se atrasan. Si alguien está trabado, lo espera. */
 export function avanzarCamara(w: Mundo): void {
   const c = w.reglas.camara;
   if (typeof c !== 'object' || w.tick <= CAMARA_ESPERA) return;
   w.prisa = apurados(w) ? Math.min(1, w.prisa + 1 / PRISA.sube) : Math.max(0, w.prisa - 1 / PRISA.baja);
   const vel = c.avance + Math.max(0, PRISA.tope - c.avance) * w.prisa;
-  const meta = Math.min(w.encuadre + vel * T / 60, Math.max(0, w.ancho - ANCHO_VISTA));
+  const meta = Math.min(w.encuadre + vel * T / 60, Math.max(0, w.ancho - ANCHO_VISTA), Math.max(w.encuadre, tope(w)));
   for (const j of w.presentes().sort((a, b) => b.x - a.x)) while (j.x < meta) if (!correr(w, j)) return;
   w.encuadre = meta;
 }

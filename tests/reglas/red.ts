@@ -66,7 +66,7 @@ prueba('la sala admite 8, rechaza al noveno y reusa lugares', () => {
   s.sumar();
   assert.deepStrictEqual(s.gente().map((g) => g.id).sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
 });
-prueba('cada muerte se cuenta una vez, a quien murió, y se avisa en la pausa y al volver a la sala', () => {
+prueba('cada muerte se cuenta una vez, a quien murió, y se avisa en el momento', () => {
   const s = sala(), c = s.sumar(), n = niveles.find((q) => q.id.startsWith('01-'))!, m = new Mundo(n, [1, 2]);
   const muertes = () => s.gente().map((g) => g.muertes), foto = (...muertos: number[]) => {
     const f = m.foto();
@@ -74,14 +74,15 @@ prueba('cada muerte se cuenta una vez, a quien murió, y se avisa en la pausa y 
   };
   s.a.publicar({ k: 'nivel', n: 0 });
   foto(); foto(2); foto(2); foto(2);
-  // Durante la partida no se manda.
-  assert.deepStrictEqual(muertes(), [0, 0]);
-  s.a.publicar({ k: 'pausa', de: 1 });
   assert.deepStrictEqual(muertes(), [0, 1]);
   assert.strictEqual(leerSala(c.recibido.filter((q) => q.t === 'sala').pop().s)!.gente[1].muertes, 1);
   // Vuelve y cae otra vez; al reiniciar, quien seguía muerto arranca de cero.
   foto(); foto(2); s.a.publicar({ k: 'nivel', n: 0 }); foto(1, 2); s.a.publicar({ k: 'espera' });
   assert.deepStrictEqual(muertes(), [1, 3]);
+  // Las del nivel siguen al reintentar y se borran al cambiar de nivel.
+  assert.deepStrictEqual(s.gente().map((g) => g.aca), [1, 3]);
+  s.a.publicar({ k: 'nivel', n: 1 });
+  assert.deepStrictEqual([muertes(), s.gente().map((g) => g.aca)], [[1, 3], [0, 0]]);
 });
 prueba('el código se entiende pegado de cualquier forma', () => {
   for (const s of ['CAYCA2', 'cayca2', ' C A Y C A 2 ', 'C\nA\nY\nC\nA\n2', 'https://ejemplo.com/juego/?v=1&sala=CAYCA2#x',
@@ -235,7 +236,7 @@ prueba('la foto con habilidades y vehículo pasa la revisión de la red', () => 
     const f = JSON.parse(JSON.stringify(m.foto()));
     assert(esFoto(f), 'rechazada');
     if (f.vehiculo) { assert(!esFoto({ ...f, vehiculo: { ...f.vehiculo, partes: [0, 3, 0] } }));
-      assert.deepStrictEqual(f.mandos.map((q: any) => q.b), [DER, IZQ, SALTAR]); }
+      assert.deepStrictEqual(f.mandos.map((q: any) => q.b).sort((a: number, b: number) => a - b), [IZQ, DER, SALTAR]); }
     else assert(!esFoto({ ...f, poderes: [{ ...f.poderes[0], da: 'volar' }] }));
   }
 });

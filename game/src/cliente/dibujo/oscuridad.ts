@@ -32,18 +32,17 @@ export class Oscuridad {
 export class Niebla {
   private borde: Phaser.GameObjects.TileSprite;
 
-  constructor(escena: Phaser.Scene) { this.borde = escena.add.tileSprite(0, 0, 32, 64, 'tragon').setOrigin(0).setDepth(4).setVisible(false); }
+  constructor(escena: Phaser.Scene) { this.borde = escena.add.tileSprite(0, 0, 64, 64, 'tragon').setOrigin(0).setDepth(4).setVisible(false); }
 
-  /** El tragón: una gelatina enorme que muerde a la altura del grupo. */
+  /** El tragón: una gelatina enorme que muerde siempre al ras del piso por el que se sale. */
   acechar({ a, f, mezcla, frente, im, ahora, nivel }: Cuadro): void {
     this.borde.setVisible(f.niebla >= 0);
     if (f.niebla < 0) return;
     const alto = nivel.mapa.length * T, x = Math.round(mezcla(a.niebla, f.niebla));
     frente.fillStyle(0x6b3fa0).fillRect(-2000, -2000, x + 2000 - 30, alto + 2000);
-    this.borde.setPosition(x - 30, -64 * 8).setSize(32, alto + 64 * 8).setTilePosition(0, Math.floor(ahora / 60) % 64);
-    const vivos = f.js.filter((j) => !j.dentro && !j.muerto);
-    const y = vivos.length ? vivos.reduce((t, j) => t + j.y, 0) / vivos.length : alto - 40;
+    this.borde.setPosition(x - 46, -64 * 8).setSize(64, alto + 64 * 8).setTilePosition(0, Math.floor(ahora / 60) % 64);
+    const piso = (nivel.mapa.findIndex((q) => q.includes('P')) + 1) * T;
     const muerde = Math.floor(ahora / 260) % 2;
-    im.figura(`tragon-${muerde}`, x - 52 + muerde * 2, Math.max(20, Math.min(alto - 70, y - 26))).setScale(2).setDepth(4.5);
+    im.figura(`tragon-${muerde}`, x - 52 + muerde * 2, piso - 42).setScale(2).setDepth(4.5);
   }
 }

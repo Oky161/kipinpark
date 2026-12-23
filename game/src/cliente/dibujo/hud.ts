@@ -1,9 +1,9 @@
 // Cartel de arriba, todo con sprites: semáforo, tiempo, semillas, energía, puntaje, vida del jefe y teclas repartidas.
-import type { Foto, Nivel } from '../../sim/mundo';
+import { Foto, Nivel, turnoDe } from '../../sim/mundo';
 import { ACCIONES } from '../asignacion';
 import { anchoVida, pintarVida, vidaDe } from './hud-jefe';
 import { ALTO_TECLAS, anchoTecla, pintarTecla, teclasDe } from './hud-teclas';
-import { SUELTOS, pintarEn, pintarNumero, tinte } from './sprites';
+import { CIFRA, SUELTOS, pintarEn, pintarMini, pintarNumero, tinte } from './sprites';
 
 const ALTO = 18;
 const TINTA = '#1b1730';
@@ -11,7 +11,7 @@ type Pieza = { w: number; dibujar(g: CanvasRenderingContext2D, x: number): void 
 
 const icono = (clave: string, w: number, y = 4): Pieza => ({ w, dibujar: (g, x) => pintarEn(g, SUELTOS[clave], x, y) });
 const numero = (n: string, color: 'blanco' | 'ocre' | 'rojo' = 'blanco'): Pieza =>
-  ({ w: n.length * 7, dibujar: (g, x) => { pintarNumero(g, n, x, 5, color); } });
+  ({ w: n.length * CIFRA, dibujar: (g, x) => { pintarNumero(g, n, x, 5, color); } });
 
 /** Semilla que falta, del color de su dueño. */
 const propia = (color: number): Pieza => ({ w: 8, dibujar: (g, x) => pintarEn(g, SUELTOS['semilla-propia'], x, 5, tinte(color)) });
@@ -40,6 +40,21 @@ const barra = (k: number): Pieza => ({
   },
 });
 
+/** Los grupos en orden, cada uno con sus caritas: al que juega se le prende el fondo y abajo se le vacía la barra. */
+const turnos = (grupos: { color: number; bot: boolean }[][], juega: number, k: number): Pieza[] => grupos.map((js, i) => ({
+  w: js.length * 8 + 5,
+  dibujar(g, x) {
+    const w = js.length * 8 + 5, si = i === juega;
+    g.fillStyle = TINTA; g.fillRect(x, 0, w, ALTO);
+    g.fillStyle = si ? '#ffffff' : '#3a3358'; g.fillRect(x + 1, 1, w - 2, 11);
+    g.globalAlpha = si ? 1 : 0.45;
+    js.forEach((j, q) => pintarMini(g, j.color, j.bot, x + 3 + q * 8, 3));
+    g.globalAlpha = 1;
+    if (!si) return;
+    g.fillStyle = k > 0.25 ? '#6fcf6a' : '#ff4d6d'; g.fillRect(x + 1, 13, Math.ceil((w - 2) * k), 4);
+  },
+}));
+
 /** Una fila completa de casillas. */
 const fila: Pieza = {
   w: 26,
@@ -57,7 +72,8 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, n: Nivel, yo: number, q
   const juntadas = f.total - f.semillas.length, k = Math.ceil(f.energia * 70) / 70;
   // Las que faltan de cada uno van al final, juntas por dueño.
   const faltan0 = f.semillas.map((s) => (s.de ? color(s.de) : -1)).sort((a, b) => a - b), mias = f.semillas.filter((s) => s.de === yo).length;
-  const nueva = [faltan0.join('.'), f.senal, f.resta, f.total, juntadas, k, f.puntos, f.encastre?.faltan, f.jefe?.vidas, JSON.stringify([teclas, vida])].join();
+  const t = n.reglas?.turnos && turnoDe(n.reglas.turnos, f.js.length, f.tick), turno = t && { ...t, k: Math.ceil(t.queda * 24) / 24 };
+  const nueva = [faltan0.join('.'), f.senal, f.resta, f.total, juntadas, k, f.puntos, f.encastre?.faltan, f.jefe?.vidas, turno && [turno.grupo, turno.k], JSON.stringify([teclas, vida])].join();
   if (nueva === clave) return;
   clave = nueva;
   if (f.senal !== senalAntes) document.body.dataset.senal = String(senalAntes = f.senal);
@@ -65,6 +81,10 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, n: Nivel, yo: number, q
   const grupos: Pieza[][] = [];
   const dice: string[] = [];
   if (f.senal >= 0) { grupos.push([semaforo(f.senal)]); dice.push(`semáforo en ${['verde', 'amarillo', 'rojo'][f.senal]}`); }
+  if (turno) {
+    grupos.push(turnos(Array.from({ length: turno.grupos }, (_, i) => f.js.slice(i * turno.de, (i + 1) * turno.de).map((j) => quien(j.id))), turno.grupo, turno.k));
+    dice.push(`juega el grupo ${turno.grupo + 1} de ${turno.grupos}`);
+  }
   if (f.resta !== -1) {
     grupos.push([icono('reloj', 11), numero(f.resta < 0 ? '??' : String(f.resta), f.resta >= 0 && f.resta <= 5 ? 'rojo' : 'blanco')]);
     dice.push(`tiempo ${f.resta}`);

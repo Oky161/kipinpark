@@ -1,8 +1,8 @@
 // Ayudas para los bots: caminar, juntarse, subirse a otro, patear. Los planes de cada nivel están en `planes/`.
-import { pulso, ir, hacia, lugar, llegar, pasar, patear, bajarse, cazar, lleva, montar, encima } from '../game/src/bots/andar';
-import { DER, ENTRAR, IZQ, Jugador, Mundo, SALTAR, T } from '../game/src/sim/mundo';
+import { alPortal, pulso, ir, hacia, lugar, llegar, pasar, patear, conducir, bajarse, cazar, lleva, montar, encima } from '../game/src/bots/andar';
+import { BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../game/src/sim/mundo';
 
-export { pulso, ir, hacia, lugar, llegar, pasar, patear, bajarse, cazar, lleva, montar, encima };
+export { alPortal, pulso, ir, hacia, lugar, llegar, pasar, patear, conducir, bajarse, cazar, lleva, montar, encima };
 
 /** Qué teclas aprieta cada uno. */
 export type Bot = (m: Mundo, j: Jugador, i: number) => number;
@@ -13,7 +13,7 @@ export const avanzar: Bot = (m, j) => {
   if (j.dentro) return 0;
   if (m.abierto) {
     const d = m.portal.x + 2 - j.x;
-    if (Math.abs(d) < 8) return pulso(m, ENTRAR);
+    if (Math.abs(d) < 8) return j.s < 0 && m.poder(j) === 'techo' ? pulso(m, BAJAR) : alPortal(m, j);
     if (d < 0) return ir(m, j, -1);
   }
   // Portal atrás: los que no llevan el farol pasan primero para no taparlo.
@@ -26,6 +26,21 @@ export const avanzar: Bot = (m, j) => {
   if (m.farol.de < 0 && !m.semillas.length && m.jugadores.every((q) => q.x > m.farol.x + 2))
     return j === [...m.jugadores].sort((a, b) => a.x - b.x)[0] ? ir(m, j, -1) : 0;
   return ir(m, j, 1);
+};
+/** Puertas con un botón de cada lado, `[antes, puerta, después]` en casillas: el último sostiene el de atrás hasta que alguien pisa el de adelante. */
+export const puertas = (cuales: [number, number, number][], sigue: Bot): Bot => (m, j, i) => {
+  for (const [b, g, c] of cuales) {
+    const van = m.jugadores.filter((q) => !q.dentro && !q.muerto), faltan = van.filter((q) => q.x < (g + 1) * T);
+    if (!van.includes(j)) return 0;
+    if (!faltan.length || m.botones.some((q) => q.fijo && q.activo && Math.abs(q.x - c * T) < T)) continue;
+    if (j.x < (g + 1) * T) {
+      const lista = van.some((q) => q.piso && q.x + q.w > c * T + 2 && q.x < (c + 2) * T - 2), ultimo = faltan.reduce((p, q) => (q.x < p.x ? q : p));
+      return j === ultimo && !lista ? llegar(m, j, b * T + 4) : ir(m, j, 1);
+    }
+    const primero = van.filter((q) => q.x >= (g + 1) * T).reduce((p, q) => (q.x < p.x ? q : p));
+    return j === primero ? llegar(m, j, c * T + 4) : sigue(m, j, i);
+  }
+  return sigue(m, j, i);
 };
 export const fin: Etapa = { bot: avanzar, hasta: (m) => m.fase === 'victoria' };
 /** El de más adelante se queda en `x`, sobre el botón, y los demás lo alcanzan. */
@@ -48,7 +63,7 @@ export const empujaSolo = (m: Mundo, j: Jugador, dueno: number, desde: number) =
 /** Frena antes de un rayo prendido o por prenderse. */
 export const rayos = (b: Bot): Bot => (m, j, i) => {
   const r = m.rayos.find((q) => q.x >= j.x + j.w && q.x - j.x - j.w < 8);
-  if (r && (r.canal ? r.e === 2 : m.tick % (r.prendido + r.apagado) > r.apagado - 34)) return 0;
+  if (r && (r.canal ? r.e === 2 : m.tick % (r.prendido + r.apagado) > r.apagado - 50)) return 0;
   return b(m, j, i);
 };
 /** Todos suben por la corriente de aire: uno sostiene el botón de abajo en `b` y otro el de arriba en `c`. */
@@ -58,7 +73,7 @@ export const ventilador = (b: number, c: number, borde: number): Etapa[] => [
   { bot: (_m, _j, i) => (i ? 0 : DER), hasta: (m) => m.jugadores[0].piso && m.jugadores[0].x > borde * T }];
 export const tiene = (m: Mundo, da: string) => m.jugadores.filter((j) => m.poder(j) === da);
 /** Suelta lo que lleva si no es `sirve`. */
-export const dejar = (m: Mundo, j: Jugador, sirve: string[]) => (m.poder(j) && !sirve.includes(m.poder(j)!) ? pulso(m, ENTRAR) : 0);
+export const dejar = (m: Mundo, j: Jugador, sirve: string[]) => (m.poder(j) && !sirve.includes(m.poder(j)!) ? pulso(m, BAJAR) : 0);
 /** En fila hasta `x`, el último del arreglo adelante. */
 export const filaEn = (m: Mundo, j: Jugador, i: number, x: number) => pasar(m, j, x - (m.jugadores.length - 1 - i) * 13);
 /** El plan de cada nivel; el que es un tablero lo juega el bot de `encastrador.ts`. */

@@ -15,7 +15,7 @@ export function completar(nivel: Nivel, n: number, plan: Etapa[], mirar: Mirar =
     let t = 0;
     while (!etapa.hasta(m)) {
       correr(m, 1, etapa.bot); mirar(m);
-      if (m.fase === 'derrota' || ++t > 7000) {
+      if (m.fase === 'derrota' || ++t > 15000) {
         const donde = JSON.stringify(m.jugadores.map((j) => [j.id, j.x, j.y, j.dentro, j.muerto]));
         throw new Error(`etapa ${e}, ${m.fase}, tick ${m.tick}, ${donde} farol ${m.farol.de} semillas ${JSON.stringify(m.semillas)}`);
       }

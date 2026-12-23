@@ -1,11 +1,10 @@
 // Qué tecla hace cada cosa. Sin navegador, para poder probarlo.
-import { ACCION, BAJAR, DER, ENTRAR, IZQ, SALTAR } from '../sim/mundo';
+import { ACCION, BAJAR, DER, IZQ, SALTAR } from '../sim/mundo';
 
 export const ACCIONES = [
   { id: 'izquierda', nombre: 'izquierda', bit: IZQ, base: 'KeyA' },
   { id: 'derecha', nombre: 'derecha', bit: DER, base: 'KeyD' },
   { id: 'saltar', nombre: 'saltar', bit: SALTAR, base: 'Space' },
-  { id: 'entrar', nombre: 'interactuar', bit: ENTRAR, base: 'KeyW' },
   { id: 'accion', nombre: 'acción', bit: ACCION, base: 'KeyE' },
   { id: 'bajar', nombre: 'bajar', bit: BAJAR, base: 'KeyS' },
 ] as const;

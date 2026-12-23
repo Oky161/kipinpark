@@ -3,12 +3,12 @@
 import type { Jugador, Mundo } from '../sim/mundo';
 import { encima, hacia, ir, lleva, montar, pasar, pulso } from './andar';
 import { enFila, pies, previa, Propio } from './comun';
-import { DER, Equipo, SALTAR, T, vivo } from './equipo';
+import { DER, Equipo, IZQ, SALTAR, T, vivo } from './equipo';
 
 type Tramo = NonNullable<Propio['antes']>;
 type Semilla = Mundo['semillas'][number];
 /** Hasta dónde llega la cabeza en un salto desde el piso, en píxeles. */
-const LLEGA = 49;
+const LLEGA = 38;
 /** Cuánto tiene que esperar quieta una persona abajo de la semilla para que se le suban, y cuánto dura el pedido de quien salta. */
 const OFRECE = 45, INTENTA = 300;
 /** Hasta dónde se adelanta un bot para buscar la suya. */
@@ -59,7 +59,8 @@ export const semillas: Tramo = (m, j, e) => {
       const otro = quieta ? undefined : [...libres].find((q) => e.toma(`pie${clave}`, q, cercano(x)));
       // Nadie le hace de escalón: espera al lado, salvo que lo necesiten en otra.
       if (otro) libres.delete(otro); else if (!quieta) libres.add(dueno);
-      if (j === otro) return j.piso && e.sobre(m, j) ? e.despejar(m, j) : lleva(m, j) ? 0 : e.pasar(m, j, x);
+      // Por arriba de los demás va derecho hasta ahí.
+      if (j === otro) return j.piso && e.sobre(m, j) && Math.abs(j.x - x) < 14 ? e.despejar(m, j) : lleva(m, j) ? 0 : e.pasar(m, j, x);
       if (j !== dueno) continue;
       const abajo = quieta ?? (otro && otro.piso && pies(otro) === suelo && Math.abs(otro.x - x) < 3 ? otro : undefined);
       if (abajo) return desde(m, j, abajo, x);
@@ -117,11 +118,16 @@ export const corral = (c: number, fin: number, rebota: boolean): Tramo => (m, j,
   return brinca(m, j, c, fin, rebota);
 };
 
-/** Dos pisos finos y una repisa a la derecha, con un rayo en el medio. `x`: desde dónde se salta; `borde`: dónde empieza la repisa; `arriba`: su altura, en casillas. */
-export const sube = (m: Mundo, j: Jugador, x: number, borde: number, arriba: number): number => {
-  const r = m.rayos.find((q) => !q.canal)!, suelo = pies(j) > (arriba + 5) * T;
-  if (j.piso && suelo) return Math.abs(j.x - x * T) > 3 ? hacia(j, x * T) : m.tick % (r.prendido + r.apagado) < 20 ? pulso(m, SALTAR) : 0;
-  return pies(j) <= (arriba + 2) * T || (!j.piso && pies(j) < (arriba + 2) * T) ? DER | pulso(m, SALTAR) : j.piso ? pulso(m, SALTAR) : 0;
+/** Escalones finos en zigzag, a los lados de un rayo, hasta una repisa a la derecha. `x`: columna del primer escalón; `arriba`: altura de la repisa, en casillas. */
+export const sube = (m: Mundo, j: Jugador, x: number, arriba: number): number => {
+  const r = m.rayos.find((q) => !q.canal)!, medio = Math.floor(r.x / T) * T, fila = Math.ceil(pies(j) / T), va = (fila - arriba) % 2 ? 1 : -1;
+  // Los impares, contando desde la repisa, están a la derecha del rayo: de ahí se salta a la izquierda, menos del último.
+  const derecha = va > 0;
+  if (!j.piso) return pies(j) > (arriba + 5) * T + 1 ? 0 : j.dir < 0 && fila <= arriba + 5 ? IZQ : DER;
+  if (fila > arriba + 5) return hacia(j, x * T + 6) || pulso(m, SALTAR);
+  if (fila <= arriba + 1) return DER | (j.x > (x + 1) * T ? pulso(m, SALTAR) : 0);
+  // Cruza recién apagado, para que alcance el tiempo.
+  return hacia(j, derecha ? medio + T : medio - j.w, 3) || (m.tick % (r.prendido + r.apagado) > r.apagado - 70 ? 0 : (derecha ? IZQ : DER) | pulso(m, SALTAR));
 };
 /** Suben de a uno, cuando ya subió una persona. */
 export const repisa = (x: number, borde: number, arriba: number): Tramo => (m, j, e) => {
@@ -134,7 +140,7 @@ export const repisa = (x: number, borde: number, arriba: number): Tramo => (m, j
   if (!trepa(j) && (k || m.jugadores.some((q) => q !== j && vivo(q) && trepa(q)))) return j.x < espera - 3 * T ? e.pasar(m, j, espera - k * 14) : hacia(j, espera - k * 14);
   // Sin saltar: abajo de la pared no hay lugar para pasar por encima de otro.
   if (pies(j) > (arriba + 5) * T && j.x < x * T - 3 && j.x >= espera - 3 * T) return j.piso ? DER : 0;
-  return Math.abs(j.x - x * T) > (pies(j) > (arriba + 5) * T && j.piso ? 3 : 2 * T) && j.x < x * T ? e.pasar(m, j, x * T) : sube(m, j, x, borde, arriba);
+  return pies(j) > (arriba + 5) * T && j.piso && j.x < x * T - 3 ? e.pasar(m, j, x * T) : sube(m, j, x, arriba);
 };
 
 /** Antes de un rayo le dejan lugar al dueño de la caja, que va primero. `rayo`: después de qué casilla ya pasó. */

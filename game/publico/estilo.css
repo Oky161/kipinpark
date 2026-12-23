@@ -4,9 +4,9 @@
 body { margin: 0; height: 100vh; background: var(--cielo); color: var(--tinta); font: 16px/24px Tuki, ui-monospace, Consolas, monospace; overflow: hidden; }
 canvas { image-rendering: pixelated; }
 /* --k agranda la interfaz según la ventana; la calcula interfaz.ts. Las medidas en vh se dividen por --k porque zoom también las agranda. */
-#inicio, #sala, #gente, #modo, #ver-novedades, #salir, #barra, #estado, #pausa .isla, .cartelera .isla, #premio, #conseguido, #medidor { zoom: var(--k); }
+#inicio, #sala, #gente, #modo, #ver-novedades, #salir, #barra, #muertes, #estado, #pausa .isla, .cartelera .isla, #premio, #conseguido, #medidor { zoom: var(--k); }
 #paisaje { position: fixed; left: 0; bottom: calc((var(--suelo) - 72px) * var(--k)); z-index: -1; }
-#lienzo { position: fixed; inset: calc(48px * var(--k)) 0 0; overflow: hidden; }
+#lienzo { position: fixed; inset: calc(66px * var(--k)) 0 0; overflow: hidden; }
 #lienzo canvas { display: block; }
 h1, h2, p { margin: 0; font-weight: normal; }
 h2 { font-size: 24px; line-height: 32px; }
@@ -179,9 +179,10 @@ input { font: inherit; color: var(--tinta); }
 /* Durante el nivel */
 #barra { display: none; position: fixed; inset: 0 0 auto; height: 45px; padding: 0 102px 0 15px; gap: 15px; align-items: center; color: #fff; white-space: nowrap; }
 #titulo { font-weight: normal; overflow: hidden; }
-#accion { flex: none; color: #ffd76a; }
-#accion[hidden] { display: none; }
 /* Lo que va del intento: apagado, para no confundirlo con el límite de tiempo, que va grande y en el medio. */
+/* Un renglón propio entre el título y el nivel: no tapa nada. */
+#muertes { display: none; position: fixed; top: 45px; left: 15px; height: 21px; gap: 12px; align-items: center; margin: 0; padding: 0; list-style: none; font-size: 16px; line-height: 21px; }
+body[data-pantalla=juego] #muertes { display: flex; }
 #tiempo { flex: none; min-width: 39px; color: #8fb3b3; }
 #tiempo[hidden] { display: none; }
 /* En fila y no en renglón: apretar un botón no mueve al de al lado. */
@@ -202,15 +203,13 @@ body[data-pantalla=sala] #sala, body[data-pantalla=juego] #barra { display: flex
 body[data-pantalla=juego] { background: #264d53; }
 body[data-pantalla=juego] :is(#gente, #paisaje) { display: none; }
 body:not([data-pantalla=inicio]) #salir { display: block; }
-#estado { position: fixed; inset: 57px 0 auto; margin: auto; max-width: calc(92vw / var(--k)); pointer-events: none; }
+#estado { position: fixed; inset: 72px 0 auto; margin: auto; max-width: calc(92vw / var(--k)); pointer-events: none; }
 #estado[hidden], #pausa[hidden], #pausa [hidden] { display: none; }
 #pausa { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #dff3eacc; }
 #pausa .isla { width: min(330px, 92vw); text-align: center; }
 #pausa h2 { font-size: 32px; line-height: 40px; }
 #pausador { margin: 6px 0 12px; }
-#muertes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 15px; margin: 0 0 12px; padding: 0; list-style: none; }
-#muertes li { display: flex; align-items: center; gap: 6px; }
-#muertes li > canvas { width: 24px; }
+#accion { margin: 0 0 12px; white-space: pre-line; }
 #pausa .chico { width: auto; min-width: 50%; padding-inline: 12px; }
 #en-ajustes { margin-top: 9px; text-align: left; }
 #en-ajustes .chico { display: block; margin-inline: auto; }

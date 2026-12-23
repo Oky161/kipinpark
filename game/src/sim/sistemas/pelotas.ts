@@ -1,5 +1,5 @@
 // Pelotas, y lo que hacen donde pegan: dianas, ladrillos y casillas pintadas.
-import { CAIDA_MAX, ROMPE, T } from '../constantes';
+import { CAIDA_MAX, JEFE, PELOTA, ROMPE, T } from '../constantes';
 import { cx, cy, entra, solapeX, toca } from '../geometria';
 import { DER, IZQ } from '../teclas';
 import { afuera, apoya, cosas, cuerpos, paredEn, solido } from './choques';
@@ -30,31 +30,42 @@ function rodar(w: Mundo, p: Pelota): void {
   };
   const enRampa = (dx: number, dy: number) => w.rampas.find((r) => entra({ x: p.x + dx, y: p.y + dy, w: p.w, h: p.h }, r));
   if (p.espera) p.espera--;
-  const j = p.espera ? undefined : w.presentes().find((q) => toca(q, p));
+  if (p.pegada) p.pegada--;
+  // Quien la viene llevando y salta la patea aunque en ese paso no llegue a rozarla.
+  const lleva = (q: Jugador) => p.pegada > 0 && p.de === q.id && !q.piso && q.vy * q.s < 0 && Math.abs(cx(p) - cx(q)) < 16 && Math.abs(q.y + q.h - p.y - p.h) < 6;
+  const j = p.espera ? undefined : w.presentes().find((q) => toca(q, p) || lleva(q));
   if (j) patear(w, p, j);
-  p.vy = p.s * Math.min(p.s * p.vy + 0.2 * Math.abs(fuerza(w, p)), CAIDA_MAX);
+  p.vy = p.s * Math.min(p.s * p.vy + PELOTA.cae * Math.abs(fuerza(w, p)), CAIDA_MAX);
   const rampa = p.s > 0 ? enRampa(0, 1) : undefined;
   // Rueda cuesta abajo, más rápido en la empinada.
-  if (rampa && !sueloAparte(w, p, rampa)) p.vx -= rampa.sube * 0.12 / rampa.pend;
+  if (rampa && !sueloAparte(w, p, rampa)) p.vx -= rampa.sube * 0.053 / rampa.pend;
   p.rx += p.vx; p.ry += p.vy;
   for (; Math.abs(p.rx) >= 1; p.rx -= Math.sign(p.rx)) {
     const s = Math.sign(p.rx);
     if (choca(s, 0)) {
-      if (!enRampa(s, 0) || choca(s, -1)) { impacto(w, p, s, 0); p.vx *= -0.7; p.rx = 0; break; }
+      if (!enRampa(s, 0) || choca(s, -1)) {
+        impacto(w, p, s, 0); p.rx = 0;
+        // Llevada contra una pared salta por encima de quien la trae: si no, en un rincón no se la saca más.
+        if (p.pegada) Object.assign(p, { vx: -s * PELOTA.guia, vy: -PELOTA.sube * p.s, pegada: 0, espera: 18 }); else p.vx *= -0.7;
+        break;
+      }
       p.y--;
     }
     p.x += s;
   }
   for (; Math.abs(p.ry) >= 1; p.ry -= Math.sign(p.ry)) {
     const s = Math.sign(p.ry);
-    if (choca(0, s)) { impacto(w, p, 0, s); p.vy = Math.abs(p.vy) < 1 ? 0 : p.vy * -0.55; p.vx *= 0.9; p.ry = 0; break; }
+    if (choca(0, s)) { impacto(w, p, 0, s); p.vy = Math.abs(p.vy) < 0.67 ? 0 : p.vy * -0.55; p.vx *= 0.9; p.ry = 0; break; }
     p.y += s;
   }
+  // Quieta arriba de unos ladrillos no la alcanza nadie: vuelve a su lugar.
+  p.quieta = !w.jefe && Math.abs(p.vy) < 0.67 && Math.abs(p.vx) < 0.1 && w.ladrillos.some((l) => toca({ ...p, y: p.y + p.s }, l)) ? p.quieta + 1 : 0;
+  if (p.quieta > JEFE.trabada) { devolver(p); p.quieta = 0; }
   if (afuera(w, p, p.s) || w.espinas.some((q) => toca(p, q))) devolver(p);
 }
 
 export const devolver = (p: Pelota): void => {
-  Object.assign(p, { x: p.x0, y: p.y0, vx: 0, vy: 0, rx: 0, ry: 0, espera: 30, de: 0, s: 1, vuelta: false });
+  Object.assign(p, { x: p.x0, y: p.y0, vx: 0, vy: 0, rx: 0, ry: 0, espera: 45, pegada: 0, de: 0, s: 1, vuelta: false });
 };
 
 /** Los que tienen `vuelve` aparecen de nuevo, enteros, cuando no hay nada en su lugar. */
@@ -68,13 +79,25 @@ function volverLadrillos(w: Mundo): void {
   });
 }
 
-/** Se la patea de costado o se la cabecea. */
+/** Caminando se la lleva, quieto se la frena, en el aire se la patea y con la cabeza se la cabecea. */
 function patear(w: Mundo, p: Pelota, j: Jugador): void {
   const e = w.teclas(j), s = (e & DER ? 1 : 0) - (e & IZQ ? 1 : 0);
   // La cabeza de quien va por el techo mira para abajo.
   const cabeza = j.s > 0 ? j.y > p.y + 5 : j.y + j.h < p.y + p.h - 5;
-  if (cabeza) { p.vy = -4.6 * j.s; p.vx = s * 1.6 + (cx(p) - cx(j)) * 0.08; } else { p.vy = -3.5 * p.s; p.vx = (Math.sign(cx(p) - cx(j)) || j.dir) * 3; }
-  p.espera = 12; p.de = j.id; p.toques++;
+  const lado = Math.sign(cx(p) - cx(j)) || j.dir, nuevo = p.de !== j.id || !p.pegada;
+  p.de = j.id;
+  if (!cabeza && j.piso) {
+    // En el piso no sale despedida: va con quien camina hacia ella y para con quien la espera.
+    p.vx = s === lado ? s * PELOTA.lleva : p.vx * lado < 0 ? 0 : p.vx;
+    p.pegada = 6;
+  } else {
+    const sube = j.vy * j.s < 0;
+    if (cabeza) { p.vy = -PELOTA.cabeza * j.s; p.vx = s * PELOTA.guia + (cx(p) - cx(j)) * 0.053; }
+    // Sale para donde se aprieta; sin apretar, para el lado contrario a quien la toca.
+    else { p.vy = -(sube ? PELOTA.sube : 0.6) * p.s; p.vx = (s || lado) * (sube ? PELOTA.lejos : PELOTA.rasante); }
+    p.espera = 18;
+  }
+  if (nuevo || p.espera) p.toques++;
   if (w.jefe) anotarToque(w.jefe, p, j.id);
 }
 
@@ -106,6 +129,6 @@ function chocarPelotas(w: Mundo): void {
     const s = (eje === 'vx' ? Math.sign(cx(b) - cx(a)) : Math.sign(cy(b) - cy(a))) || 1;
     if ((a[eje] - b[eje]) * s > 0) [a[eje], b[eje]] = [b[eje], a[eje]];
     // Quietas y encimadas, se separan solas.
-    if (eje === 'vx' && Math.abs(a.vx - b.vx) < 0.5) { a.vx -= s * 0.25; b.vx += s * 0.25; }
+    if (eje === 'vx' && Math.abs(a.vx - b.vx) < 0.33) { a.vx -= s * 0.17; b.vx += s * 0.17; }
   }));
 }

@@ -1,6 +1,6 @@
 // Los tukis: cuerpo, nombre, reloj propio, lo que llevan puesto, la cuerda que los une, la caída de quien muere y cómo vuelve.
 import Phaser from 'phaser';
-import { ALTO, ANCHO, T } from '../../sim/mundo';
+import { ALTO, ANCHO, T, talloDe } from '../../sim/mundo';
 import { Cuadro, JugadorFoto, Quien } from './cuadro';
 import { nombreTecla } from '../teclas';
 import { brotes, Punta } from './brote';
@@ -35,6 +35,8 @@ export class Personajes {
   private llegadas = new Map<number, Llegada>();
   /** Desde cuándo está perdida la partida; 0 si no. */
   private perdida = 0;
+  /** Desde cuándo está apoyado cada uno de los grandes: al caer se aplastan y levantan polvo. */
+  private pisadas = new Map<number, number>();
   private aviso: Imagen | null = null;
   private parpadeos = new Parpadeos();
 
@@ -42,7 +44,7 @@ export class Personajes {
 
   limpiar(): void {
     for (const m of [this.tukis, this.nombres]) { m.forEach((i) => i.destroy()); m.clear(); }
-    this.caidas.clear(); this.llegadas.clear(); this.lugares.clear();
+    this.caidas.clear(); this.llegadas.clear(); this.pisadas.clear(); this.lugares.clear();
     this.perdida = 0;
     this.parpadeos.limpiar();
     this.aviso?.destroy(); this.aviso = null;
@@ -75,8 +77,10 @@ export class Personajes {
       if (pose === 'quieto' && !j.andando && !j.muerto && !j.dentro && !j.auto && !v && ropa.startsWith('tuki')) {
         ojo = this.parpadeos.ojo(j.id, true, ahora);
       } else this.parpadeos.olvidar(j.id);
+      // En vuelo, la hélice gira.
+      const vuela = pose === 'aire' && !!c.nivel.reglas?.vuelo && Math.floor(ahora / 60) % 2 > 0;
       // Con el ojo cerrado del todo es el mismo dibujo que dormido.
-      s.setTexture(`${ropa}-${ojo === 'cerrado' ? 'dormido' : ojo || pose}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
+      s.setTexture(`${ropa}-${ojo === 'cerrado' ? 'dormido' : ojo || (vuela ? 'gira' : pose)}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
       // Quien va guardado por otro se ve chiquito arriba de su cabeza.
       const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), real = mezcla(p.y, j.y);
       this.lugares.set(j.id, { x, y: real });
@@ -86,6 +90,7 @@ export class Personajes {
       const y = ll && va < 1 ? real - ll.alto * (1 - va) : real, asoma = ll && !ll.alto && va < 1 ? va : 1;
       s.setScale(k, (j.en ? k : j.h / ALTO) * asoma).setAlpha(j.activo ? 1 : 0.75)
         .setPosition(j.en ? x + 2 : x, j.en ? y - 12 : j.s > 0 ? y - 3 * j.h / ALTO : y);
+      if (j.w > ANCHO && !j.en && !v) this.aplastar(c, j, p.piso, s, x);
       if (v) traer(s, v); else if (j.en && j.id === c.yo) this.avisar(x + ANCHO / 2, y - 27, lejos);
       if (j.muerto && !this.caidas.has(j.id)) {
         this.caidas.set(j.id, { t: ahora, x: p.x + j.w / 2, y: Math.max(8, Math.min(p.y, c.nivel.mapa.length * T - 4)), dir: j.dir });
@@ -97,9 +102,26 @@ export class Personajes {
     this.caidas.forEach((q, id) => caer(c, q, color(id), cuerpo(id)));
   }
 
+  /** El grande pesa: al caer se achata un momento y levanta polvo a los costados. */
+  private aplastar({ g, ahora }: Cuadro, j: JugadorFoto, antes: boolean, s: Imagen, x: number): void {
+    if (j.piso && !antes && !this.pisadas.has(j.id)) this.pisadas.set(j.id, ahora);
+    else if (!j.piso) this.pisadas.delete(j.id);
+    const t = (ahora - (this.pisadas.get(j.id) ?? -999)) / 260;
+    if (t >= 1 || j.muerto || j.dentro) return;
+    const k = 0.22 * (1 - t), pies = j.s > 0 ? j.y + j.h : j.y;
+    const alto = s.displayHeight;
+    s.setScale(s.scaleX * (1 + k), s.scaleY * (1 - k)).setX(x - j.w * k / 2);
+    if (j.s > 0) s.setY(s.y + alto * k);
+    g.fillStyle(0xffffff, 0.8 * (1 - t));
+    for (const lado of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const m = (4 - i) * (1 - t * 0.6);
+      g.fillRect(x + j.w / 2 + lado * (j.w / 2 + 2 + i * 4 + t * 10) - m / 2, pies - j.s * (m + i * t * 4) - (j.s > 0 ? 0 : -m), m, m);
+    }
+  }
+
   /** Arriba del nombre de quien lo lleva, a quien va guardado le dice cómo soltarse. Lo ve solo él. */
   private avisar(x: number, y: number, lejos: number): void {
-    const { textures } = this.escena, texto = `${nombreTecla('entrar')}: soltarte`, clave = `aviso-${texto}`;
+    const { textures } = this.escena, texto = `${nombreTecla('bajar')}: soltarte`, clave = `aviso-${texto}`;
     if (!textures.exists(clave)) textures.addCanvas(clave, lienzoTexto(texto, '#ffd76a', '#1b1730', FINO))!.setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.aviso ??= this.escena.add.image(0, 0, clave).setOrigin(0.5, 1).setDepth(5);
     this.aviso.setTexture(clave).setScale(1.5 * LETRA / FINO * Math.min(1.6, lejos)).setPosition(x, y).setVisible(true);
@@ -162,7 +184,7 @@ function traer(s: Imagen, { x, y, k }: Punta): void {
 }
 
 /** Lo que lleva puesto por su habilidad. */
-function vestir({ f, im, ahora }: Cuadro, j: JugadorFoto, x: number, y: number): void {
+function vestir({ f, im, ahora, nivel, cuerpo }: Cuadro, j: JugadorFoto, x: number, y: number): void {
   const da = f.poderes.find((p) => p.de === j.id)?.da;
   if (!da || j.dentro || j.muerto || j.en) return;
   // Con otro tamaño, todo crece o se achica con el cuerpo.
@@ -174,7 +196,11 @@ function vestir({ f, im, ahora }: Cuadro, j: JugadorFoto, x: number, y: number):
   if (da === 'salto') poner('lleva-salto', 0, 10, 13, atras);
   else if (da === 'fuerza') for (const dx of [-3, 10]) poner('lleva-fuerza', dx, j.andando && Math.floor(ahora / 110) % 2 ? 6 : 7, 5, atras);
   else if (da === 'techo') poner('lleva-techo', 0, 12, 12, false);
-  else if (da === 'romper') poner('lleva-romper', 0, -2, 12, atras);
+  else if (da === 'romper') {
+    poner('lleva-romper', 0, -2, 12, atras);
+    // El tallo asoma por arriba del casco: sigue diciendo qué sabe hacer.
+    poner(`tallo-${talloDe(nivel.reglas)}-${cuerpo(j.id).startsWith('robot') ? 'robot' : 'tuki'}`, 0, -5, 12, atras);
+  }
   else for (const lado of [false, true]) {
     if (j.planea) poner('lleva-planear-abre', -10, 3 + (Math.floor(ahora / 150) % 2), 11, lado); else poner('lleva-planear', -4, 5, 5, lado);
   }
@@ -182,7 +208,7 @@ function vestir({ f, im, ahora }: Cuadro, j: JugadorFoto, x: number, y: number):
 
 /** ¿Hay algo del mapa entre quien vuelve y el cielo? Entonces no puede venir desde el borde de la pantalla. */
 function bajoTecho({ nivel }: Cuadro, j: JugadorFoto): boolean {
-  const pasa = (q: string) => AIRE.includes(q) || ['viento', 'gravedad'].includes(nivel.objetos[q]?.tipo);
+  const pasa = (q: string) => AIRE.includes(q) || ['viento', 'gravedad', 'cartel'].includes(nivel.objetos[q]?.tipo);
   for (let f = Math.floor(j.y / T) - 1; f >= 0; f--)
     for (const x of [j.x, j.x + j.w - 1]) if (!pasa(nivel.mapa[f]?.[Math.floor(x / T)] ?? '.')) return true;
   return false;

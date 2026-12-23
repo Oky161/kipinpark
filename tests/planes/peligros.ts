@@ -14,7 +14,7 @@ const fuegos = (canon: number, boton: number): Etapa[] => {
   // El de adelante salta el pozo recién frenado un tiro, para no dejar pasar al que sigue.
   const sigue = rayos((m, j, i) => (m.nivel.mapa[10][Math.floor((j.x + j.w + 3) / T)] !== '.' || !j.piso ? DER
     : papel(m, i) === 'primero' && m.tiros.some((t) => t.dir < 0 && t.x > j.x && t.x - j.x < 100) ? 0 : DER | pulso(m, SALTAR)));
-  const recien = (m: Mundo) => m.tick % 60 > 2 && m.tick % 60 < 12 && !m.tiros.some((t) => t.dir < 0 && t.x > boca - 20 && t.x < boca + 70);
+  const recien = (m: Mundo) => m.tick % 90 > 2 && m.tick % 90 < 18 && !m.tiros.some((t) => t.dir < 0 && t.x > boca - 20 && t.x < boca + 70);
   return [
     { bot: (m, j, i) => (j.y > 8 * T && papel(m, i) !== 'ultimo' && m.tiros.some((t) => t.dir < 0 && t.x < boca) ? 0 // los que ya venían
       : papel(m, i) === 'primero' ? pasar(m, j, boca - 13) : papel(m, i) === 'ultimo' ? (j.y > 8 * T && (!m.botones[0].activo || m.tiros.some((t) => t.dir > 0 && t.x < j.x)) ? cubre(j) : pasar(m, j, boca - 27)) : pasar(m, j, boca - 41 - (m.jugadores.length - 3 - i) * 13)),
@@ -38,7 +38,7 @@ const fuegos = (canon: number, boton: number): Etapa[] => {
       const previo = m.jugadores.find((_, k) => puesto(m, k) === p - 1)!, lejos = previo.x - j.x > 14;
       if (p < n - 1) return lejos || !j.piso ? sigue(m, j, i) : 0;
       // Camina entre tiro y tiro.
-      const cerca = m.tiros.some((t) => t.dir > 0 && t.x < j.x && j.x - t.x < 30) || j.x < boca + 40 && m.tick % 60 > 45;
+      const cerca = m.tiros.some((t) => t.dir > 0 && t.x < j.x && j.x - t.x < 30) || j.x < boca + 40 && m.tick % 90 > 68;
       return j.piso && cerca ? cubre(j) : lejos || !j.piso ? sigue(m, j, i) : cubre(j);
     }, hasta: (m) => m.botones[boton].activo }];
 };
@@ -110,7 +110,7 @@ const planes: Planes = {
   '08-detras-del-escudo': [
     { bot: () => DER, hasta: (m) => m.bloques[0].x === 40 * T },
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? llegar(m, j, 67 * T + 2) : j.x < 45 * T + i * 13 ? ir(m, j, 1) : 0),
-      hasta: (m) => m.botones[1].activo }, fin],
+      hasta: (m) => m.botones[1].activo && !m.tiros.length }, fin],
   '24-rayos': [{ bot: rayos((m, j, i) => (i ? (j.x < 42 * T + i * 13 ? ir(m, j, 1) : 0) : llegar(m, j, 33 * T + 6))),
     hasta: (m) => m.jugadores.slice(1).every((j) => j.x > 42 * T) },
     { bot: rayos((m, j, i) => (i ? (i === 1 ? hacia(j, 42 * T + 6) : 0) : m.jugadores[1].x < 43 * T ? DER : 0)), hasta: (m) => m.jugadores[0].x > 39 * T },

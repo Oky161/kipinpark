@@ -1,7 +1,7 @@
 {
   "nombre": "El aire es gratis",
   "pista": "Cada aleteo gasta la barra de todos; el viento, no. Los que suben les abren el aire a los de abajo.",
-  "reglas": {"vuelo":true,"gravedad":0.7,"energia":30,"reaparecer":true},
+  "reglas": {"vuelo":true,"gravedad":0.7,"energia":45,"reaparecer":true},
   "mapa": [
     "...............................########.......................................................................",
     "...............................########.......................................................................",

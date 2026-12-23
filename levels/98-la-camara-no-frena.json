@@ -1,7 +1,7 @@
 {
   "nombre": "La cámara no frena",
   "pista": "En rojo no se puede caminar, pero la cámara empuja igual. Crucen el pozo y dejen lugar a los demás.",
-  "reglas": {"semaforo":{"verde":4,"rojo":3},"camara":{"avance":2.2}},
+  "reglas": {"semaforo":{"verde":6,"rojo":3},"camara":{"avance":1.3}},
   "mapa": [
     "............................................................................................................",
     "............................................................................................................",

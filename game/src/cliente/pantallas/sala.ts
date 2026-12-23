@@ -1,6 +1,6 @@
 // La sala: código para compartir, colores, quiénes están y, para los invitados, el nivel que marcó el host.
 import { pintarMiniatura } from '../dibujo/piezas/miniatura';
-import { colorTexto, lienzoTuki } from '../dibujo/sprites';
+import { colorNombre, colorTexto, lienzoTuki } from '../dibujo/sprites';
 import { agregarBot, laSala, losNiveles, pedirColor, sacar, soyHost } from '../partida';
 import { MAX, Persona, Sala } from '../../red/sala';
 import { $ } from './comun';
@@ -35,12 +35,13 @@ function cuentaMuertes(n: number): HTMLSpanElement {
   s.append(lienzoCalavera(), String(n));
   return s;
 }
-/** En la pausa: cuántas veces murió cada uno desde que entró a la sala. */
+/** Durante el nivel, debajo del título: las muertes de cada uno en este nivel y, entre paréntesis, desde que entró a la sala. */
 export function pintarMuertes(sala: Sala): void {
-  $('muertes').replaceChildren(...sala.gente.map((g) => {
+  $('muertes').replaceChildren(lienzoCalavera(), ...sala.gente.map((g) => {
     const li = document.createElement('li');
-    li.setAttribute('aria-label', `${g.bot ? `Bot ${NOMBRES_COLOR[g.color]}` : g.nombre}: ${cuantasMuertes(g.muertes)}`);
-    li.append(lienzoTuki(g.color, !!g.bot), cuentaMuertes(g.muertes));
+    li.setAttribute('aria-label', `${g.bot ? `Bot ${NOMBRES_COLOR[g.color]}` : g.nombre}: ${cuantasMuertes(g.aca)} en este nivel, ${g.muertes} en la sala`);
+    li.style.color = colorNombre(g.color);
+    li.textContent = `${g.aca} (${g.muertes})`;
     return li;
   }));
 }

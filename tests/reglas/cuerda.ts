@@ -8,11 +8,11 @@ import { correr, prueba } from '../marco';
 const acantilado = ['....................LG', '......P...............', '#########.............', ...Array(8).fill('#########.............')];
 prueba('la cuerda sostiene al que cae y se lo sube caminando hacia el otro lado', () => {
   const m = new Mundo(mini(acantilado, {}, { cuerda: 3 }), [1, 2]);
-  correr(m, 120, (_m, _j, i) => (i ? DER : 0));
+  correr(m, 180, (_m, _j, i) => (i ? DER : 0));
   const [a, b] = m.jugadores;
   assert(b.cuelga && a.piso && m.fase === 'jugando');
   assert(Math.hypot(a.x - b.x, a.y - b.y) <= 3 * T + 1);
-  correr(m, 200, (_m, _j, i) => (i ? 0 : IZQ));
+  correr(m, 300, (_m, _j, i) => (i ? 0 : IZQ));
   assert(b.piso && b.y === a.y && b.x < 9 * T, `quedó en ${b.x},${b.y}`);
 });
 prueba('atado, saltar contra una pared no sirve para treparla ni para caminar en el aire', () => {

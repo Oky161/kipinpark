@@ -1,7 +1,6 @@
 // El vehículo: subirse, manejarlo entre todos y bajar.
 import { ANCHO, BUFFER, CAIDA_MAX, CARRO, COYOTE, CUESTA, GRAVEDAD, REAPARECE, RELOJ_SUMA, SALTO, T } from '../constantes';
 import { entra, toca } from '../geometria';
-import { parte } from '../nivel';
 import { DER, IZQ, SALTAR } from '../teclas';
 import { apoya, falda, ocupado, paredEn } from './choques';
 import { alcanzaFarol } from './farol';
@@ -37,9 +36,9 @@ export function manejar(w: Mundo): void {
 
 /** Avanzar, frenar y saltar: 0 nadie aprieta, 1 no alcanzan, 2 funciona. */
 function partes(w: Mundo): number[] {
-  const n = w.jugadores.length, todos = w.jugadores.every((j) => j.auto > 0);
+  const todos = w.jugadores.every((j) => j.auto > 0);
   return [DER, IZQ, SALTAR].map((tecla) => {
-    const suyos = w.jugadores.filter((_, i) => parte(i, n) & tecla), aprietan = suyos.filter((j) => j.auto > 0 && w.teclas(j) & tecla).length;
+    const suyos = w.jugadores.filter((j) => w.reparto.get(j.id)! & tecla), aprietan = suyos.filter((j) => j.auto > 0 && w.teclas(j) & tecla).length;
     return !aprietan ? 0 : todos && aprietan * 2 >= suyos.length ? 2 : 1;
   });
 }
@@ -54,7 +53,7 @@ function acelerar(w: Mundo, v: Vehiculo, avanza: boolean, frena: boolean): void 
   else v.vx = Math.sign(v.vx) * Math.max(0, Math.abs(v.vx) - (v.vx < 0 ? CARRO.freno : CARRO.roce));
   const cuesta = v.vx > 0 && falda(w, v) ? rampaEn(w, v, 0, 1) : undefined;
   if (cuesta && cuesta.sube > 0 && v.vx > CUESTA.vel) v.vx = Math.max(CUESTA.vel, v.vx - CUESTA.pierde);
-  if (cuesta && cuesta.sube < 0 && !frena) v.vx = Math.min(CARRO.vel + 1, v.vx + CUESTA.gana);
+  if (cuesta && cuesta.sube < 0 && !frena) v.vx = Math.min(CARRO.vel + 0.67, v.vx + CUESTA.gana);
   if (v.vx && !libreCarro(w, v, Math.sign(v.vx), 0) && !subeCarro(w, v, Math.sign(v.vx))) v.vx = 0;
 }
 

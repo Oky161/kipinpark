@@ -1,6 +1,6 @@
 # Roadmap
 
-Al 2026-12-23, con la 1.11.6 publicada. Las decisiones están en `docs/decisiones.md`, el detalle de cada mecánica en `docs/mecanicas.md` y el registro del último contenido en `docs/mega-pack.md`.
+Al 2026-12-23, con la 1.12.0 publicada. Las decisiones están en `docs/decisiones.md`, el detalle de cada mecánica en `docs/mecanicas.md` y el registro del último contenido en `docs/mega-pack.md`.
 
 ## Dónde estamos
 
@@ -11,7 +11,7 @@ Al 2026-12-23, con la 1.11.6 publicada. Las decisiones están en `docs/decisione
 | Premios | 40 logros y medallas de bronce, plata y oro por tiempo, guardados en cada navegador |
 | Jugadores | 2 a 8, online, directo entre navegadores y sin servidor propio. En 42 niveles se puede completar con bots, o jugar solo |
 | Mecánicas | todas las del catálogo; no queda ninguna pendiente |
-| Pruebas | 1.721, todas bien, en menos de un minuto. Los bots completan la campaña con 2, 3, 5 y 8 |
+| Pruebas | 1.736, todas bien, en menos de un minuto. Los bots completan la campaña con 2, 3, 5 y 8 |
 | Publicación | automática con cada push a `main`, si pasan las pruebas |
 
 **En una frase:** el juego está completo en mecánicas y sólido por dentro. Lo que falta saber es si es divertido y si la dificultad está bien, y eso solo se aprende jugando con gente.
@@ -49,6 +49,7 @@ Al 2026-12-23, con la 1.11.6 publicada. Las decisiones están en `docs/decisione
 | 1.11.3 | 22/12 | Bots en 13 niveles más: arrancan solos y toman el papel que falta |
 | 1.11.5 | 23/12 | Bots en 17 niveles más, 36 en total |
 | 1.11.6 | 23/12 | Bots en 6 niveles más, 42 en total |
+| 1.12.0 | 23/12 | Salto y velocidad nuevos con todos los mapas adaptados, Saltar e Interactuar en una tecla, teclas sorteadas, muertes a la vista, tallos que muestran la habilidad y medallas más exigentes |
 
 ### El plan de refactorización, niveles y logros: cumplido
 
