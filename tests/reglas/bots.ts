@@ -77,13 +77,13 @@ prueba('quien entra ve cuáles son bots', () => {
 });
 
 // ---------- Qué se puede jugar ----------
-prueba('con bots se abre el próximo que sepan jugar y al sacarlos se cierra', () => {
+prueba('con bots se abren todos los que saben jugar y al sacarlos se cierran', () => {
   const lista = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, mundo: '1' })).concat([{ id: 'x', mundo: 'Duelos', modo: 'duelo' } as any]);
   const saben = (id: string) => 'bdx'.includes(id);
   const abre = (con: boolean, ...g: string[]) => lista.filter((_, i) => abierto(lista, i, new Set(g), con ? saben : undefined)).map((n) => n.id).join('');
-  assert.strictEqual(abre(true), 'b', 'el primero no lo saben: se abre el segundo, y el cuarto espera');
+  assert.strictEqual(abre(true), 'bd', 'sin ganar nada ya están los dos, y el duelo no');
   assert.strictEqual(abre(false), 'ax', 'sin bots, como siempre');
-  // Ganar "b" abre "d" con bots, que está detrás de otro que no saben. Sin bots, lo ganado y el que le sigue.
+  // Ganar no cambia nada con bots. Sin bots, lo ganado y el que le sigue.
   assert.strictEqual(abre(true, 'b'), 'bd');
   assert.strictEqual(abre(false, 'b'), 'abcx');
   assert.strictEqual(siguiente(lista, new Set(['b']), 1, saben), 3);

@@ -34,8 +34,8 @@ type Pieza =
   /** `cuantos`: las que hay, de izquierda a derecha y de abajo hacia arriba; si no se pone, todas. */
   | { tipo: 'grieta'; cuantos?: Cantidad }
   | { tipo: 'vehiculo' }
-  /** Un cartel clavado: qué hace una tecla. Solo dibujo, no toca nada. */
-  | { tipo: 'cartel'; tecla: 'accion' | 'saltar' | 'bajar'; texto: string }
+  /** Un dibujo clavado en el fondo: qué hace una tecla. `mover` muestra izquierda y derecha. Solo dibujo, no toca nada. */
+  | { tipo: 'cartel'; tecla: 'mover' | 'accion' | 'saltar' | 'bajar'; texto?: string }
   /** Vale por un símbolo del mapa (`(`, `)`, `%`...): para que también esos puedan aparecer solo en algunas fases. */
   | { tipo: 'simbolo'; es: string; cuantos?: Cantidad };
 

@@ -36,13 +36,9 @@ export function hechos(niveles: Puesto[], juegan?: Juegan): Set<string> {
   niveles.forEach((n, i) => { if (p.has(n.id) && (juegan || normal(niveles, i, g))) g.add(n.id); });
   return g;
 }
-/** Con bots, los que no saben jugar se cierran y no traban a los que siguen. Es solo mientras estén: nada de esto se guarda. */
+/** Con bots se abren todos los que saben jugar, sin orden, y se cierran los demás. Es solo mientras estén: nada de esto se guarda. */
 export function abierto(niveles: Puesto[], i: number, g: Set<string>, juegan?: Juegan): boolean {
-  if (!juegan) return normal(niveles, i, g);
-  if (niveles[i].modo || !juegan(niveles[i].id)) return false;
-  let k = i;
-  while (!normal(niveles, k, g) && !juegan(niveles[k - 1].id)) k--;
-  return normal(niveles, k, g);
+  return juegan ? !niveles[i].modo && juegan(niveles[i].id) : normal(niveles, i, g);
 }
 /** El primero abierto sin ganar; si están todos, el primero. Con `desde`, se busca primero de ahí en adelante. */
 export function siguiente(niveles: Puesto[], g: Set<string>, desde = 0, juegan?: Juegan): number {

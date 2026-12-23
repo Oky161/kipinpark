@@ -11,7 +11,7 @@ const ALTO = 24, TINTA = '#1b1730';
 interface Cartel { x: number; y: number; tecla: string; texto: string }
 export const cartelesDe = (n: Nivel): Cartel[] => n.mapa.flatMap((fila, f) => [...fila].flatMap((c, k) => {
   const o = n.objetos[c];
-  return o?.tipo === 'cartel' ? [{ x: k * T, y: (f + 1) * T, tecla: o.tecla, texto: o.texto }] : [];
+  return o?.tipo === 'cartel' ? [{ x: k * T, y: (f + 1) * T, tecla: o.tecla, texto: o.texto ?? '' }] : [];
 }));
 
 export function carteles({ im, nivel }: Cuadro, cuales: Cartel[]): void {

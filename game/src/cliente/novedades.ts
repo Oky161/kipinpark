@@ -5,6 +5,9 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.12.1', cambios: [
+    ['cambio', 'Con al menos un bot en la sala se abren todos los niveles que saben jugar, sin ir en orden. Sin bots, se abren de a uno como siempre.'],
+  ] },
   { v: '1.12.0', cambios: [
     ['cambio', 'Salto y velocidad nuevos: se camina más tranquilo y el salto es más bajo. Todos los niveles se adaptaron.'],
     ['cambio', 'Saltar e Interactuar ahora son la misma tecla: frente al portal, saltás y entrás. Soltar una habilidad, soltarte de quien te lleva y bajar del vehículo pasan a Bajar, la S.'],

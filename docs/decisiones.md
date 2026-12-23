@@ -115,6 +115,7 @@ Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde co
 | Cómo juegan los bots | Son un complemento: siguen el ritmo de quienes juegan y no resuelven por ellos. No se adelantan ni dan pistas, aunque las personas se traben |
 | Dificultad de los bots | Un solo tipo |
 | Ganar con bots | Desbloquea niveles y da la medalla "Práctica", menor que la de bronce: alcanza con un bot en la sala y no importa el tiempo. Una de bronce o mejor la reemplaza. No suma para los logros de medallas |
+| Desbloqueo con bots | Con al menos un bot en la sala se abren todos los niveles que los bots saben jugar, sin seguir el orden. Sin bots, el orden de siempre. Decidido el 2026-12-23, para la 1.12.0 |
 | Logros con bots | Desactivados: con un bot en la sala no avanza ninguno |
 | Si alguien se desconecta | Por ahora no lo reemplaza un bot |
 | Niveles sin bots | Hacer todo lo posible para que todos los tengan. Si en alguno no se puede, se bloquea y la pantalla deja claro que ese no se juega con bots |
@@ -178,6 +179,22 @@ Tomadas el 2026-12-23, después de probar la 1.11.5. Donde contradicen a una de 
 | Una sola IA para los bots | Un cerebro común que lea el mapa, después de estos cambios y antes de sumar más niveles con bots |
 
 Detalles resueltos al implementarlas, a revisar jugando: la cámara que avanza sola no deja atrás un botón que todavía hace falta; el ascensor baja al doble de lento de lo que sube, para que salgan todos; con más de cuatro grupos cada turno se acorta hasta el 60 %; "Botón de caja" tiene una pared colgante, porque quien se caía del ascensor trabado no podía volver; y los relojes suman 15 segundos en vez de 10.
+
+Tomadas el 2026-12-23, después de probar la 1.12.0. Donde contradicen a una de arriba, valen estas.
+
+| Tema | Decisión |
+|---|---|
+| Cajas | La madera queda limpia. Encima flota una carita de tuki por cada uno que hace falta, gris, y se pinta del color de quien empuja |
+| Cámara | Mantiene el tamaño y frena en el borde a quien se adelanta: el grupo va junto. Se sigue alejando solo donde el nivel separa al equipo a propósito |
+| Escaleras | Las plataformas y paredes que piden escalera crecen con la cantidad de jugadores, bots incluidos: n - 1 hacen de escalera y el último sube |
+| Barra de arriba | Solo Pausa, con fps y ping. Reiniciar, Sala y Menú pasan a la pausa; Reiniciar lo ve solo el host |
+| Muertes durante el nivel | En vertical: la calavera arriba y, debajo, una fila por jugador con su personaje y sus números |
+| Qué hace cada tecla | No se escribe en la pausa: se dibuja en el fondo de los niveles que la enseñan |
+| Versión | Se ve siempre, abajo a la derecha: inicio, sala y juego |
+| Cintas | Varias velocidades con el mismo sprite. Saltar desde una conserva su envión: a favor se llega más lejos y en contra, menos |
+| Cañones | La velocidad del tiro es de cada nivel: lenta en los primeros, rápida en los últimos. Con más jugadores baja un poco |
+| Pausa | Frena todo, también las animaciones |
+| Bots | No esperan a que la persona termine un tramo de plataformas para hacerlo ellos |
 
 ## Pedidos después de jugar con amigos
 
@@ -291,7 +308,7 @@ Detalles resueltos al implementarlas, a revisar jugando: la cámara que avanza s
 - Si en un duelo empatan todos, no cuenta como ganado para los logros. Lo caminado en un intento perdido sí suma. El aviso de un logro no lleva sonido.
 - El ojo del bot es un visor oscuro, de esquinas redondeadas, con una luz que mira para adelante; al caer se le ve una cruz y dormido, una raya. La bolita de la antena lleva el color puro.
 - Si una persona elige el color de un bot, se lo queda y el bot toma otro. Con la sala llena, se los cambian.
-- Los niveles salteados por los bots no quedan ganados ni abiertos: al sacar al último bot se cierran. Lo ganado con bots tampoco queda abierto ni abre el que sigue si faltan los de antes: vale recién cuando se llega a ese nivel sin saltear ninguno. La tuerca se ve igual. El selector vuelve al que estaba marcado, si todavía se puede.
+- Lo que se abre por tener bots es solo mientras estén: al sacar al último se cierra. Lo ganado con bots tampoco queda abierto ni abre el que sigue si faltan los de antes: vale recién cuando se llega a ese nivel sin saltear ninguno. La tuerca se ve igual. El selector vuelve al que estaba marcado, si todavía se puede.
 - Al ganar con bots se pasa al próximo que saben jugar; si no hay más, a la sala.
 - Un bot deja su papel cuando la persona lleva un tercio de segundo haciéndolo, para no cambiar por un roce.
 - Con un personaje para todos, el bot avanza solo hasta el primer obstáculo, y nada más si le tocó la tecla de avanzar.
