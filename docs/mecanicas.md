@@ -6,8 +6,8 @@ Ideas del género; no es un inventario verificado de ningún juego. El objetivo 
 
 Izquierda (A), derecha (D), saltar (Espacio), Interactuar (W) y Acción (E). Se cambian en Configuración.
 
-- **Interactuar:** entrar y salir del portal, soltar la habilidad, bajar del vehículo y bajar rápido en `encastre`.
-- **Acción:** atraer y lanzar (`mano`) y dar vuelta la gravedad (`girar`). Con las dos reglas: si lleva a alguien, lo lanza; si hay alguien enfrente al alcance, lo atrae; si no, gira. Si lleva a alguien y no hay lugar para lanzarlo, no pasa nada.
+- **Interactuar:** entrar y salir del portal, soltar la habilidad, soltarse de quien lo lleva, bajar del vehículo y bajar rápido en `encastre`.
+- **Acción:** atraer y lanzar (`mano`) y dar vuelta la gravedad (`girar`). Con las dos reglas: si lleva a alguien, lo lanza; si hay alguien enfrente al alcance, lo atrae; si no, gira (con `mano` sola, el brote sale igual y erra). Si lleva a alguien y no hay lugar para lanzarlo, no pasa nada.
 
 ## Implementadas (v0.1)
 
@@ -32,7 +32,7 @@ Izquierda (A), derecha (D), saltar (Espacio), Interactuar (W) y Acción (E). Se 
 | Puente | letra + `puente` | `canal`; existe mientras el botón está activo, no aparece encima de nadie |
 | Plataforma móvil | letra + `plataforma` | `dx` o `dy` en casillas. Con `canal` va si está activo y vuelve si no; sin `canal` va y viene sola |
 | Cañón | letra + `canon` | `dir`, `cada` (segundos), `canal` opcional que lo apaga. Los tiros mueren contra bloques y paredes |
-| Cinta | `>` y `<` | es suelo; lleva jugadores y bloques a la mitad de la velocidad de caminar |
+| Cinta | `>` y `<` | es suelo; lleva jugadores, bloques y bichos a la mitad de la velocidad de caminar; el bicho que va en contra se da vuelta |
 | Bicho | `%` | patrulla entre paredes y bordes; se elimina pisándolo o con un bloque, de costado hace perder |
 | Semillas | `*` | son del equipo; el portal no abre hasta juntarlas todas |
 
@@ -68,7 +68,7 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 
 | Regla | Valor | Efecto |
 |---|---|---|
-| `mano` | casillas | con Acción se atrae y guarda a quien está enfrente; otra vez, lo lanza en línea recta. El guardado puede salir saltando y conserva su habilidad. Se combina con habilidades y con `girar` |
+| `mano` | casillas | con Acción sale un brote que se estira hasta esa distancia y vuelve con el primer compañero que toca; lo frenan las paredes y puede errar. Otra vez, lo lanza con una curva chica. El guardado se suelta con Interactuar y conserva su habilidad. Se combina con habilidades y con `girar` |
 | `energia` | segundos por jugador | barra de todo el equipo que se gasta al caminar y saltar; las cintas no gastan |
 | `turnos` | `de` (cantidad) y `segundos` | se mueve un grupo por vez; los demás duermen |
 | `escondido` | `true` | la lámpara aparece al juntar todas las semillas |
@@ -182,9 +182,9 @@ Objeto `jefe`, uno por nivel y solo en campaña. Se combina con las reglas `pelo
 
 | De cada fase | Valor |
 |---|---|
-| `golpes` | cuántos aguanta, de 1 a 5 |
+| `golpes` | cuántos aguanta, de 1 a 5. Se ven en la barra de arriba, con un tramo por fase |
 | `debil` | `pisar`: caerle en la panza cuando quedó tirado. `pelota`: un pelotazo en los ojos o, si tiene boca, adentro mientras aspira. `caras`: caerle por arriba y por abajo con menos de 1 s entre el primero y el último; pide la regla `girar: "propia"`. `caja`: que se trague una caja mientras aspira. `grieta`: romperle todos los dientes, que son bloques agrietados |
-| `pide` | cantidad de jugadores distintos: que lo pisen en el mismo mareo, que le caigan entre las dos caras (al menos uno por lado) o que toquen la pelota antes de que sirva. No va con `caja` ni con `grieta`. Se ve el número sobre el jefe o sobre la pelota |
+| `pide` | cantidad de jugadores distintos: que lo pisen en el mismo mareo, que le caigan entre las dos caras (al menos uno por lado) o que toquen la pelota antes de que sirva. No va con `caja` ni con `grieta`. Se ve el número, con un tuki al lado, sobre el jefe o sobre la pelota |
 | `ritmo` | segundos entre un ataque y otro |
 | `patron` | lista de ataques, que se repite. Con `caras` puede ir vacía: se queda quieto |
 | `boca` | `alto` (casillas del piso a su borde de abajo) y `mide`. Mientras aspira está abierta y mata a quien la toca |
@@ -203,7 +203,7 @@ El `canal` de `flota`, `aspira` y `lengua` está activo mientras dura el ataque.
 
 La caja que toca la boca cerrada, o que queda contra la pared de enfrente, vuelve a su lugar. Los dientes salen todos de nuevo después de cada golpe, cuando no hay nadie en su lugar; los tiros pasan entre ellos.
 
-Entre fases hay 2 segundos sin peligro: las piezas vuelven a su lugar y todos caen en el inicio. La cuenta de pasos no se corta al volver a una fase.
+Entre fases hay 2 segundos sin peligro: las piezas vuelven a su lugar y cada jugador sigue donde estaba. Si ahí no puede quedar, pasa al hueco más cercano, hasta 8 casillas; si no hay, cae en el inicio. La cuenta de pasos no se corta al volver a una fase.
 
 Lo que cambia con las fases, solo en niveles con jefe:
 - `fases` en cualquier otro objeto: en cuáles existe, contando desde 1.

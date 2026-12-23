@@ -15,12 +15,14 @@ const cuarto = (reglas: Nivel['reglas'], xs: number[], objetos: Nivel['objetos']
 };
 /** Solo el jugador `quien` aprieta `que`, un paso. */
 const toca = (m: Mundo, que: number, quien = 0, despues = 0) => { correr(m, 1, (_m, _j, i) => (i === quien ? que : 0)); correr(m, 1 + despues, nada); };
+/** Saca el brote y espera a que vuelva con quien haya agarrado. */
+const agarra = (m: Mundo, quien = 0) => toca(m, ACCION, quien, 30);
 const lados = (m: Mundo) => m.jugadores.map((j) => j.s);
 
 prueba('atraer, lanzar y girar son de Acción: Interactuar ya no los hace, y sin esas reglas Acción no hace nada', () => {
   const mano = cuarto({ mano: 5 }, [3, 6]), [, b] = mano.jugadores;
   toca(mano, ENTRAR); assert.strictEqual(b.en, 0);
-  toca(mano, ACCION); assert.strictEqual(b.en, 1);
+  agarra(mano); assert.strictEqual(b.en, 1);
   toca(mano, ENTRAR); assert.strictEqual(b.en, 1);
   toca(mano, ACCION); assert(!b.en && b.tiro > 0);
   const gira = cuarto({ girar: 'propia' }, [3, 6]);
@@ -44,8 +46,8 @@ prueba('mano con habilidades: se atrae y se lanza a quien lleva una, y no la pie
   // Atrapado en pleno planeo, no sigue planeando guardado.
   Object.assign(b, { y: b.y - 10, vy: 1, coyote: 0 });
   correr(m, 1, (_m, _j, i) => (i ? SALTAR : 0)); assert(b.planea);
-  correr(m, 1, (_m, _j, i) => (i ? SALTAR : ACCION)); assert(b.en === a.id && !b.planea);
-  correr(m, 1, nada); toca(m, ACCION);
+  correr(m, 1, (_m, _j, i) => (i ? SALTAR : ACCION)); correr(m, 4, (_m, _j, i) => (i ? SALTAR : 0)); assert(b.en === a.id && !b.planea);
+  correr(m, 10, nada); toca(m, ACCION);
   assert(!b.en && !b.planea && m.poder(b) === 'planear');
   correr(m, 60, nada);
   assert(b.x > 5 * T && m.poderes[0].x === b.x, 'la habilidad va con él');
@@ -67,7 +69,7 @@ prueba('girar con habilidades: se gira con una puesta y se suelta con Interactua
 prueba('mano con girar: lanza si lleva a alguien, atrae si hay alguien al alcance y, si no, gira', () => {
   for (const girar of ['propia', 'todos'] as const) {
     const m = cuarto({ mano: 4, girar }, [3, 6, 12]), [, b] = m.jugadores;
-    toca(m, ACCION); assert(b.en === 1 && lados(m).every((s) => s > 0), 'atrae');
+    agarra(m); assert(b.en === 1 && lados(m).every((s) => s > 0), 'atrae');
     toca(m, ACCION); assert(!b.en && b.tiro > 0 && lados(m).every((s) => s > 0), 'lanza');
     correr(m, 60, nada);
     assert(b.x > 6 * T);
@@ -79,7 +81,7 @@ prueba('mano con girar: lanza si lleva a alguien, atrae si hay alguien al alcanc
   const pared = cuarto({ mano: 4, girar: 'propia' }, [3, 6], {}, 'P....#..............LG..'); toca(pared, ACCION, 0, 40);
   assert(!pared.jugadores[1].en && pared.jugadores[0].s < 0);
   // Contra una pared no lo puede lanzar, y tampoco gira.
-  const tope = cuarto({ mano: 4, girar: 'propia' }, [3, 4], {}, 'P....#..............LG..'); toca(tope, ACCION);
+  const tope = cuarto({ mano: 4, girar: 'propia' }, [3, 4], {}, 'P....#..............LG..'); agarra(tope);
   assert.strictEqual(tope.jugadores[1].en, 1);
   correr(tope, 30, (_m, _j, i) => (i ? 0 : DER)); toca(tope, ACCION, 0, 40);
   assert(tope.jugadores[1].en === 1 && tope.jugadores[0].s > 0);
@@ -87,7 +89,7 @@ prueba('mano con girar: lanza si lleva a alguien, atrae si hay alguien al alcanc
 prueba('mano con girar por el techo: se atrae y se lanza igual, y cada uno sigue cayendo para su lado', () => {
   const m = cuarto({ mano: 4, girar: 'todos' }, [3, 6]), [a, b] = m.jugadores;
   toca(m, ACCION, 1, 50); assert.deepStrictEqual(lados(m), [-1, -1]);
-  toca(m, ACCION); assert.strictEqual(b.en, a.id);
+  agarra(m); assert.strictEqual(b.en, a.id);
   toca(m, ACCION); correr(m, 60, nada);
   assert(!b.en && b.s < 0 && b.y === T && b.x > 6 * T, `${b.s} ${b.y} ${b.x}`);
 });
@@ -102,7 +104,7 @@ const enElPaso = (m: Mundo, cuando: number, que = ACCION) => {
 prueba('en rojo, Acción hace perder solo si mueve a alguien', () => {
   assert.strictEqual(enElPaso(cuarto({ ...LUZ, girar: 'propia' }, [3, 8]), 200), 'derrota', 'girar');
   assert.strictEqual(enElPaso(cuarto({ ...LUZ, mano: 4 }, [3, 6]), 200), 'derrota', 'atraer');
-  const lleva = cuarto({ ...LUZ, mano: 4 }, [3, 6]); toca(lleva, ACCION);
+  const lleva = cuarto({ ...LUZ, mano: 4 }, [3, 6]); agarra(lleva);
   assert.strictEqual(lleva.jugadores[1].en, 1);
   assert.strictEqual(enElPaso(lleva, 200), 'derrota', 'lanzar');
   assert(lleva.jugadores[0].muerto && !lleva.jugadores[1].muerto, 'cae quien apretó');
@@ -120,7 +122,7 @@ prueba('en rojo, Acción tiene la misma tolerancia que caminar, y quien ya vení
   assert.strictEqual(ultimo(ACCION), ultimo(DER));
   assert(ultimo(ACCION) > 122);
   const m = cuarto({ ...LUZ, mano: 8 }, [3, 5]), [, b] = m.jugadores;
-  toca(m, ACCION);
+  agarra(m);
   while (m.tick < 118) correr(m, 1, nada);
   toca(m, ACCION);
   assert(b.tiro > 0 && m.fase === 'jugando');

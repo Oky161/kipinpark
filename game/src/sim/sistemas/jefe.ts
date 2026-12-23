@@ -7,7 +7,6 @@ import { emboca, mordida, perdioDiente, traga } from './boca';
 import { carasJuntas, carasPisadas, faltanCaras, pisarCara } from './caras';
 import { abierta, ataqueDe, bocaDe, cuerpo, faseDe, tirado } from './cuerpo';
 import { devolver } from './pelotas';
-import { alCielo } from './reaparecer';
 import type { Mundo } from '../mundo';
 import type { Caja, Foto, Jefe, Jugador, ObjetoJefe, Pelota, Viaje } from '../tipos';
 
@@ -15,7 +14,7 @@ import type { Caja, Foto, Jefe, Jugador, ObjetoJefe, Pelota, Viaje } from '../ti
 export function nacer(o: ObjetoJefe, z: Caja, fase: number, n: number): Jefe {
   const f = o.fases[fase - 1], alto = (f.ojos?.mide ?? 0) * T, { muerte } = o;
   return { ...z, datos: o, fase, golpes: f.golpes, pide: escalar(f.pide ?? 1, n), estado: 'normal', t: pasos(f.ritmo), dura: pasos(f.ritmo), turno: 0,
-    dir: o.mira === 'der' ? 1 : -1, base: z.y + z.h, desde: z.x, viaje: null, pausa: 0, vencido: false, pisaron: new Set(), suelto: 0,
+    dir: o.mira === 'der' ? 1 : -1, base: z.y + z.h, desde: z.x, viaje: null, vuelve: null, pausa: 0, vencido: false, pisaron: new Set(), suelto: 0,
     ojos: (f.ojos?.altos ?? []).map((a) => ({ alto: a, y: Math.round(z.y + z.h - a * T - alto / 2), h: alto, queda: 0 })), pelotas: new Map(), cajas: new Map(),
     vidas: typeof muerte === 'object' ? muerte.vidas + escalar(muerte.mas ?? 0, n) : -1, cero: z.x, rumbo: 1, resto: 0, caras: new Map(), dientes: [], enteros: 0 };
 }
@@ -26,7 +25,11 @@ export function moverJefe(w: Mundo): void {
   if (!j) return;
   if (j.vencido) { j.t = Math.max(0, j.t - 1); return; }
   if (!j.cajas.size) for (const b of w.bloques) j.cajas.set(b, { x: b.x, y: b.y });
-  if (j.pausa) { if (--j.pausa === JEFE.descanso / 2) w.pasarFase(j.fase + 1); return; }
+  if (j.pausa) {
+    if (--j.pausa === JEFE.descanso / 2) { w.pasarFase(j.fase + 1); return; }
+    if (j.vuelve && ++j.vuelve.t >= JEFE.salto) j.vuelve = null;
+    return;
+  }
   // Recién caídos se quedan quietos y no lastiman por un momento.
   for (const b of w.bichos) {
     if (!b.vuelo) continue;
@@ -92,11 +95,15 @@ function saltar(w: Mundo, j: Jefe, siempre = false): boolean {
   return true;
 }
 
-/** Un paso de un salto en arco. Devuelve si llegó. */
+/** Por dónde va un salto en arco. */
+const arco = (v: Viaje, total: number): { x: number; y: number } => {
+  const k = v.t / total;
+  return { x: Math.round(v.x0 + (v.x1 - v.x0) * k), y: Math.round(v.y0 + (v.y1 - v.y0) * k - 4 * k * (1 - k) * 5 * T) };
+};
+/** Un paso del salto. Devuelve si llegó. */
 function volar(c: Caja, v: Viaje, total: number): boolean {
-  const k = ++v.t / total;
-  c.x = Math.round(v.x0 + (v.x1 - v.x0) * k);
-  c.y = Math.round(v.y0 + (v.y1 - v.y0) * k - 4 * k * (1 - k) * 5 * T);
+  v.t++;
+  Object.assign(c, arco(v, total));
   return v.t >= total;
 }
 
@@ -191,16 +198,9 @@ export function hiere(j: Jefe, p: Caja): boolean {
   return Math.hypot(Math.max(p.x - x, 0, x - p.x - p.w), Math.max(p.y - y, 0, y - p.y - p.h)) < r;
 }
 
-// ---------- Fases ----------
-
-/** Con el mundo ya armado en la fase nueva: descansa y todos caen en el inicio. `antes`: cómo venían los jugadores. */
-export function empezarFase(w: Mundo, antes: Jugador[], vidas: number): void {
-  Object.assign(w.jefe!, { pausa: JEFE.descanso / 2, vidas });
-  w.jugadores.forEach((j, i) => { j.previo = antes[i].previo; j.piso = false; alCielo(w, j); });
-}
-
 export function fotoJefe(w: Mundo, j: Jefe): NonNullable<Foto['jefe']> {
-  const { x, y, w: ancho, h, dir, fase, golpes, estado, vencido, vidas } = j, { debil, boca } = faseDe(j);
+  const { w: ancho, h, dir, fase, golpes, estado, vencido, vidas } = j, { debil, boca } = faseDe(j);
+  const { x, y } = j.vuelve ? arco(j.vuelve, JEFE.salto) : j;
   // Las caras se muestran como ojos: cerrado, el que ya recibió.
   const ojos = debil === 'caras' ? carasPisadas(w, j).map((cerrado, i) => ({ y: y + i * h / 2, h: h / 2, cerrado }))
     : j.ojos.map((o) => ({ y: o.y, h: o.h, cerrado: o.queda > 0 }));

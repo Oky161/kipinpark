@@ -10,7 +10,7 @@ import type { Caja, Objeto } from './tipos';
 export function armar(w: Mundo, ids: number[]): void {
   const { nivel, reglas } = w;
   if (reglas.compartido) {
-    w.mandos = ids.map((id, i) => ({ id, b: mando(i, ids.length, usaAccion(w.reglas)) }));
+    w.mandos = ids.map((id, i) => ({ id, b: mando(i, ids.length, usaAccion(w.reglas)), ya: 0 }));
     ids = ids.slice(0, 1);
   }
   nivel.mapa.forEach((fila, f) => [...fila].forEach((c, k) => ponerSimbolo(w, c, f, k)));
@@ -36,7 +36,7 @@ function ponerJugadores(w: Mundo, ids: number[]): void {
   ids.forEach((id, i) => w.jugadores.push({
     tipo: 'jugador', id, x: w.inicio.x + i * (ANCHO + 1), y: w.inicio.y + T - ALTO, w: ANCHO, h: ALTO,
     vy: 0, restoX: 0, restoY: 0, dir: 1, piso: true, coyote: 0, buffer: 0, previo: 0, andando: false, dentro: false, cuelga: false,
-    muerto: 0, posta: -1, en: 0, tiro: 0, envion: 0, queda: (w.reglas.relojes ?? 0) * 60, auto: 0, planea: false, golpe: 0,
+    muerto: 0, posta: -1, en: 0, tiro: 0, lejos: 0, alza: 0, envion: 0, queda: (w.reglas.relojes ?? 0) * 60, auto: 0, planea: false, golpe: 0,
     s: 1, vuelta: false, resbala: false, salto: 0,
   }));
 }

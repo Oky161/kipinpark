@@ -51,6 +51,7 @@ const EFECTOS = {
   vencido: { onda: 'square', notas: [[523, 523, 0.09], [392, 392, 0.09], [659, 659, 0.09], [784, 1047, 0.3]], vol: 0.7 },
   choca: { onda: 'ruido', notas: [[500, 120, 0.13]], vol: 0.6 },
   tamano: { onda: 'square', notas: [[260, 330, 0.06], [330, 440, 0.06], [440, 590, 0.1]], vol: 0.6 },
+  brota: { onda: 'triangle', notas: [[260, 520, 0.09]], vol: 0.5 },
   atrae: { onda: 'sawtooth', notas: [[200, 700, 0.12]], vol: 0.4 },
   lanza: { onda: 'sawtooth', notas: [[700, 180, 0.14]], vol: 0.4 },
   punto: { onda: 'square', notas: [[660, 660, 0.05]], vol: 0.4 },

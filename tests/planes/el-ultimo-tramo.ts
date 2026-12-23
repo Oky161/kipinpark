@@ -24,7 +24,7 @@ const formar = (x: number, s: 1 | -1): Etapa => ({
 /** Cruzan lanzados de `a` a `b`: el de adelante atrae y lanza a los demás, y a él lo trae uno del otro lado. Del otro lado hacen fila hasta `x`. */
 const lanzados = (a: number, b: number, x: number): Etapa => ({
   bot: (m, j) => {
-    if (j.en) return j.x > b * T - 12 ? pulso(m, SALTAR) : 0;
+    if (j.en) return j.x > b * T - 12 ? pulso(m, ENTRAR) : 0;
     if (j.tiro) return 0;
     const aca = activos(m).filter((q) => q.x < a * T).sort((p, q) => q.x - p.x), alla = activos(m).filter((q) => q.x > b * T - 12).sort((p, q) => p.x - q.x);
     if (j.x > b * T - 12) {
@@ -97,7 +97,7 @@ const planes: Planes = {
     { bot: (m, j) => {
       const u = activos(m).find((q) => q.x < 102 * T), trae = activos(m).filter((q) => q !== u).sort((p, q) => p.x - q.x)[0];
       if (!u && !j.en) return j.x < 110 * T ? DER : 0;
-      if (j !== trae || j.en) return j.en ? pulso(m, SALTAR) : j === u ? 0 : j.x < 112 * T ? DER : 0;
+      if (j !== trae || j.en) return j.en ? pulso(m, ENTRAR) : j === u ? 0 : j.x < 112 * T ? DER : 0;
       return j.s > 0 ? hacia(j, 109 * T) || girar(m, j, -1) : j.x > 108 * T + 8 || j.dir > 0 ? IZQ : pulso(m, ACCION);
     }, hasta: (m) => m.jugadores.every((j) => j.x > 107 * T && !j.en && j.piso) },
     { bot: (m, j) => girar(m, j, 1), hasta: (m) => m.jugadores.every((j) => j.s > 0 && j.piso) }, fin,
@@ -297,7 +297,7 @@ const planes: Planes = {
     const mira = (j: Jugador, x: number, s: 1 | -1) => (Math.abs(j.x - x) > 3 ? hacia(j, x, 3) : j.dir !== s ? (s > 0 ? DER : IZQ) : 0);
     const cadena: Bot = (m, j) => {
       // Recién rescatado en una isla grande donde hay más gente, sale; si no, sigue viaje guardado.
-      if (j.en) { const e = donde(j), q = islas[e]; return e === islas.length - 1 || (e > 0 && !q.chica && j.x < q.a + 40 && activos(m).filter((v) => donde(v) === e).length > 1) ? pulso(m, SALTAR) : 0; }
+      if (j.en) { const e = donde(j), q = islas[e]; return e === islas.length - 1 || (e > 0 && !q.chica && j.x < q.a + 40 && activos(m).filter((v) => donde(v) === e).length > 1) ? pulso(m, ENTRAR) : 0; }
       if (j.tiro || !j.piso) return 0;
       const k = donde(j), isla = islas[k], en = (f: (n: number) => boolean) => activos(m).filter((q) => f(donde(q)));
       const aca = en((n) => n === k).sort((p, q) => q.x - p.x), antes = en((n) => n === k - 1).sort((p, q) => q.x - p.x), lejos = en((n) => n >= 0 && n < k - 1);

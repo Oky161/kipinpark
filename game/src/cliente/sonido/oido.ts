@@ -41,6 +41,7 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
     if (vy < -2 && antes > -1 && !fuera && j.w === p.w) s.add(j.lanzado ? 'impulso' : vuelo ? 'aleteo' : p.piso && vy > -7 ? 'salto' : 'rebote');
   }
   if (cada(8) && b.js.some((j) => j.resbala && visible(j.x))) s.add('resbala');
+  if (b.brotes?.some((q) => !a.brotes?.some((p) => p.de === q.de))) s.add('brota');
   if (b.farol.de !== a.farol.de && b.farol.de > 0) s.add(a.farol.de > 0 ? 'pase' : 'lampara');
   if (b.abierto && !a.abierto) s.add('portal');
   if (b.semillas.length < a.semillas.length || (b.semillas.length > 0 && b.marcador.some((m, i) => m.p > (a.marcador[i]?.p ?? 0)))) s.add('semilla');

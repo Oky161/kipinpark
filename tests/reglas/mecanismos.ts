@@ -34,6 +34,16 @@ prueba('la cinta arrastra y se le puede ganar caminando', () => {
   correr(m, 40, () => DER);
   assert(m.jugadores[0].x > x - 5);
 });
+prueba('la cinta lleva a los bichos, y a los que van en contra los da vuelta', () => {
+  // Uno va con la cinta y el otro entra en contra.
+  for (const cinta of ['>', '<']) {
+    const m = new Mundo(mini(['..................LG', 'P.........%.........', `######${cinta.repeat(8)}######`]), [1]), [b] = m.bichos;
+    const s = cinta === '>' ? 1 : -1, x = b.x;
+    correr(m, 20, nada);
+    assert.strictEqual(b.dir, s);
+    assert((b.x - x) * s > 20, `${cinta}: anduvo ${b.x - x}`);
+  }
+});
 prueba('la plataforma lleva a quien está encima', () => {
   const m = new Mundo(mini(['........LG', 'P.........', 'FF......##'], { F: { tipo: 'plataforma', dx: 4 } }), [1]);
   correr(m, 150, nada);

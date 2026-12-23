@@ -1,7 +1,11 @@
 // Decide qué muestra la cámara, según la regla `camara` del nivel.
 import type Phaser from 'phaser';
-import { ALTO, ANCHO, jefeDe, T } from '../../sim/mundo';
+import { ALTO, ANCHO, T } from '../../sim/mundo';
 import { Cuadro, VISTA } from './cuadro';
+import { salida } from './jefe';
+
+/** Cuánto mira cómo se abre la salida al vencer a un jefe, en milisegundos. */
+const MIRA = 2200;
 
 /** Centro y ancho visible, en píxeles del juego. */
 interface Vista { x: number; y: number; w: number }
@@ -10,16 +14,18 @@ export interface Encuadre extends Vista { alto: number; altoNivel: number }
 
 export class Camara {
   private vista: Vista | null = null;
+  /** Desde cuándo está vencido el jefe; 0 si todavía no. */
+  private vencido = 0;
 
   constructor(private camara: Phaser.Cameras.Scene2D.Camera) {}
 
   /** Con otro nivel arranca directamente donde están los jugadores. */
-  soltar(): void { this.vista = null; }
+  soltar(): void { this.vista = null; this.vencido = 0; }
   /** Cuánto más ancho que lo normal se ve. */
   get lejos(): number { return (this.vista?.w ?? VISTA.w) / VISTA.w; }
 
   /** `delta`: milisegundos reales desde el cuadro anterior. */
-  enfocar({ a, f, mezcla, nivel, foco }: Cuadro, dibujados: ReadonlyMap<number, Phaser.GameObjects.Image>, delta: number): Encuadre {
+  enfocar({ a, f, mezcla, nivel, foco, ahora }: Cuadro, dibujados: ReadonlyMap<number, Phaser.GameObjects.Image>, delta: number): Encuadre {
     const { mapa, reglas } = nivel, avance = mezcla(a.camara, f.camara);
     const w = mapa[0].length * T, h = mapa.length * T;
     const propia = reglas?.camara === 'propia' || !!reglas?.oscuro;
@@ -34,8 +40,11 @@ export class Camara {
       meta = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: ancho };
     }
     // Contra un jefe se ve la arena entera, hasta la compuerta que abre al vencerlo.
-    const canal = f.jefe && !f.jefe.vencido && jefeDe(nivel)?.canal, letra = canal && Object.keys(nivel.objetos).find((q) => { const o = nivel.objetos[q]; return o.tipo === 'compuerta' && o.canal === canal; });
-    if (letra) { const fin = (Math.max(...mapa.map((q) => q.lastIndexOf(letra))) + 1) * T, ancho = Math.max(VISTA.w, fin); meta = { x: ancho / 2, y: h / 2, w: ancho }; }
+    const s = f.jefe && salida(nivel);
+    if (f.jefe?.vencido) this.vencido ||= ahora;
+    if (s && !this.vencido) { const ancho = Math.max(VISTA.w, s.x + s.w); meta = { x: ancho / 2, y: h / 2, w: ancho }; }
+    // Vencido, primero muestra cómo se abre.
+    else if (s && ahora - this.vencido < MIRA) meta = { x: s.x, y: h / 2, w: VISTA.w };
     const v = this.vista;
     // Con el tiempo real: el `delta` de Phaser se recorta sin foco o con pocos cuadros, y la cámara perdía de vista al vehículo.
     const k = !v || avance >= 0 || propia ? 1 : 1 - Math.exp(-delta / 160);

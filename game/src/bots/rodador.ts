@@ -11,12 +11,18 @@ export const caen = (m: Mundo): number[] => {
   return [...m.bichos.flatMap((b) => (b.vuelo ? [b.vuelo.x1] : [])), ...(a.tipo === 'suelta' && q.estado === 'avisa' ? a.en.map((k) => k * T) : [])];
 };
 
+/** Entre dos fases, en fila detrás de la caja con la que van a frenarlo primero. */
+const esperar = (m: Mundo, j: Jugador): number => {
+  const fila = [...m.jugadores].sort((a, b) => a.x - b.x || a.id - b.id);
+  return pasar(m, j, Math.max(...m.bloques.map((b) => b.x)) - 20 - (fila.length - 1 - fila.indexOf(j)) * 13);
+};
+
 /** El reparto de cada partida; con personas, de cada grupo de bots. */
 const repartos = new WeakMap<object, number[]>();
 /** Los más cercanos a la caja del lado por el que viene la sostienen; el resto espera atrás y le salta a la panza cuando queda tirado. */
 export const rodador = (m: Mundo, j: Jugador, bots?: ReadonlySet<number>): number => {
   const q = m.jefe!, n = m.jugadores.length, s = -q.dir, sostienen = Math.ceil(n / 2);
-  if (q.pausa) return 0;
+  if (q.pausa) return esperar(m, j);
   const de = bots ?? m;
   const contra = s > 0 ? DER : IZQ, atras = s > 0 ? IZQ : DER;
   const caja = [...m.bloques].sort((a, b) => (b.x - a.x) * s)[0], borde = s > 0 ? caja.x - j.w : caja.x + caja.w;
@@ -28,16 +34,15 @@ export const rodador = (m: Mundo, j: Jugador, bots?: ReadonlySet<number>): numbe
   // Una vez tirado, los que lo frenaron siguen sosteniendo.
   if (q.estado !== 'mareado' || !repartos.has(de)) repartos.set(de, [...m.jugadores].sort((a, b) => turno(a) - turno(b) || puesto(a) - puesto(b)).map((p) => p.id));
   const i = repartos.get(de)!.indexOf(j.id), sostiene = i < sostienen;
-  // Con el rayo prendido nadie salta.
-  const rayo = m.rayos.length > 0 && (q.estado === 'ataca' || (q.estado === 'avisa' && q.t < 40)), alto = (e: number): number => (rayo ? e & ~SALTAR : e);
-  if (q.estado === 'ataca' && sostiene) return contra;
+  // Con personas empujan todos los que están en la fila: si una se distrae, igual lo frenan.
+  if (q.estado === 'ataca' && (sostiene || (bots && lejos(j) >= 0 && lejos(j) < 13 * n && !subido(j)))) return contra;
   if (m.foto().jefe!.faltan && !sostiene && !q.pisaron.has(j.id)) return hacia(j, q.x + q.w / 2 - 6) | pulso(m, SALTAR);
   const suelos = m.bichos.filter((p) => !p.vuelo).sort((a, b) => Math.abs(a.x - j.x) - Math.abs(b.x - j.x)), cerca = suelos[0];
-  if (cerca && Math.abs(cerca.x - j.x) < 34) return alto(aplastar(m, j, cerca));
+  if (cerca && Math.abs(cerca.x - j.x) < 34) return aplastar(m, j, cerca);
   // Se corre de donde está por caer un bicho.
   const cae = m.bichos.map((b) => b.vuelo?.x1).find((x) => x !== undefined && Math.abs(x - j.x) < 24);
-  if (cae !== undefined) return alto(pasar(m, j, j.x + (j.x >= cae ? 40 : -40)));
-  if (lejos(j) < 0) return alto(pasar(m, j, borde - s * 8));
+  if (cae !== undefined) return pasar(m, j, j.x + (j.x >= cae ? 40 : -40));
+  if (lejos(j) < 0) return pasar(m, j, borde - s * 8);
   if (j.y + j.h < q.base && lejos(j) < 13 * n) return atras;
   if (sostiene) {
     if (lejos(j) > 4 + i * 13) return contra;
@@ -46,8 +51,8 @@ export const rodador = (m: Mundo, j: Jugador, bots?: ReadonlySet<number>): numbe
   }
   // A los que andan lejos va uno solo, el que está más cerca.
   const [caza] = cerca ? m.jugadores.filter((p) => p !== j && Math.abs(p.x - cerca.x) < Math.abs(j.x - cerca.x)) : [j];
-  if (!caza && q.estado !== 'ataca') return alto(aplastar(m, j, cerca));
+  if (!caza && q.estado !== 'ataca') return aplastar(m, j, cerca);
   let x = borde - s * (i * 13 + 8);
   while (caen(m).some((c) => Math.abs(c - x) < 24)) x -= s * 6;
-  return alto(hacia(j, x));
+  return hacia(j, x);
 };

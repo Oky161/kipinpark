@@ -174,8 +174,10 @@ export interface Jugador extends Cuerpo {
   posta: number;
   /** Quién lo lleva guardado (regla `mano`); 0 si nadie. */
   en: number;
-  /** Pasos que le quedan volando en línea recta después de un disparo, con signo. */
+  /** Pasos que le quedan volando después de un disparo, con signo. */
   tiro: number;
+  /** Los que tenía ese vuelo al empezar, y cuántos píxeles lleva subidos. */
+  lejos: number; alza: number;
   /** Píxeles por paso hacia un costado mientras vuela por un impulsor; 0 si no. */
   envion: number;
   /** Pasos que le quedan a su reloj (regla `relojes`). */
@@ -217,6 +219,8 @@ export interface Tiro extends Caja { id: number; dir: number; vel?: number }
 export interface Bicho extends Caja { id: number; dir: number; clase: number;
   /** Viene por el aire, soltado por el jefe. */
   vuelo?: Viaje }
+/** Lo que sale a agarrar a un compañero. `trae`: a quién; `rojo`: se lanzó con el semáforo en rojo. */
+export interface Brote { de: number; dir: number; largo: number; trae: number; vuelve: boolean; rojo: boolean }
 /** Un salto de un lugar a otro, en arco. `t`: pasos que van. */
 export interface Viaje { x0: number; y0: number; x1: number; y1: number; t: number }
 export interface Viento extends Caja { dir: 'arriba' | 'izq' | 'der'; canal: string; activo: boolean }
@@ -250,6 +254,8 @@ export interface Jefe extends Caja {
   /** Altura del piso donde se apoya, y de dónde salió en esta embestida. */
   base: number; desde: number;
   viaje: Viaje | null;
+  /** Al cambiar de fase, el salto con el que se lo ve volver a su lugar: ahí ya está. */
+  vuelve: Viaje | null;
   /** Pasos de descanso entre una fase y otra. */
   pausa: number;
   vencido: boolean;
@@ -306,6 +312,8 @@ export interface Foto {
   canones: { x: number; y: number; dir: number; apagado: boolean }[];
   tiros: { id: number; x: number; y: number }[];
   bichos: { id: number; x: number; y: number; dir: number; clase: number }[];
+  /** Con la regla `mano`: cuánto se estiró cada brote y a quién trae; 0 si a nadie. */
+  brotes: { de: number; dir: number; largo: number; trae: number }[] | null;
   /** `quieto`: alguien lo está mirando. */
   fantasmas: { x: number; y: number; quieto: boolean }[];
   vientos: { x: number; y: number; w: number; h: number; dir: string; activo: boolean }[];
@@ -361,6 +369,6 @@ export interface Foto {
   niebla: number;
   /** Borde izquierdo de la cámara que avanza sola; -1 si no es ese tipo. */
   camara: number;
-  /** Con control compartido, las teclas de cada uno. */
-  mandos: { id: number; b: number }[];
+  /** Con control compartido o en el vehículo: las teclas de cada uno y, de esas, las que está apretando. */
+  mandos: { id: number; b: number; ya: number }[];
 }

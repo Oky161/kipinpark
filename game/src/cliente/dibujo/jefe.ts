@@ -1,35 +1,45 @@
-// El jefe: su cuerpo según el estado, los golpes que le faltan y lo que hay que hacer para pegarle.
-import { Foto, jefeDe, ObjetoJefe, T } from '../../sim/mundo';
+// El jefe: su cuerpo según el estado y cuántos faltan para pegarle. Su vida va en el cartel de arriba.
+import { Caja, Foto, jefeDe, Nivel, ObjetoJefe, T } from '../../sim/mundo';
 import { PANZA } from '../../sim/constantes';
 import type { Cuadro } from './cuadro';
-import { Animo, pintarBoca, pintarMarca, pintarMuro, pintarOjo, pintarRodador } from './piezas/jefe';
+import { Animo, pintarBoca, pintarMuro, pintarOjo, pintarRodador } from './piezas/jefe';
 import type { Imagenes } from './imagenes';
 import { pintarCara, pintarDiente, pintarEncia, pintarTragon } from './piezas/jefes-finales';
 
 type FotoJefe = NonNullable<Foto['jefe']>;
-/** Lado de la pieza pintada de una marca, y lo que ocupa con su separación. */
-const MARCA = 7, PASO = 8;
-
 const animoDe = (q: FotoJefe): Animo => (q.estado === 'mareado' || q.vencido ? 'mareado' : q.estado === 'normal' ? 'calmo' : 'bravo');
-/** Golpes de todas sus fases: cuántos son y cuántos ya recibió. */
-function cuenta(o: ObjetoJefe, q: FotoJefe): [total: number, van: number] {
-  const antes = o.fases.slice(0, q.fase - 1).reduce((t, f) => t + f.golpes, 0);
-  return [o.fases.reduce((t, f) => t + f.golpes, 0), antes + o.fases[q.fase - 1].golpes - q.golpes];
-}
+/** Entre una fase y otra: ya no le quedan golpes de esta. */
+const entreFases = (q: FotoJefe): boolean => !q.vencido && !q.golpes;
 
 export function jefe(c: Cuadro): void {
   const q = c.f.jefe, o = jefeDe(c.nivel);
   if (!q || !o || (q.vencido && q.va >= 1)) return;
-  const p = c.a.jefe ?? q, x = c.mezcla(p.x, q.x), y = c.mezcla(p.y, q.y);
+  const p = c.a.jefe ?? q, tiembla = entreFases(q) ? Math.floor(c.ahora / 40) % 2 * 2 - 1 : 0, x = c.mezcla(p.x, q.x) + tiembla, y = c.mezcla(p.y, q.y);
   if (o.aspecto === 'rodador') rodador(c, q, x, y); else if (o.aspecto === 'muro') muro(c, q, o, x, y);
   else if (o.aspecto === 'doble') doble(c, q, x, y); else tragon(c, q, o, x, y);
   if (q.vencido) return;
-  // En El Tragón van arriba de los ojos, que siguen a la boca.
-  const { boca } = o.fases[q.fase - 1];
-  const [total, van] = cuenta(o, q), alto = o.aspecto === 'muro' ? 46 : boca ? q.h - (boca.alto + boca.mide) * T - 48 : o.aspecto === 'doble' ? q.h / 2 - 3 : q.estado === 'mareado' ? q.h - 9 : q.h - 20;
-  for (let i = 0; i < total; i++) c.im.pieza(`marca-${i >= van}`, MARCA, MARCA, () => pintarMarca(i >= van), x + q.w / 2 + (i - total / 2) * PASO, y + alto);
   // Cuántos más lo tienen que pisar. En Doble Cara, recién cuando ya le cayó alguno.
-  if (o.aspecto === 'doble' ? q.ojos.some((e) => e.cerrado) && q.faltan : q.faltan) c.im.numero(x + q.w / 2, o.aspecto === 'doble' ? y - 12 : y + PANZA - 16, q.faltan);
+  if (o.aspecto === 'doble' ? q.ojos.some((e) => e.cerrado) && q.faltan : q.faltan) c.im.faltan(x + q.w / 2, o.aspecto === 'doble' ? y - 12 : y + PANZA - 16, q.faltan);
+}
+
+/** Dónde está la compuerta que abre al vencerlo. */
+export function salida(n: Nivel): Caja | null {
+  const canal = jefeDe(n)?.canal, letra = canal && Object.keys(n.objetos).find((k) => { const o = n.objetos[k]; return o.tipo === 'compuerta' && o.canal === canal; });
+  if (!letra) return null;
+  const filas = n.mapa.flatMap((f, y) => (f.includes(letra) ? [y] : [])), x = Math.max(...n.mapa.map((f) => f.lastIndexOf(letra)));
+  return { x: x * T, y: filas[0] * T, w: T, h: (filas[filas.length - 1] - filas[0] + 1) * T };
+}
+
+/** Vencido, una flecha dice para dónde seguir hasta que uno pasa. */
+export function flecha({ f, nivel, frente: g, foco, camara, ahora }: Cuadro): void {
+  const s = f.jefe?.vencido && f.fase === 'jugando' ? salida(nivel) : null;
+  if (!s || !foco || foco.dentro || foco.x > s.x) return;
+  // Si la salida no entra en la pantalla, queda contra el borde.
+  const x = Math.min(s.x - 6, camara.worldView.right - 30) + Math.round(Math.sin(ahora / 160) * 3), y = s.y + s.h - 34;
+  for (const [c, m] of [[0x1b1730, 2], [0xffd76a, 0]]) {
+    g.fillStyle(c).fillRect(x - 12 - m, y - 4 - m, 14 + m * 2, 8 + m * 2);
+    g.fillTriangle(x + 1 - m, y - 10 - m * 2, x + 1 - m, y + 10 + m * 2, x + 14 + m * 1.5, y);
+  }
 }
 
 function rodador({ im, g, ahora }: Cuadro, q: FotoJefe, x: number, y: number): void {
@@ -107,6 +117,6 @@ export function pases({ a, f, mezcla, im }: Cuadro): void {
   if (!f.jefe || f.jefe.vencido) return;
   f.jefe.pases.forEach((n, i) => {
     const p = f.pelotas[i], q = a.pelotas[i] ?? p;
-    if (n && p) im.numero(mezcla(q.x, p.x) + 5, mezcla(q.y, p.y) - 6, n, 'blanco', 1);
+    if (n && p) im.faltan(mezcla(q.x, p.x) + 5, mezcla(q.y, p.y) - 6, n, 1);
   });
 }

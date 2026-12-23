@@ -1,12 +1,13 @@
 // La partida en pantalla: el lienzo de Phaser, el cartel del final, la pausa y el medidor de F3.
 import Phaser from 'phaser';
-import type { Foto, Nivel } from '../../sim/mundo';
+import { Foto, jefeDe, Nivel } from '../../sim/mundo';
 import type { Sala } from '../../red/sala';
 import { medidas } from '../dibujo/cuadro';
 import { Escena } from '../dibujo/escena';
 import { limpiarHud, pintarHud } from '../dibujo/hud';
 import { colorTexto } from '../dibujo/sprites';
 import { conBots, esElUltimo, jugando, laSala, losNiveles, pausar, persona, reiniciar, volverALaSala } from '../partida';
+import { nombreTecla } from '../teclas';
 import { ganar, recordDe } from '../progreso';
 import { $, alTocar, mostrar } from './comun';
 import { ajustando, ajustar } from './configuracion';
@@ -52,21 +53,44 @@ function resultado(f: Foto, n: Nivel): string {
   return `${ganan.length > 1 ? 'Empataron' : 'Ganó'} ${ganan.join(', ')}${tiempo}`;
 }
 
+/** Qué hace la tecla Acción en este nivel; vacío si no se usa. */
+function usoDeAccion({ reglas }: Nivel): string {
+  const gira = reglas?.girar === 'todos' ? 'dar vuelta a todos' : reglas?.girar ? 'darse vuelta' : '';
+  return !reglas?.mano ? gira : gira ? `agarrar, lanzar o ${gira}` : 'agarrar y lanzar';
+}
+function explicarAccion(): void {
+  const n = jugando(), uso = n ? usoDeAccion(n) : '';
+  $('accion').hidden = !uso;
+  $('accion').textContent = uso && `${nombreTecla('accion')}: ${uso}`;
+}
+
+/** Cuánto queda el cartel de la fase nueva, en pasos. */
+const CARTEL_FASE = 110;
+/** La última fase vista y en qué paso empezó, si se la vio empezar. */
+let fase = { n: 0, desde: -CARTEL_FASE };
+function cartelDeFase(f: Foto, n: Nivel): string {
+  if (!f.jefe) return '';
+  if (f.jefe.fase !== fase.n) fase = { n: f.jefe.fase, desde: fase.n && f.jefe.fase === fase.n + 1 ? f.tick : -CARTEL_FASE };
+  return f.fase === 'jugando' && f.tick - fase.desde < CARTEL_FASE ? `Fase ${fase.n} de ${jefeDe(n)!.fases.length}` : '';
+}
+
 export function mostrarNivel(i: number): void {
   const n = losNiveles()[i], { yo, gente } = laSala()!;
   escena.ponerNivel(n, yo);
   empezarCuenta(n, yo, gente.map((g) => g.id), conBots());
   $('titulo').textContent = rotulo(i);
+  fase = { n: 0, desde: -CARTEL_FASE };
   limpiarHud(hud);
   $('cartel').textContent = '';
+  explicarAccion();
   mostrar('juego');
 }
 export function mostrarFoto(f: Foto): void {
   const n = jugando()!;
   escena.ponerFoto(f);
-  pintarHud(hud, f, laSala()!.yo, (id) => persona(id)?.color ?? id - 1);
+  pintarHud(hud, f, n, laSala()!.yo, (id) => { const q = persona(id); return { color: q?.color ?? id - 1, bot: !!q?.bot }; });
   if (f.fase === 'victoria') ganar(n.id, conBots());
-  $('cartel').textContent = f.fase === 'victoria' ? (esElUltimo() ? 'Fin de la campaña' : 'Nivel completado') : f.fase === 'fin' ? resultado(f, n) : '';
+  $('cartel').textContent = f.fase === 'victoria' ? (esElUltimo() ? 'Fin de la campaña' : 'Nivel completado') : f.fase === 'fin' ? resultado(f, n) : cartelDeFase(f, n);
   // Al final: los logros miran lo ganado y los récords.
   contarFoto(f, n);
 }
@@ -74,7 +98,8 @@ export function mostrarFoto(f: Foto): void {
 export const mostrarGente = (s: Sala) => escena.ponerGente(new Map(s.gente.map((g) => [g.id, g])));
 
 export function mostrarPausa(de: number, habia: boolean): void {
-  if (!de) ajustar(false);
+  // En la pausa se pueden cambiar las teclas.
+  if (!de) { ajustar(false); explicarAccion(); }
   // Al volver, la línea de tiempo arranca de nuevo: la pausa no cuenta como demora de la red.
   if (habia && !de) escena.reanudar();
   $('pausa').hidden = !de;

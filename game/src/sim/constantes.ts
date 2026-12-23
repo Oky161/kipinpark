@@ -34,6 +34,10 @@ export const ALETEO = 3;
 export const SALTO_CUESTA = 20;
 export const RELOJ_SUMA = 10;
 export const DISPARO = 4;
+/** Cuánto sube quien va lanzado, por cada píxel que avanza. */
+export const COMBA = 0.1;
+/** El brote que agarra, en píxeles por paso: al salir y al volver. */
+export const BROTE = { sale: 8, vuelve: 12 };
 /** Velocidad con la que la pelota tiene que llegar a un ladrillo para gastarlo: apoyada o rodando no alcanza. */
 export const ROMPE = 1.2;
 /** Casillas que sube un impulsor si el nivel no dice otra cosa. */

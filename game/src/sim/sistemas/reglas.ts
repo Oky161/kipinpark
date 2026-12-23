@@ -9,7 +9,8 @@ import type { Jugador } from '../tipos';
 /** Las teclas que valen para cada personaje: con control compartido se juntan y con turnos solo cuentan las del grupo que juega. */
 export function repartir(w: Mundo, entradas: Map<number, number>): Map<number, number> {
   if (w.reglas.compartido) {
-    const juntas = w.mandos.reduce((e, m) => e | ((entradas.get(m.id) ?? 0) & m.b), 0);
+    for (const m of w.mandos) m.ya = (entradas.get(m.id) ?? 0) & m.b;
+    const juntas = w.mandos.reduce((e, m) => e | m.ya, 0);
     entradas = new Map([[w.jugadores[0].id, juntas]]);
   }
   if (!w.reglas.turnos) return entradas;
@@ -55,9 +56,15 @@ export function terminar(w: Mundo): void {
   else if (reglasRotas(w)) w.fase = 'derrota';
 }
 
+/** ¿Moverse ahora hace perder? Al ponerse en rojo hay un momento de gracia. */
+export function castiga(w: Mundo): boolean {
+  const s = w.reglas.semaforo;
+  return !!s && senal(w) === 2 && w.tick % ((s.verde + s.rojo) * 60) - s.verde * 60 > GRACIA;
+}
+
 /** ¿Alguna regla del nivel hizo perder al equipo? */
 function reglasRotas(w: Mundo): boolean {
-  const { semaforo, energia } = w.reglas;
+  const { energia } = w.reglas;
   const activos = w.presentes();
   const caen = (js: Jugador[]) => { js.forEach((j) => { j.muerto = 1; }); return js.length > 0; };
   if (w.reglas.tiempo && resta(w) <= 0) return caen(w.jugadores.filter((j) => !j.dentro));
@@ -66,9 +73,7 @@ function reglasRotas(w: Mundo): boolean {
   if (w.reglas.relojes && caen(w.jugadores.filter((j) => !j.dentro && j.queda <= 0))) return true;
   const borde = niebla(w);
   if (borde > 0 && caen(activos.filter((j) => cx(j) < borde))) return true;
-  if (!semaforo || senal(w) !== 2) return false;
-  const enRojo = w.tick % ((semaforo.verde + semaforo.rojo) * 60) - semaforo.verde * 60;
-  if (enRojo <= GRACIA) return false;
+  if (!castiga(w)) return false;
   // Acción cuenta solo si movió a alguien. A quien venía lanzado desde el verde no se lo castiga.
   return caen(activos.filter((j) => w.teclas(j) & (IZQ | DER | SALTAR) || w.accionaron.includes(j)));
 }

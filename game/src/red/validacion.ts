@@ -82,6 +82,7 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && lista(f.canones, 50, (o) => num(o.x, o.y, o.dir))
     && lista(f.tiros, 300, (o) => num(o.id, o.x, o.y))
     && lista(f.bichos, 50, (o) => num(o.id, o.x, o.y, o.dir, o.clase))
+    && (f.brotes === null || lista(f.brotes, MAX, (o) => num(o.de, o.dir, o.largo, o.trae)))
     && lista(f.fantasmas, 20, (o) => num(o.x, o.y))
     && lista(f.vientos, 50, (o) => num(o.x, o.y, o.w, o.h) && ['arriba', 'izq', 'der'].includes(o.dir))
     && lista(f.gravedades, 50, (o) => num(o.x, o.y, o.w, o.h, o.fuerza))
@@ -104,7 +105,7 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && lista(f.marcador, MAX, (o) => num(o.id, o.p))
     && Array.isArray(f.ganan) && f.ganan.length <= MAX && num(...f.ganan)
     && lista(f.semillas, 100, (o) => num(o.x, o.y, o.de))
-    && lista(f.mandos, MAX, (o) => num(o.id, o.b))
+    && lista(f.mandos, MAX, (o) => num(o.id, o.b, o.ya))
     && num(f.total, f.resta, f.senal, f.niebla, f.camara, f.energia, f.puntos);
   return ok ? { k: 'foto', f: f as any } : null;
 }

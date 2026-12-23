@@ -58,6 +58,10 @@ const anotar = (f: any) => {
   for (const k in casos) if (casos[k]) vistos[k] = (vistos[k] ?? 0) + 1;
 };
 
+/** Las copias de antes no recibían el nivel ni si es un bot. */
+const cartel = (f: any, nivel: any, yo: number) => (pintarHud.length < 5 ? pintarHud(hud, f, yo, (id: number) => gente.get(id)!.color)
+  : pintarHud(hud, f, nivel, yo, (id: number) => ({ color: gente.get(id)!.color, bot: !!(gente.get(id) as any).bot })));
+
 const resumen = (s: string) => { let a = 7; for (let i = 0; i < s.length; i++) a = Math.imul(a ^ s.charCodeAt(i), 0x01000193) ^ (a >>> 13); return (a >>> 0).toString(16); };
 let tiempo = 5000;
 
@@ -79,7 +83,7 @@ function* pasar(nivel: any, armar: (intento: number) => Jugada | null, yo: numbe
     const f = jugada.m.foto();
     demora = (demora * 31 + 17) % 23;
     prueba.poner(base + t * PASO + demora);
-    if (t % 11 !== 5) { escena.ponerFoto(f); pintarHud(hud, f, yo, (id: number) => gente.get(id)!.color); }
+    if (t % 11 !== 5) { escena.ponerFoto(f); cartel(f, nivel, yo); }
     prueba.poner(tiempo = base + t * PASO + 24.4);
     juego.loop.rawDelta = PASO;
     if ((t + 1) % (cada * salteo)) { escena.update(); continue; }

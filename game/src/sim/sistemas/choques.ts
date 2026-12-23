@@ -83,5 +83,12 @@ export function libre(w: Mundo, m: Movil, dx: number, dy: number, sin: Movil[] =
   return !ocupado(w, c, sin);
 }
 
+/** ¿El bicho puede dar un paso hacia `s`? No, si hay algo o se termina el piso. */
+export function sigue(w: Mundo, b: Caja, s: number, objetos: Movil[] = cosas(w)): boolean {
+  const cerrado = (c: Caja) => paredEn(w, c) || objetos.some((o) => toca(c, o));
+  const punta = { x: s > 0 ? b.x + b.w : b.x - 1, y: b.y + b.h, w: 1, h: 1 };
+  return !cerrado({ x: b.x + s, y: b.y, w: b.w, h: b.h }) && (cerrado(punta) || w.pasables.some((p) => toca(punta, p)));
+}
+
 /** Cayó fuera del mapa: por abajo o, al revés, hacia el cielo. */
 export const afuera = (w: Mundo, c: Caja, s: number): boolean => c.y > w.alto || (s < 0 && c.y + c.h < -T);

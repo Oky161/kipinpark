@@ -61,7 +61,7 @@ const alcance = (m: Mundo, j: Jugador, de: Jugador[]): Jugador[] => {
 const contraViento = (a: number, b: number): Etapa => ({
   bot: (m, j) => {
     if (j.muerto || !despierto(m, j)) return 0;
-    if (j.en) return pulso(m, SALTAR);
+    if (j.en) return pulso(m, ENTRAR);
     const carga = m.jugadores.some((q) => q.en === j.id), duermen = m.jugadores.filter((q) => libre(m, q) && !despierto(m, q));
     const faltan = m.jugadores.filter((q) => !q.en && !q.muerto && q.x < b * T), encima = encimado(m, j);
     if (j.x >= b * T) {
@@ -73,7 +73,7 @@ const contraViento = (a: number, b: number): Etapa => ({
         && j === m.jugadores.filter((v) => despierto(m, v) && v.x >= b * T && libre(m, v)).sort((p, v) => p.x - v.x)[0];
       return vuelve ? (queda(m) > (j.dir < 0 ? 130 : 165) ? IZQ : 0) : j.x < b * T + 4 + detras(m, j) * 13 ? DER : 0;
     }
-    if (carga) return j.x < a * T - 18 || j.x > a * T - 10 || queda(m) > 120 ? pasar(m, j, m.ancho) : 0;
+    if (carga) return j.x < a * T - 18 || j.x > a * T - 10 || queda(m) > 105 ? pasar(m, j, m.ancho) : 0;
     if (!j.piso) return j.dir > 0 ? DER : IZQ;
     const cerca = alcance(m, j, duermen.filter((q) => q.x < b * T && (j.x < a * T || q.x > a * T)));
     if (j.y > 10 * T) return pulso(m, SALTAR) | (cerca.length ? 0 : DER);
@@ -94,7 +94,7 @@ const contraViento = (a: number, b: number): Etapa => ({
 const caerDespierto = (a: number, b: number, c0: number): Etapa => ({
   bot: (m, j) => {
     if (j.muerto || !despierto(m, j)) return 0;
-    if (j.en) { const c = m.jugadores.find((q) => q.id === j.en)!; return !despierto(m, c) || c.x >= c0 * T ? pulso(m, SALTAR) : 0; }
+    if (j.en) { const c = m.jugadores.find((q) => q.id === j.en)!; return !despierto(m, c) || c.x >= c0 * T ? pulso(m, ENTRAR) : 0; }
     // Del fondo se sale por la izquierda.
     if (j.y + j.h > 10 * T + 2 && j.x < b * T - 4) return IZQ | pulso(m, SALTAR);
     if (!j.piso) return j.tiro ? 0 : j.x < a * T - 26 && j.dir > 0 || j.x > a * T ? DER : IZQ;
@@ -107,7 +107,9 @@ const caerDespierto = (a: number, b: number, c0: number): Etapa => ({
     const borde = a * T - 13;
     if (encimado(m, j)) return j.x > (a - 9) * T ? IZQ : DER;
     const listo = m.jugadores.filter((q) => !q.muerto && !q.en && q.x < a * T && despierto(m, q)).sort((p, q) => q.x - p.x || p.id - q.id)[0];
-    if (carga) return j.x < borde ? DER : j.dir < 0 ? DER : m.jugadores.some((q) => !q.en && q.x > b * T - 20 && q.x < (b + 3) * T) ? 0
+    // Si alguien quieto le corta el paso, lo salta.
+    const traba = m.jugadores.some((q) => !q.en && !q.andando && q.y === j.y && q.x > j.x && q.x < j.x + 14);
+    if (carga) return j.x < borde ? (traba ? pasar(m, j, borde + 1) : DER) : j.dir < 0 ? DER : m.jugadores.some((q) => !q.en && q.x > b * T - 20 && q.x < (b + 3) * T) ? 0
       : (despierto(m, carga) ? queda(m) > 135 : queda(m) < 46 && queda(m) > 30) ? pulso(m, ACCION) : 0;
     if (j !== listo) return pasar(m, j, borde - 31 - quedan.filter((q) => q.x > j.x || (q.x === j.x && q.id > j.id)).length * 13);
     // Si otro ya lleva a alguien, le deja el borde.

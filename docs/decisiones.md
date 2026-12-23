@@ -124,6 +124,25 @@ Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde co
 | Sacar bots y expulsar | En la fila de abajo, al pasar por encima se ve que un clic lo saca. El host puede hacer lo mismo con las personas; a quien expulsa le llega "Has sido expulsado de la sala." |
 | Niveles que los bots no juegan | Con un bot en la sala se abre el próximo que sí se pueda jugar |
 
+Tomadas el 2026-12-22 después de jugar la prueba de bots. Donde contradicen a una de arriba, valen estas.
+
+| Tema | Decisión |
+|---|---|
+| Versiones | La 1.11.0 sale con los seis niveles con bots y la 1.11.1 con lo de esta tabla. Dos commits separados, publicados seguidos cuando todo esté corregido. Más niveles con bots, en las siguientes de la 1.11 |
+| Ojo del robot | Rectángulo con las esquinas redondeadas |
+| Teclas repartidas | Una sola fila arriba, en los niveles con vehículo o con un personaje para todos. Cada tecla lleva el borde del color de quien la maneja, partido si son varios, y su carita, para saber si es persona o bot. Se hunde al apretarla y una flechita marca las propias |
+| Vida de los jefes | Una barra arriba con un tramo por fase, en vez de las marcas sobre el cuerpo. Los corazones del equipo van aparte |
+| Agarrar a un compañero | De la planta sale un brote (de la antena, un cable), se estira hasta 8 casillas y atrapa al primero que toca. Puede errar |
+| Soltarse de quien te lleva | Solo con Interactuar (W), con un aviso que ve nada más que el agarrado |
+| Lanzar | Con una curva chica, no en línea recta |
+| Un personaje para todos | Un tuki blanco sin nombre, igual para todos |
+| Qué hace Acción | Se lee al lado del título en los niveles que la usan, con la tecla de cada uno |
+| Bichos en pisos que mueven | Los llevan, y los que van en contra se dan vuelta |
+| Cambio de fase | En todos los jefes: cartel "Fase 2 de 3" y un efecto, sin reaparecer de golpe. Cada uno sigue donde estaba, salvo que ahí cambie el piso |
+| Última fase de El Rodador | Sin rayos: embiste de los dos lados, más rápido y con bichos |
+| Al vencer a un jefe | La cámara muestra cómo se abre la salida y queda una flecha hacia ella |
+| Cuántos faltan | El número sobre jefes, pelotas y vehículo lleva un tuki al lado |
+
 ## Derivadas (elegidas por Claude, revisables)
 
 - El servicio público de PeerJS solo presenta a los jugadores; la partida viaja directo entre navegadores.
@@ -184,7 +203,7 @@ Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde co
 - En Por el aire, el que lleva a otro cae al vacío y reaparece: hace falta ese salto para prender el puente.
 - La habilidad se ve puesta: botas, guantes, casco o alas. Por eso no va en el cartel de arriba.
 - El vehículo retrocede despacio si se sigue frenando ya detenido: sin eso, no se podría volver a tomar carrera.
-- Sobre el vehículo se ven las tres teclas: blanca si nadie la aprieta, amarilla si faltan, verde si funciona. Antes de arrancar, un número dice cuántos faltan subir. En el cartel, cada uno ve las suyas.
+- Las teclas repartidas son blancas si nadie las aprieta, amarillas si faltan y verdes si funcionan; en amarillo se apagan las caritas de los que no aprietan. Antes de arrancar el vehículo, un número dice cuántos faltan subir.
 - En el vehículo solo se muestra el nombre propio: con ocho sentados se taparían.
 - La cámara sigue al grupo con el tiempo real: con pocos cuadros por segundo perdía de vista al vehículo.
 - Donde hay zona invertida manda la zona: ahí la tecla no hace nada. No se gira con alguien encima.
@@ -205,8 +224,12 @@ Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde co
 - En el changelog, la 1.2.0 y la 1.4.0, que nunca se publicaron solas, llevan parte de lo que salió con la 1.3.0 y la 1.5.0. Lo publicado antes de la 1.1.0, que no tenía número, va de la 1.0.0 a la 1.0.3. No se listan los deploys que solo tocaron el README o la publicación.
 - A El Rodador lo frena la mitad del equipo con la caja, y lo pisan todos los que quedan. Si sueltan la caja, se despierta: por eso no alcanza con uno solo.
 - La pelota lastima a El Muro solo si antes la tocaron dos jugadores distintos; el número sobre la pelota dice cuántos faltan.
-- En las marcas del jefe se ven los golpes de todas sus fases juntas.
-- Contra un jefe la cámara muestra la arena entera y queda quieta.
+- La barra del jefe se vacía de derecha a izquierda. La fase actual va más clara y las que siguen, más oscuras.
+- Contra un jefe la cámara muestra la arena entera y queda quieta. Al vencerlo mira la salida unos dos segundos y vuelve con el equipo.
+- El efecto del cambio de fase: el jefe tiembla, sale una onda y hay una nubecita donde aparece o se va una pieza. El temblor de la pantalla no se usa si el sistema pide menos movimiento.
+- Mientras el brote trae a alguien no se lo puede lanzar ni soltar. Si quien lo sacó cae, se corta.
+- En la última fase de El Rodador los bichos caen lejos de donde hay que esperar para sostener la caja.
+- Doble Cara, El Tragón y Cargar al dormido conservan los límites de medalla de antes: el bot ahora tarda menos, y nadie pierde una medalla ganada.
 - A Doble Cara le tienen que caer todos, al menos uno por cara, con menos de 1 segundo entre el primero y el último. Los ojos de una cara se cierran cuando ya recibió. Los costados matan siempre, salvo mientras le duele un golpe.
 - En la fase 2 de Doble Cara, entre un rayo y otro hay un tramo libre de 5 segundos para pegarle; en la 3, los rayos cruzados cambian de lado y siempre avisan 1,4 segundos antes.
 - Las vidas del equipo se ven arriba como corazones, uno por vida y sin texto. Vencido El Tragón ya no se gastan.
@@ -218,7 +241,7 @@ Tomadas el 2026-12-22 para sumar bots a la sala, después de la 1.10.0. Donde co
 - Con límite de tiempo, el bronce es terminar y la plata queda a mitad de camino entre el oro y ese límite.
 - El Muro con 8 usa para las medallas el tiempo del bot con 5: con 8 tuvo suerte.
 - Si en un duelo empatan todos, no cuenta como ganado para los logros. Lo caminado en un intento perdido sí suma. El aviso de un logro no lleva sonido.
-- El ojo del bot es un visor oscuro con una luz que mira para adelante; al caer se le ve una cruz y dormido, una raya. La bolita de la antena lleva el color puro.
+- El ojo del bot es un visor oscuro, de esquinas redondeadas, con una luz que mira para adelante; al caer se le ve una cruz y dormido, una raya. La bolita de la antena lleva el color puro.
 - Si una persona elige el color de un bot, se lo queda y el bot toma otro. Con la sala llena, se los cambian.
 - Los niveles salteados por los bots no quedan ganados ni abiertos: al sacar al último bot se cierran, y queda lo que se ganó y el que le sigue. El selector vuelve al que estaba marcado, si todavía se puede.
 - Al ganar con bots se pasa al próximo que saben jugar; si no hay más, a la sala.

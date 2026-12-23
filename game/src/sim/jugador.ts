@@ -1,8 +1,9 @@
 // El paso de cada jugador: caminar, saltar, caer, juntar cosas, morir e interactuar.
 import {
-  ALETEO, ALTO, BUFFER, CORTE, COYOTE, DISPARO, REBOTE, REBOTE_ALTO, RELOJ_SUMA, RESBALA, RESORTE, SALTO, SALTO_ALTO, SALTO_CUESTA, VEL,
+  ALETEO, ALTO, BUFFER, COMBA, CORTE, COYOTE, DISPARO, REBOTE, REBOTE_ALTO, RELOJ_SUMA, RESBALA, RESORTE, SALTO, SALTO_ALTO, SALTO_CUESTA, VEL,
 } from './constantes';
 import { cx, toca } from './geometria';
+import { viene } from './sistemas/brote';
 import { enCuadro } from './sistemas/camara';
 import { afuera, libre, ocupado } from './sistemas/choques';
 import { cuerdaDeja } from './sistemas/cuerda';
@@ -56,7 +57,7 @@ function salir(w: Mundo, j: Jugador, nuevo: number): void {
     j.x = p.x; j.y = p.y; j.dir = p.dir;
     // Sale del lado de la cabeza.
     const y = p.s > 0 ? p.y - j.h : p.y + p.h;
-    if (nuevo & SALTAR && !ocupado(w, { x: p.x, y, w: j.w, h: j.h }, [j])) Object.assign(j, { en: 0, y, vy: -REBOTE * p.s, salto: 0, restoX: 0, restoY: 0 });
+    if (nuevo & ENTRAR && !viene(w, j) && !ocupado(w, { x: p.x, y, w: j.w, h: j.h }, [j])) Object.assign(j, { en: 0, y, vy: -REBOTE * p.s, salto: 0, restoX: 0, restoY: 0 });
   } else if (j.auto > 0) {
     if (nuevo & ENTRAR && !w.vehiculo!.muerto) bajar(w, j);
   } else if (nuevo & ENTRAR) {
@@ -174,11 +175,18 @@ function frenarSubida(w: Mundo, j: Jugador): void {
   if (w.vientos.some((v) => v.activo && v.dir === 'arriba' && toca(j, v))) { j.vy = Math.max(j.vy - 0.7, -2.4); j.salto = 0; }
 }
 
-/** Después de que lo lanzan va en línea recta, sin caer. */
+/** Después de que lo lanzan va derecho, con una curva suave: termina a la altura de la que salió. */
 function volar(w: Mundo, j: Jugador): void {
-  const d = Math.sign(j.tiro);
+  const d = Math.sign(j.tiro), baja = () => { const si = j.alza > 0 && libre(w, j, 0, j.s); if (si) { j.y += j.s; j.alza--; } return si; };
   j.tiro -= d; j.vy = 0;
-  for (let i = 0; i < DISPARO; i++) if (!moverX(w, j, d)) { j.tiro = 0; break; }
+  for (let i = 0; i < DISPARO; i++) {
+    // Lo que subió no lo tiene que hacer chocar donde yendo recto pasaba.
+    while (!moverX(w, j, d)) if (!baja()) { j.tiro = 0; j.restoY = 0; return; }
+  }
+  const k = 1 - Math.abs(j.tiro) / j.lejos, alto = 4 * k * (1 - k) * COMBA * j.lejos * DISPARO;
+  while (j.alza < Math.floor(alto) && libre(w, j, 0, -j.s)) { j.y -= j.s; j.alza++; }
+  while (j.alza > alto && baja());
+  j.restoY = j.alza === Math.floor(alto) ? -j.s * (alto - j.alza) : 0;
 }
 
 /** Rebota si le cae encima a uno que se puede pisar. Devuelve cuál, que ya no lo lastima. */

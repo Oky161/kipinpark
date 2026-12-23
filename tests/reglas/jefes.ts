@@ -3,7 +3,7 @@ import assert from 'assert';
 import { escuchar } from '../../game/src/cliente/sonido/oido';
 import { Host } from '../../game/src/red/host';
 import { leerPaquete } from '../../game/src/red/sala';
-import { enFase, Mundo, Nivel, T } from '../../game/src/sim/mundo';
+import { enFase, Mundo, Nivel, ObjetoJefe, T } from '../../game/src/sim/mundo';
 import { Bot, nada } from '../bots';
 import { mini } from '../escenas';
 import { correr, niveles, oir, prueba, validar } from '../marco';
@@ -73,8 +73,7 @@ prueba('a El Rodador no se le gana sin cooperar', () => {
 prueba('El Rodador embiste de los dos lados y sus púas matan, salvo mareado', () => {
   const m = armar(RODADOR, 2, 3), lados: number[] = [];
   m.bloques.length = 0;
-  lejos(m);
-  for (let t = 0; t < 900; t++) { const antes = m.jefe!.estado; correr(m, 1, nada); if (m.jefe!.estado === 'ataca' && antes !== 'ataca') lados.push(m.jefe!.dir); }
+  for (let t = 0; t < 900; t++) { lejos(m); m.bichos.length = 0; const antes = m.jefe!.estado; correr(m, 1, nada); if (m.jefe!.estado === 'ataca' && antes !== 'ataca' && m.jefe!.turno % 2) lados.push(m.jefe!.dir); }
   assert.deepStrictEqual(lados.slice(0, 2), [-1, 1]);
   const q = armar(RODADOR, 2);
   Object.assign(q.jugadores[0], { x: q.jefe!.x + 20, y: q.jefe!.base - 14 });
@@ -91,7 +90,10 @@ prueba('El Rodador suelta bichos, y no suelta más si quedan', () => {
   assert(m.bichos.every((b) => b.y + b.h === m.jefe!.base));
 });
 prueba('el rayo de la fase 3 avisa con el jefe y se apaga en su calma', () => {
-  const m = armar(RODADOR, 2, 3), rayo = () => m.foto().rayos[0].e;
+  const n = nivel(RODADOR), jefe = n.objetos.J as ObjetoJefe;
+  const con: Nivel = { ...n, mapa: n.mapa.map((f, y) => (y ? f : `r${f.slice(1)}`)), objetos: { ...n.objetos, r: { tipo: 'rayo', canal: 'c' },
+    J: { ...jefe, calma: 'c' } } };
+  const m = new Mundo(con, [1, 2], 7, { fase: 3, tick: 0 }), rayo = () => m.foto().rayos[0].e;
   lejos(m);
   correr(m, 5, nada);
   assert.strictEqual(rayo(), 0);
@@ -171,24 +173,27 @@ prueba('en la fase 3 los ladrillos rotos vuelven, y no encima de nadie', () => {
 });
 
 // ---------- Fases y muertes ----------
-prueba('entre fases hay dos segundos sin peligro, y todo vuelve a su lugar', () => {
+prueba('entre fases hay dos segundos sin peligro: las piezas vuelven a su lugar y cada uno sigue donde estaba', () => {
   for (const [id, bot] of [[RODADOR, rodador], [MURO, muro]] as const) {
     const m = armar(id, 2);
     hasta(m, () => m.jefe!.pausa > 0, bot, 4000);
     const desde = m.tick;
+    hasta(m, () => m.jefe!.fase === 1 && m.jefe!.pausa <= 62);
+    const xs = m.jugadores.map((j) => j.x);
+    hasta(m, () => m.jefe!.fase === 2);
+    m.jugadores.forEach((j, i) => assert(Math.abs(j.x - xs[i]) < 3 * T, `${id}: saltó de ${xs[i]} a ${j.x}`));
     // Se tiran encima del jefe: en el descanso no pasa nada.
-    hasta(m, () => !m.jefe!.pausa, (w) => { if (w.jefe!.fase === 1) w.jugadores[0].x = w.jefe!.x - 6; return 0; });
+    hasta(m, () => !m.jefe!.pausa, (w) => { w.jugadores[0].x = w.jefe!.x - 6; return 0; });
     assert(Math.abs(m.tick - desde - 120) < 2, `duró ${m.tick - desde}`);
     assert.deepStrictEqual([m.jefe!.fase, m.tiros.length, m.bichos.length], [2, 0, 0]);
     const nuevo = armar(id, 2, 2);
     const lugares = (w: Mundo) => [w.bloques, w.pelotas, w.ladrillos].map((l) => (l as { x: number; y: number }[]).map(({ x, y }) => [x, y]));
     assert.deepStrictEqual(lugares(m), lugares(nuevo));
-    assert(m.jugadores.every((j) => j.x < 8 * T), 'no volvieron al inicio');
   }
 });
 prueba('las piezas aparecen solo en sus fases', () => {
   const cuantas = (f: number) => { const m = armar(RODADOR, 2, f); return [m.bloques.length, m.rayos.length]; };
-  assert.deepStrictEqual([1, 2, 3].map(cuantas), [[1, 0], [1, 0], [2, 1]]);
+  assert.deepStrictEqual([1, 2, 3].map(cuantas), [[1, 0], [1, 0], [2, 0]]);
   const escudos = (n: number) => armar(MURO, n).escudos.length;
   assert.deepStrictEqual([escudos(2), escudos(8)], [1, 2]);
   const otro = nivel('32-');

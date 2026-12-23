@@ -11,19 +11,21 @@ import { moverJugadores } from './jugador';
 import { empujarBloques } from './sistemas/bloques';
 import { avanzarCamara } from './sistemas/camara';
 import { enJuego } from './sistemas/choques';
+import { moverBrotes } from './sistemas/brote';
 import { arrastrar } from './sistemas/cintas';
 import { tironear } from './sistemas/cuerda';
 import { orientar } from './sistemas/gravedad';
 import { llevarEscudos, moverPoderes } from './sistemas/habilidades';
 import { llevarFarol, pasarFarol } from './sistemas/farol';
-import { contarPisadas, empezarFase, moverJefe } from './sistemas/jefe';
+import { empezarFase } from './sistemas/cambio-fase';
+import { contarPisadas, moverJefe } from './sistemas/jefe';
 import { mecanismos } from './sistemas/mecanismos';
 import { peligros } from './sistemas/peligros';
 import { encastrar, niebla, prohibidoApretado, repartir, senal, terminar } from './sistemas/reglas';
 import { revivir } from './sistemas/reaparecer';
 import { manejar } from './sistemas/vehiculo';
 import type {
-  Ascensor, Bicho, Bloque, Boton, Caja, Canon, Compuerta, Da, Diana, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Nivel, Pelota, Piso,
+  Ascensor, Bicho, Bloque, Boton, Brote, Caja, Canon, Compuerta, Da, Diana, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Nivel, Pelota, Piso,
   Plataforma, Poder, Puente, Rampa, Rayo, Reglas, Roca, Tamano, Tiro, Vehiculo, Viento, Zona,
 } from './tipos';
 
@@ -133,13 +135,14 @@ export class Mundo {
   ganan: number[] = [];
   /** Los que en este paso movieron a alguien con Acción: en rojo hace perder. */
   accionaron: Jugador[] = [];
+  brotes: Brote[] = [];
   /** Pasos de movimiento gastados por el equipo. */
   gasto = 0;
   /** Segundos que sumaron los relojes. */
   extra = 0;
   /** Borde izquierdo de la cámara que avanza sola. */
   encuadre = 0;
-  mandos: { id: number; b: number }[] = [];
+  mandos: Foto['mandos'] = [];
   encastre: Encastre | null = null;
 
   /** Lo que se mueve un píxel cada tantos pasos avanza a tirones: cuánto correr el dibujo en este paso para que se vea parejo. */
@@ -185,9 +188,9 @@ export class Mundo {
 
   /** Arma todo de nuevo en otra fase del jefe, sin cortar la partida. */
   pasarFase(fase: number): void {
-    const { jugadores, entradas } = this, { vidas } = this.jefe!;
+    const { jugadores, entradas, volteado } = this, jefe = this.jefe!;
     Object.assign(this, new Mundo(this.entero, jugadores.map((j) => j.id), this.azar, { fase, tick: this.tick }), { entradas });
-    empezarFase(this, jugadores, vidas);
+    empezarFase(this, { jugadores, jefe, volteado });
   }
 
   foto(): Foto { return sacarFoto(this); }
@@ -212,6 +215,7 @@ export class Mundo {
     if (this.fase !== 'jugando') return;
     tironear(this);
     if (!moverJugadores(this, firmes)) return;
+    moverBrotes(this);
     contarPisadas(this);
     if (prohibidoApretado(this)) { this.fase = 'derrota'; return; }
     pasarFarol(this);

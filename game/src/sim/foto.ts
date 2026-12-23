@@ -6,6 +6,7 @@ import { Fino, fraccion, posado, quieta } from './sistemas/dibujo';
 import { quedan } from './sistemas/mecanismos';
 import { leToca, oculto, resta } from './sistemas/reglas';
 import { fotoJefe } from './sistemas/jefe';
+import { pisaCarro } from './sistemas/vehiculo';
 import type { Mundo } from './mundo';
 import type { Caja, Foto, Jugador, Vehiculo } from './tipos';
 
@@ -13,9 +14,11 @@ type Posado = ReturnType<typeof posado>;
 
 export function sacarFoto(m: Mundo): Foto {
   const { duelo, tiempo = 0, energia } = m.reglas;
-  const carro = m.vehiculo && posado(m, m.vehiculo);
+  const v = m.vehiculo, carro = v && posado(m, v);
+  // Apoyado no hay fracción que valga: la que junta la gravedad lo haría temblar. Los de arriba van con la misma.
+  const enCarro = v ? { x: v.restoX, y: pisaCarro(m, v) ? 0 : v.restoY } : quieta;
   // Con la fracción acumulada: la física va por píxeles enteros, el dibujo no.
-  const finos = m.jugadores.map((j) => (j.dentro || j.muerto || j.en ? quieta : j.auto > 0 ? { x: j.restoX, y: 0 } : fraccion(m, j)));
+  const finos = m.jugadores.map((j) => (j.dentro || j.muerto || j.en ? quieta : j.auto > 0 ? enCarro : fraccion(m, j)));
   const corre = (c: Caja) => m.corrido.get(c) ?? quieta;
   const luz = finos[m.jugadores.findIndex((j) => j.id === m.farol.de)] ?? quieta;
   return {
@@ -39,6 +42,7 @@ export function sacarFoto(m: Mundo): Foto {
     canones: m.canones.map(({ x, y, dir, apagado }) => ({ x, y, dir, apagado })),
     tiros: m.tiros.map(({ id, x, y }) => ({ id, x, y })),
     bichos: m.bichos.map((b) => ({ id: b.id, x: b.x + corre(b).x, y: b.y, dir: b.dir, clase: b.clase })),
+    brotes: m.reglas.mano ? m.brotes.map(({ de, dir, largo, trae }) => ({ de, dir, largo, trae })) : null,
     fantasmas: m.fantasmas.map(({ x, y, quieto }) => ({ x, y, quieto })),
     vientos: m.vientos.map(({ x, y, w, h, dir, activo }) => ({ x, y, w, h, dir, activo })),
     gravedades: m.gravedades.map(({ x, y, w, h, fuerza, activo }) => ({ x, y, w, h, fuerza, activo })),
@@ -46,7 +50,7 @@ export function sacarFoto(m: Mundo): Foto {
     giros: m.giros.map(({ x, y, w, h, arriba }) => ({ x, y, w, h, arriba })),
     poderes: m.poderes.map(({ x, y, da, de }) => ({ x, y, da, de })),
     grietas: m.grietas.map(({ x, y }) => ({ x, y })),
-    vehiculo: m.vehiculo && fotoVehiculo(m, m.vehiculo, carro!),
+    vehiculo: v && fotoVehiculo(m, v, carro!, enCarro),
     rayos: m.rayos.map(({ x, y, w, h, e }) => ({ x, y, w, h, e })),
     tamanos: m.tamanos.map(({ x, y, w, h, a }) => ({ x, y, w, h, a })),
     escudos: m.escudos.map(({ x, y, de }) => ({ x, y, de })),
@@ -66,8 +70,8 @@ export function sacarFoto(m: Mundo): Foto {
     total: m.total,
     resta: !tiempo ? -1 : duelo === 'reloj' && m.tick > 180 && m.fase !== 'fin' ? -2 : Math.max(0, Math.ceil(resta(m))),
     senal: m.senal(), niebla: m.niebla(), camara: m.camara(),
-    // Arriba del vehículo, cada uno ve sus teclas.
-    mandos: m.vehiculo ? m.jugadores.flatMap((j, i) => (j.auto > 0 ? [{ id: j.id, b: parte(i, m.jugadores.length) }] : [])) : m.mandos,
+    mandos: m.vehiculo ? m.jugadores.flatMap((j, i) => { const b = parte(i, m.jugadores.length); return j.auto > 0 ? [{ id: j.id, b, ya: m.teclas(j) & b }] : []; })
+      : m.mandos.map((q) => ({ ...q })),
   };
 }
 
@@ -83,8 +87,8 @@ function fotoJugador(m: Mundo, j: Jugador, fino: Fino, carro: Posado | null): Fo
   };
 }
 
-function fotoVehiculo(m: Mundo, v: Vehiculo, carro: Posado): Foto['vehiculo'] {
-  const { x, y, w, h, vx, restoX, restoY, muerto, partes } = v;
-  return { x: x + restoX, y: y + restoY + carro.baja, inclina: carro.inclina, w, h, vx, muerto: muerto > 0, partes,
+function fotoVehiculo(m: Mundo, v: Vehiculo, carro: Posado, fino: Fino): Foto['vehiculo'] {
+  const { x, y, w, h, vx, muerto, partes } = v;
+  return { x: x + fino.x, y: y + fino.y + carro.baja, inclina: carro.inclina, w, h, vx, muerto: muerto > 0, partes,
     faltan: m.jugadores.filter((j) => j.auto <= 0).length };
 }

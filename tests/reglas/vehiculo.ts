@@ -27,6 +27,16 @@ prueba('el vehículo arranca solo con todos arriba y cada uno maneja su parte', 
     assert(m.jugadores.every((j) => j.x >= m.vehiculo!.x - 1 && j.x + j.w <= m.vehiculo!.x + m.vehiculo!.w + 1), 'alguien quedó afuera');
   }
 });
+prueba('el vehículo se dibuja quieto en el piso, y quienes van arriba lo acompañan', () => {
+  const m = subidos(2), ys = new Set<number>(), lugares = new Set<number>();
+  for (let t = 0; t < 120; t++) { correr(m, 1, todosA(DER)); const f = m.foto(); ys.add(f.vehiculo!.y); lugares.add(f.js[0].y - f.vehiculo!.y); }
+  assert.deepStrictEqual([ys.size, lugares.size], [1, 1]);
+});
+prueba('el cartel sabe quién maneja cada tecla y cuáles aprieta', () => {
+  const m = subidos(2);
+  m.paso(new Map([[1, DER | SALTAR], [2, 0]]));
+  assert.deepStrictEqual(m.foto().mandos, [{ id: 1, b: DER, ya: DER }, { id: 2, b: IZQ | SALTAR, ya: 0 }]);
+});
 prueba('con una parte repetida tiene que apretar al menos la mitad', () => {
   const m = subidos(8), x = m.vehiculo!.x; // avanzan 1, 4 y 7
   correr(m, 60, (_m, _j, i) => (i === 0 ? DER : 0));

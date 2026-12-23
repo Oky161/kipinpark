@@ -4,6 +4,9 @@ import { aplastar, caen, rodador as sostenerOPisar } from '../../game/src/bots/r
 import { Bot, fin, hacia, ir, pasar, patear, Planes, pulso } from '../bots';
 
 export { aplastar, caen };
+/** Entre dos fases vuelven al principio en fila, sin cruzarse. */
+export const reunirse: Bot = (m, j) => hacia(j, m.inicio.x + fila(m).indexOf(j) * 13, 2);
+const fila = (m: Mundo): Jugador[] => [...m.jugadores].sort((a, b) => a.x - b.x || a.id - b.id);
 export const rodador: Bot = (m, j) => sostenerOPisar(m, j);
 
 type Pateada = { x: number; y: number };
@@ -28,15 +31,17 @@ const reparto = (m: Mundo): Map<number, number> => {
   });
   return van;
 };
-/** Si un compañero le corta el paso, lo salta. */
+/** Si un compañero le corta el paso, lo salta. Si vienen de frente, primero uno y después el otro: los dos a la vez se chocarían siempre. */
 export const esquivar = (m: Mundo, j: Jugador, e: number): number => {
   const s = e & DER ? 1 : e & IZQ ? -1 : 0;
-  return m.jugadores.some((q) => q !== j && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 17 && Math.abs(q.y - j.y) < 12) ? e | pulso(m, SALTAR) : e;
+  const turno = (q: Jugador): boolean => !q.andando || q.dir === s || (m.tick % 80 < 40) === j.id < q.id;
+  return m.jugadores.some((q) => q !== j && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 17 && Math.abs(q.y - j.y) < 12 && turno(q)) ? e | pulso(m, SALTAR) : e;
 };
 /** Uno frena los tiros con el escudo pegado a la pared; los demás le pasan las pelotas y las cabecean al ojo. */
-export const muro: Bot = (m, j) => {
+export const muro: Bot = (m, j, i) => {
   const q = m.jefe!, piso = q.base - j.h;
-  if (q.pausa || (!j.piso && j.y < 3 * T)) return 0;
+  if (q.pausa) return reunirse(m, j, i);
+  if ((!j.piso && j.y < 3 * T)) return 0;
   // Los tiros altos pasan por encima de quien no salta; cerca de la pared salen sin tiempo de verlos.
   const alto = (q.estado === 'ataca' && j.x > q.x - 90) || m.tiros.some((t) => t.y < q.base - T && t.x > j.x - 20 && t.x - j.x < 140), sin = (e: number): number => (alto ? e & ~SALTAR : esquivar(m, j, e));
   if (m.escudos.some((e) => e.de === j.id)) return Math.abs(j.x - (q.x - 14)) > 1 ? sin(pasar(m, j, q.x - 14)) : j.dir < 0 ? DER : 0;

@@ -1,17 +1,18 @@
 // Bichos, tiros, rayos, fantasmas y obstáculos de la oleada: cómo se mueven y qué mata a quien lo toca.
 import { ANCHO_VISTA, HUECO, NIEBLA_ESPERA, T, TIRO } from '../constantes';
 import { cx, cy, filo, toca } from '../geometria';
-import { cosas, paredEn } from './choques';
+import { cosas, paredEn, sigue } from './choques';
+import { cinta } from './cintas';
 import { sinRayo } from './cuerpo';
 import { correrDibujo } from './dibujo';
 import { activo } from './mecanismos';
 import { moverPelotas } from './pelotas';
 import type { Mundo } from '../mundo';
-import type { Caja, Jugador } from '../tipos';
+import type { Caja, Jugador, Movil } from '../tipos';
 
 export function peligros(w: Mundo): void {
   const objetos = cosas(w), cerrado = (c: Caja) => paredEn(w, c) || objetos.some((o) => toca(c, o));
-  moverBichos(w, cerrado);
+  moverBichos(w, objetos);
   dispararCanones(w, cerrado);
   for (const r of w.rayos) {
     const t = w.tick % (r.prendido + r.apagado);
@@ -27,13 +28,12 @@ export function peligros(w: Mundo): void {
 export const mortales = (w: Mundo): Caja[] => (w.jefe?.pausa ? [] : [...w.espinas, ...w.tiros, ...w.prohibidos, ...w.fantasmas, ...w.rayos.filter((r) => r.e === 2).map(filo)]);
 
 /** Van y vienen: dan la vuelta en paredes y bordes. */
-function moverBichos(w: Mundo, cerrado: (c: Caja) => boolean): void {
+function moverBichos(w: Mundo, objetos: Movil[]): void {
   w.bichos = w.bichos.filter((b) => b.clase || !w.bloques.some((o) => toca(b, o)));
   if (w.tick % 2) for (const b of w.bichos) {
     if (b.vuelo) continue;
-    const punta = { x: b.dir > 0 ? b.x + b.w : b.x - 1, y: b.y + b.h, w: 1, h: 1 };
-    if (cerrado({ ...b, x: b.x + b.dir }) || !(cerrado(punta) || w.pasables.some((p) => toca(punta, p)))) b.dir = -b.dir;
-    else { b.x += b.dir; correrDibujo(w, b, -b.dir / 2); }
+    // Si lo frena algo sobre una cinta que lo empuja para ahí, se queda: dándose vuelta no llegaría a ningún lado.
+    if (!sigue(w, b, b.dir, objetos)) { if (cinta(w, b) !== b.dir) b.dir = -b.dir; } else { b.x += b.dir; correrDibujo(w, b, -b.dir / 2); }
   }
 }
 

@@ -5,11 +5,12 @@ import { escuchar } from '../sonido/oido';
 import { sonar } from '../sonido/sonidos';
 import { Camara } from './camara';
 import { Cuadro, Quien } from './cuadro';
+import { Efectos } from './efectos';
 import { encastrar } from './encastrar';
 import { Fondo } from './fondo';
 import { giros, impulsores, vientos, zonas } from './gravedad';
 import { Imagenes } from './imagenes';
-import { jefe, pases } from './jefe';
+import { flecha, jefe, pases } from './jefe';
 import { ascensores, botones, cajas, cintas, cintasDe, compuertas, pisos, plataformas, puentes, tamanos } from './mecanismos';
 import { banderines, escudos, poderes, portal, postasDe, relojes, semillas } from './objetos';
 import { Niebla, Oscuridad } from './oscuridad';
@@ -17,7 +18,7 @@ import { bichos, canones, fantasmas, rayos, rocas } from './peligros';
 import { dianas, pelotas, pintadas, rompibles } from './pelotas';
 import { Personajes } from './personajes';
 import { Reproductor } from './reproductor';
-import { COLORES, crearSprites } from './sprites';
+import { BLANCO, COLORES, crearSprites } from './sprites';
 import { vehiculo } from './vehiculo';
 
 export class Escena extends Phaser.Scene {
@@ -28,6 +29,7 @@ export class Escena extends Phaser.Scene {
   private yo = 0;
   private gente: ReadonlyMap<number, Quien> = new Map();
   private fotos = new Reproductor();
+  private efectos = new Efectos();
   /** Hasta qué foto ya se escuchó. */
   private oida: Foto | null = null;
   private cuadros: number[] = [];
@@ -80,6 +82,7 @@ export class Escena extends Phaser.Scene {
 
   private armar(n: Nivel): void {
     this.personajes.limpiar();
+    this.efectos.limpiar();
     this.armarFase(n, 1, 2);
     this.camara.soltar();
   }
@@ -109,14 +112,20 @@ export class Escena extends Phaser.Scene {
     const { b: f, k } = v;
     // Entre una fase del jefe y otra cambian las piezas: no hay de dónde venir.
     const a = v.a.jefe?.fase === f.jefe?.fase ? v.a : f;
-    if (f.jefe && f.jefe.fase !== this.fase) this.armarFase(this.nivel, f.jefe.fase, f.js.length);
+    if (f.jefe && f.jefe.fase !== this.fase) {
+      const antes = this.visto, sigue = f.jefe.fase === this.fase + 1 && v.a.jefe?.fase === this.fase;
+      this.armarFase(this.nivel, f.jefe.fase, f.js.length);
+      if (sigue) this.efectos.cambiarFase(antes, this.visto, v.a, f, ahora, this.cameras.main);
+    }
+    // El personaje que manejan entre todos es blanco: el mismo para todos, y de nadie.
+    const entreTodos = !!this.nivel.reglas?.compartido;
     const c: Cuadro = {
       a, f, ahora, nivel: this.visto, yo: this.yo, im: this.im, camara: this.cameras.main,
       mezcla: (p, q) => (Math.abs(q - p) > 48 ? q : p + (q - p) * k),
       foco: f.js.find((j) => j.id === this.yo) ?? f.js[0],
       g: this.movil.clear(), detras: this.detras.clear(), frente: this.frente.clear(),
-      color: (id) => (this.gente.get(id)?.color ?? id - 1) % COLORES.length,
-      cuerpo: (id) => `${this.gente.get(id)?.bot ? 'robot' : 'tuki'}${(this.gente.get(id)?.color ?? id - 1) % COLORES.length}`,
+      color: (id) => (entreTodos ? BLANCO : (this.gente.get(id)?.color ?? id - 1) % COLORES.length),
+      cuerpo: (id) => (entreTodos ? `tuki${BLANCO}` : `${this.gente.get(id)?.bot ? 'robot' : 'tuki'}${(this.gente.get(id)?.color ?? id - 1) % COLORES.length}`),
     };
     this.im.empezar();
     this.dibujar(c);
@@ -161,6 +170,8 @@ export class Escena extends Phaser.Scene {
     this.personajes.dibujar(c, this.gente, this.camara.lejos);
     // La cámara va detrás de los jugadores ya puestos, y el fondo, detrás de la cámara.
     this.fondo.mover(this.camara.enfocar(c, this.personajes.tukis, this.game.loop.rawDelta), c.f.tick);
+    this.efectos.dibujar(c);
+    flecha(c);
     this.alumbrar(c);
     this.niebla.acechar(c);
     this.oscuridad.cubrir(c, c.foco && this.personajes.tukis.get(c.foco.id), this.farol);

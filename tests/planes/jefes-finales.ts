@@ -1,7 +1,7 @@
 // Planes de bots de los dos últimos jefes: Doble Cara y El Tragón.
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
 import { Bot, fin, hacia, pasar, patear, Planes, pulso } from '../bots';
-import { aplastar, caen, esquivar } from './jefes';
+import { aplastar, caen, esquivar, reunirse } from './jefes';
 
 /** Qué parte del piso o del techo quema el ataque de ahora, o el que sigue si ya le dieron. */
 const quema = (m: Mundo, s: number): Mundo['rayos'] => {
@@ -135,7 +135,7 @@ const lengua: Bot = (m, j, i) => {
   }
   return pasar(m, j, i < 5 ? 25 * T - i * 13 : 11 * T + (i - 5) * 13);
 };
-export const tragon: Bot = (m, j, i) => (m.jefe!.pausa ? 0 : [caja, pelota, lengua][m.jefe!.fase - 1](m, j, i));
+export const tragon: Bot = (m, j, i) => (m.jefe!.pausa ? reunirse(m, j, i) : [caja, pelota, lengua][m.jefe!.fase - 1](m, j, i));
 
 const planes: Planes = {
   '117-el-tragon': [{ bot: tragon, hasta: (m) => m.jefe!.vencido }, fin],

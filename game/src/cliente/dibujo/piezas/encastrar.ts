@@ -1,6 +1,6 @@
 // El tablero de encastrar y sus piezas.
 import { FotoEncastre, LADO, celdas } from '../../../sim/encastre';
-import { COLORES } from '../sprites';
+import { TONOS } from '../sprites';
 import { Pintor, METAL, TINTA, bloque, r, tonos } from './comun';
 
 /** Fondo del tablero de encastrar, con bordes; mide 4 más que las casillas a cada lado y abajo. */
@@ -10,7 +10,7 @@ export const pintarTablero: Pintor = (g, w, h) => {
   r(g, METAL[0], 0, 0, 4, h); r(g, METAL[0], w - 4, 0, 4, h); r(g, METAL[2], 0, h - 4, w, 4);
 };
 
-export const pintarCelda = (color: number): Pintor => (g, w, h) => bloque(g, 0, 0, w, h, tonos(COLORES[color]), 3);
+export const pintarCelda = (color: number): Pintor => (g, w, h) => bloque(g, 0, 0, w, h, tonos(TONOS[color]), 3);
 
 export const pintarSombra: Pintor = (g, w, h) => { g.globalAlpha = 0.28; r(g, '#ffffff', 1, 1, w - 2, h - 2); g.globalAlpha = 1; };
 

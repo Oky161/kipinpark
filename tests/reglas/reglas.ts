@@ -36,13 +36,13 @@ prueba('la mano atrae y lanza a un compañero al otro lado de un pozo', () => {
   const m = new Mundo(mini(['..............LG', '..P.............', '#######.....####', '#######.....####'], {}, { mano: 8 }), [1, 2]);
   const [a, b] = m.jugadores;
   a.x = 5 * T; b.x = 6 * T;
-  correr(m, 1, (_m, _j, i) => (i ? 0 : ACCION));
+  correr(m, 1, (_m, _j, i) => (i ? 0 : ACCION)); correr(m, 5, nada);
   assert.strictEqual(b.en, 1);
-  correr(m, 1, nada); correr(m, 1, (_m, _j, i) => (i ? 0 : ACCION));
+  correr(m, 1, (_m, _j, i) => (i ? 0 : ACCION));
   correr(m, 60, nada);
   assert(!b.en && b.piso && b.x >= 12 * T - 11, `cayó en ${b.x}`);
   b.dir = -1;
-  correr(m, 1, (_m, _j, i) => (i ? ACCION : 0));
+  correr(m, 1, (_m, _j, i) => (i ? ACCION : 0)); correr(m, 30, nada);
   assert.strictEqual(a.en, 2);
 });
 prueba('con turnos solo se mueve el grupo que toca, y la energía es de todos', () => {

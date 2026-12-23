@@ -1,7 +1,9 @@
-// Cartel de arriba, todo con sprites: semáforo, tiempo, semillas, energía, puntaje y teclas repartidas.
-import type { Foto } from '../../sim/mundo';
-import { SIGNOS, SUELTOS, pintarEn, pintarNumero, tinte } from './sprites';
+// Cartel de arriba, todo con sprites: semáforo, tiempo, semillas, energía, puntaje, vida del jefe y teclas repartidas.
+import type { Foto, Nivel } from '../../sim/mundo';
 import { ACCIONES } from '../asignacion';
+import { anchoVida, pintarVida, vidaDe } from './hud-jefe';
+import { ALTO_TECLAS, anchoTecla, pintarTecla, teclasDe } from './hud-teclas';
+import { SUELTOS, pintarEn, pintarNumero, tinte } from './sprites';
 
 const ALTO = 18;
 const TINTA = '#1b1730';
@@ -37,15 +39,6 @@ const barra = (k: number): Pieza => ({
     g.fillStyle = '#ffffff66'; g.fillRect(x + 1, 6, Math.ceil(70 * k), 2);
   },
 });
-const tecla = (id: string): Pieza => ({
-  w: 15,
-  dibujar(g, x) {
-    g.fillStyle = TINTA; g.fillRect(x, 2, 15, 15);
-    g.fillStyle = '#9fb0c8'; g.fillRect(x + 1, 3, 13, 13);
-    g.fillStyle = '#ffffff'; g.fillRect(x + 1, 3, 13, 11);
-    pintarEn(g, SIGNOS[id], x + 4, 5);
-  },
-});
 
 /** Una fila completa de casillas. */
 const fila: Pieza = {
@@ -59,12 +52,12 @@ const fila: Pieza = {
 let clave = '';
 let senalAntes = 9;
 
-export function pintarHud(c: HTMLCanvasElement, f: Foto, yo: number, color: (id: number) => number): void {
-  const mio = f.mandos.find((m) => m.id === yo)?.b ?? 0;
+export function pintarHud(c: HTMLCanvasElement, f: Foto, n: Nivel, yo: number, quien: (id: number) => { color: number; bot: boolean }): void {
+  const color = (id: number) => quien(id).color, teclas = teclasDe(f, yo, quien), vida = vidaDe(f, n);
   const juntadas = f.total - f.semillas.length, k = Math.ceil(f.energia * 70) / 70;
   // Las que faltan de cada uno van al final, juntas por dueño.
   const faltan0 = f.semillas.map((s) => (s.de ? color(s.de) : -1)).sort((a, b) => a - b), mias = f.semillas.filter((s) => s.de === yo).length;
-  const nueva = [faltan0.join('.'), f.senal, f.resta, f.total, juntadas, k, mio, f.puntos, f.encastre?.faltan, f.jefe?.vidas].join();
+  const nueva = [faltan0.join('.'), f.senal, f.resta, f.total, juntadas, k, f.puntos, f.encastre?.faltan, f.jefe?.vidas, JSON.stringify([teclas, vida])].join();
   if (nueva === clave) return;
   clave = nueva;
   if (f.senal !== senalAntes) document.body.dataset.senal = String(senalAntes = f.senal);
@@ -84,23 +77,26 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, yo: number, color: (id:
     if (f.total > 10 && mias) grupos.push([propia(color(yo)), numero(String(mias))]);
     dice.push(`${juntadas} de ${f.total} semillas`);
   }
+  if (vida) {
+    grupos.push([{ w: anchoVida(vida), dibujar: (g, x) => pintarVida(g, vida, x, 2) }]);
+    dice.push(`jefe en la fase ${vida.fase} de ${vida.fases.length}, le quedan ${vida.golpes} golpes`);
+  }
   const vidas = f.jefe?.vidas ?? -1;
   if (vidas >= 0) { grupos.push(Array.from({ length: vidas }, () => icono('vida', 9, 5))); dice.push(vidas === 1 ? 'queda 1 vida' : `quedan ${vidas} vidas`); }
   if (f.energia >= 0) { grupos.push([barra(k)]); dice.push(`energía ${Math.round(k * 100)} %`); }
   const faltan = f.encastre?.faltan ?? -1;
   if (faltan >= 0) { grupos.push([fila, numero(String(faltan))]); dice.push(`faltan ${faltan} filas`); }
   if (f.puntos) { grupos.push([numero(String(f.puntos), 'ocre')]); dice.push(`${f.puntos} puntos`); }
-  if (mio) {
-    const as = ACCIONES.filter((a) => a.bit & mio);
-    grupos.push(as.map((a) => tecla(a.id)));
-    dice.push(`tus teclas: ${as.map((a) => a.nombre).join(', ')}`);
+  if (teclas.length) {
+    grupos.push(teclas.map((t) => ({ w: anchoTecla(t), dibujar: (g, x) => pintarTecla(g, t, x) })));
+    dice.push(`tus teclas: ${teclas.filter((t) => t.mia).map((t) => ACCIONES.find((q) => q.id === t.signo)!.nombre).join(', ')}`);
   }
 
   c.hidden = !grupos.length;
   if (!grupos.length) return;
   const ancho = (ps: Pieza[]) => ps.reduce((t, p) => t + p.w + 2, -2);
   c.width = grupos.reduce((t, ps) => t + ancho(ps) + 10, -10);
-  c.height = ALTO;
+  c.height = teclas.length ? ALTO_TECLAS : ALTO;
   c.style.width = `${c.width * 3}px`;
   c.setAttribute('aria-label', dice.join(', '));
   const g = c.getContext('2d')!;

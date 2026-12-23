@@ -5,7 +5,7 @@ import { avanzar, bajarse, Bot, cazar, empujaSolo, encima, Etapa, fin, hacia, ir
 /** Regla `mano`: el de más a la derecha de este lado lanza a los demás; uno del otro lado lo trae. */
 export const lanzar = (orilla: number, otra: number, juntos = false): Etapa => ({
   bot: (m, j) => {
-    if (j.en) return j.x > otra * T ? pulso(m, SALTAR) : 0;
+    if (j.en) return j.x > otra * T ? pulso(m, ENTRAR) : 0;
     if (j.x > otra * T - 12) {
       const falta = m.jugadores.filter((q) => q.x < otra * T - 12 || q.en);
       const primero = [...m.jugadores].filter((q) => q.x > otra * T - 12 && !q.en).sort((a, b) => a.x - b.x)[0];
@@ -89,7 +89,7 @@ const llevar = (x: number): Etapa[] => {
     if (k >= 0 && k < libres.length - 1) return 0;
     return j.x < lugarEn(m, j) - 1 ? ir(m, j, 1) : 0;
   }, hasta: (m) => m.jugadores.every((j) => j.en || Math.abs(j.x - lugarEn(m, j)) < 4) },
-  { bot: (m, j) => (j.en ? pulso(m, SALTAR) : j.piso ? bajarse(m, j) : IZQ), hasta: (m) => m.jugadores.every((j) => !j.en && j.piso && !bajarse(m, j)) }];
+  { bot: (m, j) => (j.en ? pulso(m, ENTRAR) : j.piso ? bajarse(m, j) : IZQ), hasta: (m) => m.jugadores.every((j) => !j.en && j.piso && !bajarse(m, j)) }];
 };
 
 /** Los que llegaron parados sobre otro siguen de largo hasta el piso. */

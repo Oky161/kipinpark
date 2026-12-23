@@ -72,7 +72,7 @@ function rodar(w: Mundo, v: Vehiculo): void {
 }
 
 function saltarYCaer(w: Mundo, v: Vehiculo, salta: boolean): void {
-  const piso = v.vy >= 0 && !libreCarro(w, v, 0, 1);
+  const piso = pisaCarro(w, v);
   v.coyote = piso ? COYOTE : Math.max(0, v.coyote - 1);
   v.buffer = salta && !v.previo ? BUFFER : Math.max(0, v.buffer - 1);
   v.previo = salta;
@@ -133,6 +133,9 @@ function subeCarro(w: Mundo, v: Vehiculo, s: number): boolean {
   const suyas = w.rampas.filter((r) => entra(corrido(v, s, 0), r));
   return suyas.length > 0 && suyas.every((r) => r.pend > 1) && libreCarro(w, v, s, -1);
 }
+
+/** ¿Tiene algo debajo? */
+export const pisaCarro = (w: Mundo, v: Vehiculo): boolean => v.vy >= 0 && !libreCarro(w, v, 0, 1);
 
 function libreCarro(w: Mundo, v: Vehiculo, dx: number, dy: number): boolean {
   const c = corrido(v, dx, dy);

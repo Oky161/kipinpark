@@ -2,6 +2,10 @@
 import type Phaser from 'phaser';
 
 export const COLORES = [0xff8a5c, 0x5cd6c0, 0xeebb1f, 0xa07bf0, 0x7cc6ff, 0xff7fb0, 0x8ccb3f, 0x5a6b8c];
+/** El color del personaje que manejan entre todos: no es el de nadie. */
+export const BLANCO = COLORES.length;
+/** Todos los que puede tener un tuki. */
+export const TONOS = [...COLORES, 0xdce5f0];
 const FIJOS: Record<string, string> = {
   n: '#1b1730', b: '#ffffff', v: '#6fcf6a', V: '#3d8f56', o: '#ffd76a', O: '#ff9f43', m: '#8a6a4f', r: '#e5486d', R: '#8f2747',
   a: '#7cc6ff', A: '#3f7fc0', g: '#9fb0c8', G: '#5a6b8c', p: '#a56be0', P: '#6b3fa0', q: '#3a1f63',
@@ -26,12 +30,17 @@ const PIES = {
 // Robot: el mismo cuerpo, con antena, visor, juntas de chapa y un tornillo en cada placa.
 const ANTENA = ['.....ee.....', '.....ee.....', '.....dd.....'];
 const CHAPA = [
-  '....hhhh....', '..hhcccccc..', '.hcccccccccc'.slice(0, 11) + '.', '.ccnnnnnnnn.', 'hccnnnnbbnnc', 'cccnnnnbbnnc',
-  'cccnnnnbbnnc', 'cdcnnnnnnnnc', 'cccccccccccc', 'dddddddddddd', 'cdccccccccdc',
+  '....hhhh....', '..hhcccccc..', '.hcccccccccc'.slice(0, 11) + '.', '.cccnnnnnnc.', 'hccnnnnbbnnc', 'cccnnnnbbnnc',
+  'cccnnnnbbnnc', 'cdccnnnnnncc', 'cccccccccccc', 'dddddddddddd', 'cdccccccccdc',
 ];
 /** El visor en cruz y con una raya, como el ojo del tuki. */
-const CHAPA_GOLPE = pegar(CHAPA, 3, 3, ['nbnnnnbn', 'nnbnnbnn', 'nnnbbnnn', 'nnbnnbnn', 'nbnnnnbn']);
-const CHAPA_DORMIDA = pegar(CHAPA, 3, 3, ['nnnnnnnn', 'nnnnnnnn', 'nnnnnnnn', 'nnbbbbnn', 'nnnnnnnn']);
+const CHAPA_GOLPE = pegar(CHAPA, 3, 3, ['cnbnnbnc', 'nnbnnbnn', 'nnnbbnnn', 'nnbnnbnn', 'cnbnnbnc']);
+const CHAPA_DORMIDA = pegar(CHAPA, 3, 3, ['cnnnnnnc', 'nnnnnnnn', 'nnnnnnnn', 'nnbbbbnn', 'cnnnnnnc']);
+/** Quién es quién en el cartel y en los números: 7x8. */
+const MINI = {
+  tuki: ['..v.v..', '...V...', '.ccccc.', 'ccbbbcc', 'ccbnbcc', 'ccbbbcc', 'ccccccc', '.ddddd.'],
+  robot: ['...e...', '...d...', '.hcccc.', 'ccnnncc', 'cnnnbnc', 'ccnnncc', 'dcccccd', '.ddddd.'],
+};
 const FAROL = ['...mm...', '..mmmm..', '.moooom.', '.oobboo.', '.oobboo.', '.oOooOo.', '.moooom.', '..mmmm..'];
 const ESPINA = ['...rR...', '...rR...', '..rrRR..', '..rrRR..', '.rrrRRR.', '.rrrRRR.', 'rrrrRRRR', 'rrrrRRRR'].map((f) => f + f);
 /** Cambia el contorno oscuro por un color de la pieza. */
@@ -152,7 +161,7 @@ const filasTuki = (pies: string[], cuerpo = CUERPO) => [...BROTE, ...cuerpo, ...
 /** El color de cada uno, aclarado si hace falta para leer un nombre. */
 export const colorNombre = (i: number) => (i === 7 ? '#b9c6dc' : i === 3 ? '#c9b0ff' : hex(COLORES[i % COLORES.length]));
 export const tinte = (i: number) => {
-  const c = hex(COLORES[i % COLORES.length]);
+  const c = hex(TONOS[i % TONOS.length]);
   return { c, d: mezclar(c, FIJOS.n, 0.28) };
 };
 
@@ -161,6 +170,9 @@ const metal = (i: number) => {
   const e = tinte(i).c, c = mezclar(e, '#b4bfca', 0.42);
   return { e, c, d: mezclar(c, FIJOS.n, 0.42), h: mezclar(c, '#ffffff', 0.5) };
 };
+
+export const pintarMini = (g: CanvasRenderingContext2D, color: number, bot: boolean, x: number, y: number): void =>
+  pintarEn(g, bot ? MINI.robot : MINI.tuki, x, y, bot ? metal(color) : tinte(color));
 
 /** El mismo color, oscurecido para leerse sobre fondo claro. */
 export const colorTexto = (i: number) => mezclar(hex(COLORES[i % COLORES.length]), '#21484c', [0.25, 0.45, 0.4, 0.15, 0.4, 0.25, 0.45, 0][i % 8]);
@@ -174,7 +186,7 @@ export function lienzoTuki(i: number, bot = false): HTMLCanvasElement {
 }
 
 export function crearSprites(s: Phaser.Scene): void {
-  COLORES.forEach((_, i) => {
+  TONOS.forEach((_, i) => {
     for (const [pose, pies] of Object.entries(PIES))
       dibujar(s, `tuki${i}-${pose}`, filasTuki(pies), tinte(i));
     dibujar(s, `tuki${i}-golpe`, filasTuki(PIES.aire, CUERPO_GOLPE), tinte(i));
@@ -192,6 +204,11 @@ export function crearSprites(s: Phaser.Scene): void {
     pintarNumero(t.getContext(), c, 0, 0, color);
     t.refresh();
   }
+  // Uno cualquiera: acompaña al número de los que faltan.
+  const uno = s.textures.createCanvas('uno', 9, 10)!, u = uno.getContext();
+  for (const [a, b] of [[0, 1], [2, 1], [1, 0], [1, 2]]) pintarEn(u, MINI.tuki.map((f) => f.replace(/[^.]/g, 'n')), a, b);
+  pintarEn(u, MINI.tuki, 1, 1, { c: '#b9c6dc', d: FIJOS.g });
+  uno.refresh();
   // Borde del tragón: gelatina con ondas que se repite hacia arriba y abajo.
   const cuerpo = s.textures.createCanvas('tragon', 32, 64)!, b = cuerpo.getContext();
   for (let y = 0; y < 64; y++) {

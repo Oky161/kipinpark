@@ -1,6 +1,7 @@
 // Lo que lleva o cambia cada jugador: habilidades, escudos, tamaño, la mano y el giro de la gravedad.
 import { CAIDA_MAX, DISPARO, GOLPE, GRAVEDAD, T, TAMANOS } from '../constantes';
-import { cx, cy, toca } from '../geometria';
+import { cx, toca } from '../geometria';
+import { alAlcance, brotar, broteDe } from './brote';
 import { afuera, apoya, cosas, ocupado, paredEn } from './choques';
 import { fuerza } from './gravedad';
 import type { Mundo } from '../mundo';
@@ -59,31 +60,21 @@ export function agrandar(w: Mundo, j: Jugador, a: Tamano): void {
   }
 }
 
-/** La tecla Acción, según las reglas y la situación: lanza a quien lleva, atrae a quien tiene enfrente o gira. */
+/** La tecla Acción, según las reglas y la situación: lanza a quien lleva, saca el brote o gira. */
 export function accionar(w: Mundo, j: Jugador, cargado: boolean): void {
   const { mano, girar: gira } = w.reglas, lleva = mano ? w.jugadores.find((q) => q.en === j.id) : undefined;
+  if (broteDe(w, j)) return;
+  // Si también puede girar, el brote sale solo cuando tiene a quién agarrar.
+  if (mano && !lleva && (!gira || alAlcance(w, j))) { brotar(w, j); return; }
   // Quien lleva a alguien y no lo puede lanzar no gira: apretó para otra cosa.
-  if (lleva ? lanzar(w, j, lleva) : (mano && atraer(w, j)) || (gira && girar(w, j, cargado))) w.accionaron.push(j);
+  if (lleva ? lanzar(w, j, lleva) : gira && girar(w, j, cargado)) w.accionaron.push(j);
 }
 
-/** Lanza en línea recta a quien lleva guardado. Devuelve si había lugar. */
+/** Lanza hacia adelante a quien lleva guardado. Devuelve si había lugar. */
 function lanzar(w: Mundo, j: Jugador, lleva: Jugador): boolean {
   const x = j.dir > 0 ? j.x + j.w : j.x - lleva.w, lejos = Math.round((w.reglas.mano! - 1) * T / DISPARO);
   if (ocupado(w, { x, y: j.y, w: lleva.w, h: lleva.h }, [lleva])) return false;
-  Object.assign(lleva, { x, y: j.y, en: 0, vy: 0, restoX: 0, restoY: 0, dir: j.dir, envion: 0, tiro: j.dir * lejos });
-  return true;
-}
-
-/** Guarda al compañero que tiene enfrente, si está al alcance y sin nada en el medio. Devuelve si pudo. */
-function atraer(w: Mundo, j: Jugador): boolean {
-  const alcance = w.reglas.mano!;
-  const lejos = (q: Jugador) => (cx(q) - cx(j)) * j.dir;
-  const [q] = w.presentes().filter((v) => v !== j && lejos(v) > 0 && lejos(v) <= alcance * T && Math.abs(cy(v) - cy(j)) < 12)
-    .sort((a, b) => lejos(a) - lejos(b));
-  if (!q || w.jugadores.some((v) => v.en === q.id)) return false;
-  const x = Math.min(cx(j), cx(q));
-  if (paredEn(w, { x, y: j.y + 4, w: Math.abs(cx(q) - cx(j)), h: 6 })) return false;
-  q.en = j.id; q.tiro = 0; q.envion = 0; q.planea = false;
+  Object.assign(lleva, { x, y: j.y, en: 0, vy: 0, restoX: 0, restoY: 0, dir: j.dir, envion: 0, tiro: j.dir * lejos, lejos, alza: 0 });
   return true;
 }
 

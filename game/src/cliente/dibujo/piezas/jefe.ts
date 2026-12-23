@@ -59,5 +59,3 @@ export const pintarOjo = (cerrado: boolean): Pintor => (g, w, h) => {
 export const pintarBoca = (encendida: boolean): Pintor => (g, w, h) => {
   r(g, '#93302f', 0, 1, w, h - 2); r(g, encendida ? '#ffd166' : TINTA, 0, 3, w - 2, h - 6);
 };
-/** Un golpe que le falta recibir, o uno que ya recibió. */
-export const pintarMarca = (queda: boolean): Pintor => (g) => { disco(g, TINTA, 3, 3, 3); if (queda) disco(g, '#ffd166', 3, 3, 2); };

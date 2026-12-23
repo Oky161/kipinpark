@@ -13,9 +13,3 @@ export const pintarCarro: Pintor = (g, w) => {
 
 /** Dónde van las ruedas del carro, de 10x10. */
 export const RUEDAS = [[5, 22], [33, 22]];
-
-/** Una de las partes del carro: gris si nadie la aprieta, amarilla si faltan, verde si funciona. */
-export const pintarParte = (signo: string, estado: number): Pintor => (g) => { // 11x11
-  bloque(g, 0, 0, 11, 11, ([['#ffffff', '#ffffff', '#9fb0c8'], ['#ffd76a', '#ffe9a8', '#d99a36'], ['#6fcf6a', '#a4e59f', '#3d8f56']] as Tonos[])[estado]);
-  pintarEn(g, SIGNOS[signo], 2, 2);
-};

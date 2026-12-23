@@ -43,4 +43,10 @@ export class Imagenes {
     const s = String(n), ancho = 6 * escala;
     [...s].forEach((c, i) => this.figura(`n${c}-${color}`, x + (i - s.length / 2) * ancho, y - 4.5 * escala).setScale(escala).setDepth(5));
   }
+
+  /** Cuántos jugadores más hacen falta: el número con un tuki al lado. */
+  faltan(x: number, y: number, n: number, escala = 2): void {
+    this.numero(x - 6 * escala, y, n, 'blanco', escala);
+    this.figura('uno', x - (5 - 3 * String(n).length) * escala, y - 5 * escala).setScale(escala).setDepth(5);
+  }
 }

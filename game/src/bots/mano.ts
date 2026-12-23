@@ -1,7 +1,7 @@
 // "Mano larga": dejarse lanzar, lanzar cuando se lo piden y traer al último. Ningún bot atrae ni lanza hasta que una persona lo hizo.
 import type { Jugador, Mundo } from '../sim/mundo';
 import { pulso } from './andar';
-import { ACCION, acompana, DER, Equipo, IZQ, Juega, SALTAR, T, vivo } from './equipo';
+import { ACCION, acompana, DER, ENTRAR, Equipo, IZQ, Juega, T, vivo } from './equipo';
 
 const ORILLA = 18 * T, OTRA = 24 * T;
 /** Hasta dónde se acercan mientras hay personas de este lado: el borde es de ellas. */
@@ -41,7 +41,9 @@ const aca: (m: Mundo, j: Jugador, e: Equipo) => number = (m, j, e) => {
 export const mano: Juega = (m, j, e) => {
   if (j.en) {
     const q = m.jugadores.find((p) => p.id === j.en)!;
-    return q.x > OTRA - 12 ? pulso(m, SALTAR) : 0;
+    // Un bot lo agarró por error, porque quería a una persona: se suelta para no trabarlo.
+    const error = e.esBot(q) && m.jugadores.some((p) => !e.esBot(p) && vivo(p) && !p.en && p.x < OTRA - 12);
+    return q.x > OTRA - 12 || error ? pulso(m, ENTRAR) : 0;
   }
   if (j.tiro) return 0;
   if (j.x < OTRA - 12) return aca(m, j, e);

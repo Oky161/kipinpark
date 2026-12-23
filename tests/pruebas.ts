@@ -7,6 +7,7 @@ import './reglas/cuerda';
 import './reglas/portal';
 import './reglas/reglas';
 import './reglas/accion';
+import './reglas/brote';
 import './reglas/movimiento';
 import './reglas/red';
 import './reglas/red-rapida';
