@@ -50,7 +50,10 @@ function ponerSimbolo(w: Mundo, c: string, f: number, k: number): void {
     // Varios apilados son uno solo, alto, para que no se pueda saltar; desde la primera fila sigue por encima del cuadro.
     const columna = w.postas.find((p) => p.x === x && p.y + p.h === y), alto = f ? 0 : 8 * T;
     if (columna) columna.h += T; else w.postas.push({ x, y: y - alto, w: T, h: T + alto });
-  } else if (c === 'L') w.farol = { x: medioDeLampara(w.nivel, f, k) - 5, y: y + 3, de: -1 };
+  } else if (c === 'L') {
+    w.cuna = { x: medioDeLampara(w.nivel, f, k) - 5, y: y + 3 };
+    w.farol = { ...w.cuna, de: -1 };
+  }
   else if (c === 'G') w.portal = { x, y: y - T, w: T, h: T * 2 };
   else if (c === '^') w.espinas.push({ x: x + 2, y: techo() ? y : y + 8, w: T - 4, h: 8 });
   else if (c === 'S') w.resortes.push({ x: x + 1, y: techo() ? y : y + 9, w: T - 2, h: 7, s: techo() ? -1 : 1 });
@@ -91,10 +94,10 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
     case 'giro': w.giros.push({ ...z, arriba: o.a === 'arriba' }); break;
     case 'boton': {
       w.botones.push({ x: z.x, y: techo ? z.y : z.y + z.h - 4, w: z.w, h: 4, techo, canal: o.canal,
-        pide: escalar(o.requiere, n), hay: 0, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0 });
+        pide: escalar(o.requiere, n), hay: 0, lleno: false, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0 });
       break;
     }
-    case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: false }); break;
+    case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: !!o.alReves, alReves: !!o.alReves }); break;
     case 'bloque': {
       const pide = escalar(o.empuje, n), ancho = o.entera ? z.w : Math.min(z.w, anchoDeCaja(pide));
       w.bloques.push({ ...z, x: z.x + (z.w - ancho) / 2, w: ancho, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, resto: 0, pide, hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0 });

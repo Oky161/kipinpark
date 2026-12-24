@@ -18,6 +18,20 @@ export function altoDeEscalera(n: number): number {
   return k + 1;
 }
 
+/** Lo que cambia según cuántos juegan: en `con`, desde cuántos y qué parámetros le cambian. Un `simbolo` termina siendo esa casilla del mapa: así aparece o se va una pieza. */
+export function conCuantos(nivel: Nivel, n: number): Nivel {
+  if (!cambia(nivel)) return nivel;
+  const objetos: Nivel['objetos'] = {}, es = new Map<string, string>();
+  for (const [letra, { con, ...o }] of Object.entries(nivel.objetos)) {
+    const p = Object.entries(con ?? {}).filter(([k]) => Number(k) <= n).reduce((q, [, v]) => ({ ...q, ...v }), o) as Objeto;
+    // Con jefe, los símbolos se resuelven en cada fase.
+    if (p.tipo === 'simbolo' && !jefeDe(nivel)) es.set(letra, p.es); else objetos[letra] = p;
+  }
+  return { ...nivel, objetos, mapa: nivel.mapa.map((f) => [...f].map((c) => es.get(c) ?? c).join('')) };
+}
+/** ¿Tiene piezas que cambian con la cantidad de jugadores? */
+export const cambia = (nivel: Nivel): boolean => Object.values(nivel.objetos).some((o) => o.con);
+
 /** En las columnas de cada tramo que crece, repite su fila tantas veces como haga falta: lo de arriba sube junto. El mapa dibuja el alto para 2. */
 export function crecer(nivel: Nivel, n: number): Nivel {
   const sube = altoDeEscalera(n) - 2;
@@ -30,7 +44,7 @@ export function crecer(nivel: Nivel, n: number): Nivel {
 
 /** Saca las piezas de otras fases y pone los símbolos donde van. `n`: cuántos juegan. */
 export function enFase(entero: Nivel, fase: number, n: number): Nivel {
-  const nivel = crecer(entero, n);
+  const nivel = crecer(conCuantos(entero, n), n);
   if (!jefeDe(nivel)) return nivel;
   const objetos: Nivel['objetos'] = {};
   const mapa = nivel.mapa.map((f) => [...f]);

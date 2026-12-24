@@ -59,14 +59,14 @@ const planes: Planes = {
     { bot: (_m, j, i) => hacia(j, lugar(11, i)), hasta: (m) => m.botones[0].activo },
     { bot: () => DER, hasta: (m) => m.jugadores.every((j) => j.x > 30 * T) },
     { bot: (_m, j, i) => (i ? (_m.puentes[1].firme || j.x < 35 * T ? DER : 0) : hacia(j, 33 * T + 2)), hasta: (m) => m.botones[2].activo }, fin],
-  // Uno sostiene el botón y otro se para en la puerta: con alguien ahí no se cierra, y pasa el que apretaba.
+  // Los que pide el botón lo sostienen y otro se para en la puerta: con alguien ahí no se cierra, y pasan los que apretaban.
   '135-un-boton-de-un-lado': [
-    { bot: (m, j, i) => (!i ? pasar(m, j, 12 * T + 4) : i > 1 ? pasar(m, j, 20 * T + (i - 1) * 13) : m.jugadores.slice(2).every((q) => q.x > 19 * T) ? pasar(m, j, 18 * T + 2) : 0),
-      hasta: (m) => m.jugadores[1].piso && Math.abs(m.jugadores[1].x - 18 * T - 2) < 2 && m.jugadores.slice(2).every((j) => j.x > 19 * T) },
-    { bot: (m, j, i) => (i ? 0 : pasar(m, j, 20 * T)), hasta: (m) => m.jugadores[0].x > 19 * T }, fin],
-  // Uno se queda en el botón; otro se deja caer justo arriba de la lámpara y vuelve por la escalera.
+    { bot: (m, j, i) => (i < m.botones[0].pide ? pasar(m, j, 11 * T + 2 + i * 13) : i > m.botones[0].pide ? pasar(m, j, 20 * T + (i - 1) * 13) : m.jugadores.slice(i + 1).every((q) => q.x > 19 * T) ? pasar(m, j, 18 * T + 2) : 0),
+      hasta: (m) => m.jugadores.every((j, i) => i < m.botones[0].pide || (i > m.botones[0].pide ? j.x > 19 * T : j.piso && Math.abs(j.x - 18 * T - 2) < 2)) },
+    { bot: (m, j, i) => (i < m.botones[0].pide ? pasar(m, j, 20 * T + i * 13) : 0), hasta: (m) => m.jugadores.every((j, i) => i >= m.botones[0].pide || j.x > 19 * T) }, fin],
+  // Uno se queda en cada botón; otro se deja caer justo arriba de la lámpara y vuelve por la escalera.
   '134-la-lampara-del-sotano': [
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? pasar(m, j, 25 * T + 8) : 0), hasta: (m) => m.puentes[0].firme },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? pasar(m, j, 25 * T + 8) : i === 1 ? pasar(m, j, 4 * T + 8) : 0), hasta: (m) => m.puentes.every((p) => p.firme) },
     { bot: (m, j, i) => (i ? 0 : j.piso && pies(j) === 7 * T && j.x === m.farol.x - 1 ? pulso(m, BAJAR) : pies(j) > 7 * T ? 0 : pasar(m, j, m.farol.x - 1) || hacia(j, m.farol.x - 1, 0)), hasta: (m) => m.farol.de === 1 && m.jugadores[0].piso && pies(m.jugadores[0]) === 12 * T },
     { bot: (m, j, i) => (i ? 0 : DER | (j.x < 13 * T || j.piso && m.tick % 2 ? 0 : SALTAR)), hasta: (m) => m.jugadores[0].piso && pies(m.jugadores[0]) === 7 * T }, fin],
   // Suben todos, uno se tira a buscar la lámpara antes de que baje el ascensor, y vuelven a subir.
@@ -116,8 +116,9 @@ const planes: Planes = {
       hasta: (m) => !m.semillas.length && m.jugadores.every((j, i) => j.piso && Math.abs(j.x - 51 * T + i * 13) < 3) },
     // El último en llegar quedó más cerca del ascensor.
     { bot: vuelta((m, j, k) => (pies(j) > 16 * T && j.x < 43 * T + 4 ? hacia(j, 43 * T + 2) || pulso(m, SALTAR) : hacia(j, 39 * T + 2 + k * 13)), nada), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope },
-    { bot: vuelta((m, j, k) => hacia(j, 36 * T + 6 - (mitad(m) - 1 - k) * 13),
-      (m, j, k) => (m.puentes[2].firme ? hacia(j, 19 * T + 10 + k * 13) : 0)),
+    // El botón corre desde que se aprieta: lo pisan cuando los de abajo ya están junto a las espinas.
+    { bot: vuelta((m, j, k) => hacia(j, m.botones[1].activo || m.jugadores.every((q) => pies(q) < 15 * T || q.x < 31 * T) ? 36 * T + 6 - (mitad(m) - 1 - k) * 13 : 39 * T + 2 + k * 13),
+      (m, j, k) => (m.puentes[2].firme || j.x < 23 * T ? hacia(j, 19 * T + 10 + k * 13) : hacia(j, 28 * T + 4 + k * 13))),
       hasta: (m) => m.puentes[1].firme && m.jugadores.every((j) => pies(j) < 15 * T || j.x < 23 * T) },
     { bot: vuelta(() => IZQ, (m, j, k) => (m.puentes[2].firme || j.x < 23 * T ? hacia(j, 19 * T + 10 + k * 13) : 0)), hasta: (m) => m.jugadores.every((j) => pies(j) > 15 * T || j.x < 29 * T) },
     { bot: (m, j, i) => {

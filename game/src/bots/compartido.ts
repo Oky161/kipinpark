@@ -8,7 +8,7 @@ const FRENA = 25;
 
 /** Lo que haría falta apretar ahora, con saltar siempre a la vista. */
 export type Hace = (m: Mundo) => number;
-const mirando = (m: Mundo) => Object.create(m, { tick: { value: m.tick | 1 } }) as Mundo;
+export const mirando = (m: Mundo) => Object.create(m, { tick: { value: m.tick | 1 } }) as Mundo;
 export const unSoloTuki: Hace = (m) => {
   const j = m.jugadores[0], vista = mirando(m);
   if (m.abierto && Math.abs(j.x - m.portal.x - 2) < 8) return alPortal(vista, j);

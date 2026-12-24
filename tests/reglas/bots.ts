@@ -12,6 +12,8 @@ import { DER, IZQ, Mundo, Nivel, SALTAR, T } from '../../game/src/sim/mundo';
 import { enOrden, prueba } from '../marco';
 import { jugar, Persona, PERSONAS } from '../personas';
 import '../personas-saltos';
+import '../personas-mezclas';
+import '../personas-ultimo';
 
 // ---------- La sala ----------
 const sala = () => {
@@ -94,7 +96,7 @@ prueba('con bots se abren todos los que saben jugar y al sacarlos se cierran', (
 });
 prueba('con el orden de verdad, los bots llegan a todos los que saben', () => {
   const lista = enOrden(), g = new Set<string>(), suyos = lista.filter((n) => sabenJugar(n.id));
-  assert.strictEqual(suyos.length, 77);
+  assert.strictEqual(suyos.length, 95);
   for (let i = 0; i < suyos.length; i++) g.add(lista[siguiente(lista, g, 0, sabenJugar)].id);
   assert.deepStrictEqual([...g].sort(), suyos.map((n) => n.id).sort());
 });
@@ -178,11 +180,9 @@ Object.assign(MEZCLAS, {
 Object.assign(MEZCLAS, {
   '133-debajo-del-ascensor': COMUNES.filter(([n, b]) => n < 2 || (n < 4 && n + b < 7)), '121-piso-prestado': COMUNES.filter(([n, b]) => n < 3 && n + b < 8),
   // Con ocho, la escalera de la lámpara no entra entre la segunda puerta y la plataforma.
-  '128-dos-puertas-un-boton': COMUNES.filter(([n, b]) => n < 3 && n + b < 8),
+  '128-dos-puertas-un-boton': COMUNES.filter(([n, b]) => n + b < 8),
   '146-hasta-la-mitad': COMUNES.filter(([n]) => n < 4), '147-de-una-sola-mano': COMUNES.filter(([n]) => n < 4),
   '65-relevo-de-aire': COMUNES.filter(([n]) => n < 4),
-  // Entre la pared y el fantasma no hay lugar para esperar de espaldas siendo más.
-  '25-no-le-des-la-espalda': COMUNES.filter(([n, b]) => n < 3 && n + b < 5),
 });
 // Cada uno tiene sus 30 segundos y los relojes son para quien cruza último: con tres personas simuladas o con ocho, alguna pisa un reloj ajeno o llega tarde.
 Object.assign(MEZCLAS, { '172-dos-relojes-en-el-camino': COMUNES.filter(([n, b]) => n < 3 && n + b < 8) });
@@ -192,6 +192,14 @@ Object.assign(MEZCLAS, { '11-atados': COMUNES.filter(([n]) => n < 4), '123-al-mi
 Object.assign(MEZCLAS, { '78-aleteo-a-oscuras': COMUNES.filter(([n]) => n < 2) });
 // Después del puente hay cinco casillas: con siete u ocho y más de una persona simulada, no hay por dónde salir del pie de la escalera.
 Object.assign(MEZCLAS, { '130-puente-agrietado': COMUNES.filter(([n, b]) => n < 2 || n + b < 7) });
+// En la plataforma entran siete justos: cuatro personas simuladas no se acomodan entre ellas y la última queda afuera.
+Object.assign(MEZCLAS, { '195-barra-corta-camino-largo': COMUNES.filter(([n]) => n < 4) });
+// En "Lanzados en verde", con cuatro personas simuladas tardan entre 145 y 180 segundos, justo el límite. En "Techo a ciegas" ocho entran apretados donde se dan vuelta, y cuatro personas simuladas no se acomodan entre ellas.
+Object.assign(MEZCLAS, { '115-lanzados-en-verde': COMUNES.filter(([n]) => n < 4), '111-techo-a-ciegas': COMUNES.filter(([n]) => n < 4) });
+// La plataforma espera un segundo y la cámara no para: atados de a siete u ocho, el de atrás queda abajo o colgado.
+Object.assign(MEZCLAS, { '114-atados-y-empujados': COMUNES.filter(([n, b]) => n + b < 7) });
+// Contra "El Tragón", cuatro personas simuladas se estorban con las pelotas y al subir a la tarima: ganan, pero no siempre en tres minutos.
+Object.assign(MEZCLAS, { '117-el-tragon': COMUNES.filter(([n]) => n < 4) });
 /** Una persona y `n` bots en un nivel, para mirar algo puntual. */
 const conBots = (id: string, n: number) => {
   const ids = Array.from({ length: n + 1 }, (_, i) => i + 1), m = new Mundo(enOrden().find((q) => q.id === id)!, ids), c = new Cerebro(id, ids.slice(1));

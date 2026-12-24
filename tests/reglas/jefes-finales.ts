@@ -2,6 +2,7 @@
 import assert from 'assert';
 import { leerPaquete } from '../../game/src/red/sala';
 import { DER, IZQ, Jugador, Mundo, Nivel, SALTAR, T } from '../../game/src/sim/mundo';
+import { toca } from '../../game/src/sim/geometria';
 import { Bot, nada, pulso } from '../bots';
 import { correr, niveles, oir, prueba, validar } from '../marco';
 import { doble, tragon } from '../planes/jefes-finales';
@@ -287,4 +288,20 @@ prueba('El Tragón y Doble Cara suenan al avisar, al recibir y al cambiar de fas
   assert.deepStrictEqual(['golpe', 'fase', 'vencido'].map(veces), [2, 1, 0]);
   const w = armar(TRAGON, 2), dos = oir(w, 495, tragon);
   assert(dos.includes('amenaza') && dos.includes('golpe'), dos.join());
+});
+prueba('al cambiar de fase nadie vuelve encima de otro, esté donde esté', () => {
+  for (const fase of [2, 3]) for (const n of [2, 5, 8]) for (const cual of [0, n - 1]) for (let x = 11 * T; x < 25 * T; x += 5) {
+    const m = armar(TRAGON, n, fase - 1), vivo = m.jugadores[cual];
+    // El último pegó el golpe final; los demás estaban por volver.
+    for (const j of m.jugadores) if (j !== vivo) j.muerto = 30;
+    poner(vivo, x, vivo.y);
+    m.pasarFase(fase);
+    for (let t = 0; t < 90; t++) {
+      const v = m.presentes();
+      for (const a of v) for (const b of v) assert(a.id >= b.id || !toca(a, b), `fase ${fase}, ${n}: ${a.id} y ${b.id} en el mismo lugar, x ${x / T}, paso ${t}`);
+      correr(m, 1, nada);
+    }
+    poner(m.jugadores[cual], 24.5 * T, vivo.y); correr(m, 5, nada);
+    assert(m.jugadores.every((j) => !j.muerto), `fase ${fase}, ${n}: alguien no volvió, x ${x / T}`);
+  }
 });

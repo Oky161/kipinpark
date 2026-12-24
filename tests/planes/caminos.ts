@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Caminos".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, encima, fin, hacia, ir, lugar, montar, pasar, Planes, pulso, sostener, ventilador } from '../bots';
+import { avanzar, Bot, encima, escalar, fin, hacia, ir, lugar, montar, pasar, Planes, pulso, sostener, ventilador } from '../bots';
 
 const mitad = (m: Mundo) => Math.ceil(m.jugadores.length / 2);
 const pies = (j: Jugador) => j.y + j.h;
@@ -22,7 +22,7 @@ const brincar = (m: Mundo, j: Jugador) => {
 };
 /** Nivel 145: sube al piso fino del botón y se queda en `x`. */
 const enBoton145 = (j: Jugador) => j.piso && pies(j) === 9 * T;
-const alBoton145 = (m: Mundo, j: Jugador, x = 13 * T) => (enBoton145(j) ? hacia(j, x) : Math.abs(j.x - x) > 6 ? pasar(m, j, x) : hacia(j, x) | alto(m, j));
+const alBoton145 = (m: Mundo, j: Jugador, x = 10 * T) => (enBoton145(j) ? hacia(j, x) : Math.abs(j.x - x) > 6 ? pasar(m, j, x) : hacia(j, x) | alto(m, j));
 const otros = (m: Mundo) => m.jugadores.slice(1);
 const llego = (p: { y: number; desde: number; hasta: number }, ida: boolean) => p.y === (ida ? p.hasta : p.desde);
 
@@ -78,14 +78,16 @@ const planes: Planes = {
     bot: (m, j, i) => (i < Math.ceil(m.jugadores.length / 2) ? (j.x < 10 * T + i * 13 ? DER : 0) : j.x < 21 * T + i * 13 - 80 || !m.botones[1].activo
       ? (m.compuertas[0].abierta || j.x < 14 * T ? DER : 0) : 0),
     hasta: (m) => m.botones[1].activo },
-    { bot: (m, j) => sostener(m, j, 22 * T + 2), hasta: (m) => m.jugadores.every((j) => j.x + j.w > 16 * T) }, fin],
+    { bot: (m, j) => sostener(m, j, 22 * T + 2), hasta: (m) => m.jugadores.every((j) => j.x + j.w > 16 * T) },
+    // Con muchos, se esperan entre los dos tramos: si no, la cámara frena al primero sobre lo frágil.
+    { bot: (m, j) => (j.x < 35 * T + 2 - m.jugadores.filter((q) => q.x > j.x).length * 13 ? ir(m, j, 1) : 0), hasta: (m) => m.jugadores.length < 7 || m.jugadores.every((j) => j.piso && j.x > 28.8 * T) }, fin],
   // Uno sostiene el puente; otro, que ya tocó el banderín de allá, vuelve a reemplazarlo y después se tira.
   '145-un-banderin-de-cada-lado': [
-    { bot: (m, j, i) => (!i ? alBoton145(m, j) : m.puentes[0].firme || j.x > 17 * T ? pasar(m, j, 26 * T + 4 + (i - 1) * 13) : pasar(m, j, 4 * T + i * 13)),
-      hasta: (m) => otros(m).every((j) => j.piso && j.x > 25 * T) },
-    { bot: (m, j, i) => (i === 1 ? alBoton145(m, j, 14 * T - 2) : 0), hasta: (m) => enBoton145(m.jugadores[1]) },
-    { bot: (m, j, i) => (!i ? pasar(m, j, 26 * T + 4) : 0), hasta: (m) => m.jugadores[0].x > 25 * T },
-    { bot: (_m, j, i) => (i === 1 && !j.muerto ? DER : 0), hasta: (m) => m.farol.de >= 0 && m.jugadores[1].x > 24 * T && m.jugadores[1].piso }, fin],
+    { bot: (m, j, i) => (!i ? alBoton145(m, j) : m.puentes[0].firme || j.x > 14 * T ? pasar(m, j, 23 * T + 4 + (i - 1) * 13) : pasar(m, j, 4 * T + i * 13)),
+      hasta: (m) => otros(m).every((j) => j.piso && j.x > 22 * T) },
+    { bot: (m, j, i) => (i === 1 ? alBoton145(m, j, 11 * T - 2) : 0), hasta: (m) => enBoton145(m.jugadores[1]) },
+    { bot: (m, j, i) => (!i ? pasar(m, j, 23 * T + 4) : 0), hasta: (m) => m.jugadores[0].x > 22 * T },
+    { bot: (_m, j, i) => (i === 1 && !j.muerto ? DER : 0), hasta: (m) => m.jugadores[1].x > 21 * T && m.jugadores[1].piso }, escalar(31, (m) => m.farol.de >= 0), fin],
   // Uno sostiene el puente, otro cruza y lo deja puesto.
   '09-contra-la-corriente': [
     { bot: deAUnoEnPozos((m, j, i) => pasar(m, j, i ? lugar(29, i - 1) : 28 * T + 4)), hasta: (m) => m.jugadores.every((j) => j.x > 24 * T) && Math.abs(m.jugadores[0].x - 28 * T - 4) < 3 },

@@ -2,6 +2,7 @@
 import { ALTO, ANCHO, ANCHO_VISTA, REAPARECE, T } from '../constantes';
 import { toca } from '../geometria';
 import { ocupado, paredEn, solido } from './choques';
+import { perderFarol } from './farol';
 import { soltarA } from './habilidades';
 import type { Mundo } from '../mundo';
 import type { Caja, Jugador } from '../tipos';
@@ -9,6 +10,7 @@ import type { Caja, Jugador } from '../tipos';
 /** Caer al vacío deja volver si el nivel lo permite; cualquier otra muerte lo reinicia. Devuelve si la partida sigue. */
 export function morir(w: Mundo, j: Jugador, vacio: boolean): boolean {
   soltarA(w, j);
+  perderFarol(w, j);
   // Entre dos fases del jefe no se pierde: vuelve con los demás.
   if (w.jefe?.pausa) { j.muerto = REAPARECE; return true; }
   if (w.reglas.duelo === 'ultimo') { j.muerto = Infinity; return true; }

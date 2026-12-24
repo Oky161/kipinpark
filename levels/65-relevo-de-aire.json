@@ -24,8 +24,8 @@
   ],
   "objetos": {
     "a": {"tipo": "boton", "canal": "a", "requiere": "mitad", "modo": "mantener"},
-    "c": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 0.8},
-    "d": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 0.8},
+    "c": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 2},
+    "d": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 2},
     "W": {"tipo": "viento", "dir": "arriba", "canal": "a"}
   }
 }

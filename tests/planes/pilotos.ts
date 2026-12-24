@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Pilotos": niveles a prueba.
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, escalar, fin, hacia, ir, llegar, montar, pasar, Planes, pulso } from '../bots';
+import { avanzar, Bot, encima, escalar, fin, hacia, ir, llegar, montar, pasar, Planes, pulso } from '../bots';
 
 const pies = (j: Jugador) => j.y + j.h;
 
@@ -42,8 +42,8 @@ const viaje: Bot = (m, j, i) => {
 
 /** Nivel 120: cruza los pisos que se rompen sin parar, cuando le va a dar el tiempo en todos. */
 const cruza = (m: Mundo, j: Jugador, s: 1 | -1): number => {
-  const borde = s > 0 ? j.x + j.w >= 17 * T - 2 && j.x < 17 * T : j.x <= 31 * T + 2 && j.x + j.w > 31 * T;
-  if (borde && j.piso) {
+  const borde = s > 0 ? j.x + j.w >= 17 * T - 2 && j.x < 17 * T : j.x <= 31 * T + 6 && j.x + j.w > 31 * T;
+  if (borde) {
     const dan = m.pisos.every((p) => {
       const llega = s > 0 ? p.x - j.x - j.w : j.x - p.x - T;
       return !p.t || p.t + llega >= 274 || p.t + llega + T + j.w < 44;
@@ -87,8 +87,10 @@ const planes: Planes = {
         const [primero] = [...adentro].sort((a, b) => b.x - a.x || a.id - b.id);
         return j === primero && adentro.length > 1 || adentro.length === 1 ? hacia(j, 11 * T + 2) : j.id === m.farol.de && !m.abierto ? pasar(m, j, 9 * T + 2) : hacia(j, 2 * T + i * 13);
       }
-      if (j === ultimo && adentro.length < m.jugadores.length - 1) return pasar(m, j, 32 * T + 4);
-      if (j.x > 31 * T + 2) return pasar(m, j, 31 * T + 2) || cruza(m, j, -1);
+      if (j === ultimo && adentro.length < m.jugadores.length - 1) return hacia(j, 33 * T + 8);
+      // En fila, sin subirse arriba de otro: caerían dos juntos en los pisos frágiles.
+      if (j.x > 31 * T - 4 && j.x < 43 * T && m.jugadores.some((q) => encima(j, q))) return DER;
+      if (j.x > 31 * T + 2) return m.jugadores.some((q) => q !== j && q.x < j.x && j.x - q.x < 15 && q.x > 30 * T) ? 0 : hacia(j, 31 * T + 2, 0) || cruza(m, j, -1);
       return cruza(m, j, -1);
     }, hasta: fin.hasta }],
 };

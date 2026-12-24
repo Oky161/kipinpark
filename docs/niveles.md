@@ -5,7 +5,8 @@ Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `m
 - `#` suelo, `.` aire, `P` inicio (dejar 7 casillas libres a la derecha), `L` farol, `G` base del portal, `^` espinas, `S` resorte, `~` piso frágil, `>` y `<` cintas (`›` y `‹` lentas, `»` y `«` rápidas), `%` bicho, `*` semilla, `!` punto de control (pide la regla `reaparecer`; varios apilados son uno solo, alto, para que no se pueda saltar), `$` gomoso, `&` erizo, `?` fantasma, `)` escudo, `(` pelota, `@` reloj, `_` botón prohibido, `-` piso que se traspasa desde abajo, `=` media casilla maciza, con hueco abajo para los chicos.
 - Cualquier otra letra se define en `objetos` y ocupa un rectángulo completo. Una letra por objeto. La excepción es `gravedad`: alcanza con marcar las esquinas, vale para todo el rectángulo que las encierra y adentro puede haber otras cosas; dos zonas no se pueden encimar.
 - Una `rampa` ocupa un rectángulo tan ancho como alto (empinada) o del doble de ancho (suave), con suelo en toda su base.
-- Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad), `"cuarto"` u `"otros"` (todos menos uno); se ajustan a los jugadores presentes.
+- Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad), `"cuarto"`, `"otros"` (todos menos uno) o `"todos+1"` (para un ascensor que pide a todos y una caja); se ajustan a los jugadores presentes.
+- Un `puente` ocupa una sola fila. Para una pared que aparece con un botón, `compuerta` con `alReves`.
 
 Lo que se pasa haciendo escalera va en `crece`, al lado de `mapa`, y el mapa lo dibuja para 2 jugadores (dos casillas de alto); con más, sube solo:
 
@@ -14,6 +15,16 @@ Lo que se pasa haciendo escalera va en `crece`, al lado de `mapa`, y el mapa lo 
 ```
 
 `de` y `a` son las columnas y `fila` la que se repite, contando desde 0: en una pared, la de abajo de todo; en una plataforma, la de aire de abajo. Hacen falta dos filas libres arriba en esas columnas. No se combina con pisos ni techos que sigan de largo por las columnas de al lado: la altura solo cambia ahí. Se revisa con 2, 4 y 8.
+
+Lo que cambia con la cantidad de jugadores, además de `crece`, va en `con`, dentro del objeto: desde cuántos (de 3 a 8) y qué parámetros cambian. Se suman: con 5 valen los de 3 y los de 5. El mapa dibuja el nivel de 2. Para que una pieza aparezca, `simbolo` con el aire o el suelo que hay con pocos:
+
+```json
+"b": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener", "con": {"3": {"requiere": 2}, "6": {"requiere": 3}}},
+"m": {"tipo": "simbolo", "es": ".", "con": {"3": {"es": "%"}}},
+"Y": {"tipo": "simbolo", "es": ".", "con": {"3": {"tipo": "rayo", "prendido": 1.5, "apagado": 2.2}}}
+```
+
+Se revisa con cada cantidad, de 2 a 8. Al pedir más gente en un botón, contar las manos: los que lo sostienen también tienen que poder pasar.
 
 Un jefe es un objeto más, `jefe`, con su lista `fases`. Con jefe, cualquier otro objeto puede llevar `fases` (en cuáles existe, contando desde 1), y una lista en un parámetro es un valor por fase. El detalle, en `mecanicas.md`. Cada fase se revisa como un nivel aparte. La forma de perder va en `muerte`: `"todo"`, `"fase"` o vidas del equipo, `{"vidas": 4, "mas": "mitad"}`.
 

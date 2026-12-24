@@ -1,6 +1,7 @@
 // Entrada de las pruebas. Todas: `npm test`. Algunas, por nombre: `npm test -- 44-botas`.
 import './reglas/niveles';
 import './reglas/cajas';
+import './reglas/cantidad';
 import './reglas/mecanismos';
 import './reglas/peligros';
 import './reglas/cuerda';

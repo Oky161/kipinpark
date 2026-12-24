@@ -111,20 +111,24 @@ prueba('en "Ida y vuelta", con la pared abierta no se vuelve por la escalera', (
     assert.strictEqual(pies(0) > 12 * T, !abierta);
   }
 });
-prueba('el ventilador muestra cuánto aire le queda después de soltar un botón con tiempo', () => {
+prueba('un botón con tiempo corre desde que se aprieta, y el ventilador muestra cuánto aire le queda', () => {
   const m = new Mundo(mini(['.....W....LG', 'P.b..W......', '############'],
     { b: { tipo: 'boton', canal: 'a', requiere: 1, modo: 'tiempo', segundos: 2 }, W: { tipo: 'viento', dir: 'arriba', canal: 'a' } }), [1]);
   const queda = () => m.foto().vientos[0].queda;
   assert.strictEqual(queda(), null);
   correr(m, 30, (_m, j) => hacia(j, 2 * T));
-  assert(m.vientos[0].activo && queda() === null);
-  correr(m, 40, () => IZQ);
+  // Sigue parado encima: igual se va gastando.
   const antes = queda()!;
-  assert(antes > 4 && antes <= 8);
+  assert(m.vientos[0].activo && antes > 4 && antes <= 8);
   correr(m, 60, nada);
   assert.strictEqual(queda(), antes - 4);
   correr(m, 60, nada);
-  assert(!m.vientos[0].activo && queda() === null);
+  assert(!m.vientos[0].activo && queda() === null && m.botones[0].hay === 1);
+  // Para volver a prenderlo hay que bajarse y pisarlo de nuevo.
+  correr(m, 40, () => IZQ);
+  assert(!m.vientos[0].activo);
+  correr(m, 60, (_m, j) => hacia(j, 2 * T));
+  assert(m.vientos[0].activo);
 });
 prueba('se puede saltar al piso traspasable de encima y caer del cielo debajo de uno', () => {
   const m = new Mundo(mini(['..........LG', '............', '.---........', 'P...........', '.!..........', '####.#######'], {}, { reaparecer: true }), [1]);

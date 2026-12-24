@@ -18,29 +18,46 @@ export const masAlla = (m: Mundo, j: Jugador, e: Equipo, de: number, a: number):
 
 /** Una pared que se cierra al soltar el botón, sin otro del otro lado. Con alguien parado en la abertura no se cierra: si la persona sostiene el botón, un bot se queda ahí; si se queda ella, el que sostenía pasa. */
 export const umbral = (boton: number, puerta: number): Tramo => (m, j, e) => {
-  const b = m.botones[boton], d = m.compuertas[puerta], fin = d.x + d.w, vivos = m.jugadores.filter(vivo), gente = e.gente(m);
+  const b = m.botones[boton], d = m.compuertas[puerta], fin = d.x + d.w, vivos = m.jugadores.filter(vivo), gente = e.gente(m), suyos = e.suyos(m);
   if (!vivos.some((q) => q.x < d.x || (!q.piso && q.x < fin))) return null;
-  const sostiene = gente.some((q) => pisa(q, b) || salta(q, b, e)), pasa = gente.some((q) => q.x > b.x + b.w), enMedio = (q: Jugador) => !!q.piso && enX(q, d);
-  if (!sostiene && !pasa) return e.seguir(m, j, 0, b.x - 20, Math.min(previa(m), b.x - 20));
-  const trabada = gente.some((q) => enMedio(q) && e.quieto(q) > 8), pasaron = e.suyos(m).filter((q) => q.x >= d.x);
+  const firme = gente.filter((q) => (pisa(q, b) || salta(q, b, e)) && (e.quieto(q) > 8 || gente.length === 1)), sostiene = firme.length > 0, pasa = gente.some((q) => q.x > b.x + b.w), enMedio = (q: Jugador) => !!q.piso && enX(q, d);
+  if (!sostiene && !pasa && !e.tareas.has('umbral')) return e.seguir(m, j, 0, b.x - 20, Math.min(previa(m), b.x - 20));
+  // Si ya la traba un bot, sigue él aunque una persona se pare al lado.
+  const mia = suyos.some((q) => enMedio(q) && q.id === e.tareas.get('umbral')), trabada = !mia && gente.some((q) => enMedio(q) && e.quieto(q) > 8), pasaron = suyos.filter((q) => q.x >= d.x), listo = trabada || mia;
+  // Con lo que pide el botón, aprietan los más cercanos que hagan falta; cada uno se queda con su lugar hasta que haya alguien en la abertura.
+  const cuantos = Array.from({ length: Math.max(0, b.pide - firme.length) }, (_, k) => k), clave = (k: number) => `sostiene${k}`, tiene = (q: Jugador, menos = -1) => cuantos.some((k) => k !== menos && e.tareas.get(clave(k)) === q.id);
+  if (listo) cuantos.forEach((k) => e.tareas.delete(clave(k)));
+  else for (const k of cuantos) {
+    const cerca = suyos.filter((q) => q.x < d.x && q.id !== e.tareas.get('umbral') && !tiene(q, k)).sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x));
+    if (e.toma(clave(k), j, cerca)) return va(m, j, e, huecos(b.x + 1, b.x + b.w - 7, j.w, firme.map((q) => q.x))[k] ?? b.x + 6);
+  }
   // El que está en la abertura se queda hasta que pasen todos; quien ya cruzó no vuelve y les hace lugar.
-  if (!sostiene && !e.suyos(m).some((q) => enMedio(q) && q.id === e.tareas.get('umbral'))) e.tareas.delete('umbral');
-  if (!trabada && (sostiene || e.tareas.has('umbral')) && e.toma('umbral', j, [...pasaron.filter((q) => q.x < fin), ...e.suyos(m).filter((q) => q.x < fin).sort((p, q) => q.x - p.x)])) return va(m, j, e, d.x + 2);
+  if (!sostiene && !suyos.some((q) => enMedio(q) && q.id === e.tareas.get('umbral'))) e.tareas.delete('umbral');
+  if (!trabada && (sostiene || e.tareas.has('umbral')) && e.toma('umbral', j, [...pasaron.filter((q) => q.x < fin), ...suyos.filter((q) => q.x < fin && !tiene(q)).sort((p, q) => q.x - p.x),
+    // Si de este lado no queda quien vaya, vuelve uno de los que ya cruzaron.
+    ...pasaron.filter((q) => q.x >= fin).sort((p, q) => p.x - q.x)])) return va(m, j, e, d.abierta || j.x >= d.x - 2 ? d.x + 2 : d.x - 20);
   if (j.x >= fin) return va(m, j, e, masAlla(m, j, e, fin, fin + 9 * T));
-  if (sostiene || trabada || e.tareas.has('umbral')) return d.abierta ? e.pasar(m, j, fin + 2 * T) : va(m, j, e, d.x - 20);
-  if (e.toma('sostiene', j, e.suyos(m).filter((q) => q.x < d.x).sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x)))) return va(m, j, e, b.x + 6);
-  return e.seguir(m, j, 0, d.abierta ? Infinity : d.x - 20);
+  return d.abierta && (listo || sostiene) ? e.pasar(m, j, fin + 2 * T) : va(m, j, e, d.x - 20);
 };
 
 /** Un sótano al que se entra por un piso fino y del que se sale por una escalera que alguien sostiene. Si la persona se queda en el botón, un bot baja por la lámpara; si baja ella, un bot lo aprieta. `suelo`: la fila del piso de arriba. */
 export const sotano = (boton: number, suelo: number): Tramo => (m, j, e) => {
-  const b = m.botones[boton], abajo = (q: Jugador) => pies(q) > suelo * T + 4 && !(q.vy < 0 && q.x > b.x), gente = e.gente(m), bajo = e.suyos(m).find(abajo);
+  const botones = [...m.botones].sort((p, q) => q.x - p.x), b = botones[boton], abajo = (q: Jugador) => pies(q) > suelo * T + 4 && !(q.vy < 0 && q.x > b.x), gente = e.gente(m), bajo = e.suyos(m).find(abajo);
   const hayAbajo = m.jugadores.some((q) => vivo(q) && abajo(q));
   if (abajo(j)) return m.farol.de < 0 && !gente.some(abajo) ? e.pasar(m, j, m.farol.x - 1) : m.puentes.every((p) => p.firme) ? DER | (j.piso ? pulso(m, SALTAR) : SALTAR) : 0;
   if (!hayAbajo && m.farol.de >= 0) return null;
-  const sostiene = gente.some((q) => pisa(q, b) || salta(q, b, e)), firme = gente.some((q) => pisa(q, b) && e.quieto(q) > 30);
-  if (hayAbajo && !sostiene && e.toma('sostiene', j, e.suyos(m).filter((q) => !abajo(q)).sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x)))) return va(m, j, e, b.x + 8);
-  if (!hayAbajo && firme && !bajo && e.toma('baja', j, e.suyos(m).sort((p, q) => Math.abs(p.x - m.farol.x) - Math.abs(q.x - m.farol.x)))) {
+  // Cada tramo de la escalera tiene su botón: los que no aprieta una persona, los aprietan bots desde que alguna se decide.
+  const pisado = (q: typeof b) => gente.some((p) => pisa(p, q) || salta(p, q, e)), empezo = hayAbajo || botones.some((q) => gente.some((p) => pisa(p, q) && e.quieto(p) > 30));
+  for (const q of botones) {
+    if (q === b) continue;
+    const clave = `tramo${q.x}`;
+    if (pisado(q) || !empezo) e.tareas.delete(clave);
+    else if (e.toma(clave, j, e.suyos(m).filter((p) => !abajo(p) && p.id !== e.tareas.get('sostiene') && p.id !== e.tareas.get('baja')).sort((p, r) => Math.abs(p.x - q.x) - Math.abs(r.x - q.x)))) return va(m, j, e, q.x + 8);
+  }
+  const libres = e.suyos(m).filter((q) => !botones.some((p) => e.tareas.get(`tramo${p.x}`) === q.id));
+  const sostiene = pisado(b), firme = botones.some((q) => gente.some((p) => pisa(p, q) && e.quieto(p) > 30)) && (botones.length < 2 || gente.every((q) => e.quieto(q) > 30));
+  if ((hayAbajo || (botones.length > 1 && empezo)) && !sostiene && e.toma('sostiene', j, libres.filter((q) => !abajo(q)).sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x)))) return va(m, j, e, b.x + 8);
+  if (!hayAbajo && firme && !bajo && e.toma('baja', j, libres.sort((p, q) => Math.abs(p.x - m.farol.x) - Math.abs(q.x - m.farol.x)))) {
     const x = m.farol.x - 1;
     return j.piso && e.sobre(m, j) ? e.despejar(m, j) : Math.abs(j.x - x) < 3 ? (j.piso ? pulso(m, BAJAR) : 0) : e.pasar(m, j, x);
   }

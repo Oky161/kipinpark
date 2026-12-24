@@ -1,6 +1,6 @@
 // Coordina el dibujo: solo muestra las fotos que publica el host. Cada familia de piezas se dibuja en su archivo.
 import Phaser from 'phaser';
-import { enFase, Foto, Nivel, T, talloDe } from '../../sim/mundo';
+import { cambia, enFase, Foto, Nivel, T, talloDe } from '../../sim/mundo';
 import { escuchar } from '../sonido/oido';
 import { sonar } from '../sonido/sonidos';
 import { Camara } from './camara';
@@ -150,7 +150,7 @@ export class Escena extends Phaser.Scene {
       const antes = this.visto, sigue = f.jefe.fase === this.fase + 1 && v.a.jefe?.fase === this.fase;
       this.armarFase(this.nivel, f.jefe.fase, cuantos);
       if (sigue) this.efectos.cambiarFase(antes, this.visto, v.a, f, ahora);
-    } else if (this.nivel.crece && cuantos !== this.cuantos) this.armarFase(this.nivel, this.fase, cuantos);
+    } else if ((this.nivel.crece || cambia(this.nivel)) && cuantos !== this.cuantos) this.armarFase(this.nivel, this.fase, cuantos);
     // El personaje que manejan entre todos es blanco: el mismo para todos, y de nadie.
     const entreTodos = !!this.nivel.reglas?.compartido, elegido = (id: number) => (this.gente.get(id)?.color ?? id - 1) % COLORES.length;
     const tallo = talloDe(this.nivel.reglas);

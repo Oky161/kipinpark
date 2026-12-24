@@ -15,7 +15,7 @@ Juego cooperativo original de puzzles y plataformas, de 2 a 8 jugadores.
 
 La lámpara cambia de manos al chocar con otro. Las teclas y el volumen se cambian en Configuración, en el inicio.
 
-Hay 124 niveles de campaña en 14 mundos, cuatro de ellos con jefe; el primero de cada mundo está abierto y los demás se abren de a uno. Cada nivel da una medalla según el tiempo, y hay 41 logros para completar. También hay 4 modos sin fin y 5 duelos. En 42 niveles se puede jugar con bots, que agrega el host desde la sala. Ganar en la sala de otro también cuenta para tu progreso.
+Hay 124 niveles de campaña en 14 mundos, cuatro de ellos con jefe; el primero de cada mundo está abierto y los demás se abren de a uno. Cada nivel da una medalla según el tiempo, y hay 41 logros para completar. También hay 4 modos sin fin y 5 duelos. En 95 niveles se puede jugar con bots, que agrega el host desde la sala. Ganar en la sala de otro también cuenta para tu progreso.
 
 ## Correrlo en tu PC
 

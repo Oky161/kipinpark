@@ -33,7 +33,7 @@ export function moverJefe(w: Mundo): void {
     if (j.vuelve && ++j.vuelve.t >= VUELVE) j.vuelve = null;
     return;
   }
-  // Recién caídos se quedan quietos y no lastiman por un momento.
+  // Lastiman también en el aire. Recién caídos se quedan quietos por un momento.
   for (const b of w.bichos) {
     if (!b.vuelo) continue;
     if (b.vuelo.t < JEFE.salto) volar(b, b.vuelo, JEFE.salto);

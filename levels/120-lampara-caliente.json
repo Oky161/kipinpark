@@ -1,6 +1,6 @@
 {
   "nombre": "Lámpara caliente",
-  "pista": "Hay que ir a buscarla y volver. Cambia de manos al chocar, y si se cae quien la lleva, vuelve con él.",
+  "pista": "Hay que ir a buscarla y volver. Cambia de manos al chocar, y si se cae quien la lleva, vuelve a su lugar.",
   "reglas": {"reaparecer": true, "camara": "grupo"},
   "crece": [{"de": 45, "a": 48, "fila": 9}],
   "mapa": [

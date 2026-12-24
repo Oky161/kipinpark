@@ -12,7 +12,7 @@ export function mecanismos(w: Mundo): void {
   for (const b of w.botones) apretar(w, b);
   for (const d of w.compuertas) {
     // No se cierra encima de nadie.
-    if (activo(w, d.canal)) d.abierta = true;
+    if (activo(w, d.canal) !== d.alReves) d.abierta = true;
     else if (d.abierta && !cuerpos(w).some((m) => toca(m, d))) d.abierta = false;
   }
   for (const p of w.puentes) {
@@ -34,10 +34,10 @@ export function activo(w: Mundo, canal: string): boolean {
     || (w.jefe !== null && prende(w.jefe, canal));
 }
 
-/** Los botones con tiempo de un canal, si los soltaron todos y todavía corren. */
+/** Los botones con tiempo de un canal que están corriendo, si nada más lo activa. */
 function corriendo(w: Mundo, canal: string): Boton[] {
   const bs = w.botones.filter((b) => b.canal === canal && b.activo);
-  return bs.every((b) => b.dura && b.hay < b.pide) ? bs : [];
+  return bs.every((b) => b.dura) ? bs : [];
 }
 /** Cuánto le queda a lo que depende de un botón con tiempo, en `partes` de lo que dura; 0 si no está corriendo. */
 export function quedan(w: Mundo, canal: string, partes: number): number {
@@ -51,8 +51,10 @@ function apretar(w: Mundo, b: Boton): void {
   for (const m of pisan) pila(w, m).forEach((q) => pesan.add(q));
   b.hay = [...pesan].reduce((t, m) => t + peso(m), 0);
   const lleno = b.hay >= b.pide;
-  b.queda = lleno ? b.dura : Math.max(0, b.queda - 1);
-  b.activo = lleno || b.queda > 0 || (b.fijo && b.activo);
+  // El tiempo corre desde que se aprieta: quedarse encima no lo estira, hay que soltar y volver a pisar.
+  b.queda = lleno && !b.lleno ? b.dura : Math.max(0, b.queda - 1);
+  b.lleno = lleno;
+  b.activo = b.dura ? b.queda > 0 : lleno || (b.fijo && b.activo);
 }
 
 /** Con canal va mientras el botón está activo y vuelve si no; sin canal va y viene sola. */
@@ -69,7 +71,8 @@ function viajar(w: Mundo, p: Plataforma): void {
 }
 
 function cargar(w: Mundo, a: Ascensor): void {
-  a.hay = pila(w, a).filter((m) => m.tipo === 'jugador').reduce((t, m) => t + peso(m), 0);
+  // Las cajas cuentan como uno más, igual que en los botones.
+  a.hay = pila(w, a).filter((m) => m.tipo === 'jugador' || m.tipo === 'bloque').reduce((t, m) => t + peso(m), 0);
   if (a.hay >= a.pide || a.trabado) { if (a.y > a.tope) subir(w, a); }
   // Si hay algo debajo se queda apoyado encima: quien se metió ahí queda encerrado.
   else if (a.y < a.base && libre(w, a, 0, 1)) { if (w.tick % BAJA) correrDibujo(w, a, 0, w.tick % BAJA / BAJA); else moverY(w, a, 1); }

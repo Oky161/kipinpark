@@ -3,7 +3,7 @@ import { ANCHO, BUFFER, CAIDA_MAX, CARRO, COYOTE, CUESTA, GRAVEDAD, REAPARECE, R
 import { entra, toca } from '../geometria';
 import { DER, IZQ, SALTAR } from '../teclas';
 import { apoya, falda, ocupado, paredEn } from './choques';
-import { alcanzaFarol } from './farol';
+import { alcanzaFarol, perderFarol } from './farol';
 import { fuerza } from './gravedad';
 import { mortales } from './peligros';
 import type { Mundo } from '../mundo';
@@ -108,6 +108,7 @@ function chocar(w: Mundo, v: Vehiculo, arriba: Jugador[]): void {
   if (v.vy > 0) w.bichos = w.bichos.filter((b) => b.clase || !toca(v, b) || v.y + v.h - b.y > 7);
   const vacio = v.y > w.alto;
   if (!vacio && ![...mortales(w), ...w.bichos].some((p) => toca(v, p))) return;
+  for (const j of arriba) perderFarol(w, j);
   if (vacio && w.reglas.reaparecer) { v.muerto = REAPARECE; return; }
   for (const j of arriba) j.muerto = REAPARECE;
   w.fase = 'derrota';

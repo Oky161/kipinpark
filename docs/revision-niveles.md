@@ -41,6 +41,12 @@ El criterio es el plan: tiene que haber algo que resolver antes de moverse, y un
 
 "Un lado cada uno" tenía un buen problema, pero llegaba a 158 segundos con 8. Su idea sigue en "La pelota vuelve".
 
+## Qué cambia con la cantidad (1.13.1)
+
+Además de lo que crece y de cuántos empujan: "Puente con tiempo" (puente más largo desde 3), "La lámpara del sótano" (la escalera se reparte en dos botones desde 3), "Un botón de un solo lado" (dos en el botón desde 3 y tres desde 6), "Pisos frágiles" (una casilla frágil más desde 3 y otra desde 5), "Bichos" (un bicho más desde 3 y otro desde 5) y "Rayos" (un rayo más desde 3).
+
+Falta mirar los mundos que siguen a "Peligros". Con 2 y 3 la escalera mide lo mismo, así que `crece` no alcanza para distinguirlos: ahí va `con`.
+
 ## Ideas que sobraron
 
 Sin probar, para otra versión.

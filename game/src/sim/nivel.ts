@@ -11,6 +11,8 @@ export function escalar(c: Cantidad, n: number): number {
   if (c === 'resto') return Math.floor(n / 2);
   // Todos menos uno.
   if (c === 'otros') return Math.max(1, n - 1);
+  // Uno más de los que son: hace falta una caja.
+  if (c === 'todos+1') return n + 1;
   if (c === 'cuarto') return Math.ceil(n / 4);
   return Math.min(c, n);
 }

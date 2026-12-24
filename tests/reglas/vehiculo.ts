@@ -4,7 +4,7 @@ import { leerPaquete } from '../../game/src/red/sala';
 import { DER, IZQ, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
 import { avanzar, nada, pulso } from '../bots';
 import { pista, pon, subidos, todosA } from '../escenas';
-import { correr, prueba, validar } from '../marco';
+import { correr, enOrden, prueba, validar } from '../marco';
 
 prueba('el vehículo arranca solo con todos arriba y cada uno maneja su parte', () => {
   assert.deepStrictEqual(validar(pista()), []);
@@ -106,4 +106,16 @@ prueba('el vehículo sube solo las rampas suaves: pierde velocidad subiendo y la
   }
   const e = subidos(2, con(false)); correr(e, 600, todosA(DER));
   assert(e.vehiculo!.x <= 27 * T && !e.vehiculo!.vx && e.fase === 'jugando', `${e.vehiculo!.x / T}`);
+});
+prueba('el carro que vuelve a un banderín entra parado ahí y puede avanzar', () => {
+  for (const n of enOrden().filter((q) => q.reglas?.reaparecer && Object.values(q.objetos).some((o) => o.tipo === 'vehiculo'))) {
+    for (let i = 0; i < new Mundo(n, [1, 2]).postas.length; i++) {
+      const m = new Mundo(n, [1, 2]), v = m.vehiculo!;
+      for (const j of m.jugadores) Object.assign(j, { x: v.x + T, y: v.y, auto: 1 });
+      m.compuertas = []; v.posta = i; v.muerto = 1;
+      correr(m, 30, nada);
+      const x = v.x; correr(m, 60, todosA(DER));
+      assert(v.x > x + T, `${n.id}: trabado en el banderín ${i + 1}`);
+    }
+  }
 });

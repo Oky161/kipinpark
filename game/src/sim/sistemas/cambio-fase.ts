@@ -20,7 +20,11 @@ export function empezarFase(w: Mundo, antes: Antes): void {
     const p = antes.jugadores[i], lugar = p.muerto || p.dentro ? null : sitio(w, p, faltan);
     faltan.splice(faltan.indexOf(q), 1);
     Object.assign(q, { previo: p.previo, piso: false });
-    if (lugar) Object.assign(q, lugar, { dir: p.dir, s: p.s, vuelta: p.vuelta }); else { q.vuelta = w.volteado; alCielo(w, q); }
+    if (lugar) Object.assign(q, lugar, { dir: p.dir, s: p.s, vuelta: p.vuelta }); else {
+      q.vuelta = w.volteado; alCielo(w, q);
+      // Justo ahí quedó otro: entra en cuanto se corra.
+      if (ocupado(w, q, [q, ...faltan])) q.muerto = 1;
+    }
   });
 }
 

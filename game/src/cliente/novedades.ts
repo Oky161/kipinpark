@@ -5,6 +5,21 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.13.1', cambios: [
+    ['nuevo', 'Los bots ya juegan "Mezclas" y "El último tramo" enteros: cargan dormidos, manejan el carro en la luna, llevan la pelota por el techo y dan una mano contra "El Tragón". Ahora saben 95 niveles de 124.'],
+    ['cambio', 'Los bots todavía no juegan "Sin ayuda", casi todo "Pelotas y piezas" ni los pilotos.'],
+    ['cambio', 'Los puentes, paredes y ventiladores con tiempo empiezan a contar apenas pisan el botón, no cuando lo sueltan.'],
+    ['cambio', 'Seis niveles cambian según cuántos son. Desde 3 hay un puente más largo en "Puente con tiempo", otro botón en "La lámpara del sótano", más gente en el botón de "Un botón de un solo lado", más piso que se rompe en "Pisos frágiles", otro bicho en "Bichos" y otro rayo en "Rayos".'],
+    ['cambio', 'Las cajas cuentan para los ascensores, como uno más. En "Un solo viaje" hace falta subirla.'],
+    ['cambio', 'Si muere quien lleva la lámpara, la pierde y vuelve a su lugar.'],
+    ['cambio', 'El fantasma es bastante más rápido: ya no alcanza con caminar y olvidarse.'],
+    ['cambio', 'Los bichos que tiran los jefes lastiman también en el aire, antes de tocar el piso.'],
+    ['cambio', 'Rehechos "Dos puertas, un botón" y "Un banderín de cada lado". En "Relevo de aire" y "El montacargas" hay un poco más de tiempo.'],
+    ['fix', 'En "Carro en la luna", si el carro caía después del segundo banderín volvía metido en la rampa y había que reiniciar.'],
+    ['fix', 'En "El Tragón", al cambiar de fase dos podían volver al mismo lugar y quedar trabados.'],
+    ['fix', 'En "Dos puertas, un botón" y "El de la cabina" había una pared que no tapaba nada y dejaba una plataforma suelta arriba.'],
+    ['fix', 'Los bots ya terminan "Fantasma": saltan por arriba cuando está quieto en el camino.'],
+  ] },
   { v: '1.13.0', cambios: [
     ['nuevo', 'Campaña rehecha: 39 niveles nuevos y más de 20 cambiados. Ahora casi todos tienen algo para pensar antes de moverse, y lo primero que se les ocurre no siempre sirve.'],
     ['nuevo', 'Muchos niveles son una sala de una pantalla, con todo a la vista desde el principio. Si se traban, reinicien: son cortos.'],

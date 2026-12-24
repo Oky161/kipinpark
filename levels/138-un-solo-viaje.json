@@ -1,6 +1,6 @@
 {
   "nombre": "Un solo viaje",
-  "pista": "El ascensor sube una sola vez, con todos arriba. El puente está mientras el botón tiene algo encima.",
+  "pista": "El ascensor pide uno más de los que son, y sube una sola vez. El puente está mientras el botón tiene algo encima.",
   "reglas": {"camara": "sala"},
   "mapa": [
     "........................................",
@@ -18,7 +18,7 @@
     "########################################"
   ],
   "objetos": {
-    "A": {"tipo": "ascensor", "carga": "todos", "sube": 5, "traba": true},
+    "A": {"tipo": "ascensor", "carga": "todos+1", "sube": 5, "traba": true},
     "B": {"tipo": "bloque", "empuje": 1},
     "b": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
     "E": {"tipo": "puente", "canal": "a"}

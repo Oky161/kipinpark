@@ -28,6 +28,11 @@ export function pasarFarol(w: Mundo): void {
   w.pase = w.tick;
 }
 
+/** Murió quien la llevaba: vuelve a donde estaba al empezar. */
+export function perderFarol(w: Mundo, j: Jugador): void {
+  if (w.farol.de === j.id && !w.abierto) w.farol = { ...w.cuna, de: -1 };
+}
+
 /** Va sobre la cabeza de quien la tiene. */
 export function llevarFarol(w: Mundo): void {
   const j = w.jugadores.find((q) => q.id === w.farol.de);

@@ -413,3 +413,12 @@ Tomadas el 2026-12-23 sobre el diseño de niveles, porque los que hay resultan l
 - "Un lado cada uno" salió por largo (hasta 158 segundos con 8). Su idea sigue en "La pelota vuelve".
 - Alguien chico puede agarrar con Acción parado en el piso: antes el agarre chocaba con el suelo. Era un error.
 - En la 1.13.0 los bots de la sala saben 77 de los 124 niveles. Faltan "Sin ayuda", "Mezclas" y "El último tramo" enteros, casi todo "Pelotas y piezas" y algunos sueltos. Con muchas personas y bots a la vez hay mezclas que no siempre salen: están anotadas en `MEZCLAS`, en `tests/reglas/bots.ts`.
+- El tiempo de un botón corre desde que se aprieta, no desde que se suelta: puentes, paredes y ventiladores.
+- Las cajas cuentan para la carga de los ascensores. "Un solo viaje" pide a todos y la caja.
+- Quien muere o reaparece pierde la lámpara, y vuelve a su lugar original. Reemplaza lo dicho para "Lámpara caliente", donde se la quedaba.
+- El fantasma tiene que ser una amenaza: va a 0,85 píxeles por paso, contra 0,53 de antes.
+- Los bichos que suelta un jefe lastiman desde que están en el aire.
+- Los niveles tienen que cambiar físicamente con la cantidad de jugadores, no solo en cuántos empujan una caja. Se empezó por los mundos hasta "Peligros", que es lo que jugó el usuario; falta el resto.
+- En la 1.13.1 los bots de la sala saben 95 de los 124 niveles: se suman "Mezclas" y "El último tramo" enteros. Faltan "Sin ayuda", siete de "Pelotas y piezas", los pilotos y algunos sueltos. Donde siete u ocho a la vez no salen siempre, está anotado en `MEZCLAS`, en `tests/reglas/bots.ts`: "Atados y empujados" anda hasta con seis.
+- Al cambiar de fase un jefe, quien vuelve al inicio espera si hay otro ahí, y entra cuando se corre.
+- "Una sola caja" queda igual para todos: con un botón de dos y la caja en el pozo, a tres no les alcanzan las manos.

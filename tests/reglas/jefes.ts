@@ -89,6 +89,15 @@ prueba('El Rodador suelta bichos, y no suelta más si quedan', () => {
   hasta(m, () => m.bichos.every((b) => !b.vuelo), nada, 120);
   assert(m.bichos.every((b) => b.y + b.h === m.jefe!.base));
 });
+prueba('un bicho que todavía está en el aire también lastima', () => {
+  const m = armar(RODADOR, 2, 2);
+  lejos(m);
+  hasta(m, () => m.bichos.some((b) => b.vuelo && b.y + b.h < m.jefe!.base - 20));
+  const [b] = m.bichos;
+  Object.assign(m.jugadores[0], { x: b.x, y: b.y });
+  correr(m, 1, nada);
+  assert(m.jugadores[0].muerto > 0 || m.fase === 'derrota');
+});
 prueba('el rayo de la fase 3 avisa con el jefe y se apaga en su calma', () => {
   const n = nivel(RODADOR), jefe = n.objetos.J as ObjetoJefe;
   const con: Nivel = { ...n, mapa: n.mapa.map((f, y) => (y ? f : `r${f.slice(1)}`)), objetos: { ...n.objetos, r: { tipo: 'rayo', canal: 'c' },

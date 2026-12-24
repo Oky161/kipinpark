@@ -1,5 +1,5 @@
 // Bichos, tiros, rayos, fantasmas y obstáculos de la oleada: cómo se mueven y qué mata a quien lo toca.
-import { ANCHO_VISTA, HUECO, LENTO, NIEBLA_ESPERA, T } from '../constantes';
+import { ANCHO_VISTA, FANTASMA, HUECO, LENTO, NIEBLA_ESPERA, T } from '../constantes';
 import { cx, cy, filo, toca } from '../geometria';
 import { cosas, paredEn, sigue } from './choques';
 import { cinta } from './cintas';
@@ -58,7 +58,7 @@ function perseguir(w: Mundo): void {
     const lejos = (j: Jugador) => Math.hypot(cx(j) - cx(f), cy(j) - cy(f));
     const [j] = [...js].sort((a, b) => lejos(a) - lejos(b));
     if (f.quieto || !j || w.tick < NIEBLA_ESPERA) continue;
-    f.resto += 0.53;
+    f.resto += FANTASMA;
     if (f.resto < 1) continue;
     f.resto--;
     f.x += Math.sign(Math.round(cx(j) - cx(f)));

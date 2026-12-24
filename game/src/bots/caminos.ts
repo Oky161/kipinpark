@@ -14,12 +14,13 @@ const alBoton = (m: Mundo, j: Jugador, e: Equipo, x: number, piso: number): numb
 /** Un puente sostenido por un botón que está de un solo lado, con un punto de control del otro: quien ya lo tocó puede volver a relevar, y si se cae reaparece allá. `posta`: cuál es. */
 export const relevoConPosta = (boton: number, posta: number): Tramo => (m, j, e) => {
   const b = m.botones[boton], p = m.puentes[0], fin = p.x + p.w, piso = b.y + b.h, gente = e.gente(m), suyos = e.suyos(m), toco = (q: Jugador) => q.posta >= posta, faltan = m.jugadores.filter((q) => !q.dentro && !toco(q));
-  if (!faltan.length && m.farol.de >= 0) return null;
+  if (!faltan.length && m.jugadores.every((q) => q.dentro || q.piso && q.x > fin - 4)) e.tareas.set('cruzaron', 1);
+  if (e.tareas.has('cruzaron')) return null;
   const sobre = gente.find((q) => pisa(q, b) || salta(q, b, e)), cruza = gente.some((q) => q.x > b.x + b.w + 2);
   if (!sobre && !cruza && !gente.some(toco)) return e.seguir(m, j, 0, b.x - 20, Math.min(previa(m), b.x - 20));
   const lugar = b.x + b.w - 14, atras = () => va(m, j, e, b.x - 20 - turno(j, suyos.filter((q) => q.x < p.x), 1e6) * 14), alla = () => (j.x < fin ? pasar(m, j, fin + 3 * T) : va(m, j, e, masAlla(m, j, e, fin + T + 4, fin + 8 * T)));
   if (!faltan.length) {
-    // Cruzaron todos: el que quedó de este lado se tira por la lámpara, si no hay una persona para hacerlo.
+    // El que quedó de este lado ya tocó el otro banderín: se tira, y vuelve allá.
     if (j.x > fin - 4) return alla();
     return gente.some((q) => q.x < fin) && j.piso && j.x < p.x - 8 ? 0 : DER;
   }
@@ -34,22 +35,36 @@ export const relevoConPosta = (boton: number, posta: number): Tramo => (m, j, e)
 
 /** Una esclusa: el mismo canal abre la primera puerta y cierra la segunda, con un botón de cada lado. Unos entran mientras otro sostiene; al soltar siguen, y desde el otro lado le abren al que quedó. */
 export const esclusa = (aca: number, alla: number): Tramo => (m, j, e) => {
-  const a = m.botones[aca], b = m.botones[alla], d = m.compuertas[0], p = m.puentes[0], vivos = m.jugadores.filter(vivo), gente = e.gente(m), suyos = e.suyos(m);
+  const a = m.botones[aca], b = m.botones[alla], d = m.compuertas[0], p = m.compuertas[1], vivos = m.jugadores.filter(vivo), gente = e.gente(m), suyos = e.suyos(m);
   const lado = (q: Jugador) => (q.x < d.x + d.w - 2 ? 0 : q.x + q.w <= p.x + 2 ? 1 : 2), en = (k: number) => vivos.filter((q) => lado(q) === k);
   const izq = en(0), der = en(2), mio = lado(j);
   // Pasaron todos: ya no se vuelve a armar, aunque alguno retroceda.
   if (!izq.length && !en(1).length) e.tareas.set('esclusa', 1);
   if (e.tareas.has('esclusa')) return null;
-  const sobre = gente.some((q) => pisa(q, a) || salta(q, a, e)), entra = gente.some((q) => q.x > a.x + a.w);
-  if (!sobre && !entra) return e.seguir(m, j, 0, a.x - 20, Math.min(previa(m), a.x - 20));
-  const fila = (k: number, x: number) => va(m, j, e, x - turno(j, suyos.filter((q) => lado(q) === k && !(k === 0 && q.id === e.tareas.get('aca'))), 1e6) * 14);
+  // Quien pasa caminando por arriba no lo está sosteniendo.
+  const firme = gente.filter((q) => (pisa(q, a) || salta(q, a, e)) && (e.quieto(q) > 8 || gente.length === 1)), sobre = firme.length > 0, entra = gente.some((q) => q.x > a.x + a.w);
+  if (!sobre && !entra && izq.length === vivos.length) return e.seguir(m, j, 0, a.x - 20, Math.min(previa(m), a.x - 20));
+  const fila = (k: number, x: number) => va(m, j, e, x - turno(j, suyos.filter((q) => lado(q) === k), 1e6) * 14);
+  /** El lugar de `j` en un botón que pide a varios, contando a las personas que ya están; nada si no hace falta. */
+  const puesto = (q: typeof a, ya: Jugador[], cuales: Jugador[]): number | undefined => {
+    const clave = (k: number) => `esclusa${q === a ? 'aca' : 'alla'}${k}`, libres = (k: number) => cuales.filter((r) => !cuantos.some((o) => o !== k && e.tareas.get(clave(o)) === r.id));
+    const cuantos = Array.from({ length: Math.max(0, q.pide - ya.length) }, (_, k) => k), cerca = [...cuales].sort((r, s) => +pisa(s, q) - +pisa(r, q) || Math.abs(r.x - q.x) - Math.abs(s.x - q.x) || r.id - s.id);
+    // Cada uno se queda con su lugar: si no, se lo pasan entre ellos y no para ninguno.
+    const k = cuantos.find((o) => e.toma(clave(o), j, cerca.filter((r) => libres(o).includes(r))));
+    return k === undefined ? undefined : huecos(q.x + 1, q.x + q.w - 7, j.w, ya.map((r) => r.x))[k];
+  };
   if (mio === 2) {
-    if (izq.length && !gente.some((q) => pisa(q, b)) && e.toma('alla', j, suyos.filter((q) => lado(q) === 2))) return va(m, j, e, b.x + 4);
+    const x = izq.length ? puesto(b, gente.filter((q) => pisa(q, b)), suyos.filter((q) => lado(q) === 2)) : undefined;
+    if (x !== undefined) return va(m, j, e, x);
     return va(m, j, e, masAlla(m, j, e, b.x + b.w + 4, b.x + 11 * T));
   }
-  if (mio === 1) return p.firme ? fila(1, p.x - 16) : e.pasar(m, j, b.x + 3 * T);
-  // De este lado: sostiene uno hasta que entraron los demás; después suelta y espera que le abran.
-  if (!sobre && !der.length && e.toma('aca', j, suyos.filter((q) => lado(q) === 0).sort((q, r) => Math.abs(q.x - a.x) - Math.abs(r.x - a.x)))) return izq.length > 1 || gente.some((q) => lado(q) === 1 && q.x < d.x + 3 * T && e.quieto(q) < 60) ? va(m, j, e, a.x + 4) : fila(0, d.x - 20);
+  if (mio === 1) return !p.abierta ? fila(1, p.x - 16) : e.pasar(m, j, b.x + 3 * T);
+  // De este lado: sostienen los que hacen falta hasta que entraron los demás; después sueltan y esperan que les abran.
+  if (der.length + en(1).length < b.pide || !der.length) {
+    const x = izq.length > a.pide || (sobre && a.pide > firme.length) || gente.some((q) => lado(q) === 1 && q.x < d.x + 3 * T && e.quieto(q) < 60) ? puesto(a, firme, suyos.filter((q) => lado(q) === 0)) : undefined;
+    if (x !== undefined) return va(m, j, e, x);
+    if (izq.length <= a.pide && !sobre) return fila(0, a.x - 20);
+  }
   return d.abierta && (j.x > d.x - 40 || !pisa(j, a)) ? pasar(m, j, d.x + 4 * T) : fila(0, d.x - 20);
 };
 
@@ -128,7 +143,9 @@ export const deEspaldas = (aca: number, alla: number, piso: [number, number]): T
     const alli = suyos.filter(paso), x = gente.some((q) => pisa(q, c)) ? masAlla(m, j, e, c.x + c.w + 4, c.x + 8 * T) : e.toma('c', j, alli) ? c.x + 4 : c.x + c.w + 4 + turno(j, alli.filter((q) => q.id !== e.tareas.get('c')), 0) * 14;
     return parado(x, -1);
   }
-  const frenan = salio && (gente.some((q) => !paso(q) && q.x < f.x && q.dir > 0 && e.quieto(q) > 25) || m.jugadores.some((q) => paso(q) && q.dir < 0 && q.piso && pisa(q, c)));
+  // Se quedó a mitad de camino, justo donde termina el piso: si lo frenan del otro lado, igual se le pasa saltando.
+  const cerca = f.x < (piso[1] + 1.5) * T;
+  const frenan = cerca && ((salio && gente.some((q) => !paso(q) && q.x < f.x && q.dir > 0 && e.quieto(q) > 25)) || m.jugadores.some((q) => paso(q) && q.dir < 0 && q.piso && pisa(q, c)));
   // En camino por arriba ya no se frena.
   if (frenan) e.tareas.set(`cruza${j.id}`, 1); else if (j.piso && j.x < piso[0] * T - T) e.tareas.delete(`cruza${j.id}`);
   if (frenan || e.tareas.has(`cruza${j.id}`)) return porEncima(m, j, e, piso);
@@ -147,6 +164,8 @@ export const deEspaldas = (aca: number, alla: number, piso: [number, number]): T
 /** Al piso fino de un salto y por ahí hasta el final. */
 const porEncima = (m: Mundo, j: Jugador, e: Equipo, [de, a]: [number, number]): number => {
   const x = de * T - T - 8, suelo = m.botones[0].y + m.botones[0].h;
+  const f = m.fantasmas[0], delante = f.x + f.w > j.x && f.x - j.x < 26 && pies(j) <= suelo - 2 * T;
+  if (delante && j.x > (a - 3) * T) return DER | (j.piso ? pulso(m, SALTAR) : SALTAR);
   if (j.x > a * T - 2) return e.pasar(m, j, m.compuertas[0].abierta ? m.compuertas[0].x + 4 * T : m.compuertas[0].x - 20);
   if (j.piso && pies(j) >= suelo) return Math.abs(j.x - x) < 6 ? pulso(m, SALTAR) : pasar(m, j, x);
   if (j.piso && pies(j) > suelo - 1.5 * T && j.x >= (de - 1) * T) return DER | pulso(m, SALTAR);

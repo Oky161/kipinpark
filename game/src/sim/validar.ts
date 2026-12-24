@@ -1,6 +1,6 @@
 // Revisa el formato de un nivel. Cada función mira una familia y anota los problemas que encuentra.
 import { ANCHO_VISTA, ARCO, CARRO, MUESTRAS, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
-import { crecer, enFase, jefeDe } from './fases';
+import { cambia, conCuantos, crecer, enFase, jefeDe } from './fases';
 import { toca } from './geometria';
 import { canalesDe } from './sistemas/cuerpo';
 import { escalar, invertible, soportesDe } from './nivel';
@@ -12,7 +12,7 @@ const FIJOS = `${SOLIDOS}.PLG^S~*%!$&?)(@_=-`;
 const REGLAS = ['cuerda', 'tiempo', 'relojes', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia',
   'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar'];
 const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar'];
-const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto', 'otros'];
+const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto', 'otros', 'todos+1'];
 /** Lo más ancho que se ve bien entero, en casillas. */
 const SALA = 40;
 const esCantidad = (c: unknown) => CANTIDADES.includes(c as string) || (c as number) > 0;
@@ -35,6 +35,21 @@ interface Revision {
 
 /** Devuelve los problemas de un archivo de nivel; vacío si está bien. */
 export function validar(n: Nivel): string[] {
+  if (!cambia(n)) return validarEntero(n);
+  const mal = revisarCon(n);
+  // Cada cantidad puede ser un mapa distinto: tienen que estar bien todas.
+  return mal.length ? mal : [...new Set([2, 3, 4, 5, 6, 7, 8].flatMap((k) => (n.crece && !jefeDe(n) ? revisarAlturas(n).concat(revisar(crecer(conCuantos(n, k), k))) : validarEntero(conCuantos(n, k)))))];
+}
+
+/** Lo que cambia con la cantidad de jugadores: desde 3, que el mapa dibuja el de 2. */
+function revisarCon(n: Nivel): string[] {
+  const esMapa = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+  return Object.entries(n.objetos).flatMap(([letra, o]) => (o.con === undefined
+    || (esMapa(o.con) && Object.entries(o.con).every(([k, v]) => /^[3-8]$/.test(k) && esMapa(v))) ? [] : [`${letra} necesita con: desde cuántos jugadores, de 3 a 8, y qué cambia`]))
+    .concat(Object.entries(n.objetos).flatMap(([letra, o]) => (o.tipo === 'simbolo' && !jefeDe(n) && ![...SOLIDOS, ...'.^S~*%$&?)(@_=-!'].includes(o.es) && !(o.es !== letra && n.objetos[o.es] && n.objetos[o.es].tipo !== 'simbolo') ? [`${letra} necesita es, con un símbolo del mapa o la letra de otra pieza`] : [])));
+}
+
+function validarEntero(n: Nivel): string[] {
   const alturas = revisarAlturas(n);
   if (alturas.length) return alturas;
   // Los otros dos altos que puede tener. Con jefe, cada fase ya se revisa con pocos y con muchos.
@@ -110,6 +125,8 @@ function revisarZona({ n, e, zonas, invertidas }: Revision, letra: string, fuerz
 function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: number[], area: number): string[] {
   const si = (mal: boolean, que: string) => (mal ? [que] : []);
   switch (o.tipo) {
+    // Miden siempre media casilla de alto: parados no hacen de pared.
+    case 'puente': return si(z.h !== 1, 'tiene que ir en una sola fila');
     case 'plataforma': return si(!o.dx === !o.dy, 'necesita dx o dy, uno solo');
     case 'canon': return [...si(area !== 1 || !(o.cada > 0), 'tiene que ocupar una casilla y tener cada > 0'),
       ...si(o.vel !== undefined && !(o.vel >= 0.5 && o.vel <= 3), 'necesita vel de 0.5 a 3')];

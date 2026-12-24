@@ -22,10 +22,10 @@
     "a": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
     "b": {"tipo": "boton", "canal": "b", "requiere": 1, "modo": "mantener"},
     "A": {"tipo": "compuerta", "canal": "a"},
-    "M": {"tipo": "puente", "canal": "a"},
+    "M": {"tipo": "compuerta", "canal": "a", "alReves": true},
     "C": {"tipo": "compuerta", "canal": "a"},
     "E": {"tipo": "compuerta", "canal": "b"},
     "F": {"tipo": "compuerta", "canal": "b"},
-    "N": {"tipo": "puente", "canal": "a"}
+    "N": {"tipo": "compuerta", "canal": "a", "alReves": true}
   }
 }

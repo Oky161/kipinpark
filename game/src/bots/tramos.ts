@@ -46,7 +46,9 @@ export const sube: Tramo = (m, j, e) => {
 };
 
 /** Un puente que dura poco: cuando una persona sale a cruzarlo, cruzan todos sin guardar distancia y se aprietan del otro lado. En casillas: dónde empieza y termina, y hasta dónde hay piso después. */
-export const corre = (desde: number, hasta: number, piso: number): Tramo => (m, j, e) => {
+export const corre = (borde: number, hasta: number, piso: number): Tramo => (m, j, e) => {
+  // Con más jugadores el puente puede ser más largo.
+  const desde = Math.min(borde, m.puentes[0].x / T);
   const vivos = m.jugadores.filter(vivo);
   if (!e.gente(m).some((q) => q.x > (desde - 1) * T) || j.x > piso * T || !vivos.some((q) => q.x + q.w <= hasta * T)) return null;
   if (!m.puentes[0].firme) return j.x < desde * T ? e.seguir(m, j, 0, desde * T - 20) : null;

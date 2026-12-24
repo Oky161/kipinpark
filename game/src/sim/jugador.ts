@@ -101,7 +101,7 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   juntar(w, j, nuevo);
   despegar(w, j);
   const vacio = afuera(w, j, j.s);
-  if (vacio || [...mortales(w), ...w.rocas, ...w.bichos.filter((b) => b !== pisado && !b.vuelo)].some((p) => toca(j, p)) || (w.jefe && hiere(w.jefe, j))) return morir(w, j, vacio);
+  if (vacio || [...mortales(w), ...w.rocas, ...w.bichos.filter((b) => b !== pisado)].some((p) => toca(j, p)) || (w.jefe && hiere(w.jefe, j))) return morir(w, j, vacio);
   const posta = w.postas.findIndex((p) => toca(j, p));
   if (posta >= 0) j.posta = posta;
   if (alcanzaFarol(w, j)) w.farol.de = j.id;

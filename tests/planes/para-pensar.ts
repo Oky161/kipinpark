@@ -5,13 +5,12 @@ import { avanzar, Bot, escalar, Etapa, fin, hacia, ir, pasar, Planes, puertas, p
 
 const pies = (j: Jugador) => j.y + j.h;
 const todos = (m: Mundo, si: (j: Jugador, i: number) => boolean) => m.jugadores.every(si);
+/** Nivel 128: los que se quedan apretando el primer botón. */
+const quedan = (m: Mundo) => m.botones[0].pide;
 const ultimo = (m: Mundo) => m.jugadores[m.jugadores.length - 1];
 /** De los que cumplen, le toca al que está más cerca de `x`: suben de a uno. */
 const turno = (m: Mundo, x: number, falta: (q: Jugador) => boolean) =>
   m.jugadores.filter(falta).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x) || a.id - b.id)[0];
-
-/** Los que ya pasaron, en el orden en que están: el de más atrás en `x`. */
-const enFila = (m: Mundo, j: Jugador, x: number) => pasar(m, j, x + 14 * m.jugadores.slice(1).filter((q) => q.x < j.x || (q.x === j.x && q.id < j.id)).length);
 
 /** Nivel 129: hasta dónde va la caja, para que el chico entre y salga. */
 const HUECO = 18 * T - 21;
@@ -73,11 +72,11 @@ const planes: Planes = {
     { bot: puertas([[22, 25, 28]], avanzar), hasta: fin.hasta }],
   // Entran con el botón apretado y salen cuando lo sueltan. Al último le abren desde el otro lado.
   '128-dos-puertas-un-boton': [
-    { bot: (m, j, i) => (i ? pasar(m, j, 20 * T - 13 * i) : hacia(j, 9 * T + 2)), hasta: (m) => m.jugadores.slice(1).every((j) => j.piso && j.x > 13 * T) },
-    { bot: (m, j, i) => (i ? pasar(m, j, 24 * T + 13 * (m.jugadores.length - 1 - i)) : hacia(j, 7 * T)), hasta: (m) => m.jugadores.slice(1).every((j) => j.piso && j.x > 21 * T) },
-    { bot: (m, j, i) => (i ? enFila(m, j, 23 * T + 2) : hacia(j, 17 * T)), hasta: (m) => m.jugadores[0].x > 14 * T },
-    { bot: (m, j, i) => (i ? enFila(m, j, 24 * T + 2) : ir(m, j, 1)), hasta: (m) => m.jugadores[0].x > 21 * T },
-    escalar(27, (m) => m.farol.de >= 0, { piso: 11 }), fin],
+    { bot: (m, j, i) => (i < quedan(m) ? hacia(j, 8 * T + 1 + 13 * i) : pasar(m, j, 21 * T - 14 - 13 * (m.jugadores.length - 1 - i))), hasta: (m) => todos(m, (j, i) => i < quedan(m) || j.piso && j.x > 14 * T) },
+    { bot: (m, j, i) => (i < quedan(m) ? hacia(j, 2 * T + 13 * i) : hacia(j, 24 * T + 1 + 13 * m.jugadores.filter((q, k) => k >= quedan(m) && (q.x < j.x || q.x === j.x && q.id < j.id)).length)), hasta: (m) => m.botones[1].activo && todos(m, (j, i) => i < quedan(m) || j.piso && j.x > 22 * T) },
+    { bot: (_m, j, i) => (i < quedan(_m) ? hacia(j, 17 * T + 13 * i) : 0), hasta: (m) => todos(m, (j, i) => i >= quedan(m) || j.x > 14 * T) },
+    { bot: (m, j, i) => (i < quedan(m) ? (m.compuertas[1].abierta || j.x > 21 * T ? hacia(j, 23 * T + 13 * i) : 0) : hacia(j, 27 * T + 2 + 13 * (i - quedan(m)))), hasta: (m) => todos(m, (j) => j.x > 22 * T) },
+    escalar(31, (m) => m.farol.de >= 0, { piso: 11 }), fin],
   // El chico entra primero; los demás dejan la caja cerca de la pared, sin tapar el hueco, y él vuelve por ella.
   '129-un-hueco-chiquito': [
     { bot: (m, j) => (j !== ultimo(m) ? 0 : j.w === 12 ? hacia(j, 7 * T + 2) | pulso(m, SALTAR) : j.x < 17 * T ? ir(m, j, 1) : DER), hasta: (m) => m.botones.some((b) => b.activo && b.y > 9 * T) },

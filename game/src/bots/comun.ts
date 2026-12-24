@@ -20,6 +20,8 @@ export interface Propio {
   entre?: (m: Mundo, j: Jugador, e: Equipo) => [number, number];
   /** Un tramo con reglas propias; `null` si no le toca. */
   antes?: (m: Mundo, j: Jugador, e: Equipo) => number | null;
+  /** Los botones que piden a varios ya no hacen falta: aunque una persona pise uno, no se juntan ahí. */
+  sobran?: (m: Mundo, e: Equipo) => boolean;
 }
 
 /** Pasos que sigue empujando después de que la persona afloja, y los que espera a que una caja trabada se mueva. */
@@ -36,6 +38,22 @@ export const arriba = (q: Jugador, b: Caja) => !!q.piso && q.x + q.w > b.x && q.
 interface Vista { s: number; toco: number; x: number; quieta: number; lista: boolean }
 const vistas = new WeakMap<Bloque, Vista>();
 
+/** Va hasta la caja y la empuja hacia `s`, a la par de los que ya están. */
+export function arrimado(m: Mundo, j: Jugador, e: Equipo, b: Bloque, s: number): number {
+  const tecla = s > 0 ? DER : IZQ, lejos = s > 0 ? b.x - j.x - j.w : j.x - b.x - b.w;
+  // Quedó arriba de la caja: se baja para atrás.
+  if (j.piso && pies(j) === b.y && j.x < b.x + b.w && j.x + j.w > b.x) return e.pasar(m, j, s > 0 ? b.x - j.w - 40 : b.x + b.w + 40);
+  // Del lado al que va la caja: se corre.
+  if (lejos < 0) return e.pasar(m, j, s > 0 ? b.x - j.w - 1 : b.x + b.w + 1);
+  // Se está bajando de la caja: que no vuelva a subirse en el aire.
+  if (!j.piso && lejos < j.w + 2 && pies(j) <= b.y + j.h) return s > 0 ? IZQ : DER;
+  if (j.piso && e.sobre(m, j) && !(b.de && lejos > 3 * T)) return e.despejar(m, j);
+  if (b.de) return lejos > 8 ? e.pasar(m, j, b.x - j.w) : tecla;
+  // Se suma atrás de los que ya empujan, sin pasarles por encima.
+  const fila = contacto(m, b, s, 3).filter((q) => q !== j).reduce((t, q) => t + q.w + 1, 0);
+  const tapa = m.jugadores.some((q) => q !== j && !q.dentro && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < j.w + 6 && Math.abs(q.y - j.y) < 8);
+  return lejos <= fila + T || (tapa && lejos < 8 * T) ? tecla : e.pasar(m, j, s > 0 ? b.x - j.w - fila : b.x + b.w + fila);
+}
 /** Empuja la caja que empuja una persona, o la suya, si ella ya llegó hasta ahí. */
 function empujar(m: Mundo, j: Jugador, e: Equipo): number | null {
   for (const b of m.bloques) {
@@ -53,20 +71,9 @@ function empujar(m: Mundo, j: Jugador, e: Equipo): number | null {
       v.s = 1; v.toco = m.tick;
     } else for (const s of [1, -1]) if (contacto(m, b, s, 3).some((p) => !e.esBot(p) && e.teclas(p.id) & (s > 0 ? DER : IZQ))) { v.s = s; v.toco = m.tick; }
     if (m.tick - v.toco >= (enHielo(m, b) ? FIRMES : SIGUE)) continue;
-    const s = v.s, tecla = s > 0 ? DER : IZQ, lejos = s > 0 ? b.x - j.x - j.w : j.x - b.x - b.w;
+    const s = v.s;
     if (!b.de && Math.abs(b.y + b.h - pies(j)) > 3 * T && j.piso) continue;
-    // Quedó arriba de la caja: se baja para atrás.
-    if (j.piso && pies(j) === b.y && j.x < b.x + b.w && j.x + j.w > b.x) return e.pasar(m, j, s > 0 ? b.x - j.w - 40 : b.x + b.w + 40);
-    // Del lado al que va la caja: se corre.
-    if (lejos < 0) return e.pasar(m, j, s > 0 ? b.x - j.w - 1 : b.x + b.w + 1);
-    // Se está bajando de la caja: que no vuelva a subirse en el aire.
-    if (!j.piso && lejos < j.w + 2 && pies(j) <= b.y + j.h) return s > 0 ? IZQ : DER;
-    if (j.piso && e.sobre(m, j) && !(b.de && lejos > 3 * T)) return e.despejar(m, j);
-    if (b.de) return lejos > 8 ? e.pasar(m, j, b.x - j.w) : tecla;
-    // Se suma atrás de los que ya empujan, sin pasarles por encima.
-    const fila = contacto(m, b, s, 3).filter((q) => q !== j).reduce((t, q) => t + q.w + 1, 0);
-    const tapa = m.jugadores.some((q) => q !== j && !q.dentro && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < j.w + 6 && Math.abs(q.y - j.y) < 8);
-    return lejos <= fila + T || (tapa && lejos < 8 * T) ? tecla : e.pasar(m, j, s > 0 ? b.x - j.w - fila : b.x + b.w + fila);
+    return arrimado(m, j, e, b, s);
   }
   return null;
 }
@@ -110,6 +117,7 @@ function juntarse(m: Mundo, j: Jugador, e: Equipo): number | null {
 function abre(m: Mundo, j: Jugador, e: Equipo): number | null {
   const gente = e.gente(m);
   for (const c of m.compuertas) {
+    if (c.alReves) continue;
     // Quedó parado arriba de la compuerta: baja del otro lado.
     if (!c.abierta && j.piso && pies(j) === c.y && j.x + j.w > c.x && j.x < c.x + c.w) return DER;
     if (c.abierta && !m.botones.some((b) => b.canal === c.canal && !b.fijo && b.activo && pisa(j, b)) || j.x < c.x + c.w || !gente.length || gente.some((q) => q.x > c.x)) continue;
@@ -246,7 +254,7 @@ function arrimarse(m: Mundo, j: Jugador, e: Equipo): number | null {
 export const comun = (propio: Propio = {}): Juega => (m, j, e) => {
   e.cuidado = true;
   const [de, a] = propio.entre?.(m, j, e) ?? [0, Infinity], ida = previa(m), x = m.farol.de >= 0 && m.portal.x < ida ? 0 : Math.min(ida, a), desde = Math.max(de, propio.desde && j.x > propio.desde * T - 13 ? propio.desde * T : 0);
-  const pide = bandera(m, j, e) ?? fragiles(m, j, e) ?? arrimarse(m, j, e) ?? propio.antes?.(m, j, e) ?? resorte(m, j, e) ?? ((e.alBorde(m, j) || e.seBaja(m, j)) && e.sobre(m, j) ? e.despejar(m, j) : null) ?? (m.abierto ? e.final(m, j) : null) ?? empujar(m, j, e) ?? juntarse(m, j, e) ?? abre(m, j, e) ?? hombro(m, j, e, desde)
+  const pide = bandera(m, j, e) ?? fragiles(m, j, e) ?? arrimarse(m, j, e) ?? propio.antes?.(m, j, e) ?? resorte(m, j, e) ?? ((e.alBorde(m, j) || e.seBaja(m, j)) && e.sobre(m, j) ? e.despejar(m, j) : null) ?? (m.abierto ? e.final(m, j) : null) ?? empujar(m, j, e) ?? (propio.sobran?.(m, e) ? null : juntarse(m, j, e)) ?? abre(m, j, e) ?? hombro(m, j, e, desde)
     ?? (propio.par ? repartirse(m, j, e, propio.par, x, desde) : null) ?? e.final(m, j) ?? e.abrePaso(m, j) ?? e.seguir(m, j, desde, Math.min(a, antesDelMuro(m, e)), x);
   return obedece(m, j, cuida(m, j, pide));
 };

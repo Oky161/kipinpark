@@ -24,10 +24,29 @@ import { semillas } from './saltos';
 import { hueco, porArribaOAbajo } from './chicos';
 import { cubierto } from './poderes';
 import { rodador } from './rodador';
+import { tragon } from './tragon';
 import { contrapeso, dosSubidas, enPares, quietosArriba, sotano, tirarCaja, umbral } from './salas';
 import { atajar, livianoArriba, relojesParaOtro, semillasEnElAire } from './lejos';
 import { pelotaQueVuelve } from './pelota';
+import { guardados } from './guardados';
+import { conRepisa } from './repisa';
+import { deAUnoConBotas } from './turnarse';
+import { dosCajas } from './dos-cajas';
+import { barra } from './barra';
+import { aCiegas } from './a-ciegas';
+import { cadena } from './cadena';
+import { lanzaYGira } from './lanzar-girar';
+import { empujados } from './empujados';
 import { cajaPorElPuente, pegados, relojYSemillas } from './presion';
+import { conEspalda, vigila } from './cinta';
+import { elDueno } from './duenos';
+import { aterrizar } from './aterrizar';
+import { juegaCabezazo } from './cabezazo';
+import { enCuadro } from './cuadro';
+import { dormidos } from './dormidos';
+import { carroEnLaLuna } from './luna';
+import { botasYCuerda } from './soga';
+import { escudoYGaleria } from './tunel';
 import { bajoFlecha, cajaColgada, deCabeza, delPrimero, foso, giranJuntos, hacerPie, orillas, porElHueco } from './techo';
 
 const JUEGAN: Record<string, Juega | { hace: Hace }> = {
@@ -69,10 +88,10 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '138-un-solo-viaje': comun({ entre: (m) => [0, m.ascensores[0].trabado ? Infinity : 15 * T] }),
   '48-todos-al-carro': carro,
   '145-un-banderin-de-cada-lado': comun({ antes: relevoConPosta(0, 1) }),
-  '128-dos-puertas-un-boton': comun({ antes: esclusa(0, 1), entre: (_m, _j, e) => [e.tareas.has('esclusa') ? 21 * T : 0, Infinity] }),
+  '128-dos-puertas-un-boton': comun({ antes: esclusa(0, 1), sobran: (_m, e) => e.tareas.has('esclusa'), entre: (_m, _j, e) => [e.tareas.has('esclusa') ? 22 * T : 0, Infinity] }),
   '147-de-una-sola-mano': comun({ antes: deUnaMano(0, 12, 7, 30) }),
   '146-hasta-la-mitad': comun({ antes: aLaMitad }),
-  '25-no-le-des-la-espalda': comun({ antes: deEspaldas(0, 1, [6, 12]) }),
+  '25-no-le-des-la-espalda': comun({ antes: deEspaldas(0, 1, [9, 15]) }),
   '63-pisos-que-se-turnan': comun({ antes: dosSubidas }),
   '65-relevo-de-aire': comun({ antes: relevoDeAire, entre: (m, j, e) => [j.x > 27 * T ? 31 * T + 2 : 0, e.gente(m).some((q) => q.x > 23 * T) ? Infinity : 21 * T] }),
   '28-mano-larga': mano,
@@ -108,6 +127,24 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '175-el-montacargas': comun({ antes: montacargasSolo }),
   '90-alas-y-viento': comun({ antes: alasYViento, entre: (_m, j) => (j.x > 38 * T - 11 ? [38 * T, Infinity] : [0, 4 * T]) }),
   '163-tiros-por-la-espalda': comun({ antes: cubierto(7 * T, 11 * T, 22 * T), entre: (m, j) => (pies(j) > 7 * T + 2 ? [22 * T, Infinity] : [0, m.escudos[0].de ? (m.botones[0].activo ? Infinity : 10 * T) : 6 * T]) }),
+  '100-escudo-a-oscuras': comun({ antes: escudoYGaleria }),
+  '104-de-espaldas-en-la-cinta': vigila(comun({ antes: conEspalda })),
+  '101-el-dueno-tiene-que-crecer': comun({ antes: elDueno }),
+  '103-botas-y-cuerda': comun({ antes: botasYCuerda }),
+  '102-cargar-al-dormido': dormidos,
+  '105-cabezazo-desde-el-techo': juegaCabezazo,
+  '106-aterrizar-antes-de-dormir': aterrizar,
+  '107-un-tuki-en-cuadro': { hace: enCuadro },
+  '108-carro-en-la-luna': carroEnLaLuna,
+  '109-lanzar-de-cabeza': lanzaYGira,
+  '111-techo-a-ciegas': aCiegas,
+  '114-atados-y-empujados': comun({ antes: empujados }),
+  '115-lanzados-en-verde': cadena,
+  '193-el-casco-no-cruza': comun({ antes: primero(deAUnoConBotas, conRepisa(27, 31, 3, 8, true, [31.4, 37.2])) }),
+  '194-un-tuki-y-dos-cajas': { hace: dosCajas },
+  '195-barra-corta-camino-largo': barra,
+  '196-alguien-que-empuje': comun({ antes: primero(guardados, conRepisa(34, 37, 8, 10)) }),
+  '117-el-tragon': (m, j, e) => (m.jefe!.vencido ? acompana(m, j, e) : tragon(m, j, e)),
   '70-el-rodador': (m, j, e) => (m.jefe!.vencido ? acompana(m, j, e) : rodador(m, j, e.bots)),
 };
 /** ¿Los bots saben jugar este nivel? */

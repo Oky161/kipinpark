@@ -96,3 +96,5 @@ export const JEFE = { descanso: 120, salto: 65, aterriza: 35, suelta: 45, aturdi
 export const PANZA = 30;
 /** Tope de casillas que puede haber para pintar. */
 export const PINTABLES = 400;
+/** Píxeles por paso de un fantasma. Un Tuki camina a 1: quien sale a tiempo se le escapa, y quien duda no. */
+export const FANTASMA = 0.85;

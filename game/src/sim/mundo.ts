@@ -32,7 +32,7 @@ import type {
 export { ACCION, BAJAR, DER, IZQ, SALTAR, TECLAS } from './teclas';
 export { ALTO, ANCHO, ANCHO_VISTA, CINTAS, MUESTRAS, PARTES, PINTABLES, PODERES, SOLIDOS, T, TAMANOS } from './constantes';
 export { acostado } from './geometria';
-export { altoDeEscalera, crecer, enFase, jefeDe } from './fases';
+export { altoDeEscalera, cambia, crecer, enFase, jefeDe } from './fases';
 export { alcanza } from './sistemas/camara';
 export { cuelga, escalar, invertible, rampasDe, soportesDe, repartirTeclas, talloDe, turnoDe, usaAccion, vaJunto } from './nivel';
 export type { Tallo } from './nivel';
@@ -125,6 +125,8 @@ export class Mundo {
 
   // Lámpara, portal y puntos de control. Fuera del mapa: los modos con puntaje no tienen lámpara ni portal.
   farol = { x: -999, y: -999, de: -1 };
+  /** De dónde sale la lámpara, y a dónde vuelve si muere quien la lleva. */
+  cuna = { x: -999, y: -999 };
   portal: Caja = { x: -999, y: -999, w: T, h: T };
   abierto = false;
   /** Pares de jugadores que se están tocando. */

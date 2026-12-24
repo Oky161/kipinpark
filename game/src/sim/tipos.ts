@@ -7,11 +7,12 @@ export type Muestra = typeof MUESTRAS[number];
 export type Tamano = keyof typeof TAMANOS;
 
 /** Cantidad de jugadores: fija o relativa a los que hay en la partida. */
-export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto' | 'otros';
+export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto' | 'otros' | 'todos+1';
 
 type Pieza =
   | { tipo: 'boton'; canal: string; requiere: Cantidad; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number }
-  | { tipo: 'compuerta'; canal: string }
+  /** `alReves`: está abierta y se cierra cuando el botón está activo. */
+  | { tipo: 'compuerta'; canal: string; alReves?: boolean }
   | { tipo: 'bloque'; empuje: Cantidad; dueno?: number; entera?: boolean }
   | { tipo: 'ascensor'; carga: Cantidad; sube: number; traba?: boolean }
   | { tipo: 'puente'; canal: string }
@@ -84,7 +85,9 @@ export interface ObjetoJefe {
   fases: FaseJefe[];
 }
 /** `fases`: en cuáles del jefe existe, contando desde 1; en todas si no se pone. */
-export type Objeto = (Pieza & { fases?: number[] }) | ObjetoJefe;
+/** Desde cuántos jugadores cambia, y qué parámetros: `{"3": {"requiere": 2}}`. El tipo también: con `simbolo` y `es: "."`, la pieza no está. */
+export type Con = { con?: Record<string, Record<string, unknown>> };
+export type Objeto = ((Pieza & { fases?: number[] }) | ObjetoJefe) & Con;
 
 /** Modificadores que valen para todo el nivel. */
 export interface Reglas {
@@ -229,8 +232,11 @@ export interface Ascensor extends Caja {
 }
 export interface Boton extends Caja {
   techo: boolean; canal: string; pide: number; hay: number; fijo: boolean; activo: boolean; dura: number; queda: number;
+  /** ¿En el paso anterior ya estaba apretado del todo? */
+  lleno: boolean;
 }
-export interface Compuerta extends Caja { canal: string; abierta: boolean }
+/** `alReves`: está abierta y se cierra con el botón. */
+export interface Compuerta extends Caja { canal: string; abierta: boolean; alReves: boolean }
 export interface Puente extends Caja { canal: string; firme: boolean }
 export interface Plataforma extends Caja { tipo: 'plataforma'; eje: 'x' | 'y'; desde: number; hasta: number; canal: string; ida: boolean; pausa: number }
 export interface Canon extends Caja { dir: number; cada: number; vel: number; canal: string; apagado: boolean }

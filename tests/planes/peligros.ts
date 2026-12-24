@@ -29,11 +29,11 @@ const porEscalon = (m: Mundo, j: Jugador): number => {
 };
 /** Nivel 25: por el piso fino, encima del fantasma, y al túnel. */
 const porArriba = (m: Mundo, j: Jugador): number | null => {
-  const x = 4 * T + 8;
-  if (j.x > 12 * T - 2) return null;
+  const x = 7 * T + 8;
+  if (j.x > 15 * T - 2) return null;
   if (j.piso && pies(j) === 10 * T) return Math.abs(j.x - x) < 6 ? pulso(m, SALTAR) : hacia(j, x);
-  if (j.piso && pies(j) === 9 * T && j.x >= 5 * T) return DER | pulso(m, SALTAR);
-  return j.piso || pies(j) <= 8 * T || j.x >= 5 * T ? DER : 0;
+  if (j.piso && pies(j) === 9 * T && j.x >= 8 * T) return DER | pulso(m, SALTAR);
+  return j.piso || pies(j) <= 8 * T || j.x >= 8 * T ? DER : 0;
 };
 /** Nivel 68: cuántos hay en el túnel más cerca de la caja. */
 const bajo = (m: Mundo, j: Jugador) => m.jugadores.filter((q) => q !== j && pies(q) > 9 * T && q.x > j.x).length;
@@ -41,12 +41,10 @@ const bajo = (m: Mundo, j: Jugador) => m.jugadores.filter((q) => q !== j && pies
 const cubre = (m: Mundo, j: Jugador, tecla = 0) => (m.tiros.some((t) => t.dir > 0 && t.x < j.x && j.x - t.x < 32) ? mira(j, IZQ) : DER | pulso(m, tecla));
 /** Nivel 69: lugar de cada uno en el medio de la sala. */
 const enMedio = (i: number) => 15 * T + 10 + i * 13;
-/** Nivel 69: desde dónde frena a los dos el que ya pasó. Siendo dos, sin alejarse: nadie más cuida al otro. */
-const frente = (m: Mundo) => (m.jugadores.length > 2 ? 35 * T : 29 * T + 4);
-/** Nivel 69: miran al de la lámpara. Al del portal lo frena el de la punta cuando ya salió del túnel o, si son dos, mientras el otro lo tiene a la espalda. */
+/** Nivel 69: miran al de la lámpara. Al del portal lo frena el de la punta cuando ya salió del túnel. Siendo dos, el otro va hasta la punta y los frena desde ahí hasta que lo alcanzan. */
 const cuida = (m: Mundo, j: Jugador, i: number) => {
-  const [f] = m.jugadores, b = m.fantasmas[1];
-  return mira(j, i === m.jugadores.length - 1 && (i > 1 ? b.x <= 25 * T : f.x > b.x - 4) ? DER : IZQ);
+  const b = m.fantasmas[1];
+  return mira(j, i > 1 && i === m.jugadores.length - 1 && b.x <= 25 * T ? DER : IZQ);
 };
 /** Nivel 69: sube al piso fino por el escalón más cercano y sigue por ahí hasta el final. */
 const porElPuente = (m: Mundo, j: Jugador, s: 1 | -1): number => {
@@ -91,10 +89,10 @@ const planes: Planes = {
     { ...fin, bot: porEscalon }],
   // Mirándolo no sale del túnel: le dan la espalda todos, uno lo frena cuando ya salió y pasan por arriba. A ese lo cuidan desde el otro lado.
   '25-no-le-des-la-espalda': [
-    { bot: (_m, j, i) => hacia(j, T + 4 + i * 13) || mira(j, IZQ), hasta: (m) => m.fantasmas[0].x < 9 * T },
-    { bot: (m, j, i) => (i ? porArriba(m, j) ?? pasar(m, j, 25 * T + 2 + (i - 1) * 13) : mira(j, DER)),
-      hasta: (m) => m.jugadores.slice(1).every((j, i) => j.piso && Math.abs(j.x - 25 * T - 2 - i * 13) < 3) },
-    { bot: (m, j, i) => (i ? mira(j, IZQ) : m.fantasmas[0].quieto && m.jugadores[1].dir < 0 ? porArriba(m, j) ?? ir(m, j, 1) : 0), hasta: (m) => m.jugadores[0].x > 23 * T }, fin],
+    { bot: (_m, j, i) => hacia(j, T + 4 + i * 13) || mira(j, IZQ), hasta: (m) => m.fantasmas[0].x < 12 * T },
+    { bot: (m, j, i) => (i ? porArriba(m, j) ?? pasar(m, j, 28 * T + 2 + (i - 1) * 13) : mira(j, DER)),
+      hasta: (m) => m.jugadores.slice(1).every((j, i) => j.piso && Math.abs(j.x - 28 * T - 2 - i * 13) < 3) },
+    { bot: (m, j, i) => (i ? mira(j, IZQ) : m.fantasmas[0].quieto && m.jugadores[1].dir < 0 ? porArriba(m, j) ?? ir(m, j, 1) : 0), hasta: (m) => m.jugadores[0].x > 26 * T }, fin],
   // La caja tapa los tiros de adelante, así que el escudo va atrás: baja primero, y cuando viene un tiro se da vuelta.
   '68-entre-dos-fuegos': [
     { bot: (m, j) => (j !== ultimo(m) ? 0 : pies(j) > 8 * T ? mira(j, IZQ) : j.x < 9 * T + 8 || !m.tiros.some((t) => t.dir > 0 && t.x > 7 * T && t.x < 11 * T) ? DER : 0), hasta: (m) => pies(ultimo(m)) === 10 * T },
@@ -106,7 +104,7 @@ const planes: Planes = {
   '69-uno-para-cada-lado': [
     { bot: (_m, j, i) => hacia(j, enMedio(i)) || mira(j, DER), hasta: (m) => m.fantasmas[0].x > 11 * T + 8 },
     { bot: (m, j, i) => (i ? cuida(m, j, i) : j.x > 9 * T ? porElPuente(m, j, -1) : IZQ), hasta: (m) => m.farol.de >= 0 && m.fantasmas[1].x <= 25 * T },
-    { bot: (m, j, i) => (i ? cuida(m, j, i) : porElPuente(m, j, 1)), hasta: (m) => m.jugadores[0].x >= frente(m) },
-    { bot: (m, j, i) => (!i ? mira(j, IZQ) : j.x > 35 * T ? hacia(j, 39 * T) : porElPuente(m, j, 1)), hasta: (m) => todos(m, (j) => j.piso && j.x > 28 * T) }, fin],
+    { bot: (m, j, i) => (!i ? (m.jugadores.length < 3 && j.x > 7 * T && j.x < 9 * T && m.jugadores[1].x < 26 * T ? 0 : porElPuente(m, j, 1)) : m.jugadores.length > 2 ? cuida(m, j, i) : j.x >= 26 * T && m.jugadores[0].x < 24.5 * T ? mira(j, IZQ) : porElPuente(m, j, 1)), hasta: (m) => m.jugadores[0].x >= 35 * T },
+    { bot: (m, j, i) => (!i && m.jugadores.length > 2 ? mira(j, IZQ) : j.x > 35 * T ? hacia(j, 39 * T) : porElPuente(m, j, 1)), hasta: (m) => todos(m, (j) => j.piso && j.x > 28 * T) }, fin],
 };
 export default planes;
