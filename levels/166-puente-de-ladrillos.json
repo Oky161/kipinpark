@@ -1,7 +1,7 @@
 {
   "nombre": "El puente de ladrillos",
   "pista": "La pelota rompe los ladrillos donde cae. Sin ninguno, se abre la pared.",
-  "reglas": {"camara": "sala"},
+  "reglas": {"campana": "vidrio", "camara": "sala"},
   "crece": [{"de": 32, "a": 35, "fila": 8}],
   "mapa": [
     "...D...................#............",
@@ -12,7 +12,7 @@
     "...D...................#.........L..",
     "...D...................#............",
     "...D...................#........----",
-    ".G.D..(P...............#............",
+    ".G.D..(P...............#.KK.........",
     "##############...........###########",
     "###############........RR###########",
     "####################ccc#############",
@@ -20,6 +20,7 @@
     "####################...#############"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"sobran","modo":"mantener"},
     "c": {"tipo": "ladrillo", "canal": "a"},
     "R": {"tipo": "rampa", "dir": "der"},
     "D": {"tipo": "compuerta", "canal": "a"}

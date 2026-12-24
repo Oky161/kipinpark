@@ -106,6 +106,8 @@ export const porArribaOAbajo: Tramo = (m, j, e: Equipo) => {
   const alguien = pasados.some((q) => !esChico(q)), suya = gente.find((q) => esGrande(q) && q.x <= PASADA);
   if (j.x > PASADA) {
     if (cayo(m) && !esChico(j) && j.x < 33 * T) return porElPozo(m, j);
+    // Ya cruzó el pozo y las personas no: las espera ahí.
+    if (cayo(m) && m.farol.de === j.id && !m.abierto && gente.every((q) => q.x < 30 * T)) return 0;
     if (cayo(m)) return pasados.length === vivos.length || gente.some((q) => q.x > PASADA + 8 * T) ? null : j.x < 26 * T ? hacia(j, 21 * T + 9 * suyos.indexOf(j)) : 0;
     // Uno sin achicar es el que puede con la caja: si no pasó una persona así, va él.
     if (!esChico(j) && !gente.some((q) => q.x > PASADA && !esChico(q))) return DER;

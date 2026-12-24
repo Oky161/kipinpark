@@ -78,9 +78,8 @@ export const deCabeza = (boton: number, estante: number, hoyo: number): Tramo =>
     // La caja la tira una persona o, si ninguna llegó hasta ahí, el que esté más cerca.
     // Quedó en el camino cuando giraron: se mete en el hoyo, y si nadie llegó arriba, también uno de los de abajo.
     if (!alto(j)) return j.x < hoyo * T ? (j.x > pasado ? DER : 0) : !vivos.some((q) => alto(q) && q.x > b.x) && !turno(j, vivos.filter((q) => !alto(q) && q.x >= hoyo * T), hoyo * T) ? colgado(m, j, hoyo * T + 10) : 0;
-    // Si quedó entre ella y la caja, va con ella.
-    if (gente.some((q) => alto(q) && q.x > b.x) && !e.empuja(m, j)) return 0;
-    return turno(j, vivos.filter((q) => alto(q) && q.x > b.x), b.x) && !e.empuja(m, j) ? 0 : IZQ;
+    // La caja pide a todos los que pasaron: empujan juntos.
+    return IZQ;
   }
   if (cayo && alto(j)) return DER;
   if (cayo && vivos.every((q) => q.x > pasado || alto(q))) return null;

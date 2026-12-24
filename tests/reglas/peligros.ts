@@ -46,7 +46,7 @@ prueba('el gomoso hace rebotar y mata de costado; el erizo mata siempre', () => 
 prueba('el escudo frena los tiros de frente y no por la espalda', () => {
   for (const [dir, fase] of [[1, 'jugando'], [-1, 'derrota']] as const) {
     const m = new Mundo(mini(['.........LG.', '............', 'P.......k...', '############'], { k: { tipo: 'canon', dir: 'izq', cada: 0.5 } }), [1]);
-    m.escudos.push({ x: 0, y: 0, w: 4, h: 16, de: 1 }); m.jugadores[0].dir = dir;
+    m.escudos.push({ x: 0, y: 0, w: 4, h: 16, de: 1, x0: 0, y0: 0, vy: 0, dejo: 0, suelto: false }); m.jugadores[0].dir = dir;
     correr(m, 200, nada);
     assert.strictEqual(m.fase, fase);
   }

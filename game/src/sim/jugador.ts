@@ -1,6 +1,6 @@
 // El paso de cada jugador: caminar, saltar, caer, juntar cosas, morir e interactuar.
 import {
-  ALETEO, ALTO, BUFFER, COMBA, CORTE, COYOTE, DISPARO, REBOTE, REBOTE_ALTO, RELOJ_SUMA, RESBALA, RESORTE, SALTO, SALTO_ALTO, SALTO_CUESTA, VEL,
+  ALETEO, ALTO, BUFFER, COMBA, CORTE, COYOTE, DISPARO, PATINA, REBOTE, REBOTE_ALTO, RELOJ_SUMA, RESBALA, RESORTE, SALTO, SALTO_ALTO, SALTO_CUESTA, VEL,
 } from './constantes';
 import { cx, toca } from './geometria';
 import { viene } from './sistemas/brote';
@@ -10,12 +10,12 @@ import { afuera, apoya, libre, ocupado } from './sistemas/choques';
 import { cuerdaDeja } from './sistemas/cuerda';
 import { alcanzaFarol } from './sistemas/farol';
 import { caer } from './sistemas/gravedad';
-import { accionar, agrandar, golpear, soltarPoder } from './sistemas/habilidades';
+import { accionar, agrandar, golpear, soltarCosa } from './sistemas/habilidades';
 import { hiere, pisarJefe } from './sistemas/jefe';
 import { encima, moverX, pasarACaja, pila, subir } from './sistemas/movimiento';
 import { mortales } from './sistemas/peligros';
 import { resbalon } from './sistemas/rampas';
-import { morir } from './sistemas/reaparecer';
+import { desandar, morir } from './sistemas/reaparecer';
 import { resta } from './sistemas/reglas';
 import { bajar } from './sistemas/vehiculo';
 import { ACCION, BAJAR, DER, IZQ, SALTAR } from './teclas';
@@ -91,10 +91,12 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   frenarSubida(w, j);
   if (j.tiro) volar(w, j);
   else {
-    const caia = j.vy;
+    const caia = j.vy, subia = j.vy * j.s < 0;
     j.planea = alas && !j.piso && j.vy * j.s >= 0 && (w.teclas(j) & SALTAR) > 0;
     caer(w, j);
     if (caia * j.s > 1.3 && !j.vy) golpear(w, j, 0, j.s);
+    // De cabeza contra lo que tiene arriba.
+    if (subia && !j.vy) golpear(w, j, 0, -j.s);
   }
   const pisado = pisarBicho(w, j);
   if (w.jefe) pisarJefe(w, w.jefe, j);
@@ -103,10 +105,10 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   const vacio = afuera(w, j, j.s);
   if (vacio || [...mortales(w), ...w.rocas, ...w.bichos.filter((b) => b !== pisado)].some((p) => toca(j, p)) || (w.jefe && hiere(w.jefe, j))) return morir(w, j, vacio);
   const posta = w.postas.findIndex((p) => toca(j, p));
-  if (posta >= 0) j.posta = posta;
+  if (posta >= 0) { j.posta = posta; j.tocadas |= 1 << posta; } else if (j.piso && w.reglas.reaparecer) desandar(w, j);
   if (alcanzaFarol(w, j)) w.farol.de = j.id;
   if (entrar(w, j, nuevo)) return true;
-  if (nuevo & BAJAR && !cruza) soltarPoder(w, j);
+  if (nuevo & BAJAR && !cruza) soltarCosa(w, j);
   if (nuevo & ACCION) accionar(w, j, cargado);
   return true;
 }
@@ -117,12 +119,24 @@ function seguir(w: Mundo, j: Jugador, sobre: Movil): void {
   while ((j.s > 0 ? j.y + j.h < sobre.y : j.y > sobre.y + sobre.h) && libre(w, j, 0, j.s)) j.y += j.s;
 }
 
-/** En una rampa resbalosa se va para abajo haga lo que haga, salvo que algo lo frene: ahí hace pie y puede saltar. Devuelve hacia dónde. */
+/** En una rampa resbalosa se va para abajo haga lo que haga, salvo que algo lo frene: ahí hace pie y puede saltar.
+ * Quien entra caminando sube un poco con el envión que trae y vuelve. Devuelve hacia dónde se cae. */
 function resbalar(w: Mundo, j: Jugador, firme: boolean): number {
   const cae = w.rampas.length && !firme && !j.tiro ? resbalon(w, j) : 0;
-  j.resbala = false;
+  const entra = cae !== 0 && !j.hielo && j.piso && (w.teclas(j) & (cae > 0 ? IZQ : DER)) > 0;
+  j.resbala = false; j.hielo = cae !== 0;
+  if (entra) { j.patina = VEL; j.restoX = 0; j.dir = -cae; } else if (!cae) j.patina = 0;
+  if (j.patina > 0) { patinar(w, j, -cae); j.resbala = libre(w, j, cae, 0); return cae; }
   for (let i = 0; cae && i < RESBALA && enCuadro(w, j, cae) && cuerdaDeja(w, j, cae, 0) && moverX(w, j, cae); i++) j.resbala = true;
   return cae;
+}
+
+/** Sube hacia `s` cada vez más despacio, hasta que se le acaba el envión o choca. */
+function patinar(w: Mundo, j: Jugador, s: number): void {
+  j.patina = Math.max(0, j.patina - PATINA);
+  j.restoX += s * j.patina;
+  if (Math.abs(j.restoX) >= 1) { j.restoX -= s; if (!enCuadro(w, j, s) || !juntos(w, j, s) || !cuerdaDeja(w, j, s, 0) || !moverX(w, j, s)) j.patina = 0; }
+  if (!j.patina) j.restoX = 0;
 }
 
 /** `llevado`: se resbala o va sobre otro, y no puede elegir para dónde ir. */
@@ -245,12 +259,13 @@ function juntar(w: Mundo, j: Jugador, nuevo: number): void {
   }
   const suma = w.relojes.filter((x) => toca(j, x)).length * RELOJ_SUMA;
   if (suma) {
-    if (w.reglas.relojes) j.queda += suma * 60; else w.extra += suma;
+    // La barra de cada uno nunca pasa de lo que traía al empezar.
+    if (w.reglas.relojes) j.queda = Math.min(w.reglas.relojes * 60, j.queda + suma * 60); else w.extra += suma;
     w.relojes = w.relojes.filter((x) => !toca(j, x));
   }
   const cambia = w.tamanos.find((x) => toca(j, x));
   if (cambia) agrandar(w, j, cambia.a);
-  if (!w.escudos.some((x) => x.de === j.id)) { const x = w.escudos.find((q) => !q.de && toca(j, q)); if (x) x.de = j.id; }
+  if (!w.escudos.some((x) => x.de === j.id)) { const x = w.escudos.find((q) => !q.de && q.dejo !== j.id && toca(j, q)); if (x) x.de = j.id; }
   if (duelo === 'reloj' && nuevo & SALTAR && w.marcador.get(j.id)! < 0) w.marcador.set(j.id, Math.round(Math.abs(resta(w)) * 100));
 }
 
@@ -267,7 +282,8 @@ function entrar(w: Mundo, j: Jugador, nuevo: number): boolean {
   if (!toca(j, w.portal)) return false;
   if (w.farol.de === j.id && !w.semillas.length) w.abierto = true;
   if (!w.abierto || !(nuevo & SALTAR) || w.jugadores.some((q) => q.en === j.id)) return false;
-  soltarPoder(w, j);
+  // Todo lo que lleva queda afuera: la habilidad y el escudo.
+  soltarCosa(w, j); soltarCosa(w, j);
   // El salto que abrió la puerta no sigue: adentro queda quieto.
   Object.assign(j, { dentro: true, envion: 0, inercia: 0, vy: 0, salto: 0, buffer: 0, coyote: 0, restoX: 0, restoY: 0 });
   return true;

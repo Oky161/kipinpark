@@ -11,7 +11,8 @@ import { Efectos } from './efectos';
 import { encastrar } from './encastrar';
 import { Farol } from './farol';
 import { Fondo } from './fondo';
-import { giros, impulsores, vientos, zonas } from './gravedad';
+import { giros, vientos, zonas } from './gravedad';
+import { Lanzadores, resortesDe } from './lanzadores';
 import { Imagenes } from './imagenes';
 import { flecha, jefe, pases } from './jefe';
 import { Juntadas } from './juntadas';
@@ -57,6 +58,8 @@ export class Escena extends Phaser.Scene {
   private camara!: Camara;
   private personajes!: Personajes;
   private niebla!: Niebla;
+  private lanzadores = new Lanzadores();
+  private resortes: ReturnType<typeof resortesDe> = [];
   private oscuridad!: Oscuridad;
   private farol!: Farol;
   private cortina!: Cortina;
@@ -119,7 +122,9 @@ export class Escena extends Phaser.Scene {
     this.visto = enFase(n, fase, cuantos);
     this.fondo.armar(this.visto);
     this.suaves.limpiar();
-    this.cintas = cintasDe(this.visto.mapa);
+    this.lanzadores.limpiar();
+    this.resortes = resortesDe(this.visto);
+    this.cintas = cintasDe(this.visto);
     this.postas = postasDe(this.visto.mapa);
     this.carteles = cartelesDe(this.visto);
     this.prohibidos = prohibidosDe(this.visto);
@@ -182,7 +187,7 @@ export class Escena extends Phaser.Scene {
     canones(c);
     bichos(c);
     zonas(c);
-    impulsores(c);
+    this.lanzadores.dibujar(c, this.resortes);
     giros(c);
     vientos(c);
     rayos(c);
@@ -218,7 +223,7 @@ export class Escena extends Phaser.Scene {
     this.camara.brillar(c, encuadre, this.reloj.frenado ? 0 : this.game.loop.rawDelta);
     this.farol.dibujar(todos, this.personajes.tukis);
     this.niebla.acechar(c);
-    this.oscuridad.cubrir(c, c.foco && this.personajes.tukis.get(c.foco.id), this.farol.imagen);
+    this.oscuridad.cubrir(c, this.personajes.tukis, this.farol.imagen);
     this.cortina.dibujar(c, this.personajes.lugares, encuadre);
   }
 

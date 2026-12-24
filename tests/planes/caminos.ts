@@ -1,6 +1,7 @@
 // Planes de bots del mundo "Caminos".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, encima, escalar, fin, hacia, ir, lugar, montar, pasar, Planes, pulso, sostener, ventilador } from '../bots';
+import { porMedioPuente } from '../../game/src/bots/caminos';
+import { avanzar, vidrioAlFinal, Bot, encima, escalar, fin, hacia, ir, lugar, montar, pasar, Planes, pulso, sostener, ventilador } from '../bots';
 
 const mitad = (m: Mundo) => Math.ceil(m.jugadores.length / 2);
 const pies = (j: Jugador) => j.y + j.h;
@@ -81,13 +82,11 @@ const planes: Planes = {
     { bot: (m, j) => sostener(m, j, 22 * T + 2), hasta: (m) => m.jugadores.every((j) => j.x + j.w > 16 * T) },
     // Con muchos, se esperan entre los dos tramos: si no, la cámara frena al primero sobre lo frágil.
     { bot: (m, j) => (j.x < 35 * T + 2 - m.jugadores.filter((q) => q.x > j.x).length * 13 ? ir(m, j, 1) : 0), hasta: (m) => m.jugadores.length < 7 || m.jugadores.every((j) => j.piso && j.x > 28.8 * T) }, fin],
-  // Uno sostiene el puente; otro, que ya tocó el banderín de allá, vuelve a reemplazarlo y después se tira.
+  // Uno sostiene la mitad de allá y los demás saltan la de acá; del otro lado le sostienen la otra.
   '145-un-banderin-de-cada-lado': [
-    { bot: (m, j, i) => (!i ? alBoton145(m, j) : m.puentes[0].firme || j.x > 14 * T ? pasar(m, j, 23 * T + 4 + (i - 1) * 13) : pasar(m, j, 4 * T + i * 13)),
-      hasta: (m) => otros(m).every((j) => j.piso && j.x > 22 * T) },
-    { bot: (m, j, i) => (i === 1 ? alBoton145(m, j, 11 * T - 2) : 0), hasta: (m) => enBoton145(m.jugadores[1]) },
-    { bot: (m, j, i) => (!i ? pasar(m, j, 23 * T + 4) : 0), hasta: (m) => m.jugadores[0].x > 22 * T },
-    { bot: (_m, j, i) => (i === 1 && !j.muerto ? DER : 0), hasta: (m) => m.jugadores[1].x > 21 * T && m.jugadores[1].piso }, escalar(31, (m) => m.farol.de >= 0), fin],
+    { bot: (m, j, i) => (!i ? alBoton145(m, j) : j.x > 18 * T ? pasar(m, j, 26 * T + 4 + (i - 1) * 13) : m.puentes.some((p) => p.firme) ? deAUnoEnPozos(porMedioPuente)(m, j, i) : pasar(m, j, 4 * T + i * 13)),
+      hasta: (m) => otros(m).every((j, i) => j.piso && Math.abs(j.x - 26 * T - 4 - i * 13) < 3) },
+    { bot: (m, j, i) => (!i ? porMedioPuente(m, j) : 0), hasta: (m) => m.jugadores[0].x > 19 * T && m.jugadores[0].piso }, escalar(31, (m) => m.farol.de >= 0), fin],
   // Uno sostiene el puente, otro cruza y lo deja puesto.
   '09-contra-la-corriente': [
     { bot: deAUnoEnPozos((m, j, i) => pasar(m, j, i ? lugar(29, i - 1) : 28 * T + 4)), hasta: (m) => m.jugadores.every((j) => j.x > 24 * T) && Math.abs(m.jugadores[0].x - 28 * T - 4) < 3 },
@@ -98,21 +97,21 @@ const planes: Planes = {
     { bot: (m, j, i) => (!i ? 0 : Math.abs(j.x - 160 - (i - 1) * 13) < 2 && pies(j) < 15 * T ? 0 : pasar(m, j, 160 + (i - 1) * 13) | (j.x > 8.8 * T && j.x < 10 * T ? pulso(m, SALTAR) : 0)),
       hasta: (m) => otros(m).every((j, i) => j.piso && pies(j) === 14 * T && Math.abs(j.x - 160 - i * 13) < 3) },
     { bot: (m, j, i) => (!i ? hacia(j, T + 4) : llego(m.plataformas[0], true) ? pasar(m, j, 260 + (i - 1) * 13) : 0),
-      hasta: (m) => m.farol.de >= 0 && otros(m).every((j, i) => j.piso && Math.abs(j.x - 260 - i * 13) < 3) },
-    { bot: (m, j, i) => (!i ? pasar(m, j, 7 * T) : llego(m.plataformas[1], false) ? pasar(m, j, i === m.jugadores.length - 1 ? 31 * T - 4 : 23 * T + (i - 1) * 13) : 0),
+      hasta: (m) => otros(m).every((j, i) => j.piso && Math.abs(j.x - 260 - i * 13) < 3) },
+    { bot: (m, j, i) => (!i ? pasar(m, j, 7 * T) : llego(m.plataformas[1], false) ? pasar(m, j, i === m.jugadores.length - 1 ? 34 * T : 23 * T + (i - 1) * 13) : 0),
       hasta: (m) => otros(m).every((j) => j.piso && j.x > 22 * T) },
     { bot: (m, j, i) => (!i ? (pies(j) === 14 * T ? hacia(j, 12 * T) : llego(m.plataformas[0], false) ? pasar(m, j, 12 * T) | (j.x > 8.8 * T && j.x < 10 * T ? pulso(m, SALTAR) : 0) : 0)
-      : i === m.jugadores.length - 1 && m.jugadores[0].x > 11 * T ? hacia(j, 32 * T + 4) : 0), hasta: (m) => llego(m.plataformas[0], true) },
+      : i === m.jugadores.length - 1 && m.jugadores[0].x > 11 * T ? hacia(j, 36 * T + 4) : 0), hasta: (m) => llego(m.plataformas[0], true) },
     { bot: (m, j, i) => (!i ? pasar(m, j, 18 * T) : 0), hasta: (m) => m.jugadores[0].x > 17 * T },
-    { bot: (m, j, i) => (!i ? (llego(m.plataformas[1], false) ? pasar(m, j, 23 * T) : 0) : i === m.jugadores.length - 1 ? hacia(j, 31 * T - 4) : 0), hasta: (m) => m.jugadores[0].x > 22 * T }, fin],
+    { bot: (m, j, i) => (!i ? (llego(m.plataformas[1], false) ? pasar(m, j, 23 * T) : 0) : i === m.jugadores.length - 1 ? hacia(j, 34 * T) : 0), hasta: (m) => m.jugadores[0].x > 22 * T }, vidrioAlFinal, fin],
   '22-ventiladores': [...ventilador(10, 22, 19), fin],
   // La mitad se queda en el botón y el resto da toda la vuelta por arriba.
   '147-de-una-sola-mano': [
     { bot: (m, j, i) => {
-      if (i < mitad(m)) return pies(j) <= 10 * T && j.piso ? hacia(j, lugar(2, i)) : Math.abs(j.x - lugar(2, i)) > 6 ? pasar(m, j, lugar(2, i)) : hacia(j, lugar(2, i)) | alto(m, j);
+      if (i < m.jugadores.length - 1) return pies(j) <= 10 * T && j.piso ? hacia(j, (5 * T + 2 + i * 13)) : Math.abs(j.x - (5 * T + 2 + i * 13)) > 6 ? pasar(m, j, (5 * T + 2 + i * 13)) : hacia(j, (5 * T + 2 + i * 13)) | alto(m, j);
       if (pies(j) > 10 * T && j.x > 30 * T) volvio.add(j);
       return volvio.has(j) ? (j.x > 11 * T ? ir(m, j, -1) : 0) : sube147(m, j, i);
-    }, hasta: (m) => m.farol.de >= 0 && m.jugadores.every((j, i) => i < mitad(m) || volvio.has(j) && j.x < 15 * T) },
+    }, hasta: (m) => m.farol.de >= 0 && m.jugadores.every((j, i) => i < m.jugadores.length - 1 || volvio.has(j) && j.x < 15 * T) },
     // El portal quedó atrás: primero llega quien trae la lámpara.
     { bot: (m, j, i) => (m.abierto ? avanzar(m, j, i) : j.id === m.farol.de ? pasar(m, j, m.portal.x + 2) : j.piso && m.jugadores.some((q) => encima(j, q)) ? IZQ : 0), hasta: fin.hasta }],
   // La mitad sube con el botón de abajo; uno pasa por los de arriba, ida y vuelta, y suben los demás.
@@ -126,7 +125,7 @@ const planes: Planes = {
       if (pies(j) <= 6 * T) return hacia(j, enFila65(m, j));
       return hacia(j, 14 * T + 2 + (3 - abajo.length + abajo.indexOf(j)) * 13);
     }, hasta: (m) => m.jugadores.every((j) => j.piso && pies(j) === 6 * T) },
-    { bot: (m, j, i) => (m.abierto || j.x > 31 * T ? avanzar(m, j, i) : brincar(m, j)), hasta: fin.hasta }],
+    { ...vidrioAlFinal, bot: (m, j, i) => (m.jugadores.some((q) => q.x < 31 * T + 2) ? (j.x > 31 * T ? pasar(m, j, 38 * T - 13 * i) : brincar(m, j)) : vidrioAlFinal.bot(m, j, i)) }, fin],
   '122-arriba-de-la-balsa': [{ bot: enBalsa, hasta: (m) => m.jugadores.every((j) => !j.muerto && j.piso && j.x >= 30 * T) && m.farol.de >= 0 }, fin],
 };
 export default planes;

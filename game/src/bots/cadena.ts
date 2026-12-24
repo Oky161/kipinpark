@@ -4,7 +4,7 @@ import { hacia, pulso } from './andar';
 import { ACCION, acompana, BAJAR, DER, Equipo, IZQ, Juega, T, vivo } from './equipo';
 
 export interface Isla { a: number; b: number; chica: boolean }
-export const ISLAS: Isla[] = [[0, 14], [20, 24], [30, 43], [49, 53], [59, 62], [68, 81], [87, 91], [97, 100], [106, 109], [115, 128]].map(([a, b]) => ({ a: a * T, b: b * T, chica: b - a < 6 }));
+export const ISLAS: Isla[] = [[0, 14], [20, 24], [30, 43], [49, 53], [59, 62], [68, 81], [87, 91], [97, 100], [106, 109], [115, 144]].map(([a, b]) => ({ a: a * T, b: b * T, chica: b - a < 6 }));
 export const donde = (j: Jugador) => ISLAS.findIndex((q) => j.x + j.w > q.a && j.x < q.b);
 export const sueltos = (m: Mundo) => m.jugadores.filter((q) => vivo(q) && !q.en);
 export const guarda = (m: Mundo, j: Jugador) => m.jugadores.find((q) => q.en === j.id);

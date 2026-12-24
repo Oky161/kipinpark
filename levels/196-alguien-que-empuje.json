@@ -1,7 +1,7 @@
 {
   "nombre": "Alguien que empuje",
   "pista": "Por el hueco pasa solo alguien chico, y los chicos no empujan. La tecla Acción guarda a un compañero, que sale con Bajar.",
-  "reglas": {"mano":8,"camara":"sala"},
+  "reglas": {"campana": "vidrio", "mano":8,"camara":"sala"},
   "mapa": [
     "............###.............D...........",
     "............###.............D...........",
@@ -11,16 +11,17 @@
     "............###.............D...........",
     "............###.............D......L....",
     "............###.............D...........",
-    "............###.............D.....---...",
-    ".P.......n.k===.....BB......D.........G.",
+    "...KKKKK....###.............D.....---...",
+    ".P.-----.n.k===.....BB......D.........G.",
     "########################..##############",
     "########################aa##############",
     "########################################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"todos-2","modo":"mantener"},
     "n": {"tipo":"tamano","a":"normal"},
     "k": {"tipo":"tamano","a":"chico"},
-    "B": {"tipo":"bloque","empuje":"cuarto","entera":true},
+    "B": {"tipo":"bloque","empuje":1,"entera":true},
     "a": {"tipo":"boton","canal":"d","requiere":1,"modo":"mantener"},
     "D": {"tipo":"compuerta","canal":"d"}
   }

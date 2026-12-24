@@ -20,7 +20,7 @@ Tomadas por el usuario el 2026-12-21.
 | Destino | Jugar con amigos |
 | Git | Repositorio en GitHub; cada push a `main` publica el juego |
 | Mecánicas | A largo plazo, todas las del catálogo |
-| REA | No se usa: el juego es original, no una copia |
+| REA | No se usa: código y assets son propios |
 | Textos | Simples y directos; nada cursi |
 | Trabajo con Claude | Pregunta las decisiones del juego y resuelve solo los detalles técnicos menores. Opus 5.6 arranca en esfuerzo medio en este proyecto (2026-12-22) |
 | Empuje | Cuenta a quien empuja detrás de otro quieto; fuerzas opuestas se anulan |
@@ -422,3 +422,37 @@ Tomadas el 2026-12-23 sobre el diseño de niveles, porque los que hay resultan l
 - En la 1.13.1 los bots de la sala saben 95 de los 124 niveles: se suman "Mezclas" y "El último tramo" enteros. Faltan "Sin ayuda", siete de "Pelotas y piezas", los pilotos y algunos sueltos. Donde siete u ocho a la vez no salen siempre, está anotado en `MEZCLAS`, en `tests/reglas/bots.ts`: "Atados y empujados" anda hasta con seis.
 - Al cambiar de fase un jefe, quien vuelve al inicio espera si hay otro ahí, y entra cuando se corre.
 - "Una sola caja" queda igual para todos: con un botón de dos y la caja en el pozo, a tres no les alcanzan las manos.
+
+### Versión 1.14.0
+
+- Morir y volver en un banderín no es una mecánica: hay logros que piden no morir. Ningún nivel puede necesitarlo y tampoco tiene que servir de atajo. Se rehicieron "Un banderín de cada lado" y "El casco no cruza" (ahora con la lámpara bajo el vidrio), y "Lanzar en pleno vuelo" tiene un pozo con fondo y escalera.
+- El escudo se suelta con Bajar, como los demás objetos. El casco rompe también desde abajo.
+- La pelota que se cae vuelve desde el cielo, igual que los jugadores.
+- En los niveles oscuros se ve una luz chica en cada compañero, a revisar jugando. La luz entera se descartó: con más gente se vería casi todo y "Techo a ciegas", donde uno ve lo que el otro no, dejaría de tener sentido.
+- "El Muro" muestra los pases con un anillo alrededor de la pelota y no con caras: es la excepción a "caras y barras en vez de números", porque las caras parecían jugadores.
+- La barra de tiempo de cada uno queda detrás de quien tenga encima.
+- El hielo queda en un solo nivel, "Hagan pie". "Cuesta arriba" usa rampas firmes: ahí con caja se subía y sin caja no, y no se entendía por qué.
+- "Doble Cara" es más difícil: flota desde la primera fase, pide más golpes, da menos tiempo y sus púas matan también a quien les cae de arriba.
+- En los niveles con reloj hace falta agarrar alguno. "Un reloj cada uno" arranca en 26 segundos y suma relojes después de la pared y más allá de la lámpara; con siete u ocho y bots no siempre alcanza, porque además hay que sostener el vidrio: está anotado en `MEZCLAS`; "¿Quién agarra el reloj?" pasa a tiempo de todos y arranca en 25.
+- "Largo o corto" queda en un solo cruce con una isla: se corta el aire para que uno caiga en la lámpara y se deja prendido para llegar a la otra orilla.
+- Cruzar flotando pie con pie se tapa con topes en "Al derecho y al revés" y "Elegir antes del rojo". Puede ser la idea de un nivel propio; todavía no está hecho.
+- **Con n jugadores no se gana con n - 1.** Vale para todos los niveles: si uno se queda quieto en el inicio, los demás no tienen que poder abrir el portal. Reemplaza a la excepción de "Sin ayuda", que ahora también pide a todos. Se mira con `node tools/sin-uno.js` y `node tools/uno-menos.js`.
+- Cómo se logra: "salir juntos" (una caja en un túnel o un ascensor en un hoyo que no anda si falta alguien) en los pasillos, y el vidrio de la lámpara en las salas: unos lo sostienen con su botón mientras otro la busca.
+- El botón del vidrio cuenta personas: ni una caja ni estar grande reemplazan a nadie. Nunca queda bajo el punto de partida: ahí va en una repisa.
+- En los niveles con un personaje para todos, una tecla de varios anda solo si la aprietan todos los que la tienen. Antes alcanzaba con uno. Reemplaza lo dicho arriba.
+- El 1-3 ("Un botón de un solo lado") se fue: se resolvía con algo que parecía un error y no volvía a aparecer. Entró "Que nadie salte".
+- 1-4: la plataforma con tiempo no se estira por volver a pisar un botón que ya está corriendo.
+- 1-6: la lámpara va al medio de la plataforma, que baja hasta el piso del inicio.
+- 1-7: botones chicos, para que no se puedan pisar dos a la vez.
+- 5-5 y 8-6 se rehicieron. 8-6 pide semillas a cada uno, no una sola más para los últimos.
+- La barra de tiempo de cada uno tiene un máximo: un reloj no la hace crecer más allá.
+- Se reaparece en orden al azar, y las teclas repartidas también son al azar, sin repetir siempre lo mismo.
+- Una caja empujada a un pozo conserva el envión.
+- Agregar o sacar un bot no cambia el nivel elegido en la sala.
+- Quien entra por un link sin haber jugado nunca elige primero su nombre. Quien entra con un nivel empezado mira hasta el próximo nivel o hasta que se reinicie.
+- Las medallas nunca se pisaban: ganar con bots no baja la que ya estaba. Lo que confundía era el cartel del final.
+- La referencia de otros cooperativos quedó en `docs/referencia-coop.md`, con palabras y formato propios: ideas y tipos de sala.
+- La cámara de sala admite hasta 50 casillas de ancho (antes 40): con el vidrio al final, seis salas crecieron y tienen que seguir viéndose enteras.
+- Cambia la regla de niveles 100 % propios: puede haber niveles con el mismo diseño que los de PICO PARK 1 y 2. Código, arte, música y textos siguen siendo propios.
+- **Para más adelante, sin hacer:** un botón aparte dentro de la sala que abra los mundos de PICO PARK y los de PICO PARK 2, con el diseño de sus niveles copiado literal. Es solo para probar mecánicas y no cuenta para la campaña. Material: `docs/referencia-coop.md` y las capturas de `referencia-local/`.
+- Las capturas de los videos se guardan en `referencia-local/`, fuera de git: el repositorio es público y son imágenes de otro juego.

@@ -4,9 +4,11 @@ import { PANZA } from '../../sim/constantes';
 import type { Cuadro } from './cuadro';
 import { Animo, pintarBoca, pintarMuro, pintarOjo, pintarRodador } from './piezas/jefe';
 import type { Imagenes } from './imagenes';
+import { escalar } from '../../sim/nivel';
 import { flotando } from './marcas';
 import { pintarCara, pintarDiente, pintarEncia, pintarTragon } from './piezas/jefes-finales';
 
+const ORO = 0xffd76a;
 type FotoJefe = NonNullable<Foto['jefe']>;
 const animoDe = (q: FotoJefe): Animo => (q.estado === 'mareado' || q.vencido ? 'mareado' : q.estado === 'normal' ? 'calmo' : 'bravo');
 /** Entre una fase y otra: ya no le quedan golpes de esta. */
@@ -62,8 +64,19 @@ function rodador({ im, g, ahora }: Cuadro, q: FotoJefe, x: number, y: number): v
     .setAngle(q.estado === 'ataca' ? x / (q.w / 2) * 180 / Math.PI : 0);
 }
 
-function muro({ im, ahora }: Cuadro, q: FotoJefe, o: ObjetoJefe, x: number, y: number): void {
-  const animo = animoDe(q), cae = q.vencido ? q.va : 0, izq = q.dir < 0;
+/** Lo que marca que a ese ojo hay que pegarle: un aro que late y, con una pelota lista, flechas que van hacia él. */
+function blanco({ frente: g, ahora }: Cuadro, x: number, y: number, radio: number, s: number, lista: boolean): void {
+  const late = (ahora / 900) % 1;
+  g.lineStyle(2, ORO, lista ? 1 - late : 0.6 * (1 - late)).strokeCircle(x - s * 11, y, radio + 1 + late * 7);
+  if (!lista) return;
+  for (let i = 0; i < 3; i++) {
+    const va = (ahora / 700 + i / 3) % 1, px = x + s * (34 - 26 * va);
+    g.fillStyle(ORO, Math.sin(va * Math.PI)).fillTriangle(px, y - 5, px, y + 5, px - s * 6, y);
+  }
+}
+
+function muro(c: Cuadro, q: FotoJefe, o: ObjetoJefe, x: number, y: number): void {
+  const { im, ahora } = c, animo = animoDe(q), cae = q.vencido ? q.va : 0, izq = q.dir < 0;
   // Avisa metiéndose para adentro; vencido, se hunde.
   const mete = q.estado === 'avisa' ? 6 * Math.min(1, q.va * 3) : 0, tiembla = q.estado === 'avisa' || q.vencido ? (Math.floor(ahora / 40) % 2) : 0;
   const x0 = x + (izq ? mete : 0) + tiembla, baja = cae * q.h;
@@ -72,7 +85,12 @@ function muro({ im, ahora }: Cuadro, q: FotoJefe, o: ObjetoJefe, x: number, y: n
   const borde = (ancho: number) => (izq ? x0 : x + q.w - mete - ancho);
   const alturas = new Set(o.fases[q.fase - 1].patron.flatMap((a) => (a.tipo === 'dispara' ? a.alturas : [])));
   for (const a of alturas) im.pieza(`boca-${animo === 'bravo'}`, 10, 12, () => pintarBoca(animo === 'bravo'), borde(10), y + q.h - a * T + 2, !izq);
-  for (const j of q.ojos) im.pieza(`ojo-${j.cerrado}`, 22, Math.round(j.h), () => pintarOjo(j.cerrado), borde(22) + (izq ? 1 : -1), j.y, !izq);
+  const lista = pide(c, q) > 0 && q.pases.some((n) => !n);
+  for (const j of q.ojos) {
+    const cerrado = j.cerrado || animo === 'mareado', ox = borde(22) + (izq ? 1 : -1);
+    im.pieza(`ojo-${cerrado}`, 22, Math.round(j.h), () => pintarOjo(cerrado), ox, j.y, !izq);
+    if (!cerrado) blanco(c, izq ? ox : ox + 22, j.y + j.h / 2, j.h / 2, izq ? -1 : 1, lista);
+  }
 }
 
 /** Dos mitades con la cara para afuera. La que ya recibió cierra los ojos; vencido, se separan. */
@@ -113,12 +131,28 @@ export function dientes(im: Imagenes, q: FotoJefe, enteros: Foto['grietas']): vo
   }
 }
 
-/** Sobre cada pelota, cuántos más la tienen que tocar para que sirva contra el jefe. */
+/** Cuántos distintos tienen que tocar la pelota en esta fase; 0 si no se lo lastima con pelotas. */
+const pide = ({ f, nivel }: Cuadro, q: FotoJefe): number => {
+  const fase = jefeDe(nivel)!.fases[q.fase - 1];
+  return fase.debil === 'pelota' ? escalar(fase.pide ?? 1, f.js.length) : 0;
+};
+
+/** Alrededor de cada pelota, un aro en tantos pedazos como distintos la tienen que tocar: cada uno enciende el suyo. Completo, la pelota brilla y ya sirve contra el jefe. */
 export function pases(c: Cuadro): void {
-  const { a, f, mezcla } = c;
-  if (!f.jefe || f.jefe.vencido) return;
-  f.jefe.pases.forEach((n, i) => {
+  const { a, f, mezcla, frente: g, ahora } = c, total = f.jefe && !f.jefe.vencido ? pide(c, f.jefe) : 0;
+  if (!total) return;
+  f.jefe!.pases.forEach((faltan, i) => {
     const p = f.pelotas[i], q = a.pelotas[i] ?? p;
-    if (n && p) flotando(c, mezcla(q.x, p.x) + 5, mezcla(q.y, p.y) - 2, n);
+    if (!p) return;
+    const x = mezcla(q.x, p.x) + 5, y = mezcla(q.y, p.y) + 5, vuelta = Math.PI * 2 / total, corte = total > 1 ? 0.35 : 0;
+    if (!faltan) {
+      g.fillStyle(ORO, 0.25 + 0.12 * Math.sin(ahora / 110)).fillCircle(x, y, 12);
+      g.fillStyle(ORO);
+      for (let k = 0; k < 4; k++) { const v = ahora / 300 + k * Math.PI / 2; g.fillRect(x + Math.cos(v) * 13 - 1, y + Math.sin(v) * 13 - 1, 2, 2); }
+    }
+    for (let k = 0; k < total; k++) {
+      const desde = -Math.PI / 2 + k * vuelta + corte / 2, hecho = k < total - faltan;
+      g.lineStyle(2, hecho ? ORO : 0xffffff, hecho ? 1 : 0.45).beginPath().arc(x, y, 9, desde, desde + vuelta - corte).strokePath();
+    }
   });
 }

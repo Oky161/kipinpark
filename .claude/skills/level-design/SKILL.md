@@ -3,7 +3,7 @@ name: level-design
 description: Diseñar niveles de TukiPark que diviertan y hagan pensar, con un problema para resolver entre todos, accidentes graciosos y tensión. Usar antes de `crear-nivel` cuando se pide un nivel nuevo, y para analizar o rehacer uno que resulta aburrido, lineal o repetido.
 ---
 
-Este skill decide qué nivel vale la pena hacer. `crear-nivel` lo construye y lo prueba. Todo es original: de otros juegos se aprende cómo se juega, nunca se copian niveles, archivos ni textos.
+Este skill decide qué nivel vale la pena hacer. `crear-nivel` lo construye y lo prueba. Todo es original: de otros juegos se aprende cómo se juega, nunca se copian archivos ni textos. El diseño de un nivel de PICO PARK 1 o 2 se puede repetir si el usuario lo pide (ver `docs/decisiones.md`).
 
 ## 1. El plan
 

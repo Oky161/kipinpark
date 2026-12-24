@@ -73,12 +73,14 @@ export const MUESTRAS = [
   'camara', 'turnos', 'gomoso', 'erizo', 'prohibido', 'caja-escudo', 'fantasma', 'escudo', 'caja-color',
   'cuerda', 'energia', 'compartido', 'semaforo', 'liviana', 'zona', 'tamanos', 'pelota',
   'ladrillos', 'semilla-propia', 'relojes', 'impulsor', 'botas', 'guantes', 'casco', 'alas', 'carro',
-  'rampa', 'hielo', 'zona-invertida', 'giro', 'iman', 'niebla',
+  'rampa', 'hielo', 'zona-invertida', 'giro', 'iman', 'niebla', 'campana',
 ] as const;
 /** Vehículo: lo que mide, en casillas, y cómo acelera, se deja ir, frena y retrocede. */
 export const CARRO = { w: 3, h: 2, vel: 2, acelera: 0.018, roce: 0.0067, freno: 0.053, atras: 0.53 };
 /** Píxeles por paso que se resbala un jugador. */
 export const RESBALA = 1;
+/** Cuánto pierde por paso quien entra caminando al hielo: patina unos 12 píxeles para arriba y vuelve. */
+export const PATINA = 0.04;
 /** Vehículo en una rampa: lo más rápido que sube, cuánto pierde subiendo de más y cuánto gana bajando. */
 export const CUESTA = { vel: 1.2, pierde: 0.036, gana: 0.013 };
 /** Alto del hueco entre columnas al empezar, en casillas. */
@@ -91,7 +93,7 @@ export const CINTAS: Readonly<Record<string, number>> = { '›': 0.25, '‹': -0
 export const SOLIDOS = `#${Object.keys(CINTAS).join('')}`;
 /** Jefes, en pasos: descanso entre fases, salto a su lugar y lo que tarda en sacar las púas, cuánto aguanta mareado si sueltan la caja, golpe de pelota, caída final y pelota trabada.
  * `frena`: píxeles que rueda, como mínimo, antes de que lo paren. `junto`: en cuántos pasos le tienen que caer todos. `sopla`: cuánto tira de una pelota. */
-export const JEFE = { descanso: 120, salto: 65, aterriza: 35, suelta: 45, aturdido: 135, cae: 90, trabada: 90, frena: 96, junto: 90, sopla: 0.018 };
+export const JEFE = { descanso: 120, salto: 65, aterriza: 35, suelta: 45, aturdido: 135, cae: 90, trabada: 90, frena: 96, junto: 60, filo: 5, sopla: 0.018 };
 /** Lo que baja, en píxeles, cuando queda panza arriba. */
 export const PANZA = 30;
 /** Tope de casillas que puede haber para pintar. */

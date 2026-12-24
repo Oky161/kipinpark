@@ -1,7 +1,7 @@
 {
   "nombre": "Cargar al dormido",
   "pista": "El viento se lleva a los dormidos. La tecla Acción guarda a un compañero y después lo lanza. El guardado sale con Bajar.",
-  "reglas": {"turnos":{"de":"mitad","segundos":5},"mano":8,"camara":"sala"},
+  "reglas": {"campana": "vidrio", "turnos":{"de":"mitad","segundos":5},"mano":8,"camara":"sala"},
   "mapa": [
     "..............vvvvvvvvvvvv..............",
     "..............vvvvvvvvvvvv..............",
@@ -11,12 +11,13 @@
     "..............vvvvvvvvvvvv..............",
     "..............vvvvvvvvvvvv..............",
     "..............vvvvvvvvvvvv..............",
-    ".P............vvvvvvvvvvvv....L......G..",
+    ".P............vvvvvvvvvvvv.KKKKKKK.L.G..",
     "########################################",
     "########################################",
     "########################################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "v": {"tipo":"viento","dir":"izq"}
   }
 }

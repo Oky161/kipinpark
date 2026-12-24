@@ -20,15 +20,16 @@
   ],
   "objetos": {
     "J": {"tipo": "jefe", "aspecto": "doble", "canal": "a", "muerte": "fase", "filos": true, "fases": [
-      {"golpes": 2, "debil": "caras", "pide": "todos", "ritmo": 1.5, "patron": []},
-      {"golpes": 2, "debil": "caras", "pide": "todos", "ritmo": 1.2, "patron": [
-        {"tipo": "flota", "aviso": 1.2, "dura": 7.5, "mueve": 4, "vel": 0.5},
-        {"tipo": "flota", "aviso": 2.1, "dura": 4.5, "mueve": 4, "vel": 0.5, "canal": "p"},
-        {"tipo": "flota", "aviso": 1.2, "dura": 7.5, "mueve": 4, "vel": 0.5},
-        {"tipo": "flota", "aviso": 2.1, "dura": 4.5, "mueve": 4, "vel": 0.5, "canal": "t"}]},
+      {"golpes": 2, "debil": "caras", "pide": "todos", "ritmo": 0.5, "patron": [
+        {"tipo": "flota", "aviso": 1, "dura": 20, "mueve": 3, "vel": 0.5}]},
+      {"golpes": 3, "debil": "caras", "pide": "todos", "ritmo": 1.2, "patron": [
+        {"tipo": "flota", "aviso": 1.2, "dura": 7.5, "mueve": 5, "vel": 0.7},
+        {"tipo": "flota", "aviso": 2.1, "dura": 4.5, "mueve": 5, "vel": 0.7, "canal": "p"},
+        {"tipo": "flota", "aviso": 1.2, "dura": 7.5, "mueve": 5, "vel": 0.7},
+        {"tipo": "flota", "aviso": 2.1, "dura": 4.5, "mueve": 5, "vel": 0.7, "canal": "t"}]},
       {"golpes": 3, "debil": "caras", "pide": "todos", "ritmo": 0.75, "patron": [
-        {"tipo": "flota", "aviso": 3.6, "dura": 12, "mueve": 0, "vel": 0, "canal": "z"},
-        {"tipo": "flota", "aviso": 3.6, "dura": 12, "mueve": 0, "vel": 0, "canal": "x"}]}]},
+        {"tipo": "flota", "aviso": 3, "dura": 9, "mueve": 0, "vel": 0, "canal": "z"},
+        {"tipo": "flota", "aviso": 3, "dura": 9, "mueve": 0, "vel": 0, "canal": "x"}]}]},
     "A": {"tipo": "rayo", "canal": ["", "p", "x"], "fases": [2,3]},
     "B": {"tipo": "rayo", "canal": ["", "p", "z"], "fases": [2,3]},
     "C": {"tipo": "rayo", "canal": ["", "t", "z"], "fases": [2,3]},

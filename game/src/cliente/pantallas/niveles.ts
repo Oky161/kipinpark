@@ -12,6 +12,8 @@ import { lienzoCandado, lienzoMedalla, lienzoPractica, lienzoTilde } from './int
 
 /** El marcado; -1 si en el mundo que se ve no hay ninguno para jugar. */
 let elegido = 0;
+/** ¿Se puede empezar el marcado con los que están? */
+let sePuede = false;
 /** El que estaba marcado antes de sumar el primer bot, para volver a él; -1 si no hay bots. */
 let antes = -1;
 const juegan = () => (conBots() ? sabenJugar : undefined);
@@ -57,7 +59,8 @@ function mini(i: number): HTMLCanvasElement {
 function verMundo(m: number): void {
   const niveles = losNiveles(), g = yaHechos(), practica = practicas(), saben = juegan(), nombres = mundos(), { marcas } = guardado();
   const suyos = niveles.flatMap((n, i) => (n.mundo === nombres[m] ? [i] : [])), libres = suyos.filter((i) => abierto(niveles, i, g, saben));
-  if (!libres.includes(elegido)) elegido = libres.find((i) => !g.has(niveles[i].id)) ?? libres[0] ?? -1;
+  // El que los bots no saben jugar sigue marcado: sumar uno no cambia lo que eligió el host.
+  if (!suyos.includes(elegido) || (!saben && !libres.includes(elegido))) elegido = libres.find((i) => !g.has(niveles[i].id)) ?? libres[0] ?? -1;
   const campaña = !niveles[suyos[0]].modo;
   $('mundo').textContent = nombres[m];
   $('cuenta').textContent = saben ? `Con bots se ${suyos.filter((i) => saben(niveles[i].id)).length === 1 ? 'juega' : 'juegan'} ${suyos.filter((i) => saben(niveles[i].id)).length} de ${suyos.length}` : campaña ? `${suyos.filter((i) => g.has(niveles[i].id)).length} de ${suyos.length}` : 'Aparte de la campaña';
@@ -92,7 +95,9 @@ function verMundo(m: number): void {
     return b;
   }));
   $('elegido').textContent = elegido < 0 ? 'Sin niveles con bots' : rotulo(elegido);
-  $('pista').textContent = niveles[elegido]?.pista ?? 'Los bots todavía no saben jugar este mundo. Prueben otro o saquen a los bots.';
+  $('pista').textContent = elegido < 0 ? 'Los bots todavía no saben jugar este mundo. Prueben otro o saquen a los bots.'
+    : libres.includes(elegido) ? niveles[elegido].pista : 'Los bots todavía no saben jugar este nivel. Elegí otro o sacalos.';
+  sePuede = libres.includes(elegido);
   pintarEmpezar();
   marcarNivel(elegido);
 }
@@ -101,20 +106,20 @@ function elegir(i: number): void { elegido = i; verMundo(mundos().indexOf(losNiv
 export const elegirSiguiente = () => elegir(siguiente(losNiveles(), yaHechos(), 0, juegan()));
 /** Al volver a la sala queda marcado el nivel del que se salió, ganado o no. */
 export const elegirElDeAntes = elegir;
-/** Al sumar o sacar bots cambia qué se puede jugar: con el primero se pasa al próximo que sepan; sin ninguno, se vuelve al de antes. */
+/** Al sumar o sacar bots cambia qué se puede jugar, no lo que está marcado. Solo al sacarlos, si quedó uno que sin bots está cerrado, se vuelve al de antes. */
 let habia = false;
 export function revisarNiveles(): void {
   if (!losNiveles().length || conBots() === habia) return;
   habia = conBots();
   const libre = (i: number) => i >= 0 && abierto(losNiveles(), i, yaHechos(), juegan());
-  if (habia) { antes = elegido; elegir(libre(elegido) ? elegido : siguiente(losNiveles(), yaHechos(), Math.max(0, elegido), juegan())); return; }
+  if (habia) { antes = elegido; if (elegido >= 0) elegir(elegido); else elegirSiguiente(); return; }
   // Si mientras tanto jugaron y ganaron, se queda en lo que sigue.
   elegir(libre(elegido) ? elegido : libre(antes) ? antes : siguiente(losNiveles(), yaHechos()));
 }
 
 export function pintarEmpezar(): void {
   const sala = laSala();
-  $<HTMLButtonElement>('empezar').disabled = !sala || sala.gente.length < 2 || elegido < 0;
+  $<HTMLButtonElement>('empezar').disabled = !sala || sala.gente.length < 2 || elegido < 0 || !sePuede;
 }
 export function prepararNiveles(): void {
   $('empezar').onclick = () => { $('empezar').blur(); empezar(elegido); };

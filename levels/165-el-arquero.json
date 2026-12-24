@@ -1,7 +1,7 @@
 {
   "nombre": "El arquero",
   "pista": "Hay una sola pelota para los ladrillos y para la diana. La diana se la queda.",
-  "reglas": {"camara": "sala"},
+  "reglas": {"campana": "vidrio", "camara": "sala"},
   "crece": [{"de": 35, "a": 38, "fila": 9}],
   "mapa": [
     ".....D.......##.......#.................",
@@ -13,12 +13,13 @@
     ".....D.......##.......#.............L...",
     ".....D.......##.......#.................",
     ".....D.......##.......#............----.",
-    "..G..DP......O....(...c.................",
+    "..G..DP......O....(...c.KK..............",
     "########################################",
     "########################################",
     "########################################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"sobran","modo":"mantener"},
     "c": {"tipo": "ladrillo", "golpes": 3},
     "O": {"tipo": "diana", "canal": "a"},
     "D": {"tipo": "compuerta", "canal": "a"}

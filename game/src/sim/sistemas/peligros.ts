@@ -8,7 +8,7 @@ import { correrDibujo } from './dibujo';
 import { activo } from './mecanismos';
 import { moverPelotas } from './pelotas';
 import type { Mundo } from '../mundo';
-import type { Caja, Jugador, Movil } from '../tipos';
+import type { Caja, Jugador, Movil, Tiro } from '../tipos';
 
 export function peligros(w: Mundo): void {
   const objetos = cosas(w), cerrado = (c: Caja) => paredEn(w, c) || objetos.some((o) => toca(c, o));
@@ -39,11 +39,19 @@ function moverBichos(w: Mundo, objetos: Movil[]): void {
   }
 }
 
+/** ¿Hay un escudo contra la boca por donde sale? Pegado a ella queda un poco adentro del cañón o del jefe, detrás de donde nace el tiro. */
+export const tapado = (w: Mundo, t: Tiro): boolean => {
+  const boca = { x: t.x - (t.dir > 0 ? 4 : 0), y: t.y, w: t.w + 4, h: t.h };
+  return w.escudos.some((e) => e.de && toca(boca, e));
+};
+
 /** Los tiros mueren contra cualquier cosa sólida, así que un bloque sirve de escudo. */
 function dispararCanones(w: Mundo, cerrado: (c: Caja) => boolean): void {
   for (const c of w.canones) {
     c.apagado = !!c.canal && activo(w, c.canal);
-    if (!c.apagado && w.tick % c.cada === 0) w.tiros.push({ id: w.tirados++, dir: c.dir, x: c.dir > 0 ? c.x + c.w : c.x - 8, y: c.y + 5, w: 8, h: 6, vel: c.vel });
+    if (c.apagado || w.tick % c.cada) continue;
+    const tiro = { id: w.tirados++, dir: c.dir, x: c.dir > 0 ? c.x + c.w : c.x - 8, y: c.y + 5, w: 8, h: 6, vel: c.vel };
+    if (!tapado(w, tiro)) w.tiros.push(tiro);
   }
   for (const t of w.tiros) t.x += t.dir * t.vel;
   const escudos = w.escudos.filter((e) => e.de);

@@ -10,10 +10,10 @@ import { cruzoBarra, enPlataforma, porAbajo, vueltaPorAbajo } from '../game/src/
 import { aBordo, colgando, seVe, tirar } from '../game/src/bots/empujados';
 import { donde, enElBorde, guarda, hayLugar, ISLAS, sueltos } from '../game/src/bots/cadena';
 import { dosCajas } from '../game/src/bots/dos-cajas';
-import { conSalto, cruzo, esperanBotas, lasBotas } from '../game/src/bots/turnarse';
+import { conSalto, cruzo, desdeElBorde, esperanBotas, lasBotas } from '../game/src/bots/turnarse';
 import { contraTragon, Papel } from '../game/src/bots/tragon';
 import * as cab from '../game/src/bots/lanzar-girar';
-import { camino, empuja, encima, enObra, Persona, PERSONAS, salir, Tramo, vivos } from './personas';
+import { camino, conCampana, sostienen, empuja, encima, enObra, Persona, PERSONAS, salir, Tramo, vivos } from './personas';
 
 /** Una acción cada tanto: apretarla seguido corta la anterior. */
 const accion = (m: Mundo) => (m.tick % 40 < 2 ? ACCION : 0);
@@ -54,22 +54,18 @@ const aLaRepisa = (x: number, piso: number, suelo: number, ofrece: boolean, espe
   return Math.abs(j.x - x) > 6 ? pasar(m, j, x) : m.tick % 40 < 20 ? pulso(m, SALTAR) : 0;
 };
 
-/** "El casco no cruza": la primera toca el banderín, vuelve, deja las botas y se tira al pozo con el casco; después rompe. Las demás cruzan de a una y sueltan las botas en el aire. */
+/** "El casco no cruza": la primera se pone el casco y cruza desde los hombros de quien esté en el borde; después rompe. Las demás cruzan de a una y sueltan las botas en el aire. */
 const conElCasco: Tramo = (m, j, yo) => {
   const p = lasBotas(m), c = m.poderes.find((q) => q.da === 'romper')!, mias = m.poder(j) === 'salto', borde = 13 * T;
-  if (mias || (c.de === j.id && !cruzo(j))) enObra.set(j, m.tick);
+  if (mias || c.de === j.id) enObra.set(j, m.tick);
   if (cruzo(j)) {
-    if (!yo && mias && c.de !== j.id && m.grietas.length) return conSalto(m, j, -1, false);
     if (mias && esperanBotas(m, j).length) return IZQ | (j.piso ? 0 : pulso(m, BAJAR));
-    return !m.grietas.length ? null : yo ? cerca(m, j, 18.4 * T - yo * 14) : pasar(m, j, 24 * T);
+    return !m.grietas.length ? null : yo ? cerca(m, j, 18.4 * T - yo * 14) : c.de === j.id ? pasar(m, j, 24 * T) : 0;
   }
-  if (mias) {
-    if (!yo && j.posta >= 0) return j.x > 10 * T || !j.piso ? IZQ | (j.piso ? 0 : SALTAR) : pulso(m, BAJAR);
-    return j.piso && j.x < borde - 24 ? pasar(m, j, borde - 12) : conSalto(m, j, 1, !!yo && esperanBotas(m, j).length > 0);
-  }
-  if (!yo && j.posta >= 0) return c.de === j.id ? DER : pasar(m, j, c.x);
+  if (mias) return yo ? (j.piso && j.x < borde - 24 ? pasar(m, j, borde - 12) : conSalto(m, j, 1, esperanBotas(m, j).length > 0)) : pulso(m, BAJAR);
+  if (!yo) return c.de === j.id ? desdeElBorde(m, j) : pasar(m, j, c.x);
   if (!j.piso && j.x + j.w > borde + 2) return DER;
-  return !p.de && !vivos(m).some((q) => q.id < j.id && q.id <= yo && q.posta < 0) && p.y > 10 * T ? pasar(m, j, p.x) : cerca(m, j, 3.4 * T - yo * 14);
+  return !p.de && !vivos(m).some((q) => q.id < j.id && q.id > 1 && q.id <= yo && !cruzo(q)) && p.y > 8 * T ? pasar(m, j, p.x) : cerca(m, j, 7.4 * T - yo * 14);
 };
 /** Con las botas, desde los hombros de otro. Si las tiene un bot, se las pide saltando abajo, o se queda quieta para que suba él. */
 const aLaRepisaConBotas = (ofrece: boolean): Tramo => (m, j, yo, bots) => {
@@ -88,7 +84,7 @@ const aLaRepisaConBotas = (ofrece: boolean): Tramo => (m, j, yo, bots) => {
 const conBarra = (sostiene: boolean): Tramo => (m, j, yo) => {
   if (m.abierto) return null;
   enObra.set(j, m.tick);
-  if (cruzoBarra(j)) return m.farol.de === j.id ? null : cerca(m, j, 38 * T - yo * 13, 14 * (m.jugadores.length - 1));
+  if (cruzoBarra(j)) return m.farol.de === j.id ? null : cerca(m, j, 35 * T - yo * 13, 6);
   if (porAbajo(j)) return vueltaPorAbajo(m, j);
   const p = m.plataformas[0], otros = vivos(m).filter((q) => q !== j && !porAbajo(q));
   if (sostiene && !yo) return otros.every(cruzoBarra) ? DER : cerca(m, j, otros.every((q) => cruzoBarra(q) || enPlataforma(m, q)) ? 1 * T + 2 : 3 * T);
@@ -289,8 +285,8 @@ Object.assign(PERSONAS, {
   '114-atados-y-empujados': { 'baja al pozo': camino((m, j, yo, bots) => (m.abierto && j.x > 97 * T ? null : atadas(m, j, yo, bots))) },
   '111-techo-a-ciegas': { 'pasa primero': camino(aOscuras(false)), 'sostiene los botones': camino(aOscuras(true)) },
   '115-lanzados-en-verde': { 'lanza primero': camino(deIslaEnIsla(false)), 'pide que la lancen': camino(deIslaEnIsla(true)) },
-  '193-el-casco-no-cruza': { 'lleva el casco y hace de escalón': camino(conElCasco, aLaRepisaConBotas(true)), 'lleva el casco y sube': camino(conElCasco, aLaRepisaConBotas(false)) },
+  '193-el-casco-no-cruza': { 'lleva el casco y sostiene': camino(conElCasco, conCampana(false)), 'lleva el casco y va a la lámpara': camino(conElCasco, conCampana(true)) },
   '194-un-tuki-y-dos-cajas': { 'aprieta lo suyo': aSuRitmo(dosCajas, 0), 'tarda en reaccionar': aSuRitmo(dosCajas, 12) },
   '195-barra-corta-camino-largo': { 'sostiene y va por abajo': camino(conBarra(true)), 'se sube a la plataforma': camino(conBarra(false)) },
-  '196-alguien-que-empuje': { 'pasa a un bot': camino(porElHueco(true), aLaRepisa(35 * T, 8 * T, 10 * T, false)), 'espera que la pasen': camino(porElHueco(false), aLaRepisa(35 * T, 8 * T, 10 * T, true)) },
+  '196-alguien-que-empuje': { 'pasa a un bot': camino(sostienen, porElHueco(true), aLaRepisa(35 * T, 8 * T, 10 * T, false)), 'espera que la pasen': camino(sostienen, porElHueco(false), aLaRepisa(35 * T, 8 * T, 10 * T, true)) },
 } as Record<string, Record<string, Persona>>);

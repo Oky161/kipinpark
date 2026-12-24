@@ -26,6 +26,16 @@ prueba('el botón con tiempo mantiene el puente y después lo suelta', () => {
   correr(m, 60, nada);
   assert(!m.puentes[0].firme);
 });
+prueba('volver a pisar el botón con tiempo no estira la cuenta', () => {
+  const m = new Mundo(mini(['...............L..G', '.Pb...............', '#######EE#########'],
+    { b: { tipo: 'boton', canal: 'a', requiere: 1, modo: 'tiempo', segundos: 1 }, E: { tipo: 'puente', canal: 'a' } }), [1]);
+  let desde = 0;
+  for (let i = 0; i < 400 && !desde; i++) { correr(m, 1, () => DER); if (m.puentes[0].firme) desde = m.tick; }
+  correr(m, 58, (w, _j) => (w.tick % 20 < 10 ? SALTAR : 0));
+  assert(m.puentes[0].firme);
+  correr(m, 4, (w, _j) => (w.tick % 20 < 10 ? SALTAR : 0));
+  assert(!m.puentes[0].firme, 'se estiró');
+});
 prueba('la cinta arrastra y se le puede ganar caminando', () => {
   const m = new Mundo(mini(['........LG', '.....P....', '#<<<<<<<<#']), [1]);
   const x = m.jugadores[0].x;

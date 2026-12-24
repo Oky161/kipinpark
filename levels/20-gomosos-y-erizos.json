@@ -1,7 +1,7 @@
 {
   "nombre": "Gomosos y erizos",
   "pista": "Los gomosos son invencibles, pero saltarles encima da impulso; manteniendo saltar, más. Los erizos no se pueden tocar.",
-  "reglas": {"camara":"sala"},
+  "reglas": {"campana": "vidrio", "camara":"sala"},
   "mapa": [
     "......................................",
     "......................................",
@@ -9,7 +9,7 @@
     "......................................",
     ".................z....................",
     "........................y.............",
-    ".............................L...G....",
+    "........................KKKKKKK.L.G...",
     ".bb...................################",
     "####..................D....###########",
     "####....P.......##..&.D..$.###########",
@@ -17,6 +17,7 @@
     "######################################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "z": {"tipo": "cartel", "muestra": "gomoso"},
     "y": {"tipo": "cartel", "muestra": "erizo"},
     "b": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},

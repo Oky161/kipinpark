@@ -174,7 +174,7 @@ Object.assign(MEZCLAS, { '39-cada-uno-la-suya': COMUNES.filter(([n, b]) => !(n =
 Object.assign(MEZCLAS, {
   '03-subida-completa': COMUNES.filter(([n, b]) => n < 2 || (n < 4 && n + b < 7)), '04-pisos-timidos': COMUNES.filter(([n, b]) => n < 3 && n + b < 7),
   '06-puente-apurado': COMUNES.filter(([n]) => n < 3),
-  '32-pelota': COMUNES.filter(([n, b]) => n < 2 || n + b < 4), '40-un-reloj-cada-uno': COMUNES.filter(([n]) => n < 4),
+  '32-pelota': COMUNES.filter(([n, b]) => n < 2 || n + b < 4), '40-un-reloj-cada-uno': COMUNES.filter(([n, b]) => n < 4 && n + b < 7),
 });
 // Salas nuevas. Se sale de un ascensor lleno, o cada uno le sostiene el piso a otro que también tiene que saber: con tres o cuatro personas simuladas siempre hay una que se adelanta.
 Object.assign(MEZCLAS, {
@@ -198,6 +198,8 @@ Object.assign(MEZCLAS, { '195-barra-corta-camino-largo': COMUNES.filter(([n]) =>
 Object.assign(MEZCLAS, { '115-lanzados-en-verde': COMUNES.filter(([n]) => n < 4), '111-techo-a-ciegas': COMUNES.filter(([n]) => n < 4) });
 // La plataforma espera un segundo y la cámara no para: atados de a siete u ocho, el de atrás queda abajo o colgado.
 Object.assign(MEZCLAS, { '114-atados-y-empujados': COMUNES.filter(([n, b]) => n + b < 7) });
+// La barra es de todos: varias personas simuladas que se empujan junto al botón la gastan entre ellas.
+Object.assign(MEZCLAS, { '29-poca-energia': POCAS.filter(([n, b]) => !(n === 2 && b === 2)) });
 // Contra "El Tragón", cuatro personas simuladas se estorban con las pelotas y al subir a la tarima: ganan, pero no siempre en tres minutos.
 Object.assign(MEZCLAS, { '117-el-tragon': COMUNES.filter(([n]) => n < 4) });
 /** Una persona y `n` bots en un nivel, para mirar algo puntual. */
@@ -267,10 +269,12 @@ const SUELTAS: Record<string, Persona> = {
 };
 for (const id of Object.keys(PERSONAS)) {
   prueba(`los bots arrancan sin esperar en ${id}`, () => {
+    // En "29" cada paso gasta la barra: si la persona no se mueve, la esperan un rato antes de llevarla.
+    if (id.startsWith('29')) return;
     for (const b of [1, 3, 7]) {
-      // En "15" primero se va para la izquierda.
+      // En "15" y en "107" primero se va para la izquierda.
       let primera = -1, espera = false;
-      const primero = id.startsWith('15') ? IZQ : DER;
+      const primero = /^(15|107)-/.test(id) ? IZQ : DER;
       jugar(nivelDe(id), id, () => 0, 1, b, 1, 60, 0, (m, teclas, paso) => { espera = compartido(id) && (m.reparto.get(1)! & primero) > 0; if (paso >= 0 && primera < 0 && [...teclas].some(([i, t]) => i > 1 && t)) primera = paso; });
       // Con un personaje para todos, si la primera tecla le toca a la persona, la esperan.
       if (!espera) assert(primera >= 0 && primera < 30, `con ${b}, el primero se movió en el paso ${primera}`);

@@ -1,4 +1,5 @@
 // Ayudas para los bots: caminar, juntarse, subirse a otro, patear. Los planes de cada nivel están en `planes/`.
+import { trepa } from '../game/src/bots/campana';
 import { alPortal, soltarse, pulso, ir, hacia, lugar, llegar, pasar, patear, conducir, bajarse, cazar, lleva, montar, encima } from '../game/src/bots/andar';
 import { Equipo } from '../game/src/bots/equipo';
 import { armada, muroEn, torre, trepar } from '../game/src/bots/torre';
@@ -98,7 +99,7 @@ export type Planes = Record<string, Etapa[] | 'tablero'>;
 /** Se queda quieto. */
 export const nada: Bot = () => 0;
 
-interface Obra { e: Equipo; tick: number; firme: number; sube: number; alto: number; suelo: number }
+interface Obra { cuida: Map<number, number>; e: Equipo; tick: number; firme: number; sube: number; alto: number; suelo: number }
 const obras = new WeakMap<Mundo, Map<number, Obra>>();
 /** Se apilan contra lo que hay en la columna `col`, con la altura que tenga, y uno sube, llega a `meta` y ahí espera a que pase `hasta`.
  * `meta` y `piso`, en píxeles y casillas; sin `meta`, la lámpara. `quien`: cuál sube; si no, el de más atrás. `espera`: a cuántas casillas, o donde esté si está más atrás; con `lejos`, se acerca. `junta`: arriba salta, para agarrar lo que flota. */
@@ -108,14 +109,43 @@ export const escalar = (col: number, hasta: Etapa['hasta'], { meta, piso = 10, q
     obras.set(m, van);
     if (!van.has(col)) {
       const sube = (quien ? quien(m) : m.jugadores.reduce((p, q) => (q.x < p.x ? q : p))).id;
-      van.set(col, { e: new Equipo(new Set(m.jugadores.map((q) => q.id).filter((q) => q !== sube))), tick: -1, firme: 0, sube, suelo, alto: muroEn(m, col, suelo)!.alto });
+      // Los que no entran en la escalera sostienen el vidrio de la lámpara.
+      const b = m.botones.find((q) => q.canal === m.reglas.campana), cuida = new Map<number, number>();
+      if (b && Object.values(m.nivel.objetos).some((q) => q.tipo === 'boton' && q.canal === b.canal && q.requiere === 'sobran')) m.jugadores.filter((q) => q.id !== sube).sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x)).slice(0, b.pide).forEach((q, k) => cuida.set(q.id, b.x + 2 + k * 14));
+      van.set(col, { cuida, e: new Equipo(new Set(m.jugadores.map((q) => q.id).filter((q) => q !== sube && !cuida.has(q)))), tick: -1, firme: 0, sube, suelo, alto: muroEn(m, col, suelo)!.alto });
     }
     const o = van.get(col)!, x = col * T - j.w - 1;
     if (o.tick !== m.tick) { o.tick = m.tick; o.e.mirar(m, new Map()); o.firme = armada(m, x, suelo, o.alto) ? o.firme + 1 : 0; }
     if (j.dentro) return 0;
+    if (o.cuida.has(j.id)) return m.farol.de < 0 ? pasar(m, j, o.cuida.get(j.id)!) : 0;
     if (j.id !== o.sube) return o.e.bajando(m, j) ?? torre(m, j, o.e, x, o.alto, o.e.suyos(m).sort((p, q) => q.x - p.x || p.id - q.id), suelo) ?? (j.piso && o.e.sobre(m, j) ? o.e.despejar(m, j) : 0);
     const llego = j.y + j.h <= suelo - o.alto && j.x + j.w > col * T, va = (meta ?? m.farol.x - 2);
     if (llego || j.x > col * T + 2) return Math.abs(j.x - va) < 10 ? hacia(j, va) | (junta ? pulso(m, SALTAR) : 0) : ir(m, j, j.x < va ? 1 : -1);
     if (o.firme > 20 || j.y + j.h < suelo) return trepar(m, j, x, suelo, o.alto, pasar);
     return j.x < x - espera * T ? (lejos ? pasar(m, j, x - espera * T) : 0) : hacia(j, x - espera * T);
   }, hasta });
+
+const enVidrio = new WeakMap<Mundo, number[]>();
+/** Todos menos uno sostienen el vidrio y él agarra la lámpara, que está a mano. */
+/** A su lugar en el botón del vidrio, también si está arriba de un piso fino. */
+export const alVidrio = (m: Mundo, j: Jugador, x: number): number => {
+  const b = m.botones.find((q) => q.canal === m.reglas.campana);
+  return (b && trepa(m, j, b, x)) ?? pasar(m, j, x);
+};
+const conVidrio = (cerca: boolean): Etapa => ({ bot: (m, j) => {
+  const b = m.botones.find((q) => q.canal === m.reglas.campana)!;
+  // Los demás, en el orden en que están, para que no se crucen.
+  if (!enVidrio.has(m)) {
+    const lejos = [...m.jugadores].sort((p, q) => Math.abs(q.x - b.x) - Math.abs(p.x - b.x)), va = [...m.jugadores].sort((p, q) => Math.abs(p.x - m.farol.x) - Math.abs(q.x - m.farol.x))[0];
+    enVidrio.set(m, (cerca ? [va, ...m.jugadores.filter((q) => q !== va).sort((p, q) => p.x - q.x || p.id - q.id)] : lejos).map((q) => q.id));
+  }
+  const k = enVidrio.get(m)!.indexOf(j.id) - 1;
+  if (k >= 0) return alVidrio(m, j, Math.min(b.x + 2 + k * 13, m.ancho - 13));
+  return b.activo ? (Math.abs(j.x - m.farol.x) < 8 ? hacia(j, m.farol.x - 1) | pulso(m, SALTAR) : pasar(m, j, m.farol.x - 1)) : pasar(m, j, m.farol.x - 26);
+}, hasta: (m) => m.farol.de >= 0 });
+/** Quien la agarró va derecho al portal y los demás no se mueven. */
+export const llevarla: Etapa = { bot: (m, j) => (j.id === m.farol.de ? pasar(m, j, m.portal.x + 2) : 0), hasta: (m) => m.abierto };
+/** La agarra quien quedó más lejos del botón. */
+export const bajoVidrio = conVidrio(false);
+/** La agarra quien quedó más cerca de ella: los demás no llegan a pasarlo. */
+export const vidrioAlFinal = conVidrio(true);

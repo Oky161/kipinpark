@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Peligros".
-import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { acompanan, avanzar, cazar, escalar, fin, hacia, ir, llegar, montar, pasar, Planes, pulso, rayos, saltarBicho } from '../bots';
+import { DER, BAJAR, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { vidrioAlFinal, acompanan, avanzar, bajoVidrio, cazar, escalar, fin, hacia, ir, llegar, montar, pasar, Planes, pulso, rayos, saltarBicho } from '../bots';
 
 const pies = (j: { y: number; h: number }) => j.y + j.h;
 const todos = (m: Mundo, si: (j: Jugador) => boolean) => m.jugadores.every(si);
@@ -40,7 +40,7 @@ const bajo = (m: Mundo, j: Jugador) => m.jugadores.filter((q) => q !== j && pies
 /** Nivel 68: camina con los demás y se da vuelta hacia el tiro que lo alcanza. */
 const cubre = (m: Mundo, j: Jugador, tecla = 0) => (m.tiros.some((t) => t.dir > 0 && t.x < j.x && j.x - t.x < 32) ? mira(j, IZQ) : DER | pulso(m, tecla));
 /** Nivel 69: lugar de cada uno en el medio de la sala. */
-const enMedio = (i: number) => 15 * T + 10 + i * 13;
+const enMedio = (i: number) => (i ? 18 * T + 1 + (i - 1) * 13 : 14 * T);
 /** Nivel 69: miran al de la lámpara. Al del portal lo frena el de la punta cuando ya salió del túnel. Siendo dos, el otro va hasta la punta y los frena desde ahí hasta que lo alcanzan. */
 const cuida = (m: Mundo, j: Jugador, i: number) => {
   const b = m.fantasmas[1];
@@ -51,7 +51,7 @@ const porElPuente = (m: Mundo, j: Jugador, s: 1 | -1): number => {
   const va = s > 0 ? DER : IZQ, alto = pies(j), centro = j.x + 6;
   if (alto <= 8 * T || centro < 9 * T || centro > 29 * T) return va;
   // Los escalones: a la izquierda, en el medio y a la derecha.
-  const e = [10, 16, 28].map((c) => c * T).sort((a, b) => Math.abs(a - centro) - Math.abs(b - centro))[0], d = e - centro;
+  const e = [10, 16, 28].filter((c) => c < 28 || centro > 25 * T).map((c) => c * T).sort((a, b) => Math.abs(a - centro) - Math.abs(b - centro))[0], d = e - centro;
   if (j.piso && alto === 10 * T) return Math.abs(d) < 8 ? pulso(m, SALTAR) : d > 0 ? DER : IZQ;
   // Desde el del medio se sube derecho.
   return e === 16 * T || j.vy < 0 && alto > 9 * T ? j.piso ? pulso(m, SALTAR) : 0 : va | (j.piso ? pulso(m, SALTAR) : 0);
@@ -72,7 +72,7 @@ const planes: Planes = {
     { bot: (m, j, i) => (!i ? hacia(j, 4 * T + 1) : i > 1 ? 0 : pies(j) <= 8 * T && j.x < 4 * T ? hacia(j, 2 * T + 6) : pies(j) <= m.jugadores[0].y && j.x < 6 * T ? IZQ | pulso(m, SALTAR) : m.jugadores[0].x < 5 * T ? montar(m, j, m.jugadores[0]) : 0),
       hasta: (m) => m.jugadores[1].piso && pies(m.jugadores[1]) === 8 * T && m.jugadores[1].x < 3 * T },
     { bot: (_m, j, i) => (i === 1 ? hacia(j, 2 * T + 6) : 0), hasta: (m) => m.compuertas[0].abierta && m.bichos.every((b) => (b.clase === 1 ? b.x + b.w < 22 * T - 2 : b.x > 23 * T + 2)) },
-    { bot: (m, j, i) => (pies(j) === 8 * T && j.x < 5 * T ? DER : saltarBicho(17, 22, true)(m, j, i)), hasta: (m) => m.jugadores.every((j) => j.piso && pies(j) === 7 * T) }, fin],
+    { bot: (m, j, i) => (pies(j) === 8 * T && j.x < 5 * T ? DER : saltarBicho(17, 22, true)(m, j, i)), hasta: (m) => m.jugadores.every((j) => j.piso && pies(j) === 7 * T) }, vidrioAlFinal, fin],
   '24-rayos': [{ bot: rayos((m, j, i) => (i ? (j.x < 42 * T + i * 13 ? ir(m, j, 1) : 0) : llegar(m, j, 33 * T + 6))),
     hasta: (m) => m.jugadores.slice(1).every((j) => j.x > 42 * T) },
     { bot: rayos((m, j, i) => (i ? (i === 1 ? hacia(j, 42 * T + 6) : 0) : m.jugadores[1].x < 43 * T ? DER : 0)), hasta: (m) => m.jugadores[0].x > 39 * T },
@@ -86,7 +86,7 @@ const planes: Planes = {
       hasta: (m) => ultimo(m).x >= 15 * T && pies(ultimo(m)) === 10 * T },
     { bot: (m, j, i) => (j === ultimo(m) ? frena(m, j) : i === m.jugadores.length - 2 && m.bloques[0].x < 15 * T ? DER : 0), hasta: (m) => pies(m.bloques[0]) === 10 * T },
     { bot: (m, j, i) => (j === ultimo(m) ? frena(m, j) : i === m.jugadores.length - 2 ? porEscalon(m, j) : 0), hasta: (m) => m.puentes[0].firme },
-    { ...fin, bot: porEscalon }],
+    { bot: porEscalon, hasta: (m) => m.farol.de >= 0 || m.jugadores.every((j) => j.piso && j.x > 25 * T) }, bajoVidrio, fin],
   // Mirándolo no sale del túnel: le dan la espalda todos, uno lo frena cuando ya salió y pasan por arriba. A ese lo cuidan desde el otro lado.
   '25-no-le-des-la-espalda': [
     { bot: (_m, j, i) => hacia(j, T + 4 + i * 13) || mira(j, IZQ), hasta: (m) => m.fantasmas[0].x < 12 * T },
@@ -103,8 +103,13 @@ const planes: Planes = {
   // Le dan la espalda al de la lámpara para que salga; mientras uno la busca, los demás miran para ahí y sale el del portal. Pasan por arriba y, del otro lado, uno los frena a los dos.
   '69-uno-para-cada-lado': [
     { bot: (_m, j, i) => hacia(j, enMedio(i)) || mira(j, DER), hasta: (m) => m.fantasmas[0].x > 11 * T + 8 },
-    { bot: (m, j, i) => (i ? cuida(m, j, i) : j.x > 9 * T ? porElPuente(m, j, -1) : IZQ), hasta: (m) => m.farol.de >= 0 && m.fantasmas[1].x <= 25 * T },
-    { bot: (m, j, i) => (!i ? (m.jugadores.length < 3 && j.x > 7 * T && j.x < 9 * T && m.jugadores[1].x < 26 * T ? 0 : porElPuente(m, j, 1)) : m.jugadores.length > 2 ? cuida(m, j, i) : j.x >= 26 * T && m.jugadores[0].x < 24.5 * T ? mira(j, IZQ) : porElPuente(m, j, 1)), hasta: (m) => m.jugadores[0].x >= 35 * T },
+    // Siendo dos, uno pasa por arriba del fantasma de la derecha y desde ahí frena a los dos; vuelve al botón cuando el otro ya está al lado de la lámpara.
+    { bot: (_m, j, i) => (i && hacia(j, 16 * T - 6, 1)) || mira(j, IZQ), hasta: (m) => m.jugadores.length > 2 || m.fantasmas[1].x <= 25 * T },
+    { bot: (m, j, i) => (i ? mira(j, DER) || porElPuente(m, j, 1) | (pies(j) <= 8 * T && Math.abs(j.x - m.fantasmas[1].x + 16) < 8 ? SALTAR : 0) : mira(j, IZQ)), hasta: (m) => m.jugadores.length > 2 || m.jugadores[1].x + 6 > m.fantasmas[1].x + m.fantasmas[1].w / 2 + 2 },
+    { bot: (m, j, i) => (i ? mira(j, IZQ) : j.x > 5 * T ? porElPuente(m, j, -1) : 0), hasta: (m) => m.jugadores.length > 2 || m.jugadores[0].x <= 5 * T },
+    { bot: (m, j, i) => (i ? (j.x > 20 * T ? porElPuente(m, j, -1) : pies(j) < 9 * T ? pulso(m, BAJAR) : 0) : m.botones[0].activo ? IZQ : mira(j, DER)), hasta: (m) => m.jugadores.length > 2 || m.farol.de >= 0 },
+    { bot: (m, j, i) => (i ? cuida(m, j, i) : j.x > 9 * T ? porElPuente(m, j, -1) : IZQ), hasta: (m) => m.farol.de >= 0 && (m.jugadores.length < 3 || m.fantasmas[1].x <= 25 * T) },
+    { bot: (m, j, i) => (!i ? (m.jugadores.length < 3 && j.x > 7 * T && j.x < 9 * T && m.jugadores[1].x < 30 * T ? 0 : porElPuente(m, j, 1)) : m.jugadores.length > 2 ? cuida(m, j, i) : j.x >= 30 * T && m.jugadores[0].x < 28 * T ? mira(j, IZQ) : porElPuente(m, j, 1)), hasta: (m) => m.jugadores[0].x >= 35 * T },
     { bot: (m, j, i) => (!i && m.jugadores.length > 2 ? mira(j, IZQ) : j.x > 35 * T ? hacia(j, 39 * T) : porElPuente(m, j, 1)), hasta: (m) => todos(m, (j) => j.piso && j.x > 28 * T) }, fin],
 };
 export default planes;

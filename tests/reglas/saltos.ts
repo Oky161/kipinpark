@@ -31,12 +31,12 @@ prueba('el portal no abre hasta que cada uno juntó la suya', () => {
   correr(m, 210, (_m, j, i) => (i ? 0 : hacia(j, 11 * T)));
   assert(m.abierto);
 });
-prueba('reloj propio: suma solo a quien lo toca, se frena en el portal y si uno llega a cero pierden todos', () => {
+prueba('reloj propio: suma solo a quien lo toca, sin pasar de lo que se da al empezar, se frena en el portal y si uno llega a cero pierden todos', () => {
   const n = mini(['..........L...G', 'P....@.........', '###############'], {}, { relojes: 5 });
   assert.deepStrictEqual(validar(n), []);
   const m = new Mundo(n, [1, 2]);
   correr(m, 90, (_m, j, i) => (i ? hacia(j, 5 * T) : 0));
-  assert.deepStrictEqual(m.foto().js.map((j) => j.queda), [4, 19]);
+  assert.deepStrictEqual(m.foto().js.map((j) => j.queda), [4, 5]);
   assert.strictEqual(m.relojes.length, 0);
   correr(m, 209, nada);
   assert.strictEqual(m.fase, 'jugando');

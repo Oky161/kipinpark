@@ -169,13 +169,17 @@ export const pase = (desde: number, hasta: number): Tramo => (m, j, e) => {
 };
 
 /** Lo que le quedaba a cada uno, para darse cuenta de que ya agarró su reloj. */
-const agarro = new WeakMap<Jugador, { queda: number; ya: boolean }>();
+const agarro = new WeakMap<Jugador, { queda: number; ya: boolean[] }>();
 /** Un reloj por cabeza: agarra el suyo, de los más lejanos, cuando la persona ya llegó a donde están. */
 export const relojes: Tramo = (m, j, e) => {
-  for (const q of e.suyos(m)) { const v = agarro.get(q) ?? { queda: q.queda, ya: false }; if (q.queda > v.queda) v.ya = true; v.queda = q.queda; agarro.set(q, v); }
-  const sin = e.suyos(m).filter((q) => !agarro.get(q)!.ya).sort((p, q) => p.id - q.id), k = sin.indexOf(j);
-  if (k < 0 || !m.relojes.length) return null;
-  const orden = [...m.relojes].sort((p, q) => q.x - p.x), mio = orden[k], primeroX = orden[orden.length - 1].x;
+  // Uno de cada lado de la pared; los de más allá de la lámpara, solo si ya está ahí.
+  const luz = Math.max(...m.nivel.mapa.map((f) => f.indexOf('L'))) * T, alla = (q: { x: number }) => q.x > luz - 3 * T;
+  const pared = m.compuertas[0]?.x ?? Infinity, lado = (q: { x: number }) => +(q.x > pared), mios = m.relojes.filter((q) => lado(q) === lado(j) && alla(q) === alla(j));
+  for (const q of e.suyos(m)) { const v = agarro.get(q) ?? { queda: q.queda, ya: [false, false] }; if (q.queda > v.queda) v.ya[lado(q)] = true; v.queda = q.queda; agarro.set(q, v); }
+  const sin = e.suyos(m).filter((q) => lado(q) === lado(j) && !agarro.get(q)!.ya[lado(j)] || (lado(q) && q.queda < 13 * 60)).sort((p, q) => p.id - q.id), k = sin.indexOf(j);
+  // Del otro lado, primero pasan todos: alguien tiene que sostener la pared.
+  if (k < 0 || !mios.length || (lado(j) && m.jugadores.some((q) => vivo(q) && !lado(q)))) return null;
+  const orden = [...mios].sort((p, q) => q.x - p.x), mio = orden[k], primeroX = orden[orden.length - 1].x;
   if (!mio || j.x < primeroX - 5 * T || (!e.gente(m).some((q) => q.x > primeroX - 5 * T) && j.queda > 22 * 60)) return null;
   return Math.abs(j.x - mio.x) < 20 && pies(j) > mio.y + 20 ? hacia(j, mio.x) | pulso(m, SALTAR) : e.pasar(m, j, mio.x);
 };

@@ -1,7 +1,7 @@
 // Lo que deja cada nivel: el reloj del intento, la medalla al ganar y el aviso de los logros.
 import type { Foto, Nivel } from '../../sim/mundo';
 import { Cuenta, Suceso } from '../logros/cuenta';
-import { anotar } from '../logros/guardado';
+import { anotar, guardado } from '../logros/guardado';
 import { conReloj, falto, justo, medallaDe, NOMBRES, reloj } from '../logros/medallas';
 import { losNiveles } from '../partida';
 import { $ } from './comun';
@@ -15,6 +15,8 @@ const cuenta = new Cuenta();
 let espera = 0;
 /** Con bots no se cuentan logros ni se guardan tiempos. */
 let practica = false;
+/** Entró con la partida empezada: no cuenta nada de este nivel. */
+let mira = false;
 
 function anunciar(s: Suceso | null): void {
   const van = s ? anotar(losNiveles(), s).map((a) => a.titulo) : [];
@@ -35,29 +37,34 @@ function premiar(n: Nivel, cuantos: number, pasos: number): void {
   $('premio').hidden = false;
 }
 
-function premiarPractica(pasos: number): void {
+function premiarPractica(n: Nivel, pasos: number): void {
+  const mia = guardado().marcas[n.id];
   const textos = document.createElement('div');
-  for (const t of [`Práctica ${justo(pasos)}`, 'Con bots no hay logros ni récords']) { const p = document.createElement('p'); p.textContent = t; textos.append(p); }
-  $('premio').replaceChildren(lienzoPractica(6), textos);
+  // La ganada sin bots no se pierde: se muestra, para que no parezca que la práctica la pisó.
+  for (const t of [`Práctica ${justo(pasos)}`, mia?.m ? `Tu medalla sigue: ${NOMBRES[mia.m]}, ${justo(mia.t)}` : 'Con bots no hay logros ni récords']) { const p = document.createElement('p'); p.textContent = t; textos.append(p); }
+  $('premio').replaceChildren(mia?.m ? lienzoMedalla(mia.m, 6) : lienzoPractica(6), textos);
   $('premio').hidden = false;
 }
 
 export function empezarCuenta(n: Nivel, yo: number, gente: number[], bots: boolean): void {
   // Lo que quedaba de una partida sin bots se anota antes de dejar de contar.
   if (bots && !practica) dejarCuenta();
-  practica = bots;
+  practica = bots; mira = false;
   if (!bots) cuenta.empezar(n, yo, gente);
   $('premio').hidden = $('conseguido').hidden = true;
   $('tiempo').hidden = !conReloj(n);
   $('tiempo').textContent = reloj(0);
 }
-export function contarFoto(f: Foto, n: Nivel): void {
+/** `juega`: falso para quien solo mira hasta el próximo nivel. */
+export function contarFoto(f: Foto, n: Nivel, juega: boolean): void {
   const t = reloj(f.tick);
   if ($('tiempo').textContent !== t) $('tiempo').textContent = t;
-  if (practica) { if (f.fase === 'victoria' && $('premio').hidden) premiarPractica(f.tick); return; }
+  if (!juega) mira = true;
+  if (mira) return;
+  if (practica) { if (f.fase === 'victoria' && $('premio').hidden) premiarPractica(n, f.tick); return; }
   const s = cuenta.foto(f);
   if (s?.victoria) premiar(n, s.victoria.cuantos, s.victoria.pasos);
   anunciar(s);
 }
 /** De vuelta en la sala, o afuera. */
-export function dejarCuenta(): void { if (!practica) anunciar(cuenta.salir()); }
+export function dejarCuenta(): void { if (!practica && !mira) anunciar(cuenta.salir()); }

@@ -7,13 +7,14 @@ import { adentro, barra, flotando, parados, Suaves } from './marcas';
 import { altoDeTapa, pintarAscensor, pintarBase, pintarCajon, pintarCinta, pintarCompuerta, pintarMarco, pintarPiso,
   pintarPlataforma, pintarPuente, pintarTapa, pintarTrozo, PUNTO, TAPA, trozo } from './piezas/mecanismos';
 
-/** Cada tramo seguido de casillas iguales es una sola cinta. `vel`: píxeles por paso, con signo. */
-export const cintasDe = (mapa: string[]) => mapa.flatMap((fila, f) => {
-  const tramos: { x: number; y: number; w: number; vel: number }[] = [];
+/** Cada tramo seguido de casillas iguales es una sola cinta. `vel`: píxeles por paso, con signo. `techo`: se la pisa desde abajo, y va en el otro borde de la casilla. */
+export const cintasDe = (nivel: Nivel) => nivel.mapa.flatMap((fila, f) => {
+  const tramos: { x: number; y: number; w: number; vel: number; techo: boolean }[] = [];
   [...fila].forEach((c, k) => {
     const u = tramos[tramos.length - 1], x = k * T;
     if (!(c in CINTAS)) return;
-    if (u && u.x + u.w === x && u.vel === CINTAS[c]) u.w += T; else tramos.push({ x, y: f * T, w: T, vel: CINTAS[c] });
+    const techo = cuelga(nivel, f, k);
+    if (u && u.x + u.w === x && u.vel === CINTAS[c] && u.techo === techo) u.w += T; else tramos.push({ x, y: f * T, w: T, vel: CINTAS[c], techo });
   });
   return tramos;
 });
@@ -25,13 +26,14 @@ export function cintas({ im, g, ahora, camara }: Cuadro, cuales: ReturnType<type
   const z = camara.zoom, lado = Math.max(1, Math.round(PUNTO.lado * z)) / z;
   for (const c of cuales) {
     const fin = c.x + c.w;
-    im.pieza('cinta', c.w, 7, () => pintarCinta, c.x, c.y).setDepth(-0.4);
+    im.pieza('cinta', c.w, 7, () => pintarCinta, c.x, c.techo ? c.y + T - 7 : c.y).setFlipY(c.techo).setDepth(-0.4);
+    const y = c.techo ? c.y + T - 2 - lado : c.y + 2;
     g.fillStyle(PUNTO.color);
     const fase = ((ahora * 60 / 1000 * c.vel) % PUNTO.cada + PUNTO.cada) % PUNTO.cada;
     // Todos, aunque no se vean: la cámara de este cuadro todavía no se movió y al saltar faltarían.
     for (let x = c.x - PUNTO.cada + fase; x < fin; x += PUNTO.cada) {
       const a = Math.max(c.x, x), b = Math.min(fin, x + lado);
-      if (b > a) g.fillRect(a, c.y + 2, b - a, lado);
+      if (b > a) g.fillRect(a, y, b - a, lado);
     }
   }
 }

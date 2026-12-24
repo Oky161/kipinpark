@@ -32,6 +32,8 @@ export const enCuadro: Hace = (m) => {
   // Con saltar siempre a la vista: apretarlo de a pulsos es cosa de cada uno.
   const j = m.jugadores[0], vista = Object.create(m, { tick: { value: m.tick | 1 } }) as Mundo, borde = m.camara() + CUADRO;
   if (j.dentro) return 0;
+  // Primero la semilla que quedó atrás, en el arranque.
+  if (m.semillas.some((s) => s.x < j.x) && j.piso) return IZQ;
   if (m.abierto && Math.abs(j.x - m.portal.x - 2) < 8) return alPortal(vista, j);
   if (m.abierto && j.x > m.portal.x) return ir(vista, j, -1);
   // En el aire sigue, salvo que así caiga mal y soltando no.

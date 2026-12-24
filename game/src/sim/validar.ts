@@ -10,11 +10,11 @@ import type { Caja, Nivel, Objeto } from './tipos';
 /** Símbolos con significado propio: no se pueden usar como letra de un objeto. */
 const FIJOS = `${SOLIDOS}.PLG^S~*%!$&?)(@_=-`;
 const REGLAS = ['cuerda', 'tiempo', 'relojes', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia',
-  'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar'];
+  'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar', 'campana'];
 const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar'];
-const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto', 'otros', 'todos+1'];
+const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto', 'otros', 'sobran', 'todos-2', 'todos+1'];
 /** Lo más ancho que se ve bien entero, en casillas. */
-const SALA = 40;
+const SALA = 50;
 const esCantidad = (c: unknown) => CANTIDADES.includes(c as string) || (c as number) > 0;
 
 /** Lo que activa un canal. */
@@ -166,6 +166,7 @@ function numerosDe(regla: string, v: any): unknown[] {
     case 'turnos': return [v.segundos];
     case 'oleada': return [v.cada, v.vel, v.hueco ?? 1];
     case 'encastre': return [v?.cada, v?.meta ?? 1];
+    case 'campana': return [];
     case 'niebla': return [v === 'persigue' ? 1 : v];
     default: return SI_O_NO.includes(regla) ? [] : [v];
   }
@@ -174,6 +175,7 @@ function numerosDe(regla: string, v: any): unknown[] {
 function revisarReglas({ n, e }: Revision): void {
   for (const [r, v] of Object.entries(n.reglas ?? {})) {
     if (r === 'camara' && typeof v === 'string') { if (!['grupo', 'propia', 'sala'].includes(v)) e.push('cámara desconocida'); continue; }
+    if (r === 'campana' && !Object.values(n.objetos).some((o) => activa(o) && 'canal' in o && o.canal === v)) e.push('nada levanta la campana');
     const numeros = numerosDe(r, v);
     if (!REGLAS.includes(r) || numeros.some((x) => !((x as number) > 0))) e.push(`regla inválida: ${r}`);
   }

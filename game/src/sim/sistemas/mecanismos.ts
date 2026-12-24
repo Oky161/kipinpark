@@ -49,10 +49,11 @@ function apretar(w: Mundo, b: Boton): void {
     && (b.techo ? m.y === b.y : m.y + m.h === b.y + b.h) && solapeX(m, b) > 0);
   const pesan = new Set<Movil>();
   for (const m of pisan) pila(w, m).forEach((q) => pesan.add(q));
-  b.hay = [...pesan].reduce((t, m) => t + peso(m), 0);
+  // El del vidrio cuenta personas: ni las cajas ni ser grande reemplazan a nadie.
+  b.hay = b.canal === w.reglas.campana ? [...pesan].filter((m) => m.tipo === 'jugador').length : [...pesan].reduce((t, m) => t + peso(m), 0);
   const lleno = b.hay >= b.pide;
-  // El tiempo corre desde que se aprieta: quedarse encima no lo estira, hay que soltar y volver a pisar.
-  b.queda = lleno && !b.lleno ? b.dura : Math.max(0, b.queda - 1);
+  // El tiempo corre desde que se aprieta. Mientras corre no se estira, ni quedándose encima ni volviendo a pisar: hay que esperar a que termine.
+  b.queda = lleno && !b.lleno && !b.queda ? b.dura : Math.max(0, b.queda - 1);
   b.lleno = lleno;
   b.activo = b.dura ? b.queda > 0 : lleno || (b.fijo && b.activo);
 }

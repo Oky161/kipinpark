@@ -5,7 +5,7 @@ import { escalar } from '../nivel';
 import { atacar, dura, lanzarCaja, pasos, punta } from './ataques';
 import { emboca, mordida, perdioDiente, traga } from './boca';
 import { carasJuntas, carasPisadas, faltanCaras, pisarCara } from './caras';
-import { abierta, ataqueDe, bocaDe, cuerpo, faseDe, tirado } from './cuerpo';
+import { abierta, ataqueDe, bocaDe, cuerpo, enPuas, faseDe, tirado } from './cuerpo';
 import { devolver } from './pelotas';
 import type { Mundo } from '../mundo';
 import type { Caja, Foto, Jefe, Jugador, ObjetoJefe, Pelota, Viaje } from '../tipos';
@@ -141,7 +141,7 @@ export function pelotazo(w: Mundo, j: Jefe, p: Pelota, c: Caja): void {
   if (faseDe(j).debil !== 'pelota' || j.pausa || j.vencido || j.estado === 'mareado' || !toca(c, j) || pases(j, p)) return;
   if (faseDe(j).boca) {
     if (!emboca(j, c)) return;
-    devolver(p);
+    devolver(w, p);
     for (const q of j.pelotas.values()) q.de.clear();
     golpear(w, j);
     return;
@@ -191,13 +191,13 @@ function destrabar(w: Mundo, j: Jefe): void {
     if (!j.pelotas.has(p)) j.pelotas.set(p, { de: new Set(), quieta: 0 });
     const q = j.pelotas.get(p)!, sobreLadrillo = Math.abs(p.vy) < 1 && w.ladrillos.some((l) => toca({ ...p, y: p.y + 1 }, l));
     q.quieta = sobreLadrillo ? q.quieta + 1 : 0;
-    if (q.quieta > JEFE.trabada) { devolver(p); q.quieta = 0; }
+    if (q.quieta > JEFE.trabada) { devolver(w, p); q.quieta = 0; }
   }
 }
 
-/** ¿Alcanza a `p` con la boca, los costados o las púas? Con púas es redondo: las esquinas no lastiman. */
+/** ¿Alcanza a `p` con la boca, los costados o las púas? El de púas alrededor es redondo: las esquinas no lastiman. */
 export function hiere(j: Jefe, p: Caja): boolean {
-  if (traga(j, p) || (j.datos.filos && j.estado !== 'mareado' && !j.pausa && !j.vencido && toca(p, { x: j.x - 1, y: j.y, w: j.w + 2, h: j.h }))) return true;
+  if (traga(j, p) || enPuas(j, p)) return true;
   if (!j.datos.puas || j.estado === 'mareado' || j.pausa || j.vencido) return false;
   const r = j.w / 2 - 3, x = cx(j), y = j.y + j.h / 2;
   return Math.hypot(Math.max(p.x - x, 0, x - p.x - p.w), Math.max(p.y - y, 0, y - p.y - p.h)) < r;

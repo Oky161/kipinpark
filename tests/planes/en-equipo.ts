@@ -1,6 +1,6 @@
 // Planes de bots del mundo "En equipo".
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
-import { acompanan, avanzar, Bot, empujaSolo, Etapa, fin, hacia, ir, lugar, pasar, Planes, pulso, escalar } from '../bots';
+import { acompanan, avanzar, Bot, empujaSolo, Etapa, fin, hacia, ir, lugar, pasar, Planes, pulso, escalar, vidrioAlFinal } from '../bots';
 import { Hace, porElTecho, unSoloTuki } from '../../game/src/bots/compartido';
 
 /** Regla `mano`: el de más a la derecha de este lado lanza a los demás; uno del otro lado lo trae. */
@@ -48,14 +48,14 @@ const dormidos: Bot = (m, j, i) => {
   return j.x > 9 * T ? DER | pulso(m, SALTAR) : pasar(m, j, 9 * T + 4);
 };
 
-/** Nivel 29: los dos primeros van a la lámpara, uno guardado; los demás, quietos hasta que vuelven. */
-const lleva = (m: Mundo, j: Jugador) => m.jugadores.some((q) => q.en === j.id);
-const buscan: Etapa[] = [
-  { bot: (m, j, i) => (i || lleva(m, j) ? 0 : pulso(m, ACCION)), hasta: (m) => m.jugadores[1].en === 1 },
-  { bot: (m, j, i) => (i ? 0 : j.x > 12 * T + 6 ? IZQ : pulso(m, ACCION)), hasta: (m) => !m.jugadores[1].en && m.jugadores[1].piso },
-  { bot: (m, j, i) => (i === 1 ? ir(m, j, -1) : 0), hasta: (m) => m.farol.de === 2 },
-  { bot: (_m, j, i) => (i === 1 && j.x < 5 * T - 4 ? DER : 0), hasta: (m) => m.jugadores[1].x >= 5 * T - 4 && m.jugadores[1].piso },
-  { bot: (m, _j, i) => (i ? 0 : pulso(m, ACCION)), hasta: (m) => m.jugadores[1].en === 1 && !m.brotes.length }];
+/** Nivel 29: de a pares, el de adelante guarda al de atrás y lo suelta en el botón. Si sobra uno, va caminando. */
+const suelta = (m: Mundo, i: number) => m.jugadores.length - 1 - i;
+const deAPares: Etapa[] = [
+  { bot: (m, j, i) => { const k = suelta(m, i); return k % 2 || !i ? 0 : m.jugadores[i - 1].en ? 0 : j.dir > 0 ? IZQ : m.brotes.some((b) => b.de === j.id) ? 0 : pulso(m, ACCION); },
+    hasta: (m) => m.jugadores.every((j, i) => !!j.en || suelta(m, i) % 2 === 0) && !m.brotes.length },
+  { bot: (m, j, i) => (j.en ? 0 : ir(m, j, 1) && j.x >= m.botones[0].x + m.botones[0].w - 14 - Math.floor(suelta(m, i) / 2) * 27 ? 0 : ir(m, j, 1)),
+    hasta: (m) => m.jugadores.every((j, i) => !!j.en || j.piso && j.x >= m.botones[0].x + m.botones[0].w - 14 - Math.floor(suelta(m, i) / 2) * 27) },
+  { bot: (m, j) => (j.en ? pulso(m, BAJAR) : 0), hasta: (m) => m.compuertas[0].abierta }, fin];
 
 const planes: Planes = {
   '21-cajas-de-colores': acompanan([{ bot: (m, j) => empujaSolo(m, j, 1, 10), hasta: (m) => m.bloques[0].x + m.bloques[0].w === 20 * T },
@@ -76,9 +76,8 @@ const planes: Planes = {
       { bot: atado, hasta: fin.hasta }];
   })(),
   '28-mano-larga': [lanzar(18, 24), fin],
-  '155-uno-despierto-por-vez': [{ bot: dormidos, hasta: fin.hasta }],
-  '29-poca-energia': [...buscan, { bot: (m, j, i) => (i ? 0 : pasar(m, j, m.portal.x + 2)), hasta: (m) => Math.abs(m.jugadores[0].x - m.portal.x - 2) < 2 && m.jugadores[0].piso },
-    { bot: (m, _j, i) => (i === 1 ? pulso(m, BAJAR) : 0), hasta: (m) => m.abierto }, fin],
+  '155-uno-despierto-por-vez': [{ bot: dormidos, hasta: (m) => m.jugadores.every((q) => q.x > 23 * T && q.piso) && m.botones.some((b) => b.fijo && b.activo) }, vidrioAlFinal, fin],
+  '29-poca-energia': deAPares,
   // Todos piden lo mismo; cada uno solo mueve sus teclas.
   '15-un-solo-tuki': [{ bot: solo(unSoloTuki), hasta: fin.hasta }],
   '123-al-mismo-paso': [{ bot: alPaso, hasta: (m) => m.jugadores.every((j) => j.x > 57 * T && j.piso) }, fin],

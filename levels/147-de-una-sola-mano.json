@@ -1,6 +1,6 @@
 {
   "nombre": "De una sola mano",
-  "pista": "En estas cintas no se puede caminar en contra. La puerta de abajo la abre la mitad del equipo.",
+  "pista": "En estas cintas no se puede caminar en contra. La puerta de abajo la abren todos menos uno.",
   "reglas": {"camara": "sala"},
   "mapa": [
     ".....................................#",
@@ -12,13 +12,13 @@
     "...............»»»»»»»»»»»»»»##......#",
     "............---################......#",
     "............---D.....................#",
-    "..bbbb......---D..........L..........#",
-    ".G----P.....---D.....................#",
+    ".....bbbbbbb---D..........L..........#",
+    "...GP----------D.....................#",
     "###############««««««««««««««««#######",
     "######################################"
   ],
   "objetos": {
-    "b": {"tipo": "boton", "canal": "d", "requiere": "mitad", "modo": "mantener"},
+    "b": {"tipo": "boton", "canal": "d", "requiere": "otros", "modo": "mantener"},
     "D": {"tipo": "compuerta", "canal": "d"}
   }
 }

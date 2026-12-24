@@ -36,7 +36,7 @@ const hacePie = (m: Mundo, j: Jugador, e: Equipo, x: number): number =>
 /** El de arriba prende lo liviano para los demás. Sube quien se para en la cabeza de otro, en `x`. En casillas: dónde se arma, la fila de arriba y dónde empieza ese piso. */
 export const livianoArriba = (x: number, fila: number, borde: number): Tramo => (m, j, e) => {
   const b = m.botones[0], arriba = (q: Jugador) => arribaDe(q, fila), vivos = m.jugadores.filter(vivo);
-  if (vivos.every((q) => arriba(q) && q.piso)) return null;
+  if (vivos.every((q) => arriba(q) && (q.piso || q.x > borde * T + 4 * T))) return null;
   if (arriba(j)) {
     if (!j.piso) return DER;
     // Aprieta uno solo, si no hay una persona; los demás hacen lugar.
@@ -132,36 +132,49 @@ export const relojesParaOtro = (borde: number, orilla: number, punta: number, fi
   return j.piso && e.sobre(m, j) ? e.despejar(m, j) : idaYVuelta(m, j, punta, fila, b.activo ? b.x / T - 4 + turno(j, suyos, 0) * 0.9 : b.x / T, !ultimo);
 };
 
-/** Medidas de una sala de semillas propias con dos impulsores, en casillas: dónde se hace pie, la fila del de arriba, el muro y desde dónde se salta a la semilla alta. */
-interface EnElAire { x: number; fila: number; muro: number; alta: number }
-/** Cada semilla tiene dueño, así que el lugar de cada uno está dado: el segundo hace pie para el primero y el tercero, los demás van por abajo, y del otro lado el primero le pone la cabeza al segundo. */
-export const porSuSemilla = (m: Mundo, j: Jugador, { x, fila, muro, alta }: EnElAire, sigue: boolean): number | null => {
-  const [uno, dos, tres] = m.jugadores, sube = (q?: Jugador) => !!q && !q.muerto && (q === uno || q === tres) && q.x < (muro - 5) * T, lejos = alta * T + 2;
+/** Medidas de una sala de semillas propias con dos impulsores, en casillas: dónde se hace pie, la fila del de arriba, el muro y dónde esperan los que terminaron. */
+interface EnElAire { x: number; fila: number; muro: number; espera: number }
+/** Los impares cruzan por el impulsor de arriba, y para subir les hace pie el segundo; los pares, por el de abajo. Del otro lado se da vuelta: cada impar le pone la cabeza a su par debajo de las semillas altas. */
+export const porSuSemilla = (m: Mundo, j: Jugador, { x, fila, muro, espera }: EnElAire, sigue: boolean): number | null => {
+  const k = m.jugadores.indexOf(j), dos = m.jugadores[1], borde = (muro - 5) * T;
+  const sube = (q: Jugador) => !q.muerto && !(m.jugadores.indexOf(q) % 2) && q.x < borde, suben = m.jugadores.filter(sube);
+  const suyas = (q: Jugador) => m.semillas.filter((s) => s.de === q.id && s.x > (muro + 1) * T);
   if (j.envion) return 0;
+  // De a uno: chocarse en vuelo deja una semilla atrás.
+  const vuela = m.jugadores.some((q) => q !== j && !!q.envion), sale = (q: Jugador) => q !== j && !sube(q) && q.x > (x + 3.6) * T && q.x < muro * T;
   if (j.x < muro * T) {
-    if (sube(j)) return arribaDe(j, fila) ? DER | (j.piso && m.jugadores.some((q) => q.x > j.x && q.x < j.x + 14 && pies(q) === pies(j)) ? pulso(m, SALTAR) : 0) : Math.abs(dos.x - x * T) < 3 && dos.piso && j === (sube(tres) ? tres : uno) ? porCabeza(m, j, dos, fila) : hacia(j, j === uno ? (x - 2) * T : (x - 3) * T);
+    const abajo = suben.filter((q) => !arribaDe(q, fila));
+    if (sube(j)) {
+      if (arribaDe(j, fila)) return j.piso && (vuela || m.jugadores.some(sale)) ? 0 : DER | (j.piso && m.jugadores.some((q) => q.x > j.x && q.x < j.x + 14 && pies(q) === pies(j)) ? pulso(m, SALTAR) : 0);
+      // De a uno; los que siguen esperan atrás.
+      const turnoDe = abajo.reduce((p, q) => (pies(q) < pies(p) - 2 || (Math.abs(pies(q) - pies(p)) <= 2 && q.x > p.x) ? q : p));
+      return j === turnoDe && Math.abs(dos.x - x * T) < 3 && dos.piso ? porCabeza(m, j, dos, fila) : hacia(j, (x - 2) * T - 2 - abajo.filter((q) => q.x > j.x || (q.x === j.x && q.id < j.id)).length * 13);
+    }
     // Quedó arriba sin que le toque: baja por la punta.
-    if (arribaDe(j, fila) && j.x < (muro - 5) * T) return IZQ;
-    if (j === dos && (sube(uno) || sube(tres))) return lleva(m, j) && Math.abs(j.x - x * T) < 8 ? 0 : pasar(m, j, x * T);
-    // De a uno: chocarse en vuelo deja una semilla atrás.
-    const libre = m.jugadores.every((q) => q === j || (q.x > muro * T && !q.envion) || q.x < j.x || (q.x === j.x && q.id < j.id));
-    return j.piso ? (sigue && libre ? pasar(m, j, muro * T) : hacia(j, (x - 1) * T - turno(j, m.jugadores, 0) * 13)) : 0;
+    if (arribaDe(j, fila) && j.x < borde) return IZQ;
+    if (j === dos && suben.length) return lleva(m, j) && Math.abs(j.x - x * T) < 8 ? 0 : pasar(m, j, x * T);
+    const libre = !vuela && !suben.some((q) => arribaDe(q, fila)) && m.jugadores.every((q) => q === j || (q.x > muro * T && !q.envion) || sube(q) || q.x < j.x || (q.x === j.x && q.id < j.id));
+    return !j.piso ? 0 : sigue && libre ? pasar(m, j, muro * T) : hacia(j, (x + 3.4) * T - turno(j, m.jugadores.filter((q) => q !== dos && !sube(q) && q.x < muro * T), 1e6) * 13);
   }
-  if (m.semillas.some((s) => s.de === dos.id && s.y < (fila - 1) * T)) {
-    if (j === uno) return lleva(m, j) && Math.abs(j.x - lejos) < 5 ? 0 : pasar(m, j, lejos);
-    if (j === dos) return Math.abs(uno.x - lejos) > 3 || !uno.piso ? 0 : Math.abs(j.x - uno.x) < 14 ? hacia(j, uno.x) | pulso(m, SALTAR) : pasar(m, j, uno.x);
+  const par = m.jugadores[k % 2 ? k - 1 : k + 1], [mia] = suyas(j);
+  if (k % 2 && mia) {
+    const pie = mia.x - 2;
+    return Math.abs(par.x - pie) > 3 || !par.piso ? (Math.abs(j.x - pie) < 20 && j.piso && !lleva(m, j) ? hacia(j, pie - 22) : 0) : Math.abs(j.x - par.x) < 14 ? hacia(j, par.x) | pulso(m, SALTAR) : pasar(m, j, par.x);
   }
-  const suya = m.semillas.find((s) => s.de === j.id && s.x > muro * T);
-  if (suya) return Math.abs(suya.x - 2 - j.x) < 14 ? hacia(j, suya.x - 2) | pulso(m, SALTAR) : pasar(m, j, suya.x - 2);
-  return m.semillas.length ? (lleva(m, j) ? DER : j.x < (alta + 1 + m.jugadores.indexOf(j) * 0.8) * T ? pasar(m, j, (alta + 1.2 + m.jugadores.indexOf(j) * 0.8) * T) : 0) : null;
+  if (mia) return Math.abs(mia.x - 2 - j.x) < 14 ? hacia(j, mia.x - 2) | pulso(m, SALTAR) : pasar(m, j, mia.x - 2);
+  const alta = par && !(k % 2) ? suyas(par)[0] : undefined;
+  if (alta) return Math.abs(j.x - alta.x + 2) < 2 ? 0 : lleva(m, j) ? hacia(j, alta.x - 2) : pasar(m, j, alta.x - 2);
+  return m.semillas.length ? (j.x < (espera + k * 0.8) * T - 3 ? (lleva(m, j) ? DER : pasar(m, j, (espera + k * 0.8) * T)) : 0) : null;
 };
 /** Los bots con su semilla, sin cruzar el muro antes que una persona, salvo el que tiene que subir primero. */
 export const semillasEnElAire = (sala: EnElAire): Tramo => (m, j, e) => {
   if (!m.semillas.length) return null;
   if (m.jugadores.some((q) => !e.esBot(q) && (q.dentro || q.x > sala.muro * T || !!q.envion))) e.tareas.set('paso', 0);
-  if (e.gente(m).some((q) => q.x > 3 * T)) e.tareas.set('cerca', 0);
+  if (e.gente(m).some((q) => q.x > 2 * T)) e.tareas.set('cerca', 0);
   const paso = e.tareas.has('paso');
-  const dos = m.jugadores[1], enLugar = j.x > sala.muro * T ? j === dos : Math.abs(dos.x - sala.x * T) < 3 && encima(j, dos);
+  // A otro solo se le sube encima cuando le hace pie.
+  const k = m.jugadores.indexOf(j), dos = m.jugadores[1], par = m.jugadores[k - 1];
+  const enLugar = j.x > sala.muro * T ? k % 2 === 1 && encima(j, par) : Math.abs(dos.x - sala.x * T) < 3 && encima(j, dos);
   if (j.piso && e.sobre(m, j) && !enLugar) return e.despejar(m, j);
   // Nadie arranca hasta que una persona se acerca.
   if (!paso && j.x < sala.muro * T && !e.tareas.has('cerca')) return e.seguir(m, j, 0, (sala.x - 1) * T, (sala.x - 1) * T);

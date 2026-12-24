@@ -2,6 +2,7 @@
 import type Phaser from 'phaser';
 import { ANCHO } from '../../sim/mundo';
 import type { Cuadro } from './cuadro';
+import { pintarCampana } from './piezas/campana';
 import { TONOS } from './sprites';
 
 /** Cuánto tarda en llegar a otras manos y en pasar de un lado al otro cuando quien la lleva se da vuelta, en ms. */
@@ -19,13 +20,26 @@ export class Farol {
   /** Cuánto la levanta para no taparle la cara a quien tiene pegado adelante: de 0 a 1. */
   private alza = 0;
   private antes = { x: 0, t: 0 };
+  /** Cuánto está levantado el vidrio, de 0 a 1; se borra de a poco cuando ya la agarraron. */
+  private vidrio = { alza: 0, se: 0, x: 0, y: 0, t: 0 };
 
   constructor(escena: Phaser.Scene) { this.imagen = escena.add.image(0, 0, 'farol').setDepth(3).setVisible(false); }
 
-  limpiar(): void { this.de = -2; this.viene.t = -9999; }
+  limpiar(): void { this.de = -2; this.viene.t = -9999; this.vidrio.se = 0; }
+
+  /** La campana de vidrio: tapa la lámpara y sube cuando la sostienen. */
+  private campana({ f, ahora, frente: g }: Cuadro): void {
+    const v = this.vidrio, hay = f.farol.campana, dt = Math.min(100, Math.max(0, ahora - v.t)) / 220;
+    v.t = ahora;
+    if (hay && !f.farol.oculto) { if (!v.se) v.alza = hay === 2 ? 1 : 0; Object.assign(v, { se: 1, x: f.farol.x + 5, y: f.farol.y + 13 }); v.alza = Math.max(0, Math.min(1, v.alza + (hay === 2 ? dt : -dt * 2))); }
+    else v.se = Math.max(0, v.se - dt);
+    if (v.se) pintarCampana((x, y, w, h, color, alfa) => g.fillStyle(color, alfa * v.se).fillRect(v.x + x, v.y + y - 17 * (1 - (1 - v.alza) ** 2), w, h));
+  }
 
   /** Desaparece al abrir el portal y mientras quien la lleva espera reaparecer. `tukis`: dónde quedó dibujado cada uno. */
-  dibujar({ a, f, mezcla, ahora, frente: g, cuerpo, color }: Cuadro, tukis: ReadonlyMap<number, Phaser.GameObjects.Image>): void {
+  dibujar(c: Cuadro, tukis: ReadonlyMap<number, Phaser.GameObjects.Image>): void {
+    const { a, f, mezcla, ahora, frente: g, cuerpo, color } = c;
+    this.campana(c);
     const { imagen } = this, j = f.js.find((q) => q.id === f.farol.de), s = j && tukis.get(j.id);
     const oculta = f.abierto || f.farol.oculto || !!j?.muerto;
     imagen.setVisible(!oculta);

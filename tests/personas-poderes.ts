@@ -1,4 +1,5 @@
 // Personas simuladas de "En equipo", "Poderes" y "Cada uno lo suyo". Mismo trato que en `personas.ts`: cada nivel, con las formas en que lo encararía alguien que ya sabe.
+import { trepa } from '../game/src/bots/campana';
 import { ACCION, BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../game/src/sim/mundo';
 import { hacia, montar, pasar, pulso } from '../game/src/bots/andar';
 import { alMedio, cajaPuesta, enElPortal, enElPozo, enEscalon, ESCALON, porElEscalon, porLaCajaAlta } from '../game/src/bots/altas';
@@ -7,12 +8,12 @@ import { botonera, enTecho } from '../game/src/bots/cabina';
 import { cajaEn, enBase, esChico, esGrande, HUECO, porElGrande, porElHueco, porElPozo, porLaCaja, tocar } from '../game/src/bots/chicos';
 import { alas, aLaRepisa, cajaLista, CARGA, cascoArriba, conBotas, conEscalon, elCasco, enPie, enPiso, PIE, porArriba as porArribaConCasco, empujarla, llevarCruzando, planear, regresar, romperPiso, subio, vuelveArriba } from '../game/src/bots/cosas';
 import { porArriba, sostener } from '../game/src/bots/despierto';
-import { encargado, LEJOS, VUELVE } from '../game/src/bots/guardar';
+import { agarra, alLado, enElBoton, llevado } from '../game/src/bots/guardar';
 import { trepar } from '../game/src/bots/torre';
 import { conCasco, conEscudo, cruzaron, porElPuente } from '../game/src/bots/puente';
 import { alBoton, alCuarto, alFinal, aLaLampara, alPortalBajo, cajaArriba, cajaTapa, cuartos, juntar, llevarCaja, porAbajo, PUAS, queda, sueltas, volar } from '../game/src/bots/vuelo';
 import { conLasAlas, cruzarDeAUno, cruzoElPozo, planeando, prender } from '../game/src/bots/viento';
-import { camino, encima, enObra, obra, para, Persona, porLampara, Tramo, vivos } from './personas';
+import { camino, conCampana, sostienen, encima, enObra, obra, para, Persona, porLampara, Tramo, vivos } from './personas';
 
 const abre = (m: Mundo) => m.compuertas[0].abierta;
 /** Con una cuerda: si alguien atado a ella cuelga, camina para el otro lado; y no salta un pozo hasta que el de atrás está cerca. */
@@ -65,15 +66,16 @@ const enCabina = (maneja: boolean): Tramo => (m, j, yo, bots) => {
 };
 /** Una acción cada tanto: apretarla seguido corta la anterior. */
 const accion = (m: Mundo) => (m.tick % 40 ? 0 : ACCION);
-/** Guarda a uno, lo lanza hacia la lámpara, lo trae y lo lleva hasta el portal. Las demás se dejan llevar o se quedan quietas. */
-const reparte: Tramo = (m, j, yo) => {
-  if (m.abierto && !j.en) return null;
-  const va = encargado(m, j, (x) => pasar(m, j, x));
-  if (va !== null || yo) return va ?? 0;
-  const llevo = m.jugadores.find((q) => q.en === j.id), q = m.jugadores.find((p) => p.id === m.farol.de);
-  if (q) return llevo ? pasar(m, j, m.portal.x + 2) : q.x < VUELVE - 2 || !q.piso ? 0 : j.dir > 0 ? IZQ : accion(m);
-  if (llevo) return j.x > 12 * T + 6 ? pasar(m, j, 12 * T + 6) : j.dir > 0 ? IZQ : accion(m);
-  return vivos(m).some((p) => p.x < LEJOS) ? 0 : accion(m);
+/** "Poca energía": guarda a quien tiene al lado y lo lleva al botón, o espera que la lleven. */
+const dePares = (lleva: boolean): Tramo => (m, j, yo) => {
+  const b = m.botones[0], carga = llevado(m, j), x = b.x + 6 + yo * 20;
+  if (b.activo && !j.en) return null;
+  if (j.en) { const q = m.jugadores.find((p) => p.id === j.en)!; return enElBoton(m, q) && q.piso ? pulso(m, BAJAR) : 0; }
+  if (enElBoton(m, j)) return pasar(m, j, x);
+  if (carga) return pasar(m, j, x);
+  // Una de por medio guarda a la de al lado; a la que le toca que la lleven, espera.
+  if (yo % 2 === +!lleva || (yo && m.tick > 420)) { const q = alLado(m, j, vivos(m).filter((p) => !p.en && !llevado(m, p) && !enElBoton(m, p))); if (q) return agarra(m, j, q); return m.jugadores.some((p) => p.en) || m.tick > 420 ? pasar(m, j, x) : 0; }
+  return m.tick < 1200 ? 0 : pasar(m, j, x);
 };
 /** Por turnos: una sostiene el botón, o suben todas y lo sostiene un bot. */
 const porTurnos = (cuida: boolean): Tramo => (m, j, yo) => {
@@ -128,15 +130,23 @@ const entreParedes = (escalon: boolean): Tramo => (m, j, yo) => {
 };
 /** Lleva la caja por el puente y la tira adelante del cañón, o sostiene el botón mientras la lleva otro. Después, la lámpara y el portal. */
 const conLaCaja = (lleva: boolean): Tramo => (m, j, yo) => {
-  const b = m.botones[0];
+  const b = m.botones.find((q) => q.canal === 'a')!;
   enObra.set(j, m.tick);
-  if (cajaTapa(m)) return m.farol.de < 0 ? (yo ? 0 : aLaLampara(m, j)) : m.abierto || m.farol.de === j.id ? alPortalBajo(m, j) : 0;
+  if (cajaTapa(m)) return m.farol.de < 0 ? (yo ? trepa(m, j, m.botones.find((q) => q.canal === m.reglas.campana)!, 2 * T + 4 + (yo - 1) * 15) ?? porAbajo(m, j, 2 * T + 4 + (yo - 1) * 15) : aLaLampara(m, j)) : m.abierto || m.farol.de === j.id ? alPortalBajo(m, j) : 0;
   if (lleva && !yo) return llevarCaja(m, j);
   if (!cajaArriba(m)) return porAbajo(m, j, 7 * T - yo * 16);
   const k = lleva ? yo - 1 : yo;
   return k < b.pide ? porAbajo(m, j, b.x + 4 + k * 15) : 0;
 };
 /** Junta las semillas sueltas; en los dos cuartos, sostiene el botón o entra a buscarlas. Las demás juntan las sueltas. */
+/** Como `conCampana`, pero llega volando. */
+const vidrioVolando = (va: boolean): Tramo => (m, j, yo, bots) => {
+  const b = m.botones.find((q) => q.canal === m.reglas.campana)!;
+  if (m.farol.de >= 0) return null;
+  enObra.set(j, m.tick);
+  if (!yo && va) return b.activo ? volar(m, j, Math.floor(m.farol.x / T), Math.floor(m.farol.y / T), PUAS) : volar(m, j, 16, 12, PUAS);
+  return j.y < 13 * T || j.y > 15 * T || j.x > 13 * T ? volar(m, j, 6, 13, PUAS) : conCampana(va)(m, j, yo, bots);
+};
 const aTientas = (sostiene: boolean): Tramo => (m, j, yo) => {
   enObra.set(j, m.tick);
   if (m.abierto || m.farol.de === j.id) return alFinal(m, j, PUAS);
@@ -144,7 +154,7 @@ const aTientas = (sostiene: boolean): Tramo => (m, j, yo) => {
   const s = sueltas(m).sort((p, q) => Math.abs(p.x - 54 * T) - Math.abs(q.x - 54 * T)), mia = s.filter((q) => !yo || q.x < 50 * T || q.y > 16 * T)[yo ? yo - 1 : 0], c = cuartos(m).find((k) => queda(m, k) || vivos(m).some((q) => k.adentro(q)));
   if (!yo && c && s.length < 5) return c.adentro(j) || !sostiene ? alCuarto(m, j, c) : alBoton(m, j, c);
   if (mia) return juntar(m, j, mia);
-  return m.semillas.length ? (j.y < 13 * T || j.x > 12 * T ? volar(m, j, 4 + (yo % 6), 13, PUAS) : 0) : yo ? 0 : juntar(m, j, m.farol);
+  return m.semillas.length ? (j.y < 13 * T || j.x > 12 * T ? volar(m, j, 4 + (yo % 6), 13, PUAS) : 0) : null;
 };
 /** Toma las botas, sube, las devuelve en el aire y espera arriba, en el botón. Las demás hacen lo mismo cuando no las tiene nadie. */
 const devuelveBotas: Tramo = (m, j, yo) => {
@@ -237,27 +247,25 @@ const entreVientos = (planea: boolean): Tramo => (m, j, yo) => {
   return planea && !a ? pasar(m, j, m.poderes[0].x - 1) : prender(m, j);
 };
 
-/** La lámpara después del puente: siendo muchos no hay lugar para esperar lejos de la escalera. */
-const apretada: Tramo = (m, ...resto) => porLampara(32, false, m.jugadores.length > 4 ? 0 : 2)(m, ...resto);
 
 /** Una función, y no una tabla: se arma cuando `personas.ts` ya cargó sus ayudas. */
 export const dePoderes = (): Record<string, Record<string, Persona>> => ({
   '11-atados': { 'va adelante': camino(tira, para(42 * T + 2, abre)) },
-  '131-el-de-la-cabina': { 'maneja las puertas': camino(enCabina(true)), 'va por abajo': camino(enCabina(false)) },
-  '29-poca-energia': { 'lanza y trae': camino(reparte) },
-  '155-uno-despierto-por-vez': { 'sostiene el botón': camino(porTurnos(true)), 'se deja llevar': camino(porTurnos(false)) },
-  '78-aleteo-a-oscuras': { 'sostiene los botones': camino(aTientas(true)), 'entra a los cuartos': camino(aTientas(false)) },
-  '129-un-hueco-chiquito': { 'entra por el hueco': camino(deTamanos(true)), 'lleva la caja': camino(deTamanos(false)) },
-  '160-dos-paredes-altas': { 'hace de escalón': camino(entreParedes(true)), 'busca la lámpara': camino(entreParedes(false)) },
-  '161-por-arriba-o-por-abajo': { 'hace de escalón': camino(paredConHueco(true)), 'pasa por arriba': camino(paredConHueco(false)) },
+  '131-el-de-la-cabina': { 'maneja las puertas': camino(enCabina(true), conCampana(false)), 'va por abajo': camino(enCabina(false), conCampana(true)) },
+  '29-poca-energia': { 'guarda a otro': camino(dePares(true)), 'espera que la lleven': camino(dePares(false)) },
+  '155-uno-despierto-por-vez': { 'sostiene el botón': camino(porTurnos(true), conCampana(false)), 'se deja llevar': camino(porTurnos(false), conCampana(true)) },
+  '78-aleteo-a-oscuras': { 'sostiene los botones': camino(aTientas(true), vidrioVolando(false)), 'entra a los cuartos': camino(aTientas(false), vidrioVolando(true)) },
+  '129-un-hueco-chiquito': { 'entra por el hueco': camino(deTamanos(true), conCampana(true)), 'lleva la caja': camino(deTamanos(false), conCampana(false)) },
+  '160-dos-paredes-altas': { 'hace de escalón': camino(sostienen, entreParedes(true)), 'busca la lámpara': camino(sostienen, entreParedes(false)) },
+  '161-por-arriba-o-por-abajo': { 'hace de escalón': camino(paredConHueco(true), conCampana(false)), 'pasa por arriba': camino(paredConHueco(false), conCampana(true)) },
   '162-la-caja-no-sube': { 'lleva la caja': camino(conLaCaja(true)), 'sostiene el botón': camino(conLaCaja(false)) },
   '176-un-solo-par-de-botas': { 'devuelve las botas': camino(devuelveBotas) },
   '44-botas-y-guantes': { 'empuja la caja': camino(repartirCosas(true)), 'sostiene el botón': camino(repartirCosas(false)) },
   '45-casco': { 'rompe todo': camino(rompe, obra(42, (m) => m.compuertas[1].abierta, { meta: 48 * T + 8 })) },
   '46-con-alas': { 'lleva a otro': camino(deAlas(true), porLampara(72)), 'se deja llevar': camino(deAlas(false), porLampara(72)) },
-  '130-puente-agrietado': { 'lleva el escudo': camino(alPuente(true), apretada), 'lleva el casco': camino(alPuente(false), apretada) },
+  '130-puente-agrietado': { 'lleva el escudo': camino(alPuente(true), conCampana(false)), 'lleva el casco': camino(alPuente(false), conCampana(true)) },
   '175-el-montacargas': { 'sube con las botas': camino(mandaCasco(true)), 'hace de escalón': camino(mandaCasco(false)) },
-  '90-alas-y-viento': { 'planea': camino(entreVientos(true)), 'prende el viento': camino(entreVientos(false)) },
-  '163-tiros-por-la-espalda': { 'cubre a los demás': camino(cubre, porLampara(32, false, 5, 12 * T)) },
+  '90-alas-y-viento': { 'planea': camino(entreVientos(true), conCampana(true)), 'prende el viento': camino(entreVientos(false), conCampana(false)) },
+  '163-tiros-por-la-espalda': { 'cubre a los demás': camino(cubre, conCampana(false)) },
   '123-al-mismo-paso': { 'marca el paso': camino(marcha) },
 });

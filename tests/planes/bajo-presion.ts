@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Bajo presión".
 import { ACCION, CINTAS, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { acompanan, avanzar, Bot, encima, fin, hacia, ir, llegar, lugar, montar, pasar, Planes, pulso, escalar } from '../bots';
+import { vidrioAlFinal, acompanan, avanzar, Bot, encima, fin, hacia, ir, llegar, lugar, montar, pasar, Planes, pulso, escalar } from '../bots';
 
 type Hace = (m: Mundo, j: Jugador) => number;
 const pies = (j: Jugador) => j.y + j.h;
@@ -53,7 +53,7 @@ const planes: Planes = {
   // Primero el reloj, que pide un hombro; después, uno para cada lado, y se juntan en el medio.
   '31-contra-reloj': [
     { bot: (m, j, i) => (i > 1 ? pasar(m, j, 19 * T + i * 13) : i ? hacia(j, 17 * T + 2) : j.piso && pies(j) === 9 * T && j.x < 15 * T ? pasar(m, j, 16 * T + 2) : hacia(j, 17 * T + 2) | pulso(m, SALTAR)), hasta: (m) => !m.relojes.length },
-    { bot: (m, j, i) => (i > 1 ? 0 : i ? porAbajo(m, j) : porArriba(m, j)), hasta: (m) => !m.semillas.length && m.jugadores[0].x > 13 * T && m.jugadores[1].x < 25 * T && pies(m.jugadores[1]) <= 9 * T }, fin],
+    { bot: (m, j, i) => (i > 1 ? 0 : i ? porAbajo(m, j) : porArriba(m, j)), hasta: (m) => !m.semillas.length && m.jugadores[0].x > 13 * T && m.jugadores[1].x < 25 * T && pies(m.jugadores[1]) <= 9 * T }, vidrioAlFinal, fin],
   // Uno se sube a otro para pasar la puerta, y el último sostiene el puente.
   '14-se-viene-la-niebla': [
     { bot: (m, j, i) => {

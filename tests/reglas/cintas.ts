@@ -153,8 +153,8 @@ prueba('los cañones se aceleran a lo largo del juego: ninguno va más lento que
 prueba('los puntos de una cinta van a la misma velocidad que la gente y no se cortan entre casillas', () => {
   /** Dónde está cada punto, y cuánto mide, a esa hora y con ese aumento. */
   const puntos = (c: string, ahora: number, zoom: number) => {
-    const r: number[][] = [], pieza = { setDepth: () => pieza };
-    cintas({ ahora, camara: { zoom }, im: { pieza: () => pieza }, g: { fillStyle: () => {}, fillRect: (x: number, _y: number, w: number) => r.push([x, w]) } } as never, cintasDe([c.repeat(20)]));
+    const r: number[][] = [], pieza = { setDepth: () => pieza, setFlipY: () => pieza };
+    cintas({ ahora, camara: { zoom }, im: { pieza: () => pieza }, g: { fillStyle: () => {}, fillRect: (x: number, _y: number, w: number) => r.push([x, w]) } } as never, cintasDe({ mapa: [c.repeat(20)], objetos: {} } as never));
     return r;
   };
   for (const [c, v] of Object.entries(CINTAS)) for (const zoom of [2, 3.33]) for (let t = 1000; t < 3000; t += 1000 / 60) {

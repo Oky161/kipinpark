@@ -98,7 +98,7 @@ export function enFila(m: Mundo, j: Jugador, e: Equipo, x: number): number {
 /** Donde hacen falta todos, se acomoda alrededor de la persona que ya está ahí. */
 function juntarse(m: Mundo, j: Jugador, e: Equipo): number | null {
   const lugares = [
-    ...m.botones.filter((b) => b.pide > 1 && !(b.fijo && b.activo)).map((b) => ({ de: b.x - 8, a: b.x + b.w - 4, sobre: (q: Jugador) => pisa(q, b) || salta(q, b, e) })),
+    ...m.botones.filter((b) => b.pide > 1 && !(b.activo && b.fijo) && !(b.canal === m.reglas.campana && (b.activo || m.farol.de >= 0))).map((b) => ({ de: b.x - 8, a: b.x + b.w - 4, sobre: (q: Jugador) => pisa(q, b) || salta(q, b, e) })),
     ...m.ascensores.filter((a) => a.pide > 1 && !a.trabado).map((a) => ({ de: a.x, a: a.x + a.w - j.w - 2, sobre: (q: Jugador) => q.x + q.w > a.x && q.x < a.x + a.w && pies(q) <= a.y && pies(q) > a.y - 3 * T }))];
   const z = lugares.find((q) => e.gente(m).some(q.sobre));
   if (!z) return null;

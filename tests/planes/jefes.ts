@@ -2,7 +2,7 @@
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
 import { PELOTA } from '../../game/src/sim/constantes';
 import { aplastar, caen, rodador as sostenerOPisar } from '../../game/src/bots/rodador';
-import { Bot, conducir, fin, hacia, ir, pasar, patear, Planes, pulso } from '../bots';
+import { vidrioAlFinal, Bot, conducir, fin, hacia, ir, pasar, patear, Planes, pulso } from '../bots';
 
 export { aplastar, caen };
 /** Entre dos fases vuelven al principio en fila, sin cruzarse. */
@@ -81,6 +81,6 @@ export const muro: Bot = (m, j, i) => {
 };
 const planes: Planes = {
   '70-el-rodador': [{ bot: rodador, hasta: (m) => m.jefe!.vencido }, fin],
-  '83-el-muro': [{ bot: muro, hasta: (m) => m.jefe!.vencido }, fin],
+  '83-el-muro': [{ bot: muro, hasta: (m) => m.jefe!.vencido }, vidrioAlFinal, fin],
 };
 export default planes;

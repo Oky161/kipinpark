@@ -1,6 +1,7 @@
 // Los bots juegan un nivel entero. Lo usan las pruebas y `tools/tiempos.js`, que saca de acá los tiempos de las medallas.
 import { DER, IZQ, Mundo, Nivel } from '../game/src/sim/mundo';
 import { cabe } from '../game/src/sim/sistemas/camara';
+import { salida } from '../game/src/bots/salida';
 import type { Bot, Etapa } from './bots';
 import { encastrador } from './encastrador';
 import { correr } from './marco';
@@ -10,7 +11,7 @@ const ids = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 /** Nadie se queda tirando del borde: al que frena, espera. Así un plan que solo sale porque el borde aflojó no termina, y se nota. */
 const sinTirar = (bot: Bot): Bot => (m, j, i) => {
-  const pide = bot(m, j, i), s = (pide & DER ? 1 : 0) - (pide & IZQ ? 1 : 0);
+  const pide = salida(m, j) ?? bot(m, j, i), s = (pide & DER ? 1 : 0) - (pide & IZQ ? 1 : 0);
   return !s || cabe(m, j, s) ? pide : pide & ~(DER | IZQ);
 };
 

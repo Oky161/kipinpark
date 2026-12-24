@@ -1,6 +1,6 @@
 // Morir, y volver donde corresponde.
 import { ALTO, ANCHO, ANCHO_VISTA, REAPARECE, T } from '../constantes';
-import { toca } from '../geometria';
+import { cx, toca } from '../geometria';
 import { ocupado, paredEn, solido } from './choques';
 import { perderFarol } from './farol';
 import { soltarA } from './habilidades';
@@ -20,6 +20,16 @@ export function morir(w: Mundo, j: Jugador, vacio: boolean): boolean {
   if (vacio && w.reglas.reaparecer) return true;
   w.fase = w.nivel.modo ? 'fin' : 'derrota';
   return false;
+}
+
+const tramoDe = (w: Mundo, x: number): number => w.tramos[Math.floor(x / T)] ?? -1;
+/** Quien vuelve para atrás y hace pie del otro lado de un pozo deja de tener el banderín de adelante: morir no sirve para cruzarlo. */
+export function desandar(w: Mundo, j: Jugador): void {
+  const t = tramoDe(w, cx(j)), suyo = w.postas[j.posta] ?? w.inicio;
+  const de = tramoDe(w, suyo.x);
+  if (t < 0 || de < 0 || !j.tocadas || de === t) return;
+  const [cerca] = w.postas.map((p, i) => ({ i, lejos: Math.abs(p.x - j.x) })).filter(({ i }) => j.tocadas & (1 << i) && tramoDe(w, w.postas[i].x) === t).sort((a, b) => a.lejos - b.lejos);
+  if (cerca) j.posta = cerca.i; else if (tramoDe(w, w.inicio.x) === t) j.posta = -1;
 }
 
 /** Su punto de control; con la cámara que avanza, el primer lugar con piso dentro del cuadro. */
@@ -49,6 +59,6 @@ export function revivir(w: Mundo): void {
     alCielo(w, c);
     if (ocupado(w, c, [j])) { j.muerto = 1; continue; }
     Object.assign(j, { ...c, vy: 0, restoX: 0, restoY: 0, buffer: 0, coyote: 0, piso: false, cuelga: false, tiro: 0, envion: 0, inercia: 0,
-      resbala: false, salto: 0, s: 1, vuelta: w.volteado });
+      resbala: false, hielo: false, patina: 0, salto: 0, s: 1, vuelta: w.volteado });
   }
 }

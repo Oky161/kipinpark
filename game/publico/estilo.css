@@ -213,8 +213,10 @@ body[data-pantalla=juego] #muertes { display: flex; }
 /* Debajo del cartel, que tiene un solo renglón. */
 #premio { position: fixed; inset: calc((30vh + clamp(32px, 6vw, 64px) * 1.4) / var(--k) + 18px) 0 auto; display: flex; align-items: center; gap: 12px; width: fit-content; margin: auto; padding: 6px 12px 3px; font-size: 24px; line-height: 28px; pointer-events: none; }
 #premio p + p { font-size: 16px; line-height: 20px; color: var(--suave); }
+/* Para quien entró con el nivel empezado. */
+#mirando { position: fixed; inset: auto 0 6px; zoom: var(--k); width: fit-content; margin: auto; padding: 3px 12px 0; background: #264d53d9; color: #fff; pointer-events: none; }
 #conseguido { position: fixed; inset: auto 0 6px; z-index: 1; width: fit-content; max-width: calc(92vw / var(--k)); margin: auto; padding: 3px 12px 0; text-align: center; pointer-events: none; }
-:is(#premio, #conseguido)[hidden] { display: none; }
+:is(#premio, #conseguido, #mirando)[hidden] { display: none; }
 body:not(.host) .solo-host, body.host .solo-invitado { display: none; }
 body[data-pantalla=inicio] :is(#inicio, #ver-novedades) { display: block; }
 body[data-pantalla=sala] #sala { display: flex; }
@@ -237,7 +239,7 @@ body[data-pantalla=sala] #salir { display: block; }
 #en-ajustes { margin-top: 9px; text-align: left; }
 #en-ajustes .chico { display: block; margin-inline: auto; }
 body[data-pantalla=juego][data-senal="2"] #lienzo { outline: 8px solid #b3263f; outline-offset: -8px; }
-body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #premio) { visibility: hidden; }
+body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #premio, #mirando) { visibility: hidden; }
 #medidor { position: fixed; right: 12px; top: 75px; margin: 0; padding: 6px 10px; background: #fff; font: inherit; }
 #medidor[hidden] { display: none; }
 @media (max-width: 880px) { #sala { flex-wrap: wrap; } }

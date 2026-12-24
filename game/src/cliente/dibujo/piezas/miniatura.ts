@@ -3,6 +3,7 @@ import { CINTAS, Mundo, Nivel, T, acostado, cuelga, jefeDe, rampasDe } from '../
 import { LADO } from '../../../sim/encastre';
 import { SUELTOS, hex, pintarEn, tinte } from '../sprites';
 import { G, Pintor, r } from './comun';
+import { pintarCampana } from './campana';
 import { pintarCelda, pintarTablero } from './encastrar';
 import { ARBOL, FONDO, HOJA, pintarArbol, pintarBandera, pintarHoja, pintarLomas, pintarRampa, pintarTerreno } from './fondo';
 import { TONO_GRAVEDAD, flechasGravedad, pintarGiro, pintarGravedad, pintarImpulsor, pintarVentilador } from './gravedad';
@@ -61,8 +62,8 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   for (const q of rampasDe(n)) en(pintarRampa(q), q.x, q.y, q.w, q.h);
   for (const q of f.giros) en(pintarGiro(q.arriba), q.x, q.y, q.w, q.h);
   mapa.forEach((fila, a) => [...fila].forEach((c, b) => {
-    const x = b * T, y = a * T, techo = '^S_'.includes(c) && cuelga(n, a, b);
-    if (c in CINTAS) { en(pintarCinta, x, y, T, 7); for (const k of [0, PUNTO.cada]) r(g, hex(PUNTO.color), x + k, y + 2, PUNTO.lado, PUNTO.lado); }
+    const x = b * T, y = a * T, techo = (c in CINTAS || '^S_'.includes(c)) && cuelga(n, a, b);
+    if (c in CINTAS) { en(pintarCinta, x, techo ? y + T - 7 : y, T, 7, false, techo); for (const k of [0, PUNTO.cada]) r(g, hex(PUNTO.color), x + k, techo ? y + T - 2 - PUNTO.lado : y + 2, PUNTO.lado, PUNTO.lado); }
     else if (c === '^') en((h) => pintarEn(h, SUELTOS.espina, 0, 0), x, techo ? y : y + 8, T, 8, false, techo);
     else if (c === 'S') en(pintarHongo, x, techo ? y : y + 6, T, 10, false, techo);
     else if (c === '_') { en(pintarProhibido(), x, techo ? y : y + 10, T, 6, false, techo); suelto('calavera', x + 3, techo ? y + 8 : y); }
@@ -122,5 +123,6 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   for (const q of f.pelotas) suelto('pelota', q.x, q.y);
   for (const q of f.escudos) suelto('escudo', q.x, q.y);
   if (!f.farol.oculto) suelto('farol', f.farol.x, f.farol.y);
+  if (f.farol.campana) pintarCampana((x, y, w, h, color, alfa) => { g.globalAlpha = alfa; g.fillStyle = `#${color.toString(16).padStart(6, '0')}`; g.fillRect(f.farol.x + 5 + x, f.farol.y + 13 + y, w, h); g.globalAlpha = 1; });
   g.restore();
 }

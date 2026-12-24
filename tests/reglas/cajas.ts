@@ -58,6 +58,15 @@ prueba('la caja que mueve cualquiera va más rápido cuantos más la empujan; la
   assert.strictEqual(corre(2, 2), corre(2, 3));
   assert(corre(2, 2) > corre(1, 1));
 });
+prueba('al empujarla de un borde sigue de largo; en un hueco justo entra derecha', () => {
+  const m = new Mundo(mini(['..................LG', 'P...B...............', '######..............', '######..............', '######..............', '####################'], { B: { tipo: 'bloque', empuje: 1 } }), [1]), b = m.bloques[0];
+  correr(m, 300, () => DER);
+  assert.strictEqual(b.y + b.h, 5 * T);
+  assert(b.x > 6 * T + 8 && b.x < 11 * T, `quedó en ${b.x / T}`);
+  const p = new Mundo(mini(['..........LG', 'P...B.......', '#####.######', '############'], { B: { tipo: 'bloque', empuje: 1 } }), [1]);
+  correr(p, 200, () => DER);
+  assert.deepStrictEqual([p.bloques[0].x, p.bloques[0].y], [5 * T, 2 * T]);
+});
 prueba('un botón lo aprieta un jugador o una caja', () => {
   const objetos: Nivel['objetos'] = { b: { tipo: 'boton', canal: 'a', requiere: 1, modo: 'mantener' }, B: { tipo: 'bloque', empuje: 1, entera: true } };
   const m = new Mundo(mini(['.........LG', '...........', 'P.....B....', '..bb..B....', '###########'], objetos), [1]);

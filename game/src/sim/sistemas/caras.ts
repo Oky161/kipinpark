@@ -1,7 +1,7 @@
 // El jefe que hay que pisar por las dos caras a la vez: arriba los derechos y abajo los que caen al revés.
 import { JEFE, REBOTE } from '../constantes';
 import { solapeX } from '../geometria';
-import { faseDe } from './cuerpo';
+import { enPuas, faseDe } from './cuerpo';
 import type { Mundo } from '../mundo';
 import type { Jefe, Jugador } from '../tipos';
 
@@ -9,7 +9,7 @@ const recibe = (j: Jefe): boolean => faseDe(j).debil === 'caras' && !j.pausa && 
 
 /** Cae sobre una cara y rebota. Cuenta la primera vez: para volver a pegarle hay que hacer pie antes. */
 export function pisarCara(w: Mundo, j: Jefe, p: Jugador): void {
-  if (faseDe(j).debil !== 'caras' || j.vencido || p.vy * p.s < 0 || solapeX(p, j) <= 0) return;
+  if (faseDe(j).debil !== 'caras' || j.vencido || p.vy * p.s < 0 || solapeX(p, j) <= 0 || enPuas(j, p)) return;
   const arriba = p.s > 0;
   if (arriba ? p.y + p.h !== j.y : p.y !== j.y + j.h) return;
   Object.assign(p, { vy: -REBOTE * p.s, restoY: 0, coyote: 0, buffer: 0, envion: 0, inercia: 0, salto: 0, piso: false });

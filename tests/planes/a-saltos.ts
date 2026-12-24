@@ -1,6 +1,8 @@
 // Planes de bots del mundo "A saltos".
+import { encima, montar } from '../../game/src/bots/andar';
 import { ACCION, BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { acompanan, alPortal, avanzar, bajarse, Bot, Etapa, fin, hacia, ir, lleva, lugar, pasar, Planes, pulso } from '../bots';
+import { acompanan, alPortal, avanzar, bajarse, Bot, Etapa, fin, vidrioAlFinal, llevarla, hacia, ir, lleva, lugar, pasar, Planes, pulso } from '../bots';
+import { porSuSemilla } from '../../game/src/bots/lejos';
 
 /** Por la izquierda de cada semilla propia: el dueño salta debajo y, si está alta, otro le hace de escalón. */
 const propias = (alta: (y: number) => boolean, hasta: number): Etapa => ({
@@ -29,7 +31,27 @@ const lanzarEnVuelo = (c: number, alto: number, bajo: number, hasta: Etapa['hast
     const d = (c - 2) * T - j.x;
     return Math.abs(d) > 6 ? pasar(m, j, (c - 2) * T) : j.dir > 0 ? IZQ : fila[1]?.piso ? pulso(m, ACCION) : 0;
   }, hasta });
+/** Ya sumó al menos un reloj. */
+const conReloj = (m: Mundo, j: Jugador) => j.queda + m.tick > m.reglas.relojes! * 60 + 60;
+/** Nivel 84: quien cayó al pozo vuelve por la escalera, y para los demás todavía no está. */
+const cayo = new WeakSet<Jugador>();
+const subeDelPozo = (plan: Etapa[]): Etapa[] => plan.map((e) => ({ ...e, bot: (m, j, i) => {
+  if (!j.en && j.y + j.h > 10 * T) cayo.add(j); else if (j.en || j.muerto || j.x < 11 * T - j.w) cayo.delete(j);
+  // Arriba, salta el impulsor para no volver a volar.
+  return cayo.has(j) ? (!j.piso ? (j.y + j.h <= 10 * T && j.x > 12 * T + 4 && j.x < 13 * T - 4 ? 0 : IZQ | SALTAR) : IZQ | (j.y + j.h > 10 * T || j.x < 12 * T + 3 ? pulso(m, SALTAR) : 0)) : e.bot(m, j, i);
+} }));
 /** En la torre: sube por el tronco hasta el piso `f` y de ahí va hasta `x` saltando el hueco entre el tronco y la rama. */
+/** En "40", el de adelante hace de escalón contra la pared, el segundo sube y los demás sostienen el vidrio. */
+const puestos = new WeakMap<Mundo, number[]>();
+const vidrioYPared: Etapa = { bot: (m, j) => {
+  if (!puestos.has(m)) puestos.set(m, [...m.jugadores].sort((p, q) => q.x - p.x || p.id - q.id).map((q) => q.id));
+  const orden = puestos.get(m)!, k = orden.indexOf(j.id), x = 70 * T - 12, base = m.jugadores.find((q) => q.id === orden[0])!, b = m.botones.find((q) => q.canal === 'vidrio');
+  if (k > 1) return pasar(m, j, b!.x + b!.w - 12 - (k - 2) * 14);
+  if (!k) return pasar(m, j, x);
+  if (b && !b.activo || Math.abs(base.x - x) > 3 || !base.piso) return pasar(m, j, x - 28);
+  return j.y + j.h > base.y && j.piso && j.x < x - 16 ? DER : DER | (j.piso ? pulso(m, SALTAR) : 0);
+}, hasta: (m) => m.farol.de >= 0 };
+
 const trepar = (m: Mundo, j: Jugador, x: number, f: number): number => {
   // Cada uno por su carril, para no taparse.
   const carril = (14.8 + (j.id - 1) * 0.8) * T, pies = j.y + j.h, en = pies <= f * T, dentro = j.x > 14 * T - 6 && j.x < 22 * T - 6, d = hacia(j, x, 2);
@@ -59,7 +81,7 @@ const torre = (m: Mundo, j: Jugador, i: number): number => {
 const volarCon = (c: number, b: number, corte: (m: Mundo) => number, hasta: Etapa['hasta']): Etapa => ({
   bot: (m, j) => {
     const prende = m.jugadores[m.jugadores.length - 1], arriba = prende.y + prende.h <= 11 * T, borde = (b + 2) * T - 5;
-    const vuela = m.jugadores.find((q) => q !== prende && !q.muerto && q.x > (b + 4) * T && q.x < (c + (c > 40 ? 17 : 19)) * T);
+    const vuela = m.jugadores.find((q) => q !== prende && !q.muerto && q.x > (b + 4) * T && q.x < (c + 17) * T);
     if (j.muerto) return 0;
     if (j === prende && j.x < (c + 1) * T) {
       if (!arriba) return pasar(m, j, borde) | (Math.abs(j.x - borde) < 14 && j.piso ? pulso(m, SALTAR) : 0);
@@ -104,55 +126,43 @@ const planes: Planes = {
       return !j.piso && arribaDe(j, 8) ? DER | SALTAR : j.x > 14 * T ? DER : porCabeza(m, j, pie, 5);
     }, hasta: (m) => m.botones[0].activo && m.jugadores[0].piso },
     { bot: (m, j, i) => (!i ? hacia(j, 20 * T + 8) : arribaDe(j, 6) ? pasar(m, j, (22 + i * 0.8) * T) : !j.piso ? (arribaDe(j, 7) ? DER : 0) | SALTAR
-      : j.x > 14 * T - 12 ? IZQ : j.x < 13 * T - 2 ? pasar(m, j, 13 * T) : pulso(m, SALTAR)), hasta: (m) => m.jugadores.every((j) => j.piso && arribaDe(j, 6)) }, fin],
+      : j.x > 14 * T - 12 ? IZQ : j.x < 13 * T - 2 ? pasar(m, j, 13 * T) : pulso(m, SALTAR)), hasta: (m) => m.jugadores.every((j) => j.piso && arribaDe(j, 6)) }, vidrioAlFinal, fin],
   '40-un-reloj-cada-uno': [
     { bot: (m, j, i) => { // cada uno el suyo, el de adelante el más lejano
       const n = m.jugadores.length;
-      if (j.queda > 45 * 60) return j.x < 38 * T - (n - i) * 13 ? DER : 0;
+      if (j.queda > 15 * 60 && conReloj(m, j)) return j.x < 38 * T - (n - i) * 13 ? DER : 0;
       const x = (20 + 2 * i) * T;
       return Math.abs(j.x - x) < 24 && j.x > 18 * T ? hacia(j, x) | pulso(m, SALTAR) : ir(m, j, 1);
-    }, hasta: (m) => m.jugadores.every((j) => j.queda > 30 * 60 && m.relojes.length <= 8 - m.jugadores.length) },
+    }, hasta: (m) => m.jugadores.every((j) => conReloj(m, j)) },
     // La mitad de atrás sostiene la pared; la de adelante pasa y la sostiene del otro lado.
     { bot: (m, j, i) => { const n = m.jugadores.length, a = Math.ceil(n / 2); return i < a ? hacia(j, lugar(40, i)) : m.compuertas[0].abierta
       || j.x < 44 * T ? hacia(j, lugar(52, i - a)) : 0; },
       hasta: (m) => m.botones[1].activo },
     { bot: (m, j, i) => { const a = Math.ceil(m.jugadores.length / 2); return i < a ? DER : hacia(j, lugar(52, i - a)); },
-      hasta: (m) => m.jugadores.every((j) => j.x > 48 * T) }, fin],
+      hasta: (m) => m.jugadores.every((j) => j.x > 48 * T) },
+    // Otro reloj cada uno: con el primero solo no llegan.
+    { bot: (m, j, i) => { const x = (52 + 2 * i) * T, esta = m.relojes.some((r) => Math.abs(r.x - x) < T); return !esta ? pasar(m, j, 68 * T - i * 13) : Math.abs(j.x - x) < 20 ? hacia(j, x) | pulso(m, SALTAR) : pasar(m, j, x); },
+      hasta: (m) => m.relojes.filter((r) => r.x > 50 * T && r.x < 70 * T).length <= 8 - m.jugadores.length }, vidrioYPared, fin],
   // Suben por la cabeza del último; el primero espera en el poste y lo ataja.
   '171-se-pasa-de-largo': [
     { bot: (m, j, i) => {
       const n = m.jugadores.length;
       if (i === n - 1) return pasar(m, j, 7 * T);
-      if (abajo(j)) return IZQ;
+      if (abajo(j)) return j.x > 6 * T + 2 + 13 * m.jugadores.filter((q) => abajo(q) && q.x < j.x).length ? IZQ : 0;
       if (j.x < 11 * T && !arribaDe(j, 8)) return j === leToca(m, 7 * T, (q) => q !== ultimo(m) && q.x < 11 * T && !abajo(q) && !arribaDe(q, 8)) ? porCabeza(m, j, ultimo(m), 8) : j.x > 5 * T ? pasar(m, j, 4 * T) : 0;
       if (i) return j.x < 13 * T ? porArriba(m, j, 14 * T) : DER;
       return j.x < 13 * T || j.piso ? porArriba(m, j, 16 * T) : hacia(j, 16 * T);
     }, hasta: (m) => Math.abs(m.jugadores[0].x - 16 * T) < 2 && m.jugadores[0].piso && m.jugadores.slice(1, -1).every((j) => j.y > 11 * T) },
-    { bot: (m, j, i) => (abajo(j) ? IZQ : i ? DER : abajo(ultimo(m)) ? hacia(j, 15 * T + 2, 0) : 0), hasta: (m) => m.jugadores.every((j) => j.piso && abajo(j)) }, fin],
-  // El 1 y el 3 suben por la cabeza del 2 y cruzan alto; los demás, por abajo. Del otro lado, el 2 sube por la del 1.
-  '43-semillas-en-el-aire': [{ bot: (m, j, i) => {
-    const [uno, dos] = m.jugadores, sube = (q: Jugador) => (q.id === 1 || q.id === 3) && q.x < 9 * T, x = 5 * T, meta = 21 * T + 2;
-    if (j.envion) return 0;
-    if (j.x < 14 * T) {
-      if (j === dos) return m.jugadores.some(sube) ? pasar(m, j, x) : ir(m, j, 1);
-      if (sube(j)) return arribaDe(j, 8) ? DER : Math.abs(dos.x - x) < 2 && dos.piso && j === m.jugadores.filter(sube).pop() ? porCabeza(m, j, dos, 8) : 0;
-      return j.piso ? ir(m, j, 1) : 0;
-    }
-    // La alta es del 2, y el 1 le pone la cabeza.
-    if (m.semillas.some((s) => s.de === dos.id && s.y < 7 * T)) {
-      if (j === uno) return pasar(m, j, meta);
-      if (j === dos) return Math.abs(uno.x - meta) > 2 || !uno.piso ? 0 : Math.abs(j.x - uno.x) < 14 ? hacia(j, uno.x) | pulso(m, SALTAR) : pasar(m, j, uno.x);
-    }
-    const suya = m.semillas.filter((s) => s.de === j.id && s.x > 14 * T)[0];
-    if (suya) return Math.abs(suya.x - 2 - j.x) < 14 ? hacia(j, suya.x - 2) | pulso(m, SALTAR) : pasar(m, j, suya.x - 2);
-    return bajarse(m, j) || (j.x < (22 + i * 0.8) * T ? ir(m, j, 1) : 0);
-  }, hasta: (m) => !m.semillas.length }, fin],
+    { bot: (m, j, i) => (abajo(j) ? (j.x > 6 * T + 2 + 13 * m.jugadores.filter((q) => abajo(q) && q.x < j.x).length ? IZQ : 0) : i ? DER : abajo(ultimo(m)) ? hacia(j, 15 * T + 2, 0) : 0), hasta: (m) => m.jugadores.every((j) => j.piso && abajo(j)) }, vidrioAlFinal, llevarla, fin],
+  // Los impares cruzan alto, por la cabeza del 2; los pares, por abajo. Del otro lado cada par sube por la de su impar.
+  '43-semillas-en-el-aire': [{ bot: (m, j) => porSuSemilla(m, j, { x: 7, fila: 8, muro: 16, espera: 33 }, true) ?? 0, hasta: (m) => !m.semillas.length }, fin],
   // Uno lanza en vuelo al que tiene detrás; ese, ya arriba, pesca en el aire a todos los demás.
-  '84-lanzar-en-pleno-vuelo': [
+  '84-lanzar-en-pleno-vuelo': subeDelPozo([
     lanzarEnVuelo(11, 0, 7 * T, (m) => m.jugadores.some((j) => !j.en && j.piso && j.x > 20 * T - 12)),
     { bot: (m, j, i) => {
       const sube = m.jugadores.filter((q) => !q.en && !q.muerto && q.x > 20 * T - 12).sort((a, b) => a.x - b.x || a.id - b.id), pesca = sube[0], trae = m.jugadores.find((q) => q.en);
-      if (j.en) return j.x > 20 * T - 12 && !m.brotes.length ? pulso(m, BAJAR) : 0;
+      // Al que ya habían guardado abajo lo sueltan: ahora se cruza de a uno.
+      if (j.en) return (j.x > 20 * T - 12 || j.x < 11 * T) && !m.brotes.length ? pulso(m, BAJAR) : 0;
       if (j.x > 20 * T - 12) {
         if (j !== pesca || trae) return j.piso && j !== pesca ? DER : 0;
         const vuela = m.jugadores.find((q) => q.envion && q.vy > -1 && Math.abs(q.y - j.y) < 10 && q.x < 19 * T);
@@ -161,27 +171,33 @@ const planes: Planes = {
       // Van de a uno, con el que pesca listo.
       const abajo = m.jugadores.filter((q) => !q.en && !q.muerto && q.x < 12 * T).sort((a, b) => b.x - a.x || a.id - b.id);
       return !j.piso || j.muerto ? 0 : j === abajo[0] && pesca?.piso && pesca.x < 20 * T + 3 && !trae && !m.jugadores.some((q) => q.envion) ? DER : j.x < 9 * T - abajo.indexOf(j) * 13 ? DER : 0;
-    }, hasta: (m) => m.jugadores.every((j) => !j.en && !j.muerto && j.piso && j.x > 20 * T - 12) }, fin],
-  '85-quien-agarra-el-reloj': [{ bot: torre, hasta: fin.hasta }],
+    }, hasta: (m) => m.jugadores.every((j) => !j.en && !j.muerto && j.piso && j.x > 20 * T - 12) }, vidrioAlFinal, fin]),
+  // Primero dos relojes de abajo: uno hace de escalón y el otro los agarra desde su cabeza.
+  '85-quien-agarra-el-reloj': [{ bot: (m, j, i) => {
+    const pie = m.jugadores[0], r = m.relojes.filter((q) => q.x < 6 * T && q.y > 18 * T).sort((a, b) => b.x - a.x)[0], x = r ? r.x - 1 : 0;
+    if (i > 1) return pasar(m, j, (21 + i * 0.85) * T);
+    if (j.y + j.h > 24 * T || j.x > 11 * T) return trepar(m, j, 7 * T, 24);
+    if (!i) return j.piso ? hacia(j, x, 1) : 0;
+    return encima(j, pie) ? (Math.abs(pie.x - x) < 3 ? pulso(m, SALTAR) : 0) : montar(m, j, pie);
+  }, hasta: (m) => m.relojes.filter((q) => q.x < 6 * T && q.y > 18 * T).length === 0 }, { bot: (m, j, i) => {
+    // Si se cruza de frente con otro, el de número más bajo lo salta.
+    const t = torre(m, j, i), d = t & DER ? 1 : t & IZQ ? -1 : 0, frente = d && m.jugadores.some((q) => q.id > j.id && Math.abs(q.y - j.y) < 4 && (q.x - j.x) * d > 0 && Math.abs(q.x - j.x) < 14);
+    return t | (frente && j.piso ? pulso(m, SALTAR) : 0);
+  }, hasta: fin.hasta }],
+  // Al primero le cortan el aire para que caiga en la isla de la lámpara; los demás cruzan enteros. El último necesita que le aprieten el de allá.
   '86-largo-o-corto': (() => {
-    // Primero el pozo de más cerca, sin prender; después el del medio, cortando, y el último entero.
-    const pozos = volarCon(14, 7, (m) => (!m.compuertas[0].abierta ? 0 : !m.compuertas[1].abierta ? 20.4 : 40), (m) => m.puentes.every((p) => p.firme));
-    const cruce = volarCon(47, 40, (m) => (m.farol.de > 0 ? 70 : 53.7), (m) => m.farol.de > 0 && m.jugadores.every((j) => !j.muerto && j.piso && j.x > 64 * T));
-    const enPozo = (j: Jugador) => !j.muerto && j.y > 13 * T && j.x < 33 * T;
-    return [
-      { bot: (m, j, i) => (enPozo(j) ? IZQ : pozos.bot(m, j, i)), hasta: pozos.hasta },
-      { bot: (m, j, i) => (j.muerto ? 0 : enPozo(j) ? IZQ : j.x < (39 - i * 0.5) * T ? pasar(m, j, 43 * T) : 0), hasta: (m) => m.jugadores.every((j) => !j.muerto && j.piso && j.x > 33.5 * T) },
-      { bot: (m, j, i) => {
-        if (j.x > 57 * T && j.x < 62 * T) return m.farol.de > 0 ? DER : j.piso ? hacia(j, 58.6 * T, 2) | pulso(m, SALTAR) : 0;
-        // El que va más adelante prende del otro lado; los demás hacen fila detrás.
-        if (j.x > 64 * T) {
-          const vuela = m.jugadores.some((q) => q.envion && q.x > 53.7 * T && q.x < 64 * T);
-          const k = m.jugadores.filter((q) => q.x > j.x || (q.x === j.x && q.id > j.id)).length;
-          return j.piso ? bajarse(m, j) || hacia(j, k ? 72.6 * T - k * 13 : (m.farol.de < 1 && vuela ? 73.2 : 72.6) * T) : 0;
-        }
-        const ultimo = m.jugadores.length - 1;
-        return i === ultimo && m.jugadores.every((q) => q === j || q.x > 64 * T) && m.botones.some((q) => q.x > 66 * T && q.activo) ? ir(m, j, 1) : cruce.bot(m, j, i);
-      }, hasta: cruce.hasta }, fin];
+    const cruce = volarCon(15, 8, (m) => (m.farol.de > 0 ? 38 : 21.7), (m) => m.farol.de > 0 && m.jugadores.every((j) => !j.muerto && j.piso && j.x > 32 * T));
+    return [{ bot: (m, j, i) => {
+      if (j.x > 25 * T && j.x < 30 * T) return m.farol.de > 0 ? DER : j.piso ? hacia(j, 26.6 * T, 2) | pulso(m, SALTAR) : 0;
+      // El que va más adelante prende del otro lado; los demás hacen fila detrás.
+      if (j.x > 32 * T) {
+        const vuela = m.jugadores.some((q) => q.envion && q.x > 21.7 * T && q.x < 32 * T);
+        const k = m.jugadores.filter((q) => q.x > j.x || (q.x === j.x && q.id > j.id)).length;
+        return j.piso ? bajarse(m, j) || hacia(j, k ? 40.6 * T - k * 13 : (m.farol.de < 1 && vuela ? 41.2 : 40.6) * T) : 0;
+      }
+      const ultimo = m.jugadores.length - 1;
+      return i === ultimo && m.jugadores.every((q) => q === j || q.x > 32 * T) && m.botones.some((q) => q.x > 34 * T && q.activo) ? ir(m, j, 1) : cruce.bot(m, j, i);
+    }, hasta: cruce.hasta }, fin];
   })(),
   // El último abre y espera; los demás saltan los relojes, que son para él.
   '172-dos-relojes-en-el-camino': [{ bot: (m, j, i) => {
@@ -193,8 +209,10 @@ const planes: Planes = {
       return pasar(m, j, 38 * T) | (r && !queda && r.x - j.x < 19 ? pulso(m, SALTAR) : 0);
     }
     const r = m.relojes.find((q) => q.y < 8 * T && q.x < j.x && j.x - q.x < 20);
-    if (m.abierto && Math.abs(j.x - m.portal.x - 2) < 8) return alPortal(m, j);
-    return ir(m, j, j.x < m.portal.x ? 1 : -1) | (r && !queda ? pulso(m, SALTAR) : 0);
-  }, hasta: fin.hasta }],
+    // Se acomodan en el orden en que llegan.
+    const antes = m.jugadores.filter((q) => q !== j && arribaDe(q, 8) && (q.x < j.x || (q.x === j.x && q.id < j.id))).length;
+    return pasar(m, j, b.activo ? 5 * T + antes * 14 : b.x) | (r && !queda ? pulso(m, SALTAR) : 0);
+  }, hasta: (m) => m.botones.some((q) => q.fijo && q.activo) && m.jugadores.every((q) => q.piso && arribaDe(q, 8) && q.x < 13 * T) }, vidrioAlFinal,
+  { bot: (m, j) => (m.abierto ? (Math.abs(j.x - m.portal.x - 2) < 8 ? alPortal(m, j) : pasar(m, j, m.portal.x + 2)) : m.farol.de === j.id ? pasar(m, j, m.portal.x + 2) : 0), hasta: fin.hasta }],
 };
 export default planes;

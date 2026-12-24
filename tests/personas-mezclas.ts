@@ -12,7 +12,7 @@ import { contraViento, cruzaron, despierto, HASTA } from '../game/src/bots/dormi
 import { aRomper, FIN, manejo, subir } from '../game/src/bots/luna';
 import { cuelga, enPozo, enSoga, llevaAlPortal, orilla, tirar, tirarse, vecinos } from '../game/src/bots/soga';
 import { cubiertos, enTunel, filaDelTunel } from '../game/src/bots/tunel';
-import { camino, empuja, enObra, Persona, PERSONAS, sinPausa, subido, Tramo, vivos } from './personas';
+import { camino, conCampana, empuja, enObra, Persona, PERSONAS, sinPausa, subido, Tramo, vivos } from './personas';
 
 /** Toma el escudo y va adelante por el túnel, o lo salta y va por la galería. Quien lo tenga va adelante; las demás se suman a la fila de abajo. */
 const conEscudo = (galeria: boolean): Tramo => (m, j, yo) => {
@@ -110,7 +110,7 @@ const cargando = (vuelve: boolean): Tramo => (m, j) => {
 
 /** Vuela hasta la primera repisa; después cruza su grupo, o se queda sosteniendo el puente. */
 const volando = (cruza: boolean): Tramo => (m, j, yo) => {
-  if (j.x > OTRA - 10 && j.piso) return fijo(m) ? (m.jugadores.every((q) => q.dentro || q.x > OTRA - 10) ? null : pasar(m, j, m.portal.x - 14)) : pasar(m, j, OTRA + 2);
+  if (j.x > OTRA - 10 && (j.piso || fijo(m))) return fijo(m) ? (m.jugadores.every((q) => q.dentro || q.x > OTRA - 14) ? (yo && m.farol.de >= 0 && m.farol.de !== j.id && !m.abierto ? pasar(m, j, m.portal.x + 34 + yo * 14) : null) : pasar(m, j, m.portal.x - 14)) : pasar(m, j, OTRA + 2);
   enObra.set(j, m.tick);
   // En el aire nadie se distrae.
   if (!j.piso) sinPausa.set(j, m.tick);
@@ -150,11 +150,11 @@ const enElCuadro: Persona = (m, j, yo) => {
 Object.assign(PERSONAS, {
   '100-escudo-a-oscuras': { 'lleva el escudo': camino(conEscudo(false)), 'va por la galería': camino(conEscudo(true)) },
   '104-de-espaldas-en-la-cinta': { 'empuja las cajas': camino(deEspaldas(false)), 'mira y viaja': camino(deEspaldas(true)) },
-  '101-el-dueno-tiene-que-crecer': { 'crece y empuja': camino(duena(false)), 'entra chica a mirar': camino(duena(true)) },
+  '101-el-dueno-tiene-que-crecer': { 'crece y empuja': camino(duena(false), conCampana(false)), 'entra chica a mirar': camino(duena(true), conCampana(true)) },
   '103-botas-y-cuerda': { 'cruza con las botas': camino(conBotas) },
-  '102-cargar-al-dormido': { 'carga y vuelve': camino(cargando(true)), 'carga y espera': camino(cargando(false)) },
+  '102-cargar-al-dormido': { 'carga y vuelve': camino(cargando(true), conCampana(false)), 'carga y espera': camino(cargando(false), conCampana(true)) },
   '105-cabezazo-desde-el-techo': { 'lleva el imán': camino(alTecho(true)), 'patea la pelota': camino(alTecho(false)) },
-  '106-aterrizar-antes-de-dormir': { 'cruza': camino(volando(true)), 'sostiene el puente': camino(volando(false)) },
+  '106-aterrizar-antes-de-dormir': { 'cruza': camino(volando(true), conCampana(true)), 'sostiene el puente': camino(volando(false), conCampana(false)) },
   '107-un-tuki-en-cuadro': { 'aprieta lo suyo': enElCuadro },
   '108-carro-en-la-luna': { 'lleva el casco': camino(enLaLuna(true)), 'deja el casco': camino(enLaLuna(false)) },
 });

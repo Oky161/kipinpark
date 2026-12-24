@@ -67,7 +67,7 @@ export const alPortalBajo = (m: Mundo, j: Jugador): number => alFinal(m, j, TIRO
 export const aLaLampara = (m: Mundo, j: Jugador): number => volar(m, j, Math.floor(m.farol.x / T), Math.floor(m.farol.y / T));
 
 export const cajaNoSube: Tramo = (m, j, e: Equipo) => {
-  const b = m.botones[0], gente = e.gente(m), suyos = e.suyos(m);
+  const b = m.botones.find((q) => q.canal === 'a')!, gente = e.gente(m), suyos = e.suyos(m);
   const quieto = () => (pies(j) < 15 * T && j.x > 9 * T && !(j.piso && pies(j) === 10 * T) ? 0 : e.sobre(m, j) && j.piso ? e.despejar(m, j) : porAbajo(m, j, e.lugarLibre(m, 8.4 * T, turno(j, suyos, 1e6), 14)));
   if (cajaTapa(m)) {
     if (m.abierto || !gente.length || m.farol.de === j.id) return m.tiros.some((t) => t.x > m.bloques[0].x + T) ? quieto() : alPortalBajo(m, j);
@@ -87,7 +87,7 @@ export const cajaNoSube: Tramo = (m, j, e: Equipo) => {
 /** Arriba de las puntas, con lugar. */
 export const PUAS: Evita = [[51, 58, 12]];
 export interface Cuarto { boton: Mundo['botones'][number]; adentro: (q: { x: number; y: number }) => boolean; puerta: number; lado: number }
-export const cuartos = (m: Mundo): Cuarto[] => m.botones.map((boton) => {
+export const cuartos = (m: Mundo): Cuarto[] => m.botones.filter((q) => m.compuertas.some((c) => c.canal === q.canal)).map((boton) => {
   const { x, w } = m.compuertas.find((c) => c.canal === boton.canal)!, lado = x < 32 * T ? -1 : 1;
   return { boton, puerta: x, lado, adentro: (q) => q.y > 16 * T && (lado < 0 ? q.x < x + w : q.x + 12 > x) };
 });
@@ -105,7 +105,7 @@ export const juntar = (m: Mundo, j: Jugador, s: { x: number; y: number }): numbe
 
 export const aletea: Tramo = (m, j, e: Equipo) => {
   const gente = e.gente(m), suyos = e.suyos(m), cerca = (x: number, y: number) => [...suyos].sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y) || p.id - q.id);
-  if (m.abierto || !gente.length) return alFinal(m, j, PUAS);
+  if (m.abierto || !gente.length || m.farol.de === j.id) return alFinal(m, j, PUAS);
   const ocupados = new Set<number>();
   for (const [k, c] of cuartos(m).entries()) {
     const entra = `entra${k}`, sostiene = `sostiene${k}`;

@@ -16,9 +16,9 @@ export interface Tecla { signo: string; duenos: Dueno[]; estado: number; mia: bo
 export function teclasDe(f: Foto, yo: number, quien: (id: number) => { color: number; bot: boolean }): Tecla[] {
   return ACCIONES.flatMap(({ id: signo, bit }) => {
     const duenos = f.mandos.filter((m) => m.b & bit).map((m) => ({ id: m.id, ...quien(m.id), ya: (m.ya & bit) > 0 }));
-    // En el carro hace falta la mitad de los que manejan esa parte; en el personaje compartido alcanza con uno.
+    // En el carro hace falta la mitad de los que manejan esa parte; en el personaje compartido, todos los que la tienen.
     const parte = f.vehiculo?.partes[[DER, IZQ, SALTAR].indexOf(bit)];
-    return duenos.length ? [{ signo, duenos, estado: parte ?? (duenos.some((d) => d.ya) ? 2 : 0), mia: duenos.some((d) => d.id === yo) }] : [];
+    return duenos.length ? [{ signo, duenos, estado: parte ?? (duenos.every((d) => d.ya) ? 2 : duenos.some((d) => d.ya) ? 1 : 0), mia: duenos.some((d) => d.id === yo) }] : [];
   });
 }
 

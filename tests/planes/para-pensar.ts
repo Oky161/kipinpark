@@ -1,7 +1,7 @@
 // Planes de bots del mundo "Para pensar": salas de una pantalla donde primero hay que ponerse de acuerdo.
 import { trepar } from '../../game/src/bots/torre';
 import { ACCION, BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, escalar, Etapa, fin, hacia, ir, pasar, Planes, puertas, pulso } from '../bots';
+import { avanzar, bajoVidrio, vidrioAlFinal, Bot, escalar, Etapa, fin, hacia, ir, pasar, Planes, puertas, pulso } from '../bots';
 
 const pies = (j: Jugador) => j.y + j.h;
 const todos = (m: Mundo, si: (j: Jugador, i: number) => boolean) => m.jugadores.every(si);
@@ -50,7 +50,8 @@ const planes: Planes = {
     }, hasta: (m) => m.bloques[0].y > 9 * T },
     { bot: (m, j) => (pies(j) <= 9 * T && j.x > 12 * T ? pasar(m, j, 13 * T + m.jugadores.indexOf(j) * 13)
       : j === turno(m, 12 * T, (q) => pies(q) > 9 * T || q.x <= 12 * T) ? ir(m, j, 1) : pasar(m, j, 7 * T - m.jugadores.indexOf(j) * 13)),
-      hasta: (m) => todos(m, (j) => j.piso && pies(j) <= 9 * T) }, fin],
+      hasta: (m) => todos(m, (j) => j.piso && pies(j) <= 9 * T) },
+    { bot: (m, j, i) => pasar(m, j, 22 * T + i * 13), hasta: (m) => todos(m, (j) => j.piso && j.x > 21 * T) }, bajoVidrio, fin],
   // Bajan todos menos uno, que tira la caja; con la lámpara, vuelven por ella.
   '126-abajo-esta-la-lampara': [
     { bot: (m, j, i) => {
@@ -66,8 +67,8 @@ const planes: Planes = {
     bot: (m, j, i) => (m.abierto ? avanzar(m, j, i) : j.id === m.farol.de ? pasar(m, j, m.portal.x + 2) : 0), hasta: fin.hasta }],
   // La caja, al pozo; el botón lo sostiene uno de cada lado.
   '127-una-sola-caja': [
-    { bot: (m, j) => { const b = m.bloques[0]; return j.x >= b.x + b.w ? IZQ : pasar(m, j, b.x + b.w + 3 + m.jugadores.indexOf(j) * 13); }, hasta: (m) => m.bloques[0].y > 9 * T },
-    { bot: (m, j, i) => (m.farol.de < 0 && !i ? hacia(j, m.farol.x) : j.x < 8 * T + 13 * i ? ir(m, j, 1) : 0),
+    { bot: (m, j) => { const b = m.bloques[0]; return j.x >= b.x + b.w ? (pies(j) < 9 * T - 1 ? DER : IZQ) : pasar(m, j, b.x + b.w + 3 + m.jugadores.indexOf(j) * 13); }, hasta: (m) => m.bloques[0].y > 9 * T },
+    { bot: (m, j, i) => (m.farol.de < 0 && m.jugadores.every((q) => q === j || q.x > j.x || q.x === j.x && q.id > j.id) ? hacia(j, m.farol.x) : j.x < 7 * T && (pies(j) > 10 * T || pies(j) > 9 * T && j.x > m.bloques[0].x + 6) ? hacia(j, m.bloques[0].x + 2) | pulso(m, SALTAR) : j.x < 8 * T + 13 * m.jugadores.filter((q) => q.x < j.x).length ? ir(m, j, 1) : 0),
       hasta: (m) => m.farol.de >= 0 && todos(m, (j) => j.piso && j.x > 7 * T && pies(j) <= 9 * T) },
     { bot: puertas([[22, 25, 28]], avanzar), hasta: fin.hasta }],
   // Entran con el botón apretado y salen cuando lo sueltan. Al último le abren desde el otro lado.
@@ -84,7 +85,7 @@ const planes: Planes = {
     { bot: (m, j, i) => (j === ultimo(m) ? 0 : enRepisa(j) ? pasar(m, j, 28 * T + 2 + 13 * i) : j === turno(m, 18 * T, (q) => q !== ultimo(m) && !enRepisa(q)) ? porLaCaja(m, j) : pasar(m, j, m.bloques[0].x - 40 - 13 * (m.jugadores.length - 1 - i))),
       hasta: (m) => m.jugadores.slice(0, -1).every((j, i) => j.piso && Math.abs(j.x - 28 * T - 2 - 13 * i) < 5) },
     { bot: (m, j) => (j !== ultimo(m) ? 0 : j.x > 18 * T - 8 ? IZQ : pies(j) <= m.bloques[0].y && j.x < cajaEn(m) ? 0 : hacia(j, m.bloques[0].x + m.bloques[0].w / 2 - 3) | pulso(m, SALTAR)), hasta: (m) => ultimo(m).piso && pies(ultimo(m)) === m.bloques[0].y },
-    { bot: (m, j) => (j !== ultimo(m) ? 0 : enRepisa(j) ? DER : porLaCaja(m, j)), hasta: (m) => ultimo(m).x > 26 * T && enRepisa(ultimo(m)) }, fin],
+    { bot: (m, j) => (j !== ultimo(m) ? 0 : enRepisa(j) ? DER : porLaCaja(m, j)), hasta: (m) => ultimo(m).x > 26 * T && enRepisa(ultimo(m)) }, bajoVidrio, fin],
   // El del escudo adelante y el del casco atrás, sin saltar arriba del puente.
   '130-puente-agrietado': [
     { bot: (m, j, i) => {
@@ -104,7 +105,7 @@ const planes: Planes = {
     { bot: (m, j) => (j.x > 24 * T ? (j.x < 28 * T + 4 + 13 * m.jugadores.filter((q) => q.x < j.x).length ? ir(m, j, 1) : 0) : j === conEscudo(m) && m.jugadores.some((q) => q !== j && q.x < 24 * T) ? 0
       : j === conEscudo(m) || j === turno(m, 25 * T, (q) => q !== conEscudo(m) && q.x <= 24 * T) ? pasar(m, j, 25 * T) : 0),
       hasta: (m) => todos(m, (j) => j.x > 27 * T) },
-    escalar(32, (m) => m.farol.de >= 0, { piso: 10, espera: 2 }), fin],
+    vidrioAlFinal, fin],
   // Uno hace de escalón y va por abajo; los demás suben, y el último en subir maneja los botones.
   '131-el-de-la-cabina': [
     { bot: (m, j, i) => {
@@ -113,8 +114,8 @@ const planes: Planes = {
       const listo = Math.abs(ultimo(m).x - 10 * T + 13) < 2 && ultimo(m).piso, sube = turno(m, 10 * T, (q) => q !== ultimo(m) && !(pies(q) <= 8 * T && q.x > 10 * T));
       return j === sube && listo ? trepar(m, j, 10 * T - 13, 10 * T, 2 * T, pasar) : j.x > 7 * T ? IZQ : 0;
     }, hasta: (m) => m.jugadores.slice(0, -1).every((j) => j.piso && pies(j) <= 8 * T && j.x > 10 * T) },
-    cabina(13 * T - 2, 15 * T + 2), cabina(11 * T, 20 * T + 2), cabina(14 * T - 6, 26 * T + 2), cabina(14 * T + 4, 32 * T + 2), fin],
+    cabina(13 * T - 2, 15 * T + 2), cabina(11 * T, 20 * T + 2), cabina(14 * T - 6, 26 * T + 2), cabina(14 * T + 4, 32 * T + 2), vidrioAlFinal, fin],
   '132-espinas-de-los-dos-lados': [...girar(11 * T, -1), ...girar(20 * T, 1), ...girar(30 * T, -1),
-    ...girar(39 * T, 1), fin],
+    ...girar(39 * T, 1), vidrioAlFinal, fin],
 };
 export default planes;

@@ -91,6 +91,7 @@ export const pelotaQueVuelve = (fila: number, agujero: number, espera: number): 
   // Apretada contra la puerta, salta sola para el otro lado.
   const pegada = !!q && m.compuertas.some((c) => !c.abierta && q.y < c.y + c.h && q.x < c.x && c.x - q.x - q.w < 11);
   if (quieta) { if (e.toma('devuelve', j, [...otros].sort((a, b) => +(a.x < q.x) - +(b.x < q.x) || Math.abs(a.x - q.x) - Math.abs(b.x - q.x) || a.id - b.id))) return pegada && q.x > j.x ? DER : mover(m, j, q, -1); } else e.tareas.delete('devuelve');
-  const x = espera * T - 3 - (gente.filter((p) => abajo(p) && p.x > (espera - 3) * T).length + turno(j, otros, 1e6)) * 14;
+  // Con la pelota apretada contra la fila, los demás se corren para que la puedan devolver.
+  const x = espera * T - 3 - (quieta ? 3 * T : 0) - (gente.filter((p) => abajo(p) && p.x > (espera - 3) * T).length + turno(j, otros, 1e6)) * 14;
   return Math.abs(j.x - x) < 5 ? 0 : pasar(m, j, x);
 };

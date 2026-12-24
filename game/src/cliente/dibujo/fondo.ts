@@ -5,7 +5,7 @@ import type { Encuadre } from './camara';
 import { CIELO, FILAS_CIELO } from './cuadro';
 import type { Imagenes } from './imagenes';
 import { FONDO, NUBE, pintarLomas, pintarNube, pintarRampa, pintarTerreno } from './piezas/fondo';
-import { pintarHongo, pintarLosa, pintarPasable } from './piezas/mecanismos';
+import { pintarLosa, pintarPasable } from './piezas/mecanismos';
 
 export class Fondo {
   private lomas: Phaser.GameObjects.TileSprite[] = [];
@@ -38,12 +38,11 @@ export class Fondo {
     const poner = (clave: string, x: number, y: number, techo = false) =>
       this.quietas.push(escena.add.image(x, y, clave).setOrigin(0).setDepth(-0.5).setFlipY(techo));
     mapa.forEach((fila, f) => [...fila].forEach((c, k) => {
-      const x = k * T, y = f * T, techo = '^S_'.includes(c) && cuelga(nivel, f, k);
+      const x = k * T, y = f * T, techo = '^_'.includes(c) && cuelga(nivel, f, k);
       if (c === '=') poner(im.lienzo('losa', T, 8, pintarLosa), x, y);
       else if (c === '-') poner(im.lienzo('pasable', T, 8, pintarPasable), x, y);
       else if (c === '_') poner('calavera', x + 3, techo ? y + 8 : y); // el botón se mueve: va en mecanismos.ts
       else if (c === '^') poner('espina', x, techo ? y - 1 : y + 7, techo);
-      else if (c === 'S') poner(im.lienzo('hongo', T, 10, pintarHongo), x, techo ? y : y + 6, techo);
     }));
   }
 

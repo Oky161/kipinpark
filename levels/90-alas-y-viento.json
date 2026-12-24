@@ -1,7 +1,7 @@
 {
   "nombre": "Alas y viento",
   "pista": "Los botones prenden el viento, hacia arriba o hacia adelante. Los que cruzan ayudan a los demás.",
-  "reglas": {"reaparecer":true,"camara":"grupo"},
+  "reglas": {"campana": "vidrio", "reaparecer":true,"camara":"grupo"},
   "mapa": [
     "....................................................................",
     "....................................................................",
@@ -12,13 +12,14 @@
     ".................AAABBBBBBBBBBBBBBBBBB..............................",
     ".................AAABBBBBBBBBBBBBBBBBB..............................",
     ".................AAABBBBBBBBBBBBBBBBBB..............................",
-    ".P...d...p.q.....AAACCCCCCCCCCCCCCCCC.....r.s...!.....L....G........",
+    ".P...d...p.q.....AAACCCCCCCCCCCCCCCCC.....r.s...!.KKKKKKK.L.G.......",
     "###############..AAACCCCCCCCCCCCCCCCC.##############################",
     "###############..AAACCCCCCCCCCCCCCCCC.##############################",
     "###############..AAACCCCCCCCCCCCCCCCC.##############################",
     "###############..AAACCCCCCCCCCCCCCCCC.##############################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "d": {"tipo":"poder","da":"planear","cuantos":1},
     "p": {"tipo":"boton","canal":"a","requiere":1,"modo":"mantener"},
     "q": {"tipo":"boton","canal":"b","requiere":1,"modo":"mantener"},

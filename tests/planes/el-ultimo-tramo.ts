@@ -1,6 +1,7 @@
 // Planes de bots del mundo "El último tramo".
+import { conSalto, cruzo, desdeElBorde } from '../../game/src/bots/turnarse';
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
-import { avanzar, Bot, encima, Etapa, fin, hacia, ir, montar, pasar, Planes, pulso } from '../bots';
+import { vidrioAlFinal, avanzar, Bot, encima, Etapa, fin, hacia, ir, montar, pasar, Planes, pulso } from '../bots';
 
 const lleva = (m: Mundo, j: Jugador) => m.jugadores.some((q) => q.en === j.id);
 const activos = (m: Mundo) => m.jugadores.filter((q) => !q.dentro && !q.muerto && !q.en);
@@ -191,25 +192,18 @@ const planes: Planes = {
     return [{ bot: verde(cadena), hasta: (m) => m.jugadores.every((j) => !j.en && j.piso && j.x > 115 * T - 12) }, { bot: verde(avanzar), hasta: fin.hasta }];
   })(),
   // El primero cruza con las botas, vuelve a dejarlas y se tira al pozo con el casco. Los demás cruzan de a uno y sueltan las botas en el aire.
+  // El de las botas es el escalón: pasan todos desde sus hombros, el del casco primero, y él salta al final.
   '193-el-casco-no-cruza': (() => {
-    const cruzo = (j: Jugador) => j.posta >= 0, borde = 13 * T, enfrente = 15 * T;
-    const salta = (j: Jugador, m: Mundo, s: 1 | -1) => (s > 0 ? DER : IZQ) | (j.piso && (s > 0 ? j.x + j.w > borde - 6 && j.x < borde : j.x < enfrente + 3) ? pulso(m, SALTAR) : 0);
-    const botas = (m: Mundo) => m.poderes.find((p) => p.da === 'salto')!, casco = (m: Mundo) => m.poderes.find((p) => p.da === 'romper')!;
+    const borde = 13 * T, da = (m: Mundo, que: string) => m.poderes.find((p) => p.da === que)!, listo = (m: Mundo) => m.jugadores[0].piso && Math.abs(m.jugadores[0].x - borde + 12) < 2 && m.poder(m.jugadores[0]) === 'salto';
     return [
-      { bot: (m, j, i) => (i ? 0 : m.poder(j) !== 'salto' ? pasar(m, j, botas(m).x) : cruzo(j) ? (j.x > enfrente - 12 || !j.piso ? salta(j, m, -1) : 0) : salta(j, m, 1)),
-        hasta: (m) => cruzo(m.jugadores[0]) && m.jugadores[0].x < borde && m.jugadores[0].piso },
+      { bot: (m, j, i) => (!i ? pasar(m, j, m.poder(j) ? borde - 12 : da(m, 'salto').x) : i > 1 || !m.poder(m.jugadores[0]) ? 0 : m.poder(j) ? 0 : pasar(m, j, da(m, 'romper').x)), hasta: (m) => listo(m) && m.poder(m.jugadores[1]) === 'romper' },
       { bot: (m, j, i) => {
-        const pasaron = m.jugadores.filter((q) => q.x > enfrente - 12 && q.y + q.h <= 8 * T);
-        // Del otro lado rompe el primero y los demás lo siguen en fila.
-        if (pasaron.includes(j) && j.piso) return i && m.grietas.length ? hacia(j, 20 * T + 2 - 13 * i) : pasar(m, j, 29 * T - 13 * pasaron.filter((q) => q.x > j.x).length);
-        if (!i) return m.poder(j) === 'salto' ? (j.x > 10 * T ? IZQ : pulso(m, BAJAR)) : m.poder(j) ? DER : pasar(m, j, casco(m).x);
-        if (m.poder(j) === 'salto') return j.x > 13 * T + 4 && m.jugadores.some((q, k) => k > 0 && q !== j && !pasaron.includes(q)) ? DER | pulso(m, BAJAR) : salta(j, m, 1);
-        if (!j.piso) return DER;
-        const toca = m.jugadores.find((q, k) => k > 0 && !pasaron.includes(q) && !q.muerto && (q.piso || q.x < borde));
-        return j !== toca || botas(m).de ? 0 : m.jugadores[0].x > 10 * T || m.jugadores[0].muerto ? pasar(m, j, botas(m).y > 12 * T ? 8 * T : botas(m).x) : 0;
-      }, hasta: (m) => m.jugadores.every((j) => j.x > enfrente - 12 && j.piso && j.y < 8 * T) && !m.grietas.length },
-      // Con las botas y un hombro se llega a la lámpara.
-      conHombro(27 * T + 2, 3 * T, 33 * T, (m) => m.jugadores.find((q) => m.poder(q) === 'salto')!, (m) => m.jugadores[0]), alPortalConLampara, fin,
+        if (cruzo(j)) return m.grietas.length ? (i === 1 ? DER : hacia(j, 20 * T + 2 - 13 * (i - 1))) : pasar(m, j, 29 * T - 13 * m.jugadores.filter((q) => q.x > j.x).length);
+        if (!i) return m.jugadores.slice(1).every(cruzo) ? conSalto(m, j, 1, false) : hacia(j, borde - 12, 0);
+        const toca = m.jugadores.find((q, k) => k > 0 && !cruzo(q));
+        return j === toca ? desdeElBorde(m, j) : 0;
+      }, hasta: (m) => m.jugadores.every((j) => cruzo(j) && j.piso) && !m.grietas.length },
+      vidrioAlFinal, fin,
     ];
   })(),
   // Una caja queda adentro de la puerta mientras traen la otra: así salen las dos.
@@ -232,9 +226,9 @@ const planes: Planes = {
     const cabeza = (m: Mundo, j: Jugador) => m.jugadores.indexOf(j) - 1;
     return [
       { bot: (m, j, i) => (i ? hacia(j, lugar(i)) : hacia(j, listos(m) ? 22 : 34)), hasta: (m) => listos(m) && m.jugadores[0].x < 26 },
-      { bot: (m, j, i) => (i && m.plataformas[0].x >= 24 * T - 1 ? hacia(j, 39 * T - 13 * (m.jugadores.length - 1 - cabeza(m, j))) : 0), hasta: (m) => m.jugadores.every((j, i) => !i || llego(j)) },
+      { bot: (m, j, i) => (i && m.plataformas[0].x >= 24 * T - 1 ? hacia(j, 30 * T + 2 + 13 * cabeza(m, j)) : 0), hasta: (m) => m.jugadores.every((j, i) => !i || llego(j)) },
       { bot: (m, j, i) => {
-        if (i) return j.id === m.farol.de ? pasar(m, j, m.portal.x + 2) : hacia(j, 39 * T - 13 * (m.jugadores.length - 1 - cabeza(m, j)));
+        if (i) return j.id === m.farol.de ? pasar(m, j, m.portal.x + 2) : hacia(j, 30 * T + 2 + 13 * cabeza(m, j));
         if (pies(j) <= 4 * T) return j.x < 25 * T ? DER : m.farol.de === j.id ? pasar(m, j, m.portal.x + 2) : 0;
         if (pies(j) <= 7 * T && j.x < 31 * T) return IZQ;
         return j.x < 32 * T + 4 ? DER : j.piso ? pulso(m, SALTAR) : 0;
@@ -243,25 +237,27 @@ const planes: Planes = {
   })(),
   // Uno guarda al que tiene al lado y recién ahí se achica: del otro lado sale alguien de tamaño normal, que empuja.
   '196-alguien-que-empuje': (() => {
-    const pares = (m: Mundo) => Math.ceil(m.jugadores.length / 4), n = (m: Mundo) => m.jugadores.length;
+    const pares = (_m: Mundo) => 1, n = (m: Mundo) => m.jugadores.length;
     /** Qué lugar ocupa contando desde adelante: 0 el que va guardado en el primer par, 1 quien lo lleva, y así. */
     const orden = (m: Mundo, i: number) => n(m) - 1 - i;
     const cayo = (m: Mundo) => m.bloques[0].y > 10 * T, adentro = (j: Jugador) => j.x > 15 * T - 4;
     return [
       { bot: (m, j, i) => {
         const k = orden(m, i), par = k >> 1;
-        if (par >= pares(m)) return 0;
+        if (par >= pares(m)) return pasar(m, j, 3 * T + 2 + i * 13);
         const lista = m.jugadores[n(m) - 1 - 2 * par];
         if (k % 2) return lista.en === j.id ? (j.x < (18.6 - par * 2.1) * T ? DER : 0) : adentro(j) ? DER : pulso(m, ACCION);
         if (j.en) return m.jugadores.find((q) => q.id === j.en)!.x > (18.6 - par * 2.1) * T - 2 ? pulso(m, BAJAR) : 0;
         return adentro(j) ? (j.piso ? DER : hacia(j, (19.1 - par * 1.5) * T)) : 0;
       }, hasta: cayo },
       { bot: (m, j, i) => {
+        if (m.farol.de < 0 && orden(m, i) > 1) return pasar(m, j, 3 * T + 2 + i * 13);
         if (j.x + j.w > 24 * T - 4 && j.x < 24 * T && j.piso) return DER | pulso(m, SALTAR);
         const frente = m.jugadores.some((q) => q !== j && q.x > j.x && q.x - j.x < 15);
         return j.x > 36 * T - 13 * orden(m, i) || frente && j.x < 24 * T ? 0 : ir(m, j, 1);
-      }, hasta: (m) => m.jugadores.every((j) => j.x > 29 * T && j.piso) },
-      conHombro(34 * T, 8 * T, 32 * T - 6, (m) => m.jugadores[n(m) - 2], (m) => m.jugadores[n(m) - 1]), alPortalConLampara, fin,
+      }, hasta: (m) => m.jugadores.every((j, i) => orden(m, i) > 1 || j.x > 29 * T && j.piso) },
+      { ...conHombro(34 * T, 8 * T, 32 * T - 6, (m) => m.jugadores[n(m) - 2], (m) => m.jugadores[n(m) - 1]), bot: (m, j, i) => (orden(m, i) > 1 ? 0 : conHombro(34 * T, 8 * T, 32 * T - 6, (q) => q.jugadores[n(q) - 2], (q) => q.jugadores[n(q) - 1]).bot(m, j, i)) },
+      alPortalConLampara, fin,
     ];
   })(),
 };

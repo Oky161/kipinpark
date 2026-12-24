@@ -7,7 +7,7 @@ export type Muestra = typeof MUESTRAS[number];
 export type Tamano = keyof typeof TAMANOS;
 
 /** Cantidad de jugadores: fija o relativa a los que hay en la partida. */
-export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto' | 'otros' | 'todos+1';
+export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto' | 'otros' | 'sobran' | 'todos-2' | 'todos+1';
 
 type Pieza =
   | { tipo: 'boton'; canal: string; requiere: Cantidad; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number }
@@ -26,7 +26,8 @@ type Pieza =
   | { tipo: 'diana'; canal: string; pide?: Cantidad }
   /** `vuelve`: segundos hasta que aparece de nuevo; si no se pone, no vuelve. */
   | { tipo: 'ladrillo'; golpes?: number; canal?: string; vuelve?: number }
-  | { tipo: 'semilla'; dueno: number }
+  /** Con `parejo`, si su dueño no juega pasa a otro de su mismo grupo, pares o impares, para que cada grupo conserve su tarea. */
+  | { tipo: 'semilla'; dueno: number; parejo?: boolean }
   /** Con `fuerza` negativa se cae hacia arriba. */
   | { tipo: 'gravedad'; fuerza: number; canal?: string }
   /** Marcador: quien lo toca queda cayendo para ese lado hasta tocar otro. */
@@ -124,6 +125,8 @@ export interface Reglas {
   turnos?: { de: Cantidad; segundos: number };
   /** La lámpara aparece recién al juntar todas las semillas. */
   escondido?: boolean;
+  /** La lámpara está bajo una campana de vidrio: solo se agarra mientras ese canal está activo. */
+  campana?: string;
   /** Cada toque de saltar da un aleteo, también en el aire. */
   vuelo?: boolean;
   /** Obstáculos que cruzan la pantalla cada vez más rápido. */
@@ -190,6 +193,10 @@ export interface Jugador extends Cuerpo {
   muerto: number;
   /** Último punto de control que tocó; -1 es el inicio. */
   posta: number;
+  /** `hielo`: el paso anterior estaba en una rampa resbalosa sin hacer pie. `patina`: con cuánto envión sube por ella. */
+  hielo: boolean; patina: number;
+  /** Los puntos de control que ya tocó, un bit por cada uno. */
+  tocadas: number;
   /** Quién lo lleva guardado (regla `mano`); 0 si nadie. */
   en: number;
   /** Pasos que le quedan volando después de un disparo, con signo. */
@@ -225,6 +232,8 @@ export interface Vehiculo extends Caja {
 export interface Bloque extends Cuerpo { tipo: 'bloque'; lado: number; de: number; vy: number; restoY: number; pide: number; hay: number;
   /** Lo que avanzó de menos: las que mueve cualquiera van más lento cuanto más pesan. */
   resto: number;
+  /** A cuánto venía empujada, en píxeles por paso y con signo: en el aire sigue así hasta que apoya. `cae`: ya dejó el borde. */
+  envion: number; cae: boolean;
   /** Quiénes la empujan; quien vale por dos va dos veces. */
   empujan: number[] }
 export interface Ascensor extends Caja {
@@ -241,6 +250,8 @@ export interface Puente extends Caja { canal: string; firme: boolean }
 export interface Plataforma extends Caja { tipo: 'plataforma'; eje: 'x' | 'y'; desde: number; hasta: number; canal: string; ida: boolean; pausa: number }
 export interface Canon extends Caja { dir: number; cada: number; vel: number; canal: string; apagado: boolean }
 /** `vel`: píxeles por paso. */
+/** `suelto`: alguien lo dejó, y cae; el que nadie tocó espera en su lugar. */
+export interface Escudo extends Caja { de: number; dejo: number; x0: number; y0: number; vy: number; suelto: boolean }
 export interface Tiro extends Caja { id: number; dir: number; vel: number }
 /** Clase 0: se lo pisa y desaparece. 1: gomoso, invencible, rebota al pisarlo. 2: erizo, invencible y mortal por todos lados. */
 export interface Bicho extends Caja { id: number; dir: number; clase: number;
@@ -263,6 +274,8 @@ export interface Pelota extends Cuerpo {
   pegada: number;
   /** Pasos que lleva quieta arriba de un ladrillo. */
   quieta: number;
+  /** Volvió del cielo y todavía no la tocó nadie. */
+  cielo?: boolean;
   /** Último que la tocó y cuántas veces la tocaron. */
   de: number; toques: number;
 }
@@ -328,7 +341,8 @@ export interface Foto {
     s: number; resbala: boolean;
     /** Segundos de su propio reloj; -1 si el nivel no los usa. */
     queda: number }[];
-  farol: { x: number; y: number; de: number; oculto: boolean };
+  /** `campana`: 1 si el vidrio la tapa, 2 si está levantado; `null` si no hay o ya la agarraron. */
+  farol: { x: number; y: number; de: number; oculto: boolean; campana: number | null };
   /** `de`: el único que puede empujarlo; 0 si puede cualquiera. */
   bloques: { x: number; y: number; w: number; h: number; pide: number; hay: number; de: number;
     /** De quién es cada fuerza que la empuja; quien vale por dos va dos veces. */

@@ -5,32 +5,47 @@ import { alAlcance, brotar, broteDe } from './brote';
 import { afuera, apoya, cosas, ocupado, paredEn } from './choques';
 import { fuerza } from './gravedad';
 import type { Mundo } from '../mundo';
-import type { Jugador, Tamano } from '../tipos';
+import type { Caja, Jugador, Tamano } from '../tipos';
 
-/** Suelta la habilidad que lleva, a sus pies. */
-export function soltarPoder(w: Mundo, j: Jugador): void {
+/** Suelta a sus pies la habilidad que lleva; si no tiene, el escudo. */
+export function soltarCosa(w: Mundo, j: Jugador): void {
   const p = w.poderes.find((q) => q.de === j.id);
-  if (p) Object.assign(p, { x: Math.round(cx(j)) - 5, y: j.s > 0 ? j.y + j.h - 10 : j.y, de: 0, dejo: j.id, vy: 0 });
+  if (p) { Object.assign(p, { x: Math.round(cx(j)) - 5, y: j.s > 0 ? j.y + j.h - 10 : j.y, de: 0, dejo: j.id, vy: 0 }); return; }
+  const e = w.escudos.find((q) => q.de === j.id);
+  if (e) Object.assign(e, { x: Math.round(cx(j)) - 4, y: j.s > 0 ? j.y + j.h - 14 : j.y, w: 8, h: 14, de: 0, dejo: j.id, vy: 0, suelto: true });
 }
 
-/** Las habilidades sueltas caen hasta apoyarse; en el vacío, las espinas o arriba de una compuerta cerrada vuelven a su lugar. */
+type Suelto = Caja & { x0: number; y0: number; vy: number; dejo: number };
+/** Lo que se dejó cae hasta apoyarse; en el vacío, las espinas o arriba de una compuerta cerrada vuelve a su lugar. Devuelve si volvió. */
+function asentar(w: Mundo, p: Suelto): boolean {
+  const choca = (dy: number) => { const c = { ...p, y: p.y + dy }; return paredEn(w, c) || cosas(w).some((o) => toca(c, o)); };
+  // En una zona invertida queda pegada al techo, al alcance de los que caminan por ahí.
+  const s = fuerza(w, p) < 0 ? -1 : 1;
+  // Lo que sube por abajo la levanta.
+  for (let i = 0; i < 3 && choca(0); i++) p.y -= s;
+  p.vy = Math.min(p.vy + GRAVEDAD, CAIDA_MAX);
+  for (let i = Math.floor(p.vy) || 1; i > 0; i--) { if (choca(s) || apoya(w, p, s)) { p.vy = 0; break; } p.y += s; }
+  // Arriba de una compuerta cerrada no la alcanza nadie.
+  const arriba = !p.vy && w.compuertas.some((q) => !q.abierta && toca({ ...p, y: p.y + s }, q));
+  if (!arriba && !afuera(w, p, s) && !w.espinas.some((q) => toca(p, q))) return false;
+  Object.assign(p, { x: p.x0, y: p.y0, vy: 0, dejo: 0 });
+  return true;
+}
+
+/** Quiénes lo tocan. Quien lo soltó tiene que separarse antes de volver a agarrarlo. */
+function alLado(w: Mundo, p: Suelto): Jugador[] {
+  const cerca = w.presentes().filter((q) => toca(q, p));
+  if (!cerca.some((q) => q.id === p.dejo)) p.dejo = 0;
+  return cerca;
+}
+
+/** Las habilidades que nadie lleva. */
 export function moverPoderes(w: Mundo): void {
   for (const p of w.poderes) {
     const j = w.jugadores.find((q) => q.id === p.de);
     if (j) { p.x = j.x; p.y = j.y; continue; }
-    const choca = (dy: number) => { const c = { ...p, y: p.y + dy }; return paredEn(w, c) || cosas(w).some((o) => toca(c, o)); };
-    // En una zona invertida queda pegada al techo, al alcance de los que caminan por ahí.
-    const s = fuerza(w, p) < 0 ? -1 : 1;
-    // Lo que sube por abajo la levanta.
-    for (let i = 0; i < 3 && choca(0); i++) p.y -= s;
-    p.vy = Math.min(p.vy + GRAVEDAD, CAIDA_MAX);
-    for (let i = Math.floor(p.vy) || 1; i > 0; i--) { if (choca(s) || apoya(w, p, s)) { p.vy = 0; break; } p.y += s; }
-    // Arriba de una compuerta cerrada no la alcanza nadie.
-    const arriba = !p.vy && w.compuertas.some((q) => !q.abierta && toca({ ...p, y: p.y + s }, q));
-    if (arriba || afuera(w, p, s) || w.espinas.some((q) => toca(p, q))) Object.assign(p, { x: p.x0, y: p.y0, vy: 0, dejo: 0 });
-    const cerca = w.presentes().filter((q) => toca(q, p));
-    // Quien la soltó tiene que separarse antes de volver a agarrarla.
-    if (!cerca.some((q) => q.id === p.dejo)) p.dejo = 0;
+    asentar(w, p);
+    const cerca = alLado(w, p);
     const toma = cerca.find((q) => q.id !== p.dejo && !w.poder(q));
     if (toma) { p.de = toma.id; p.dejo = 0; }
   }
@@ -43,11 +58,12 @@ export function golpear(w: Mundo, j: Jugador, dx: number, dy: number): void {
   if (quedan.length < w.grietas.length) { w.grietas = quedan; j.golpe = GOLPE; }
 }
 
-/** El escudo va delante de quien lo lleva. */
+/** El escudo va delante de quien lo lleva. El que alguien dejó cae; el que nadie tocó espera en su lugar. */
 export function llevarEscudos(w: Mundo): void {
   for (const x of w.escudos) {
     const j = w.jugadores.find((q) => q.id === x.de);
-    if (j) Object.assign(x, { x: j.dir > 0 ? j.x + j.w : j.x - 4, y: j.s > 0 ? j.y - 2 : j.y, w: 4, h: j.h + 2 });
+    if (!j) { if (x.suelto) { if (asentar(w, x)) x.suelto = false; alLado(w, x); } continue; }
+    Object.assign(x, { x: j.dir > 0 ? j.x + j.w : j.x - 4, y: j.s > 0 ? j.y - 2 : j.y, w: 4, h: j.h + 2 });
   }
 }
 

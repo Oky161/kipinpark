@@ -1,6 +1,6 @@
-// Lo que cambia para dónde se cae o empuja por el aire: zonas de gravedad, impulsores, marcadores que dan vuelta y vientos.
+// Lo que cambia para dónde se cae o empuja por el aire: zonas de gravedad, marcadores que dan vuelta y vientos.
 import { CIELO, Cuadro } from './cuadro';
-import { TONO_GRAVEDAD, flechasGravedad, pintarGiro, pintarGravedad, pintarImpulsor, pintarVentilador } from './piezas/gravedad';
+import { TONO_GRAVEDAD, flechasGravedad, pintarGiro, pintarGravedad, pintarVentilador } from './piezas/gravedad';
 
 export function zonas({ f, detras, im, ahora }: Cuadro): void {
   for (const q of f.gravedades) {
@@ -11,19 +11,6 @@ export function zonas({ f, detras, im, ahora }: Cuadro): void {
     // Livianas suben despacio; pesadas bajan rápido.
     const fase = ahora / (q.fuerza < 0 ? 40 : q.fuerza < 1 ? 90 : 25);
     flechasGravedad(q.w, h, q.fuerza, fase, (a1, b1) => detras.fillRect(q.x + a1, y + b1, 1, 1.5));
-  }
-}
-
-export function impulsores({ f, g, im, ahora }: Cuadro): void {
-  for (const q of f.impulsores) {
-    im.pieza('impulsor', q.w, 10, () => pintarImpulsor, q.x, q.techo ? q.y : q.y - 5, q.dir < 0).setFlipY(q.techo);
-    // Dos puntas que marcan para dónde lanza.
-    const paso = Math.floor(ahora / 160) % 3;
-    for (let i = 0; i < 2; i++) {
-      g.fillStyle(0xd9528a, paso === i ? 1 : 0.35);
-      const m = q.x + q.w / 2 + q.dir * (i * 5 - 2);
-      for (let k = -2; k <= 2; k++) g.fillRect(m - q.dir * Math.abs(k), q.techo ? q.y + 17 + i * 3 + k : q.y - 12 - i * 3 + k, 1.5, 1);
-    }
   }
 }
 

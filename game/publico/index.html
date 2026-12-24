@@ -16,14 +16,14 @@
 
 <main id="inicio" data-vista="principal">
   <h1 aria-label="TukiPark"><canvas id="logo"></canvas></h1>
-  <label id="apodo">Nickname <input id="nombre" class="campo" maxlength="8" autocomplete="off" spellcheck="false"></label>
+  <label id="apodo">Nickname <input id="nombre" form="unirse" class="campo" maxlength="8" autocomplete="off" spellcheck="false"></label>
   <div class="vista" data-de="principal">
     <button id="crear" class="grande coral" disabled>Crear sala</button>
     <button data-ir="codigo" class="grande menta">Unirse</button>
     <div class="par"><button data-ir="config" class="chico">Configuración</button><button class="chico ver-logros" aria-haspopup="dialog">Logros</button></div>
   </div>
   <form id="unirse" class="vista" data-de="codigo">
-    <label for="entrada">Código de la sala</label>
+    <label id="rotulo-codigo" for="entrada">Código de la sala</label>
     <div id="ingreso">
       <input id="entrada" class="campo" autocomplete="off" autocapitalize="characters" spellcheck="false">
       <button type="button" id="pegar" aria-label="Pegar código">Pegar</button>
@@ -123,6 +123,7 @@
 </div>
 <pre id="medidor" hidden></pre>
 <div id="cartel" role="status"></div>
+<div id="mirando" role="status" hidden>Mirás hasta el próximo nivel</div>
 <div id="premio" class="isla" role="status" hidden></div>
 <div id="conseguido" class="isla" role="status" hidden></div>
 <script src="juego.js"></script>

@@ -1,12 +1,12 @@
 {
   "nombre": "Barra corta, camino largo",
   "pista": "Caminar y saltar gasta la barra de todos. La plataforma cruza mientras alguien pisa el botón. La lámpara está abajo.",
-  "reglas": {"energia":16.5,"camara":"sala"},
+  "reglas": {"campana": "vidrio", "energia":16.5,"camara":"sala"},
   "mapa": [
     "........................................",
     "........................................",
     "........................................",
-    ".b..P................................G..",
+    ".b..P.........................KKKKKK.G..",
     "##############QQQQQQ..........##--######",
     "##############................##--######",
     "#.............................##--######",
@@ -16,6 +16,7 @@
     "########################################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "b": {"tipo":"boton","canal":"b","requiere":1,"modo":"mantener"},
     "Q": {"tipo":"plataforma","dx":10,"canal":"b"}
   }

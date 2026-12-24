@@ -3,7 +3,7 @@
 
 import { Encastre } from './encastre';
 import { CINTAS, PASE, T } from './constantes';
-import { invertible, rampasDe, vaJunto } from './nivel';
+import { invertible, rampasDe, tramosDe, vaJunto } from './nivel';
 import { armar } from './armar';
 import { enFase } from './fases';
 import { sacarFoto } from './foto';
@@ -25,7 +25,7 @@ import { encastrar, niebla, prohibidoApretado, repartir, senal, terminar } from 
 import { revivir } from './sistemas/reaparecer';
 import { manejar } from './sistemas/vehiculo';
 import type {
-  Ascensor, Bicho, Bloque, Boton, Brote, Caja, Canon, Compuerta, Da, Diana, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Nivel, Pelota, Piso,
+  Ascensor, Bicho, Bloque, Boton, Brote, Caja, Canon, Compuerta, Da, Diana, Escudo, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Nivel, Pelota, Piso,
   Plataforma, Poder, Puente, Rampa, Rayo, Reglas, Roca, Tamano, Tiro, Vehiculo, Viento, Zona,
 } from './tipos';
 
@@ -107,7 +107,7 @@ export class Mundo {
   /** Semillas que tenía el nivel al empezar. */
   total = 0;
   relojes: Caja[] = [];
-  escudos: (Caja & { de: number })[] = [];
+  escudos: Escudo[] = [];
   poderes: Poder[] = [];
   /** Bloques que solo rompe quien tiene la habilidad. */
   grietas: Caja[] = [];
@@ -136,6 +136,8 @@ export class Mundo {
   inicio = { x: T, y: T };
   /** Puntos de control, de izquierda a derecha. */
   postas: Caja[] = [];
+  /** En qué tramo de suelo está cada columna, contando los pozos sin fondo que tiene a la izquierda; -1 si es un pozo. */
+  readonly tramos: number[];
 
   // Puntajes y cuentas de las reglas.
   puntos = 0;
@@ -176,6 +178,7 @@ export class Mundo {
     this.invierte = invertible(nivel);
     this.cintas = nivel.mapa.some((f) => [...f].some((c) => c in CINTAS));
     this.junto = vaJunto(nivel);
+    this.tramos = tramosDe(nivel);
     armar(this, ids, azar);
   }
 

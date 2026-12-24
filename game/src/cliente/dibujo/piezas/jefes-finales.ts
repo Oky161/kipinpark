@@ -1,5 +1,6 @@
 // Pintores de Doble Cara y de El Tragón. El Tragón mira a la derecha y Doble Cara no mira a ningún lado.
 import { disco, Pintor, r, TINTA, Tonos } from './comun';
+import { JEFE } from '../../../sim/constantes';
 import type { Animo } from './jefe';
 
 const CLARO = '#eef2f6', AMARILLO = '#ffd76a', FAUCES = '#3a1f63', CARNE = '#e5486d', CARNE_LUZ = '#f28aa0', CARNE_SOMBRA = '#a93253', MARFIL = '#fff3cf', RAJADURA = '#b98a60';
@@ -8,7 +9,7 @@ const PALIDAS: [Tonos, Tonos] = [['#8fbdb6', '#b4d6d1', '#6b9690'], ['#bfb1da', 
 /** Los del monstruo de la niebla: `P`, `p` y `q` de los sprites. */
 const VIOLETA: Tonos = ['#6b3fa0', '#a56be0', '#3a1f63'], DESMAYO: Tonos = ['#8d74a8', '#b7a3cc', '#64507c'];
 /** Cuánto ocupan las púas de los costados de Doble Cara. */
-const FILO = 7;
+const FILO = JEFE.filo;
 
 /** Media Doble Cara, la de arriba. La de abajo es la misma dada vuelta. `lista`: ya le cayeron encima. */
 export const pintarCara = (animo: Animo, arriba: boolean, lista: boolean): Pintor => (g, w, h) => {
@@ -16,7 +17,7 @@ export const pintarCara = (animo: Animo, arriba: boolean, lista: boolean): Pinto
   if (!arriba) { g.translate(0, h); g.scale(1, -1); }
   r(g, base, FILO, 0, w - FILO * 2, h); r(g, luz, FILO, 0, w - FILO * 2, 4);
   // Los costados matan: púas del rojo de los rayos, que se esconden cuando no lastiman.
-  if (!mareado) for (let y = 0; y < h; y += 8) for (let i = 0; i < 4; i++) {
+  if (!mareado) for (let y = 0; y < h; y += 8) for (let i = 0; i < 3; i++) {
     r(g, CARNE, FILO - 1 - i * 2, y + i, 2, 8 - i * 2); r(g, CARNE, w - FILO - 1 + i * 2, y + i, 2, 8 - i * 2);
   }
   const m = w / 2;

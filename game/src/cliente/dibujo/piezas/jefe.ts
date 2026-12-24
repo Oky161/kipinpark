@@ -42,14 +42,8 @@ export const pintarMuro = (animo: Animo): Pintor => (g, w, h) => {
   r(g, base, 0, 0, w, h);
   for (let y = h - 12; y > 0; y -= 40) r(g, luz, 0, y, w, 6);
   r(g, sombra, w - 5, 0, 5, h); r(g, sombra, 0, h - 3, w, 3);
-  // Los dos ojos chicos, arriba.
-  for (const x of [12, 32]) {
-    if (animo === 'mareado') { cruz(g, x, 26, 8); continue; }
-    disco(g, CLARO, x + 5, 30, 6, animo === 'bravo' ? 3 : 6); disco(g, TINTA, x + 3, 30, 2, animo === 'bravo' ? 2 : 3);
-    if (animo === 'bravo') r(g, sombra, x - 2, 23, 14, 4);
-  }
 };
-/** El ojo grande: el lugar donde hay que pegarle. */
+/** Sus únicos ojos: los lugares donde hay que pegarle. */
 export const pintarOjo = (cerrado: boolean): Pintor => (g, w, h) => {
   const x = Math.floor(w / 2), y = Math.floor(h / 2);
   disco(g, cerrado ? '#93302f' : CLARO, x, y, x, y - 1);

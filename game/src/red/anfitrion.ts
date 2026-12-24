@@ -46,6 +46,9 @@ export class Anfitrion {
   private elegido = -1;
   /** Cambia con cada nivel que empieza: una foto demorada de la partida anterior no se confunde con las nuevas. */
   private partida = 0;
+  /** El nivel que se está jugando, para quien entra a la mitad. */
+  private nivel: { k: 'nivel'; n: number } | null = null;
+  private pausado = 0;
   /** Quiénes estaban muertos en la última foto. */
   private muertos = new Set<number>();
   /** De qué nivel son las muertes de `aca`: se conservan al reintentar. */
@@ -131,6 +134,11 @@ export class Anfitrion {
       while (this.gente.some((g) => g.color === color)) color++;
       i.persona = { id, nombre: nombre || this.nombreLibre(), color, muertes: 0, aca: 0 };
       this.anunciar();
+      // Con la partida empezada, mira: le falta saber qué nivel es. Las fotos ya le llegan como a los demás.
+      if (this.nivel) {
+        canal.enviar({ t: 'host', d: { ...this.nivel, p: this.partida } });
+        if (this.pausado) canal.enviar({ t: 'host', d: { k: 'pausa', de: this.pausado } });
+      }
     } else if (m.t === 'teclas') this.teclear(i, m);
     else if (m.t === 'entera') i.base = i.confirmada = null;
     else if (m.t === 'eco' && i.persona) { const n = leerEco(m); if (n !== null) canal.enviar({ t: 'eco', n }); }
@@ -197,6 +205,8 @@ export class Anfitrion {
   }
 
   publicar(p: Paquete, ahora = 0): void {
+    if (p.k === 'nivel' || p.k === 'espera') { this.nivel = p.k === 'nivel' ? p : null; this.pausado = 0; }
+    if (p.k === 'pausa') this.pausado = p.de;
     if (p.k === 'nivel') {
       this.partida++; this.muertos.clear();
       if (p.n !== this.contando) { this.contando = p.n; for (const g of this.gente) g.aca = 0; this.anunciar(); }

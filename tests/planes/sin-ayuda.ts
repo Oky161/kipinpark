@@ -6,7 +6,7 @@ import { alPortal, Etapa, hacia, Planes, pulso } from '../bots';
 type Solo = (m: Mundo, j: Jugador, antes?: number) => number;
 /** `lejos`: casilla que tienen que haber pasado los de adelante; si no se pone, tienen que haber entrado. */
 const deAUno = (solo: Solo, lejos = Infinity): Etapa[] => [{ bot: (m, j, i) =>
-  (m.jugadores.slice(i + 1).every((q) => q.dentro || q.x > lejos * T) ? solo(m, j) : 0), hasta: (m) => m.fase === 'victoria' }];
+  (m.abierto && !j.dentro && j.x > m.portal.x + 9 ? IZQ : m.jugadores.slice(i + 1).every((q) => q.dentro || q.x > lejos * T) ? solo(m, j) : 0), hasta: (m) => m.fase === 'victoria' }];
 /** Todos juntos, en fila: cada uno sale cuando el de adelante le sacó `aire` casillas, y de ahí sigue por su cuenta. */
 const enFila = (solo: Solo, aire = 2.5): Etapa[] => [{ bot: (m, j, i) => {
   const q = m.jugadores[i + 1];
@@ -75,7 +75,7 @@ export const gira: Solo = (m, j, antes = 14) => {
   if (j.dentro) return 0;
   if (llego(m, j)) return alPortal(m, j);
   const riesgo = m.espinas.some((e) => (e.y > 100) === j.s > 0 && e.x + e.w > j.x && e.x - j.x - j.w <= antes);
-  const baja = m.portal.x - j.x < 3 * T;
+  const baja = m.portal.x - j.x < 19 * T;
   return DER | (j.piso && (riesgo || (baja && j.s < 0)) ? pulso(m, ACCION) : 0);
 };
 
@@ -146,8 +146,8 @@ export const eligeLado: Solo = (m, j, antes = 14) => {
 
 const planes: Planes = {
   '57-rayos-seguidos': enFila(cruzaRayos),
-  '59-piso-que-se-va': deAUno(noFrena),
-  '58-rebotes': deAUno(rebota),
+  '59-piso-que-se-va': deAUno(noFrena, 56),
+  '58-rebotes': deAUno(rebota, 60),
   '56-con-cuidado': enFila(saltaCalaveras),
   '60-quietos-y-calaveras': enFila(enVerde),
   '61-al-derecho-y-al-reves': enFila(gira),

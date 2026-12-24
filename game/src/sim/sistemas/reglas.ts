@@ -6,11 +6,12 @@ import { DER, IZQ, SALTAR } from '../teclas';
 import type { Mundo } from '../mundo';
 import type { Jugador } from '../tipos';
 
-/** Las teclas que valen para cada personaje: con control compartido se juntan y con turnos solo cuentan las del grupo que juega. */
+/** Las teclas que valen para cada personaje: con control compartido se juntan, y con turnos solo cuentan las del grupo que juega. */
 export function repartir(w: Mundo, entradas: Map<number, number>): Map<number, number> {
   if (w.reglas.compartido) {
     for (const m of w.mandos) m.ya = (entradas.get(m.id) ?? 0) & m.b;
-    const juntas = w.mandos.reduce((e, m) => e | m.ya, 0);
+    // Una tecla de varios anda cuando la aprietan todos los que la tienen.
+    const juntas = w.mandos.reduce((e, m) => e & ~(m.b & ~m.ya), w.mandos.reduce((e, m) => e | m.ya, 0));
     entradas = new Map([[w.jugadores[0].id, juntas]]);
   }
   if (!w.reglas.turnos) return entradas;

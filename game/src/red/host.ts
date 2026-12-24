@@ -2,6 +2,7 @@
 import { Desde, Mundo, Nivel, Foto } from '../sim/mundo';
 import { Cerebro, sabenJugar } from '../bots/cerebro';
 import { ColaTeclas } from './cola';
+import { mezclar, Repartos } from './repartos';
 
 export type Paquete = { k: 'nivel'; n: number } | { k: 'foto'; f: Foto } | { k: 'espera' } | { k: 'pausa'; de: number };
 
@@ -17,12 +18,13 @@ export class Host {
   private mundo: Mundo | null = null;
   private teclas = new ColaTeclas();
   private ids: number[] = [];
+  /** Los que juegan este nivel. Quien entra a la mitad mira hasta el próximo. */
+  private juegan: number[] = [];
   private bots: number[] = [];
   /** Decide las teclas de los bots. Uno nuevo por intento. */
   private cerebro: Cerebro | null = null;
   private n = 0;
-  /** Las teclas que tuvo cada uno en el último intento. */
-  private reparto = new Map<number, number>();
+  private repartos = new Repartos();
   private resto = 0;
   private antes = performance.now();
   private finEn = 0;
@@ -49,12 +51,11 @@ export class Host {
     this.publicar({ k: 'pausa', de: this.pausa });
   }
 
-  /** Cualquier cambio de gente reinicia el nivel, readaptado a los que están. */
+  /** Si alguien se va, el nivel se reinicia, readaptado a los que están. Quien entra no corta la partida: mira hasta el próximo nivel, o hasta que el host reinicie. */
   gente(ids: number[], bots: number[] = []): void {
-    const cambio = ids.join() !== this.ids.join() || bots.join() !== this.bots.join();
     this.ids = ids; this.bots = bots;
     this.teclas.dejar(ids);
-    if (!cambio || !this.mundo) return;
+    if (!this.mundo || this.juegan.every((id) => ids.includes(id))) return;
     if (ids.length < 2 || !this.sirve(this.n)) this.esperar(); else this.empezar(this.n);
   }
 
@@ -64,9 +65,11 @@ export class Host {
   private proximo(): number { return this.niveles.findIndex((q, i) => i > this.n && !q.modo && !q.piloto === !this.niveles[this.n].piloto && this.sirve(i)); }
 
   /** `desde`: la fase del jefe a la que se vuelve; si falta, desde el principio. */
-  empezar(n: number, desde?: Desde): void {
-    if (this.ids.length < 2 || !this.niveles[n] || !this.sirve(n)) return;
+  /** `quienes`: los que juegan; si falta, todos los de la sala. */
+  empezar(n: number, desde?: Desde, quienes = this.ids): void {
+    if (quienes.length < 2 || !this.niveles[n] || !this.sirve(n)) return;
     this.n = n;
+    this.juegan = quienes;
     this.mundo = this.armar(this.niveles[n], desde);
     this.cerebro = this.bots.length ? new Cerebro(this.niveles[n].id, this.bots) : null;
     this.finEn = 0;
@@ -75,14 +78,11 @@ export class Host {
     this.publicar({ k: 'foto', f: this.mundo.foto() });
   }
 
-  /** Si las teclas se reparten, prueba varios sorteos y se queda con el que menos le repite a cada uno lo del intento anterior. */
+  /** Salen en fila en un orden distinto cada vez. Si las teclas se reparten, elige entre varios sorteos. */
   private armar(nivel: Nivel, desde?: Desde): Mundo {
-    const ids = [...this.ids].sort((a, b) => a - b), nuevo = () => new Mundo(nivel, ids, Math.floor(Math.random() * 2 ** 31), desde);
-    const repite = (m: Mundo) => ids.filter((id) => m.reparto.get(id) === this.reparto.get(id)).length;
-    let m = nuevo();
-    for (let i = 0; i < 20 && m.reparto.size && repite(m); i++) { const otro = nuevo(); if (repite(otro) < repite(m)) m = otro; }
-    this.reparto = m.reparto;
-    return m;
+    const ids = mezclar(this.juegan), nuevo = () => new Mundo(nivel, ids, Math.floor(Math.random() * 2 ** 31), desde);
+    const m = nuevo();
+    return m.reparto.size ? this.repartos.elegir([m, ...Array.from({ length: 7 }, nuevo)]) : m;
   }
 
   reiniciar(): void { if (this.mundo) this.empezar(this.n); }
@@ -103,7 +103,7 @@ export class Host {
     if (m.fase === 'jugando') { if (publicar) this.publicar({ k: 'foto', f: m.foto() }); return; }
     if (!this.finEn) { this.finEn = ahora + { fin: PAUSA_PUNTAJE, victoria: PAUSA_VICTORIA, derrota: PAUSA_FIN }[m.fase]; this.publicar({ k: 'foto', f: m.foto() }); }
     else if (ahora >= this.finEn) {
-      if (m.fase !== 'victoria') this.empezar(this.n, m.vuelta());
+      if (m.fase !== 'victoria') this.empezar(this.n, m.vuelta(), this.juegan);
       else if (this.proximo() >= 0) this.empezar(this.proximo());
       else this.esperar();
     }

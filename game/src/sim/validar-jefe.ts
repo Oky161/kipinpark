@@ -7,7 +7,7 @@ const aspectosDe = (fases: FaseJefe[]): string[] => (fases.some((f) => f?.boca) 
 /** Símbolos que pueden aparecer solo en algunas fases. */
 const SIMBOLOS = 'P^S~*%$&?)(@_=-#';
 /** Reglas que tienen sentido en una arena; las demás cuentan desde el principio del nivel o mueven la cámara. */
-const REGLAS = ['pelotas', 'gravedad', 'girar', 'mano'];
+const REGLAS = ['campana', 'pelotas', 'gravedad', 'girar', 'mano'];
 /** Segundos: menos que esto no se llega a ver venir. */
 const AVISO = 0.8;
 

@@ -11,6 +11,10 @@ export function escalar(c: Cantidad, n: number): number {
   if (c === 'resto') return Math.floor(n / 2);
   // Todos menos uno.
   if (c === 'otros') return Math.max(1, n - 1);
+  // Los que quedan sin lugar en la escalera más alta que se arma entre todos. Con 2, 4 y 7 no sobra nadie.
+  if (c === 'sobran') { let k = 1; while ((k + 1) * (k + 2) / 2 <= n - 1) k++; return Math.max(0, n - 1 - k * (k + 1) / 2); }
+  // Todos menos los dos que hacen otra cosa. De a dos no queda nadie.
+  if (c === 'todos-2') return Math.max(0, n - 2);
   // Uno más de los que son: hace falta una caja.
   if (c === 'todos+1') return n + 1;
   if (c === 'cuarto') return Math.ceil(n / 4);
@@ -44,6 +48,13 @@ export function repartirTeclas(ids: number[], reglas: Reglas, vehiculo: boolean,
 /** ¿El grupo tiene que ir junto? Es lo normal en la campaña. No si el nivel elige otra cámara, si hay jefe o si entra entero en la pantalla. */
 export const vaJunto = (n: Nivel): boolean => !n.modo && !n.reglas?.camara && !n.reglas?.oscuro && !n.reglas?.encastre
   && n.mapa[0].length * T > ANCHO_VISTA && !Object.values(n.objetos).some((o) => o.tipo === 'jefe');
+
+/** En qué tramo de suelo está cada columna: los separan los pozos sin fondo, que valen -1. */
+export function tramosDe({ mapa }: Nivel): number[] {
+  let van = 0;
+  const fondo = mapa[mapa.length - 1], hay = (k: number) => SOLIDOS.includes(fondo[k]);
+  return [...fondo].map((_, k) => { if (!hay(k)) return -1; if (k && !hay(k - 1)) van++; return van; });
+}
 
 /** Rectángulo de cada letra del mapa, en píxeles. */
 export function zonasDe(nivel: Nivel): Map<string, Caja> {

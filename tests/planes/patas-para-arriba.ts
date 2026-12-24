@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Patas para arriba".
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
-import { acompanan, avanzar, fin, hacia, ir, pasar, Planes, pulso } from '../bots';
+import { acompanan, avanzar, vidrioAlFinal, fin, hacia, ir, pasar, Planes, pulso } from '../bots';
 
 /** Empuja la primera caja para la derecha; si quedó arriba de alguien o del otro lado, vuelve atrás de ella. */
 const alaCaja = (m: Mundo, j: Jugador): number => {
@@ -51,8 +51,8 @@ const planes: Planes = {
     }, hasta: (m) => m.bloques[0].y === T },
     { bot: (m, j) => (j === ultimo(m) && j.s < 0 ? hacia(j, 4 * T + 2) | (Math.abs(j.x - 4 * T - 2) < 3 ? pulso(m, SALTAR) : 0) : 0), hasta: (m) => ultimo(m).s > 0 && ultimo(m).piso },
     { bot: (m, j, i) => (i ? 0 : pasar(m, j, 13 * T + 8)), hasta: (m) => m.botones.every((b) => b.activo || b.x > 30 * T) },
-    { bot: (m, j, i) => (i ? cruza53(m, j) : hacia(j, 13 * T + 8)), hasta: (m) => m.jugadores.slice(1).every((j) => j.piso && j.x > 32 * T) && m.botones.every((b) => b.activo) },
-    { bot: (m, j, i) => (i ? cruza53(m, j) : ir(m, j, 1)), hasta: (m) => m.jugadores[0].x > 31 * T + 6 }, fin],
+    { bot: (m, j, i) => (i ? cruza53(m, j) : hacia(j, 13 * T + 8)), hasta: (m) => m.jugadores.slice(1).every((j) => j.piso && j.x > 32 * T) && m.botones.every((b) => b.activo || b.canal === m.reglas.campana) },
+    { bot: (m, j, i) => (i ? cruza53(m, j) : ir(m, j, 1)), hasta: (m) => m.jugadores[0].x > 31 * T + 6 }, vidrioAlFinal, fin],
   // Uno hace pie abajo y los demás suben por él; ese se queda con el imán y cruza por el techo.
   '51-hagan-pie': [
     { bot: (m, j, i) => {
@@ -73,7 +73,7 @@ const planes: Planes = {
     { bot: (m, _j, i) => (i ? 0 : pulso(m, ACCION)), hasta: (m) => m.volteado },
     { bot: (m, j) => (j.y < 3 * T && j.x > 14 * T ? IZQ : 0), hasta: (m) => m.bloques[0].y > 5 * T },
     { bot: (_m, j) => (j.y < 3 * T ? DER : 0), hasta: (m) => m.jugadores[0].x > 15 * T },
-    { bot: (m, _j, i) => (i ? 0 : pulso(m, ACCION)), hasta: (m) => !m.volteado }, fin],
+    { bot: (m, _j, i) => (i ? 0 : pulso(m, ACCION)), hasta: (m) => !m.volteado }, vidrioAlFinal, fin],
   // Suben todos por la grieta de más allá, vuelven por el techo hasta atrás de la caja y la tiran por ese agujero.
   '92-romper-el-techo': [
     { bot: (m, j) => (j !== casco(m) ? 0 : m.poder(j) ? alHueco(m, j) : pasar(m, j, 5 * T)), hasta: (m) => casco(m).s < 0 && casco(m).piso && casco(m).y < 3 * T },

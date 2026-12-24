@@ -5,7 +5,7 @@ Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `m
 - `#` suelo, `.` aire, `P` inicio (dejar 7 casillas libres a la derecha), `L` farol, `G` base del portal, `^` espinas, `S` resorte, `~` piso frágil, `>` y `<` cintas (`›` y `‹` lentas, `»` y `«` rápidas), `%` bicho, `*` semilla, `!` punto de control (pide la regla `reaparecer`; varios apilados son uno solo, alto, para que no se pueda saltar), `$` gomoso, `&` erizo, `?` fantasma, `)` escudo, `(` pelota, `@` reloj, `_` botón prohibido, `-` piso que se traspasa desde abajo, `=` media casilla maciza, con hueco abajo para los chicos.
 - Cualquier otra letra se define en `objetos` y ocupa un rectángulo completo. Una letra por objeto. La excepción es `gravedad`: alcanza con marcar las esquinas, vale para todo el rectángulo que las encierra y adentro puede haber otras cosas; dos zonas no se pueden encimar.
 - Una `rampa` ocupa un rectángulo tan ancho como alto (empinada) o del doble de ancho (suave), con suelo en toda su base.
-- Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad), `"cuarto"`, `"otros"` (todos menos uno) o `"todos+1"` (para un ascensor que pide a todos y una caja); se ajustan a los jugadores presentes.
+- Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad), `"cuarto"`, `"otros"` (todos menos uno), `"todos-2"` (con 2 no hay botón), `"sobran"` (los que no entran en la escalera de una lámpara con `crece`) o `"todos+1"` (para un ascensor que pide a todos y una caja); se ajustan a los jugadores presentes.
 - Un `puente` ocupa una sola fila. Para una pared que aparece con un botón, `compuerta` con `alReves`.
 
 Lo que se pasa haciendo escalera va en `crece`, al lado de `mapa`, y el mapa lo dibuja para 2 jugadores (dos casillas de alto); con más, sube solo:
@@ -96,3 +96,16 @@ Al diseñar:
 - Los tiros atraviesan las pelotas: una pelota no tapa un cañón, una caja sí.
 - La revisión pide tantas pelotas como dianas haya: no se puede poner una diana de más para engañar.
 - La velocidad de los cañones no baja a lo largo de la campaña: lo revisa una prueba.
+
+## Con n no alcanza con n - 1
+
+Si uno se queda quieto en el inicio, los demás no pueden abrir el portal. Vale para todos los niveles.
+
+- En un pasillo, "salir juntos": una caja en un túnel o un ascensor en un hoyo, entre la lámpara y el portal.
+- En una sala, el vidrio al final del recorrido: `KKKKKKK.L.G`, con el botón en `"otros"` y siete casillas para que entren los ocho.
+- Si la lámpara lleva torre, el botón pide `"sobran"`: los que no entran en ella.
+- El botón nunca va bajo el punto de partida: quien se queda quieto lo pisaría sin querer. Ahí se sube a una repisa de piso fino.
+- Si para llegar a la lámpara hace falta un hombro, `"todos-2"`: con uno menos no alcanzan las manos.
+- Con un personaje para todos no hace falta nada: cada tecla la tienen que apretar todos los que la comparten.
+
+Se revisa con `node tools/uno-menos.js` (qué pieza lo pide, por cantidad) y `node tools/sin-uno.js` (una persona simulada, bots y uno quieto). Que `sin-uno` no lo logre no demuestra que no se pueda.

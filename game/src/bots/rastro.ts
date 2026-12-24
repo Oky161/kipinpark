@@ -6,10 +6,15 @@ import { DER, Equipo, IZQ, Paso, SALTAR, T, vivo } from './equipo';
 /** Caminando: no entra en un rayo que no llega a cruzar. */
 export function cuida(m: Mundo, j: Jugador, pide: number): number {
   const s = pide & DER ? 1 : pide & IZQ ? -1 : 0;
-  if (!s || !m.rayos.length || !j.piso) return pide;
+  if (!s || !m.rayos.length) return pide;
+  // Cayendo de arriba de otro también frena, si abajo hay piso.
+  if (!j.piso && !m.nivel.mapa.some((f, y) => y * 16 >= j.y + j.h - 1 && y * 16 < j.y + j.h + 32 && f[Math.floor((j.x + j.w / 2) / 16)] === '#')) return pide;
   for (const r of m.rayos) {
     const falta = s > 0 ? r.x - j.x - j.w : j.x - r.x - r.w;
     if (falta < -1 || falta > 6 || j.y >= r.y + r.h || j.y + j.h <= r.y) continue;
+    // Del otro lado no entra: se quedaría en el medio.
+    const pasa = s > 0 ? r.x + r.w : r.x - j.w;
+    if (m.jugadores.some((q) => q !== j && !q.dentro && !q.muerto && q.y < j.y + j.h && j.y < q.y + q.h && q.x < pasa + j.w + 2 && pasa - 2 < q.x + q.w && (q.x - j.x) * s > j.w - 1)) return 0;
     if (r.canal) { if (r.e) return 0; continue; }
     for (let t = Math.max(0, falta - 2); t < falta + r.w + j.w + 4; t += 2) if ((m.tick + Math.floor(t)) % (r.prendido + r.apagado) >= r.apagado - 2) return 0;
   }

@@ -1,6 +1,15 @@
 // Lo que el resto de la simulación necesita saber del jefe: qué ocupa, qué canales prende y cuándo frena los rayos.
-import { PANZA, T } from '../constantes';
+import { JEFE, PANZA, T } from '../constantes';
+import { toca } from '../geometria';
 import type { Ataque, Caja, FaseJefe, Jefe, ObjetoJefe, Rayo } from '../tipos';
+
+/** ¿Sus costados lastiman ahora? Mareado, entre fases y vencido, no. */
+export const filoso = (j: Jefe): boolean => !!j.datos.filos && j.estado !== 'mareado' && !j.pausa && !j.vencido;
+/** ¿Toca las púas de los costados? También desde arriba o desde abajo, si tiene el medio del cuerpo sobre ellas. */
+export function enPuas(j: Jefe, p: Caja): boolean {
+  const medio = p.x + p.w / 2;
+  return filoso(j) && (medio < j.x + JEFE.filo || medio > j.x + j.w - JEFE.filo) && toca(p, { x: j.x - 1, y: j.y - 1, w: j.w + 2, h: j.h + 2 });
+}
 
 export const faseDe = (j: Jefe): FaseJefe => j.datos.fases[j.fase - 1];
 /** El que toca ahora; con el patrón vacío, ninguno. */

@@ -2,12 +2,20 @@
 import { PASE } from '../constantes';
 import { toca } from '../geometria';
 import { posado } from './dibujo';
+import { activo } from './mecanismos';
 import { oculto } from './reglas';
 import type { Mundo } from '../mundo';
 import type { Caja, Jugador } from '../tipos';
 
+/** El vidrio que tapa la lámpara: 1 cerrado, 2 levantado; `null` si no hay. Sin botón que lo levante, no está. */
+export function campana(w: Mundo): number | null {
+  const canal = w.reglas.campana;
+  if (!canal || w.farol.de >= 0 || w.abierto || ![...w.botones, ...w.dianas].some((b) => b.canal === canal)) return null;
+  return activo(w, canal) ? 2 : 1;
+}
+
 /** ¿`c` la puede agarrar ahora? */
-export const alcanzaFarol = (w: Mundo, c: Caja): boolean => w.farol.de < 0 && !oculto(w) && toca(c, { x: w.farol.x, y: w.farol.y, w: 10, h: 12 });
+export const alcanzaFarol = (w: Mundo, c: Caja): boolean => w.farol.de < 0 && !oculto(w) && campana(w) !== 1 && toca(c, { x: w.farol.x, y: w.farol.y, w: 10, h: 12 });
 
 /** Al chocar con alguien, la lámpara cambia de manos. Mientras sigan pegados no vuelve a pasar. */
 export function pasarFarol(w: Mundo): void {

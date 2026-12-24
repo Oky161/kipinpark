@@ -153,11 +153,16 @@ prueba('con control compartido, Acción se reparte solo donde se usa', () => {
       assert(Math.max(...hay) - Math.min(...hay) <= 1, `parejo con ${n}: ${de}`);
       assert(de.every((b) => (b & (IZQ | DER)) !== (IZQ | DER)), 'nadie lleva los dos lados');
     }
-    // Solo gira cuando la aprieta quien la tiene.
+    // Gira cuando la aprietan todos los que la tienen.
     for (const id of ids) {
       const m = arma({ compartido: true, girar: 'propia' });
       m.paso(new Map()); m.paso(new Map([[id, ACCION]])); m.paso(new Map());
-      assert.strictEqual(m.jugadores[0].s < 0, (m.reparto.get(id)! & ACCION) > 0, `el ${id} de ${n}`);
+      // Si la comparte con otro, sola no alcanza.
+      const tienen = ids.filter((q) => m.reparto.get(q)! & ACCION);
+      assert.strictEqual(m.jugadores[0].s < 0, tienen.length === 1 && tienen[0] === id, `el ${id} de ${n}`);
+      const juntos = arma({ compartido: true, girar: 'propia' });
+      juntos.paso(new Map()); juntos.paso(new Map(tienen.map((q) => [q, ACCION]))); juntos.paso(new Map());
+      assert(juntos.jugadores[0].s < 0, `los ${tienen.length} juntos, con ${n}`);
     }
   }
   // Cambia de un intento a otro.

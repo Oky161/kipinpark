@@ -45,7 +45,7 @@ prueba('las dos caras cuentan con menos de un segundo de diferencia', () => {
     correr(m, 7, nada);
     return q.golpes;
   };
-  assert.deepStrictEqual([golpes(20), golpes(70), golpes(100)], [1, 1, 2]);
+  assert.deepStrictEqual([golpes(20), golpes(45), golpes(100)], [1, 1, 2]);
 });
 prueba('Doble Cara hace rebotar para los dos lados, y sus costados matan salvo mareado', () => {
   const m = armar(DOBLE, 2);
@@ -56,6 +56,9 @@ prueba('Doble Cara hace rebotar para los dos lados, y sus costados matan salvo m
   assert.strictEqual(q.estado, 'mareado');
   assert.strictEqual(costado(m), 'jugando');
   assert.strictEqual(costado(armar(DOBLE, 2)), 'derrota');
+  // Cayéndole encima también: con el medio del cuerpo sobre las púas muere, y apenas adentro rebota.
+  const cayendo = (dx: number, s: 1 | -1) => { const w = armar(DOBLE, 2), b = w.jefe!; poner(w.jugadores[0], b.x + dx, s > 0 ? b.y - 17 : b.y + b.h + 3, s); correr(w, 8, nada); return w.fase; };
+  for (const s of [1, -1] as const) assert.deepStrictEqual([-9, -3, 0, 84, 87, 93].map((dx) => cayendo(dx, s)), ['derrota', 'derrota', 'jugando', 'jugando', 'derrota', 'derrota']);
 });
 prueba('a Doble Cara no se le gana sin cooperar', () => {
   for (const quien of [0, 1]) {
@@ -80,7 +83,7 @@ prueba('Doble Cara flota sin salirse y sus rayos avisan', () => {
     es.forEach((e, i) => assert(e !== 2 || antes[i], 'quemó sin avisar'));
     vistos.add(es.join('')); antes = es;
   }
-  assert.deepStrictEqual([Math.min(...xs) - q.cero, Math.max(...xs) - q.cero], [-4 * T, 4 * T]);
+  assert.deepStrictEqual([Math.min(...xs) - q.cero, Math.max(...xs) - q.cero], [-5 * T, 5 * T]);
   // Todo el techo o todo el piso, nunca los dos.
   assert.deepStrictEqual([...vistos].sort(), ['0000', '0011', '0022', '1100', '2200']);
 });

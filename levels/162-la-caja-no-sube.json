@@ -1,7 +1,7 @@
 {
   "nombre": "La caja no sube",
   "pista": "Ustedes vuelan y la caja no. El botón sostiene los dos puentes. La caja frena los tiros.",
-  "reglas": {"vuelo": true, "gravedad": 0.45, "camara": "sala"},
+  "reglas": {"campana": "vidrio", "vuelo": true, "gravedad": 0.45, "camara": "sala"},
   "mapa": [
     "..........................##############",
     "..........................##############",
@@ -16,12 +16,13 @@
     ".........##########NN###################",
     "..........................########......",
     "..........................########......",
-    "..........................########......",
-    ".P........aaaa..k....................G..",
+    "..KKKKKKK.................########......",
+    ".P-------.aaaa..k....................G..",
     "########################################",
     "########################################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "B": {"tipo": "bloque", "empuje": 1},
     "a": {"tipo": "boton", "canal": "a", "requiere": "mitad", "modo": "mantener"},
     "M": {"tipo": "puente", "canal": "a"},

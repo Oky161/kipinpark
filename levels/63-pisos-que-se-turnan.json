@@ -1,12 +1,13 @@
 {
   "nombre": "Pisos que se turnan",
   "pista": "Cada botón arma un escalón en la otra torre. Hay que subir de a un piso por lado.",
+  "reglas": {"campana": "vidrio"},
   "mapa": [
     "#..............................#",
     "#..............................#",
     "#..............................#",
     "#..............................#",
-    "#.............L.G.....ff.......#",
+    "#.........G.L..KKKKKKKff.......#",
     "#..-------############-------..#",
     "#.....--..############..--.....#",
     "#..WWW....############....HHH..#",
@@ -23,6 +24,7 @@
     "################################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "a": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
     "b": {"tipo": "boton", "canal": "b", "requiere": 1, "modo": "mantener"},
     "c": {"tipo": "boton", "canal": "c", "requiere": 1, "modo": "mantener"},

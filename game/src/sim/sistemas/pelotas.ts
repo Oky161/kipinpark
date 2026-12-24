@@ -6,6 +6,7 @@ import { afuera, apoya, cosas, cuerpos, paredEn, solido } from './choques';
 import { fuerza } from './gravedad';
 import { anotarToque, pelotazo } from './jefe';
 import { sueloAparte } from './rampas';
+import { alCielo } from './reaparecer';
 import type { Mundo } from '../mundo';
 import type { Caja, Jugador, Pelota } from '../tipos';
 
@@ -67,12 +68,15 @@ function rodar(w: Mundo, p: Pelota): void {
   }
   // Quieta arriba de unos ladrillos no la alcanza nadie: vuelve a su lugar.
   p.quieta = !w.jefe && Math.abs(p.vy) < 0.67 && Math.abs(p.vx) < 0.1 && w.ladrillos.some((l) => toca({ ...p, y: p.y + p.s }, l)) ? p.quieta + 1 : 0;
-  if (p.quieta > JEFE.trabada) { devolver(p); p.quieta = 0; }
-  if (afuera(w, p, p.s) || w.espinas.some((q) => toca(p, q))) devolver(p);
+  if (p.quieta > JEFE.trabada) { devolver(w, p); p.quieta = 0; }
+  if (afuera(w, p, p.s) || w.espinas.some((q) => toca(p, q))) devolver(w, p);
 }
 
-export const devolver = (p: Pelota): void => {
+/** Vuelve como los jugadores: cayendo del cielo sobre el lugar de donde salió. */
+export const devolver = (w: Mundo, p: Pelota): void => {
   Object.assign(p, { x: p.x0, y: p.y0, vx: 0, vy: 0, rx: 0, ry: 0, espera: 45, pegada: 0, de: 0, s: 1, vuelta: false });
+  alCielo(w, p);
+  p.cielo = true;
 };
 
 /** Los que tienen `vuelve` aparecen de nuevo, enteros, cuando no hay nada en su lugar. */
@@ -92,7 +96,7 @@ function patear(w: Mundo, p: Pelota, j: Jugador): void {
   // La cabeza de quien va por el techo mira para abajo.
   const cabeza = j.s > 0 ? j.y > p.y + 5 : j.y + j.h < p.y + p.h - 5;
   const lado = Math.sign(cx(p) - cx(j)) || j.dir, nuevo = p.de !== j.id || !p.pegada;
-  p.de = j.id;
+  p.de = j.id; p.cielo = false;
   if (!cabeza && j.piso) {
     // En el piso no sale despedida: va con quien camina hacia ella y para con quien la espera.
     p.vx = s === lado ? s * PELOTA.lleva : p.vx * lado < 0 ? 0 : p.vx;
@@ -114,7 +118,8 @@ function impacto(w: Mundo, p: Pelota, dx: number, dy: number): void {
   const roce = (q: Caja) => (dx ? Math.min(c.y + c.h, q.y + q.h) - Math.max(c.y, q.y) : solapeX(c, q));
   // Si toca dos a la vez cuenta uno solo: el que más de frente le queda.
   const [l] = w.ladrillos.filter((q) => toca(c, q)).sort((a, b) => roce(b) - roce(a));
-  if (l && Math.abs(dx ? p.vx : p.vy) >= ROMPE && !--l.golpes) {
+  // Vuelta del cielo, hasta que alguien la toca no gasta ladrillos.
+  if (l && !p.cielo && Math.abs(dx ? p.vx : p.vy) >= ROMPE && !--l.golpes) {
     w.ladrillos = w.ladrillos.filter((q) => q !== l);
     if (l.vuelve) w.rotos.push({ l, t: l.vuelve });
   }

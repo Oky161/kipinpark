@@ -24,6 +24,7 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
     // Con margen: al avanzar en fila quedan huecos de un píxel o dos, y ahí no tienen que resbalarse.
     if (w.rampas.some((q) => q.resbala)) for (const s of [1, -1])
       for (const j of contacto(w, b, s, 4)) if (w.teclas(j) & (s > 0 ? DER : IZQ)) firmes.add(j);
+    if (b.cae && b.envion) { seguirDeLargo(w, b); caer(w, b); if (!libre(w, b, 0, b.s)) Object.assign(b, { cae: false, envion: 0, resto: 0 }); continue; }
     // Según lo que pesa, hay pasos en los que todavía no junta un píxel. Lo juntado se guarda: saliendo de una cinta el contacto se corta a cada rato.
     const alcanza = b.hay >= b.pide;
     if (alcanza) b.resto += ritmo(w, b);
@@ -40,9 +41,20 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
     } else if (cae && avanza === alcanza) moverX(w, b, cae); // baja sola si nadie la frena con el cuerpo
     // Entre píxel y píxel se dibuja avanzando parejo, con los que la empujan.
     if (alcanza && b.resto && libre(w, b, b.lado, 0)) for (const m of [b, ...(b.lado > 0 ? der : izq).filter((j) => w.teclas(j) & (b.lado > 0 ? DER : IZQ))]) correrDibujo(w, m, b.lado * b.resto);
+    // Al dejar el borde se lleva el envión. Recién cuando bajó un píxel: así en un hueco justo entra derecha.
+    if (!libre(w, b, 0, b.s)) b.envion = alcanza ? b.lado * ritmo(w, b) : 0;
+    const antes = b.y;
     caer(w, b);
+    b.cae = b.y !== antes && libre(w, b, 0, b.s);
   }
   return firmes;
+}
+
+/** En el aire avanza a lo que la empujaban. Si choca con algo, sigue cayendo derecha. */
+function seguirDeLargo(w: Mundo, b: Bloque): void {
+  b.resto += Math.abs(b.envion);
+  if (b.resto >= 1) { b.resto--; if (!moverX(w, b, Math.sign(b.envion))) b.envion = b.resto = 0; }
+  if (b.envion && libre(w, b, Math.sign(b.envion), 0)) correrDibujo(w, b, Math.sign(b.envion) * b.resto);
 }
 
 /** Qué parte de lo que se camina avanza una caja. La que pide a varios y la que tiene dueño, entera; la que mueve cualquiera, según cuántas casillas mide y cuántos la empujan.

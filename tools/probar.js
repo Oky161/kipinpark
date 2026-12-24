@@ -19,7 +19,7 @@ for (const n of enOrden().filter((q) => q.id.includes(id))) {
   if (mal.length) { console.log(n.id, mal); continue; }
   for (const c of cuantos.split(',').map(Number)) {
     let ultimo = -1;
-    const mirar = (m) => { const extra = m.fantasmas.map((f) => `${f.x},${f.y}${f.quieto ? 'q' : ''}`).join(' ');
+    const mirar = (m) => { const extra = m.bloques.map((b) => `caja ${b.x},${b.y + b.h} `).join('') + m.fantasmas.map((f) => `${f.x},${f.y}${f.quieto ? 'q' : ''}`).join(' ');
       if (!ver || m.tick % cada || m.tick === ultimo) return;
       ultimo = m.tick;
       console.log(m.tick, m.jugadores.map((j) => `${j.id}:${j.x},${j.y + j.h}${j.muerto ? 'M' : j.dentro ? 'D' : ''}`).join(' '), `farol ${m.farol.de}`, `semillas ${m.semillas.length}`, extra);

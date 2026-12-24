@@ -1,6 +1,7 @@
 // Ayudar a pasar una pared o a subir a una plataforma. La persona muestra lo que quiere: si salta contra ella, le hacen de escalera;
 // si se queda quieta contra ella, es el primer escalón y sube un bot.
 import { Jugador, Mundo, SOLIDOS, T } from '../sim/mundo';
+import { conCampana } from './campana';
 import { hacia, lleva, pasar, pulso } from './andar';
 import { Equipo, SALTAR } from './equipo';
 import { armada, creceEn, escalera, muroEn, reparto, torre, trepar } from './torre';
@@ -78,7 +79,7 @@ export function hombro(m: Mundo, j: Jugador, e: Equipo, desde = 0): number | nul
   }
   return null;
 }
-const filaDe = (m: Mundo, e: Equipo, { x, hueca }: Muro) => e.suyos(m).filter((q) => hueca || q.x <= x).sort((a, b) => Math.abs(x - a.x) - Math.abs(x - b.x));
+const filaDe = (m: Mundo, e: Equipo, { x, hueca }: Muro) => e.suyos(m).filter((q) => (hueca || q.x <= x) && !conCampana(e, q)).sort((a, b) => Math.abs(x - a.x) - Math.abs(x - b.x));
 
 /** La persona es el primer escalón: los que hacen falta completan la escalera y sube el que sigue. */
 function sube(m: Mundo, j: Jugador, e: Equipo, muro: Muro, g: Jugador, desde: number): number | null {

@@ -71,16 +71,20 @@ export function mostrarNivel(i: number): void {
   fase = { n: 0, desde: -CARTEL_FASE };
   limpiarHud(hud);
   $('cartel').textContent = '';
+  $('mirando').hidden = true;
   mostrar('juego');
 }
 export function mostrarFoto(f: Foto): void {
   const n = jugando()!;
   escena.ponerFoto(f);
   pintarHud(hud, f, n, laSala()!.yo, (id) => { const q = persona(id); return { color: q?.color ?? id - 1, bot: !!q?.bot }; });
-  if (f.fase === 'victoria') ganar(n.id, conBots());
+  // Quien entró con el nivel empezado mira hasta el próximo: no gana este.
+  const { yo } = laSala()!, juega = [...f.js, ...f.mandos].some((q) => q.id === yo);
+  $('mirando').hidden = juega;
+  if (f.fase === 'victoria' && juega) ganar(n.id, conBots());
   $('cartel').textContent = f.fase === 'victoria' ? (esElUltimo() && !n.piloto ? 'Fin de la campaña' : 'Nivel completado') : f.fase === 'fin' ? resultado(f, n) : cartelDeFase(f, n);
   // Al final: los logros miran lo ganado y los récords.
-  contarFoto(f, n);
+  contarFoto(f, n, juega);
 }
 /** Nombres y colores de los que juegan. */
 export const mostrarGente = (s: Sala) => escena.ponerGente(new Map(s.gente.map((g) => [g.id, g])));

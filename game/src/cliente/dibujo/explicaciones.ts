@@ -1,5 +1,6 @@
 // Cada mecánica explicada con un dibujo en movimiento, para el cielo del primer nivel donde aparece. Sin texto.
 import type { Muestra, Nivel } from '../../sim/mundo';
+import { pintarCampana } from './piezas/campana';
 import type { Pintor as Pieza } from './piezas/comun';
 import { ARBOL, pintarBandera, pintarPuerta, pintarRampa, pintarSuelo } from './piezas/fondo';
 import { pintarGiro, pintarGravedad, pintarImpulsor, pintarVentilador } from './piezas/gravedad';
@@ -383,6 +384,9 @@ export const MECANICAS: Record<Muestra, Pintor> = {
     const t = e.t % 4800, k = entre(t, 200, 4200), x = -30 + 60 * k, talla = x < -11 ? 1 : x < 11 ? 0.6 : 1.5;
     e.pieza('marco-chico', 12, 22, () => M.pintarMarco('chico'), -11, 0);
     e.pieza('marco-grande', 16, 26, () => M.pintarMarco('grande'), 11, 0);
+    // Las mismas flechas que en el nivel: hacia abajo achica y hacia arriba agranda.
+    const salto = Math.floor(e.t / 200) % 3;
+    flecha(e, -11, 8 - salto, false, 0x7cc6ff); flecha(e, 11, 8 + salto, true, 0xff8a5c);
     e.tuki(x, 0, anda(k) ? camina(t) : 'quieto', { k: talla });
   },
   pelota: (e) => {
@@ -484,6 +488,16 @@ export const MECANICAS: Record<Muestra, Pintor> = {
     e.tuki(x, y, anda(k) ? 'aire' : anda(va) || anda(sigue) ? camina(t) : 'quieto', { techo: k > 0 });
     if (va < 0.9) e.cosa('poder-techo', -14, 0); else e.cosa('lleva-techo', x, k > 0 ? y + 14 : 0, { dado: k > 0 });
     e.tuki(4 + 18 * sigue, 0, anda(sigue) ? camina(t) : 'quieto', { otro: true });
+  },
+  campana: (e) => {
+    // El otro sostiene el botón: el vidrio sube y se la puede llevar.
+    const t = e.t % 3600, pisa = entre(t, 200, 700), si = pisa >= 1, va = entre(t, 1100, 1800), vuelve = entre(t, 2000, 2900), alza = 17 * entre(t, 750, 950);
+    boton(e, -20, si);
+    e.tuki(-34 + 14 * pisa, si ? 2 : 0, anda(pisa) ? camina(t) : 'quieto', { otro: true });
+    const x = 0 + 22 * va - 14 * vuelve;
+    e.tuki(x, 0, anda(va) || anda(vuelve) ? camina(t) : 'quieto', { izq: vuelve > 0 });
+    e.cosa('farol', va < 1 ? 24 : x, va < 1 ? 2 : 15);
+    pintarCampana((dx, dy, w, h, color, alfa) => e.bloque(24 + dx, alza - dy - h, w, h, color, alfa));
   },
   niebla: (e) => {
     const t = e.t % 3000, k = entre(t, 100, 2800);

@@ -87,7 +87,8 @@ export class Personajes {
       if (!s) { this.tukis.set(j.id, s = this.escena.add.image(0, 0, 'farol').setOrigin(0).setDepth(2)); this.entran.set(j.id, ahora); }
       const p = a.js.find((q) => q.id === j.id) ?? j;
       const dormido = !j.activo && j.piso;
-      const pose = dormido ? 'dormido' : !j.piso || j.resbala ? 'aire' : j.andando && Math.floor(ahora / 110) % 2 ? 'paso' : 'quieto';
+      // En el hielo mueve los pies en el lugar: se ve que quiere y no puede.
+      const pose = dormido ? 'dormido' : j.resbala && j.piso ? (Math.floor(ahora / 70) % 2 ? 'paso' : 'aire') : !j.piso ? 'aire' : j.andando && Math.floor(ahora / 110) % 2 ? 'paso' : 'quieto';
       const v = vienen.get(j.id), ropa = cuerpo(j.id);
       // Parpadea quien no camina ni salta, aunque algo lo lleve. Los bots no.
       let ojo = '';
@@ -113,6 +114,7 @@ export class Personajes {
       if (j.muerto && !this.caidas.has(j.id)) {
         this.caidas.set(j.id, { t: ahora, x: p.x + j.w / 2, y: Math.max(8, Math.min(p.y, c.nivel.mapa.length * T - 4)), dir: j.dir });
       }
+      if (j.resbala && j.piso && !j.muerto && !j.dentro) escarcha(c, j, x, y);
       if (!v) vestir(c, j, x, y);
       this.cruzar(c, j, s);
       this.nombrar(c, j, x, y, gente.get(j.id), lejos);
@@ -216,7 +218,8 @@ export class Personajes {
     const tapado = f.js.some((q) => q !== j && !q.dentro && !q.muerto && !q.en && q.s === j.s
       && Math.abs(j.s > 0 ? q.y + q.h - j.y : j.y + j.h - q.y) < 3 && q.x < j.x + j.w && j.x < q.x + q.w);
     const guarda = f.js.some((q) => q.en === j.id);
-    t.setVisible(!j.dentro && !j.muerto && !j.en && !tapado && !!quien && !quien.bot && !nivel.reglas?.compartido && (!j.auto || j.id === yo));
+    t.setVisible(!j.dentro && !j.muerto && !j.en && !!quien && !quien.bot && !nivel.reglas?.compartido && (!j.auto || j.id === yo));
+    t.setData('va', false);
     if (!t.visible || !quien) return;
     // En fila, los nombres se alternan en dos alturas para no taparse.
     const fila = f.js.filter((q) => !q.dentro && !q.muerto && !q.en && Math.abs(q.y - j.y) < 9).sort((p, q) => p.x - q.x || p.id - q.id);
@@ -235,19 +238,21 @@ export class Personajes {
     t.setTexture(clave).setScale(LETRA / FINO * Math.min(1.6, lejos)).setAlpha(j.activo ? 1 : 0.5);
     // El de quien va por el techo queda debajo, del lado de la cabeza.
     const alto = j.s > 0 ? y - aire : y + j.h + aire + t.displayHeight;
-    t.setPosition(x + j.w / 2, alto);
+    // Escondido sigue teniendo su lugar: la barra de tiempo va con él y no salta cuando alguien se le sube.
+    t.setPosition(x + j.w / 2, alto).setData('va', true).setVisible(!tapado);
+    if (tapado) return;
     const puntos = f.marcador.find((m) => m.id === j.id), duelo = nivel.reglas?.duelo;
     if (puntos && duelo !== 'reloj' && duelo !== 'ultimo') im.numero(x + j.w / 2, alto - 12, puntos.p, 'ocre', 1);
   }
 
-  /** Reloj propio, en una barra sobre la cabeza; al lado, si tiene a alguien parado encima o va guardado. Con más tiempo que al empezar, la barra es más larga. */
+  /** Reloj propio, en una barra sobre la cabeza. Si alguien se le para encima queda en el mismo lugar, por detrás de él; quien va guardado la tiene al lado. */
   private contar(c: Cuadro, j: JugadorFoto, x: number, y: number): void {
     if (j.queda < 0 || j.dentro || j.muerto) return;
     const color = j.queda <= 5 ? ROJO : VERDE, t = this.nombres.get(j.id), k = j.queda / (c.nivel.reglas?.relojes ?? j.queda);
-    const w = 2 + 12 * Math.max(1, Math.min(2, k)), lleno = Math.min(1, k), tapado = parados(c, { x: j.x, y: j.y, w: j.w, h: j.h }, j.s).length > 0;
-    if (t?.visible) barra(c, t.x, j.s > 0 ? t.y - t.displayHeight - 7 : t.y + 2, lleno, color, w);
-    else if (!tapado && !j.en) barra(c, x + j.w / 2, j.s > 0 ? y - 9 : y + j.h + 4, lleno, color, w);
-    else barra(c, (j.en || j.dir < 0) ? x + j.w + 2 + w / 2 : x - 2 - w / 2, j.en ? y - 8 : y + j.h / 2 - 2, lleno, color, w);
+    const w = 14, lleno = Math.min(1, k), tapado = parados(c, { x: j.x, y: j.y, w: j.w, h: j.h }, j.s).length > 0, capa = tapado ? { ...c, frente: c.g } : c;
+    if (j.en) barra(c, x + j.w + 2 + w / 2, y - 8, lleno, color, w);
+    else if (t?.getData('va')) barra(capa, t.x, j.s > 0 ? t.y - t.displayHeight - 7 : t.y + 2, lleno, color, w);
+    else barra(capa, x + j.w / 2, j.s > 0 ? y - 9 : y + j.h + 4, lleno, color, w);
   }
 
   /** La cuerda une a cada uno con el que sigue. */
@@ -264,6 +269,14 @@ export class Personajes {
 function traer(s: Imagen, { x, y, k }: Punta): void {
   const e = 0.6 + 0.4 * k;
   s.setScale(e).setPosition(x - 6 * e, y - 10 * e);
+}
+
+/** Astillas de hielo que saltan de los pies de quien resbala. */
+function escarcha({ g, ahora }: Cuadro, j: JugadorFoto, x: number, y: number): void {
+  for (let i = 0; i < 4; i++) {
+    const t = (ahora / 320 + i / 4) % 1, lado = i % 2 ? 1 : -1;
+    g.fillStyle(0xffffff, 1 - t).fillRect(x + j.w / 2 + lado * (3 + t * 9), y + j.h - 2 - 10 * t * (1 - t) * 2, 1.5, 1.5);
+  }
 }
 
 /** Lo que lleva puesto por su habilidad. */

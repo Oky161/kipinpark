@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Pilotos": niveles a prueba.
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { avanzar, Bot, encima, escalar, fin, hacia, ir, llegar, montar, pasar, Planes, pulso } from '../bots';
+import { alVidrio, avanzar, Bot, encima, escalar, fin, hacia, ir, llegar, montar, pasar, Planes, pulso } from '../bots';
 
 const pies = (j: Jugador) => j.y + j.h;
 
@@ -61,7 +61,7 @@ const planes: Planes = {
       const va = m.jugadores.find((q, k) => k && (q.x < 28 * T || !q.piso)) ?? m.jugadores[1];
       if (!i) return m.jugadores.slice(1).every((q) => q.x < 9 * T) && j.x < 8 * T ? pasar(m, j, 164) : hacia(j, volando(va) && !soplar(va, altura(m, va)) ? 164 : 166, 0);
       if (j.x >= 25 * T) return hacia(j, 28 * T + 13 * (m.jugadores.length - 1 - i), 0);
-      if (j !== va) return hacia(j, 9 * T - i * 13);
+      if (j !== va) return alVidrio(m, j, 9 * T - i * 13);
       return volando(j) ? DER : pasar(m, j, 13 * T);
     }, hasta: (m) => m.jugadores.slice(1).every((j) => j.piso && j.x >= 28 * T) },
     { bot: (m, j, i) => {

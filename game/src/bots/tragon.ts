@@ -55,6 +55,10 @@ const pelota = (m: Mundo, j: Jugador, e?: Equipo): number => {
   const sin = (t: number): number => (alto ? t & ~SALTAR : esquivar(m, j, t));
   // La que quedó en el rincón la saca él, mientras no hay tiros.
   if (escudo && !m.tiros.length && ataque(m) !== 'dispara' && m.pelotas.some((p) => p.x > j.x && p.x < pared + 44 && p.y + 10 > q.base - 8)) return DER;
+  // Si a una pelota le falta un toque y los que están sin escudo ya la tocaron, sale a dárselo mientras no hay tiros.
+  const sueltos = m.jugadores.filter((p) => !m.escudos.some((s) => s.de === p.id));
+  const pide = escudo && e && sueltos.length < 2 && !m.tiros.length && ataque(m) === 'aspira' && m.pelotas.find((p) => { const t = q.pelotas.get(p)?.de; return t && t.size < q.pide && !t.has(j.id) && sueltos.every((o) => t.has(o.id)); });
+  if (pide) return sin(pasar(m, j, pide.x));
   if (escudo) { const r = m.escudos.filter((e) => e.de && e.de < j.id).length; return j.x > pared + 6 + r * 14 ? sin(pasar(m, j, pared + 4 + r * 14)) : j.x < pared ? DER : j.dir > 0 ? IZQ : 0; }
   // Arriba de otro queda a la altura de los tiros: se baja.
   if (j.piso && j.y < piso) return j.x < pared + 60 ? DER : m.tick % 160 < 80 ? DER : IZQ;
@@ -66,8 +70,8 @@ const pelota = (m: Mundo, j: Jugador, e?: Equipo): number => {
     const [o] = libres.filter((l) => !van.has(l.id)).sort((a, b) => lejos(a) - lejos(b));
     if (o) van.set(o.id, k);
   });
-  // Una pelota que ninguna persona tocó todavía no es asunto de los bots.
-  const suya = van.get(j.id), k = e && suya !== undefined && !e.gente(m).some((p) => q.pelotas.get(m.pelotas[suya])?.de.has(p.id)) ? undefined : suya, suelto = m.escudos.find((s) => !s.de);
+  // Una pelota que ninguna persona tocó todavía no es asunto de los bots, salvo que todas estén con los escudos: ahí van a una sola.
+  const suya = van.get(j.id), k = e && suya !== undefined && (suya || e.gente(m).some((p) => libres.includes(p))) && !e.gente(m).some((p) => q.pelotas.get(m.pelotas[suya])?.de.has(p.id)) ? undefined : suya, suelto = m.escudos.find((s) => !s.de);
   if (suelto && k === undefined) return sin(pasar(m, j, suelto.x));
   if (k === undefined) return sin(hacia(j, 22 * T - libres.indexOf(j) * 13));
   const p = m.pelotas[k], cp = p.x + 5, cj = j.x + j.w / 2, de = q.pelotas.get(p)?.de ?? new Set<number>(), falta = de.size < q.pide;

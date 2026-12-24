@@ -1,7 +1,7 @@
 {
   "nombre": "Dos relojes en el camino",
   "pista": "El reloj le suma solo al primero que lo toca. El puente se arma pisando el botón de acá, o el del final.",
-  "reglas": {"relojes":30,"reaparecer":true,"camara":"sala"},
+  "reglas": {"campana": "vidrio", "relojes": 70,"reaparecer":true,"camara":"sala"},
   "mapa": [
     "........................................",
     "........................................",
@@ -10,7 +10,7 @@
     "........................................",
     "........................................",
     "........................................",
-    "..G.L..bb.....#......@.......#..........",
+    "..G.L..bbKKKKKK#.....@.......#..........",
     "####################################....",
     "....................................---#",
     "....................................---#",
@@ -19,6 +19,7 @@
     "#################....###################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "a": {"tipo":"boton","canal":"a","requiere":1,"modo":"mantener"},
     "b": {"tipo":"boton","canal":"a","requiere":1,"modo":"fijo"},
     "D": {"tipo":"puente","canal":"a"}

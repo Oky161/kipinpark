@@ -2,7 +2,7 @@
 import { BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
 import { PELOTA, ROMPE } from '../../game/src/sim/constantes';
 import type { Pelota } from '../../game/src/sim/tipos';
-import { acompanan, avanzar, bajarse, conducir, Etapa, fin, hacia, ir, pasar, patear, Planes, pulso, escalar } from '../bots';
+import { vidrioAlFinal, acompanan, avanzar, bajarse, conducir, Etapa, fin, hacia, ir, pasar, patear, Planes, pulso, escalar } from '../bots';
 
 type Vuelo = { x: number; y: number };
 /** ¿Una pelota que sale así le pega con envión a algún ladrillo de `grupo`? */
@@ -153,7 +153,7 @@ const planes: Planes = {
     }, hasta: (m) => !m.ladrillos.length },
     { bot: (m, j, i) => pasar(m, j, 24 * T + i * 13), hasta: (m) => m.jugadores.every((j) => j.x > 23 * T) },
     escalar(35, (m) => m.farol.de >= 0, { lejos: true }),
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? conducir(m, j, m.pelotas[0], -1) : pasar(m, j, 7 * T + i * 13)), hasta: (m) => m.dianas[0].activo }, conLampara],
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? conducir(m, j, m.pelotas[0], -1) : pasar(m, j, 7 * T + m.jugadores.slice(0, -1).filter((q) => q.x < j.x).length * 13)), hasta: (m) => m.dianas[0].activo }, conLampara],
   // Cruzan todos por la lámpara, vuelven con ella y recién ahí rompen el puente.
   '166-puente-de-ladrillos': [
     escalar(32, (m) => m.farol.de >= 0, { piso: 9, lejos: true }),
@@ -180,6 +180,6 @@ const planes: Planes = {
       const q = m.pelotas[0], arriba = q.y < 9 * T;
       if (!i) return arriba && !q.espera && (q.x < 16 * T || m.compuertas[0].abierta) ? conducir(m, j, q, m.compuertas[0].abierta ? -1 : 1) : 0;
       return i > 1 || arriba ? 0 : m.ladrillos.length ? aLadrillos(m, j, -1, 9 * T, 17 * T) : q.x < 7 * T ? 0 : conducir(m, j, q, -1);
-    }, hasta: (m) => m.dianas[0].activo }, fin],
+    }, hasta: (m) => m.dianas[0].activo }, vidrioAlFinal, fin],
 };
 export default planes;

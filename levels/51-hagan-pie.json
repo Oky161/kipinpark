@@ -1,6 +1,6 @@
 {
   "nombre": "Hagan pie",
-  "pista": "El hielo se sube haciendo pie en otro. Hay un solo imán. La caja la empujan entre todos.",
+  "pista": "En el hielo se resbalan todos, salvo quien tiene a otro atrás que lo aguante. Hay un solo imán. La caja la empujan entre todos.",
   "reglas": {"camara": "sala"},
   "mapa": [
     "########################################",
@@ -9,7 +9,7 @@
     "........................################",
     "........................################",
     "........................################",
-    "........................################",
+    "...........y............################",
     "........................################",
     "...........................BB...........",
     "...........................BB.......L.G.",
@@ -19,6 +19,7 @@
     "########################################"
   ],
   "objetos": {
+    "y": {"tipo": "cartel", "muestra": "hielo"},
     "i": {"tipo": "poder", "da": "techo", "cuantos": 1},
     "R": {"tipo": "rampa", "dir": "der", "resbala": true},
     "B": {"tipo": "bloque", "empuje": "todos", "entera": true}

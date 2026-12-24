@@ -2,6 +2,7 @@
 import { PARTES, PISO_AUSENTE, PISO_AVISO, T } from './constantes';
 import { cx } from './geometria';
 import { Fino, fraccion, posado, quieta } from './sistemas/dibujo';
+import { campana } from './sistemas/farol';
 import { quedan } from './sistemas/mecanismos';
 import { leToca, oculto, resta } from './sistemas/reglas';
 import { fotoJefe } from './sistemas/jefe';
@@ -22,7 +23,7 @@ export function sacarFoto(m: Mundo): Foto {
   const luz = finos[m.jugadores.findIndex((j) => j.id === m.farol.de)] ?? quieta;
   return {
     tick: m.tick, fase: m.fase, abierto: m.abierto,
-    farol: { ...m.farol, x: m.farol.x + luz.x, y: m.farol.y + luz.y, oculto: oculto(m) },
+    farol: { ...m.farol, x: m.farol.x + luz.x, y: m.farol.y + luz.y, oculto: oculto(m), campana: campana(m) },
     js: m.jugadores.map((j, i) => fotoJugador(m, j, finos[i], carro)),
     bloques: m.bloques.map((b) => {
       const { x, y, w, h, pide, hay, de, empujan } = b, { baja, inclina } = posado(m, b), f = fraccion(m, b);

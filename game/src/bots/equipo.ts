@@ -1,5 +1,5 @@
 // Lo que un bot sabe de los demás: a quién acompaña, qué están haciendo las personas y cómo ir con ellas sin estorbar.
-import { ACCION, BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../sim/mundo';
+import { ACCION, BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../sim/mundo';
 import { agachate, alPortal, hacia, lleva, pasar, pulso } from './andar';
 
 /** Las teclas de un bot en este paso. */
@@ -58,7 +58,9 @@ export class Equipo {
 
   esBot(j: { id: number }): boolean { return this.bots.has(j.id); }
   gente(m: Mundo): Jugador[] { return m.jugadores.filter((j) => !this.esBot(j) && vivo(j)); }
-  suyos(m: Mundo): Jugador[] { return m.jugadores.filter((j) => this.esBot(j) && vivo(j)); }
+  suyos(m: Mundo): Jugador[] { return m.jugadores.filter((j) => this.esBot(j) && vivo(j) && !this.ocupados.has(j.id)); }
+  /** Los que sostienen el vidrio de la lámpara: para lo demás no se cuenta con ellos. */
+  ocupados = new Set<number>();
 
   /** Una vez por paso, antes de decidir. `entradas`: lo que aprieta cada persona. */
   mirar(m: Mundo, entradas: ReadonlyMap<number, number>): void {
@@ -232,7 +234,7 @@ export class Equipo {
   /** Como `pasar`, sin que dos bots que van para lados opuestos salten a la vez y se traben: uno espera. */
   pasar(m: Mundo, j: Jugador, x: number): number {
     const va = pasar(m, j, x), s = va & DER ? 1 : va & IZQ ? -1 : 0;
-    const tapa = s ? this.suyos(m).find((q) => q.id > j.id && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 20 && Math.abs(q.y - j.y) < 30 && this.iba.get(q.id) === -s) : undefined;
+    const tapa = s ? m.jugadores.find((q) => this.esBot(q) && vivo(q) && q.id > j.id && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 20 && Math.abs(q.y - j.y) < 30 && this.iba.get(q.id) === -s) : undefined;
     this.iba.set(j.id, s);
     if (s && j.piso && this.antesDelPozo(m, j, s, x)) return 0;
     // Una persona viene de frente y salta: si los dos saltan a la vez, chocan en el aire sin fin. Pasa ella primero.
@@ -301,6 +303,8 @@ export class Equipo {
     return j.piso ? null : b.s > 0 ? DER : IZQ;
   }
   private choca(m: Mundo, j: Jugador, s: number): boolean {
+    // También un escalón: arriba de alguien se puede quedar apenas más bajo que el borde.
+    if (SOLIDOS.includes(m.nivel.mapa[Math.floor((j.y + j.h - 2) / T)]?.[Math.floor((s > 0 ? j.x + j.w + 3 : j.x - 4) / T)] ?? '.')) return true;
     return m.jugadores.some((q) => q !== j && vivo(q) && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 14 && Math.abs(q.y - j.y) < 12);
   }
   private pared(m: Mundo, x: number, q: Jugador): boolean {

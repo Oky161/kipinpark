@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Mezclas".
 import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
-import { avanzar, Etapa, fin, hacia, ir, lugar, pasar, patear, Planes, pulso } from '../bots';
+import { avanzar, Etapa, fin, vidrioAlFinal, hacia, ir, lugar, pasar, patear, Planes, pulso } from '../bots';
 import { bajen, borde, manejar } from './cada-uno-lo-suyo';
 
 /** Qué hay en la casilla del mapa que toca el punto `x, y`. */
@@ -213,6 +213,7 @@ const alFinal: Etapa['bot'] = (m, j, i) => (!despierto(m, j) || j.muerto ? 0 : j
 const unTuki: Etapa['bot'] = (m, j, i) => {
   if (j.dentro) return 0;
   const pies = j.y + j.h, b = m.bichos.find((q) => q.x > j.x && q.x - j.x < 70 && Math.abs(q.y - j.y) < 20), d = b ? b.x - j.x : 99;
+  if (m.semillas.some((s) => s.x < j.x)) return IZQ;
   if (!j.piso) return DER;
   // Pegado al borde del cuadro el salto queda corto: espera lejos.
   if (m.camara() + 24 * T < m.ancho && m.camara() + 24 * T - j.x < 7 * T && d > 40) return 0;
@@ -250,8 +251,8 @@ const planes: Planes = {
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? chicoPasa(m, j, 15 * T + 4) : i ? 0 : grandePasa(m, j, m.bloques[0].x - 20) || (j.x > 14 * T ? DER : 0)), hasta: (m) => abierta(m, 'e') },
     { bot: (m, j, i) => (i > 1 ? 0 : m.jugadores.length > 2 ? (i ? grandePasa(m, j, 25 * T) : pasar(m, j, 21 * T)) : i ? (j.w < 12 && j.x > 9 * T ? IZQ : grandePasa(m, j, 25 * T)) : m.jugadores[1].x < 14 * T ? pasar(m, j, 15 * T + 2) : 0), hasta: (m) => m.jugadores[1].x > 24 * T },
     { bot: (_m, _j, i) => (i === 1 ? DER : 0), hasta: (m) => abierta(m, 'f') },
-    { bot: (m, j, i) => (j.x < 14 * T ? (j === [...m.jugadores].filter((q) => q.x < 14 * T).sort((p, q) => p.w - q.w || Math.abs(p.x - 5 * T) - Math.abs(q.x - 5 * T))[0] ? chicoPasa(m, j, 20 * T) : 0) : avanzar(m, j, i)), hasta: fin.hasta }],
-  '102-cargar-al-dormido': [contraViento(14, 26), fin],
+    { bot: (m, j, i) => (j.x < 14 * T ? (j === [...m.jugadores].filter((q) => q.x < 14 * T).sort((p, q) => p.w - q.w || Math.abs(p.x - 5 * T) - Math.abs(q.x - 5 * T))[0] ? chicoPasa(m, j, 20 * T) : 0) : j.x > 33 * T ? pasar(m, j, 34 * T + 4 + i * 10) : avanzar(m, j, i)), hasta: (m) => m.jugadores.every((q) => q.x > 33 * T) }, vidrioAlFinal, fin],
+  '102-cargar-al-dormido': [contraViento(14, 26), vidrioAlFinal, fin],
   '103-botas-y-cuerda': [
     { bot: (_m, _j, i) => (i ? 0 : IZQ), hasta: (m) => m.poder(m.jugadores[0]) === 'salto' }, cruzarAtados(14, 10, -1, 9),
     enFila(1 * T, -1, (m) => m.farol.de > 0), pasarBotas, cruzarAtados(10, 14, 1, 9), cruzarAtados(25, 29, 1, 9), fin],
@@ -268,7 +269,8 @@ const planes: Planes = {
     // Si alguien volvió a pisar el imán, lo suelta antes del portal.
     { bot: (m, j, i) => (j.s < 0 && j.x > 69 * T ? pulso(m, BAJAR) : avanzar(m, j, i)), hasta: fin.hasta }],
   // Se juntan en la primera repisa; un grupo se queda sosteniendo el puente, aunque le toque, hasta que el otro lo deja fijo.
-  '106-aterrizar-antes-de-dormir': [grupoA(0, 12, 13), grupoA(1, 12, 13), grupoA(0, 25, 8), grupoA(0, 36, 13, (m) => m.botones.some((b) => b.fijo && b.activo)), { bot: alFinal, hasta: fin.hasta }],
+  '106-aterrizar-antes-de-dormir': [grupoA(0, 12, 13), grupoA(1, 12, 13), grupoA(0, 25, 8), grupoA(0, 36, 13, (m) => m.botones.some((b) => b.fijo && b.activo)),
+    { bot: (m, j, i) => (j.piso && j.x > 36 * T ? (j.x < 38 * T ? DER : 0) : alFinal(m, j, i)), hasta: (m) => m.jugadores.every((q) => q.piso && q.x > 36 * T) }, vidrioAlFinal, fin],
   '107-un-tuki-en-cuadro': [{ bot: unTuki, hasta: fin.hasta }],
   '108-carro-en-la-luna': [
     hastaMuro([borde(32)], 54), romperYSubir(54), aLaIsla([borde(85)], 90.3), hastaMuro([borde(96)], 124), romperYSubir(124),

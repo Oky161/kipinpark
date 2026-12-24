@@ -18,6 +18,8 @@ export function armar(w: Mundo, ids: number[], azar: number): void {
   w.postas.sort((a, b) => a.x - b.x);
   zonasDe(nivel).forEach((z, letra) => ponerObjeto(w, nivel.objetos[letra], z, letra, ids));
   w.pelotas.sort((a, b) => a.x - b.x);
+  // El del vidrio, al final: los demás se cuentan por su lugar en el mapa.
+  if (reglas.campana) w.botones.sort((a, b) => +(a.canal === reglas.campana) - +(b.canal === reglas.campana));
   if (reglas.pelotas) w.pelotas.length = Math.min(w.pelotas.length, escalar(reglas.pelotas, ids.length));
   w.lugares = w.semillas;
   if (reglas.duelo === 'semillas') w.semillas = [w.lugares[Math.floor(w.sorteo() * w.lugares.length)]];
@@ -37,7 +39,7 @@ function ponerJugadores(w: Mundo, ids: number[]): void {
   ids.forEach((id, i) => w.jugadores.push({
     tipo: 'jugador', id, x: w.inicio.x + i * (ANCHO + 1), y: w.inicio.y + T - ALTO, w: ANCHO, h: ALTO,
     vy: 0, restoX: 0, restoY: 0, dir: 1, piso: true, coyote: 0, buffer: 0, previo: 0, andando: false, dentro: false, cuelga: false,
-    muerto: 0, posta: -1, en: 0, tiro: 0, lejos: 0, alza: 0, envion: 0, inercia: 0, queda: (w.reglas.relojes ?? 0) * 60, auto: 0, planea: false, golpe: 0,
+    muerto: 0, posta: -1, tocadas: 0, hielo: false, patina: 0, en: 0, tiro: 0, lejos: 0, alza: 0, envion: 0, inercia: 0, queda: (w.reglas.relojes ?? 0) * 60, auto: 0, planea: false, golpe: 0,
     s: 1, vuelta: false, resbala: false, salto: 0,
   }));
 }
@@ -61,7 +63,7 @@ function ponerSimbolo(w: Mundo, c: string, f: number, k: number): void {
   else if (c === '*') w.semillas.push({ x: x + 4, y: y + 4, w: 8, h: 8, de: 0 });
   else if ('%$&'.includes(c)) w.bichos.push({ id: w.bichos.length, x: x + 2, y: y + 6, w: 12, h: 10, dir: -1, clase: '%$&'.indexOf(c) });
   else if (c === '?') w.fantasmas.push({ x: x + 1, y: y + 1, w: 14, h: 14, quieto: false, resto: 0 });
-  else if (c === ')') w.escudos.push({ x: x + 4, y: y + 2, w: 8, h: 14, de: 0 });
+  else if (c === ')') w.escudos.push({ x: x + 4, y: y + 2, w: 8, h: 14, de: 0, x0: x + 4, y0: y + 2, vy: 0, dejo: 0, suelto: false });
   else if (c === '(') {
     const x0 = x + 3, y0 = y + 6;
     w.pelotas.push({ x: x0, y: y0, w: 10, h: 10, x0, y0, vx: 0, vy: 0, rx: 0, ry: 0, espera: 0, pegada: 0, quieta: 0, de: 0, toques: 0, s: 1, vuelta: false });
@@ -90,9 +92,12 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
   const n = ids.length, techo = cuelga(w.nivel, z.y / T, z.x / T);
   /** De quién es lo que tiene dueño: con menos jugadores se reparte. */
   const dueno = (d: number) => ids[(d - 1) % n];
+  const delGrupo = (d: number) => { const g = (d - 1) % 2, cuantos = Math.floor((n + 1 - g) / 2); return ids[cuantos ? g + 2 * (((d - 1 - g) / 2) % cuantos) : 0]; };
   switch (o.tipo) {
     case 'giro': w.giros.push({ ...z, arriba: o.a === 'arriba' }); break;
     case 'boton': {
+      // Con la cantidad justa para la escalera no sobra nadie: el botón no está, y la campana tampoco.
+      if (!escalar(o.requiere, n)) break;
       w.botones.push({ x: z.x, y: techo ? z.y : z.y + z.h - 4, w: z.w, h: 4, techo, canal: o.canal,
         pide: escalar(o.requiere, n), hay: 0, lleno: false, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0 });
       break;
@@ -100,7 +105,7 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
     case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: !!o.alReves, alReves: !!o.alReves }); break;
     case 'bloque': {
       const pide = escalar(o.empuje, n), ancho = o.entera ? z.w : Math.min(z.w, anchoDeCaja(pide));
-      w.bloques.push({ ...z, x: z.x + (z.w - ancho) / 2, w: ancho, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, resto: 0, pide, hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0 });
+      w.bloques.push({ ...z, x: z.x + (z.w - ancho) / 2, w: ancho, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, resto: 0, envion: 0, cae: false, pide, hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0 });
       break;
     }
     case 'ascensor':
@@ -116,7 +121,7 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
     }
     case 'canon': w.canones.push({ ...z, dir: o.dir === 'izq' ? -1 : 1, cada: segundos(o.cada), vel: velocidadTiro(n, o.vel), canal: o.canal ?? '', apagado: false }); break;
     case 'viento': w.vientos.push({ ...z, dir: o.dir, canal: o.canal ?? '', activo: false }); break;
-    case 'semilla': for (const { x, y } of casillas(z)) w.semillas.push({ x: x + 4, y: y + 4, w: 8, h: 8, de: dueno(o.dueno) }); break;
+    case 'semilla': for (const { x, y } of casillas(z)) w.semillas.push({ x: x + 4, y: y + 4, w: 8, h: 8, de: (o.parejo ? delGrupo : dueno)(o.dueno) }); break;
     case 'gravedad': w.gravedades.push({ ...z, fuerza: o.fuerza, canal: o.canal ?? '', activo: !o.canal }); break;
     case 'impulsor': {
       // Envión para subir `alto` y caer a `largo` casillas, a la misma altura y con la gravedad de siempre.

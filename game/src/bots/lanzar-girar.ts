@@ -6,7 +6,7 @@ import { colgado } from './techo';
 
 /** Cada orilla, en píxeles, y por dónde se sale de ella lanzado: 1 por el piso, -1 por el techo. */
 export interface Orilla { a: number; b: number; s: 1 | -1 }
-export const ORILLAS: Orilla[] = ([[0, 32, 1], [38, 52, -1], [58, 76, -1], [82, 102, 1], [108, 124, 1]] as [number, number, 1 | -1][]).map(([a, b, s]) => ({ a: a * T, b: b * T, s }));
+export const ORILLAS: Orilla[] = ([[0, 32, 1], [38, 52, -1], [58, 76, -1], [82, 102, 1], [108, 152, 1]] as [number, number, 1 | -1][]).map(([a, b, s]) => ({ a: a * T, b: b * T, s }));
 export const FIN = ORILLAS.length - 1;
 /** El pozo de la primera orilla, que se pasa caminando por el techo, y dónde se cuelga el que sostiene el puente. */
 export const POZO = { a: 14 * T, b: 20 * T }, CUELGA = 101 * T + 6;

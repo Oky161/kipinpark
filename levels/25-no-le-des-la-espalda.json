@@ -1,7 +1,7 @@
 {
   "nombre": "Fantasma",
   "pista": "Avanza solo cuando nadie lo mira.",
-  "reglas": {"camara":"sala"},
+  "reglas": {"campana": "vidrio", "camara":"sala"},
   "mapa": [
     "...................#######..............",
     "...................#######..............",
@@ -12,11 +12,12 @@
     "...................#######..............",
     "...................#######..............",
     ".........------....#######..............",
-    ".bb....--P............?..D..cc....L..G..",
+    ".bb....--P............?..D..cc.LGKKKKKKK",
     "########################################",
     "########################################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "z": {"tipo": "cartel", "muestra": "fantasma"},
     "b": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
     "c": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},

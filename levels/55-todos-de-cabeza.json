@@ -1,7 +1,7 @@
 {
   "nombre": "Todos de cabeza",
   "pista": "La tecla Acción da vuelta a todo el equipo a la vez. A la caja, no.",
-  "reglas": {"camara": "sala", "girar": "todos"},
+  "reglas": {"campana": "vidrio", "camara": "sala", "girar": "todos"},
   "mapa": [
     "####################################",
     "####################################",
@@ -17,11 +17,12 @@
     "####################..##############",
     "####################..##############",
     "####################................",
-    "####################.........L...G..",
+    "####################..KKKKKKKL...G..",
     "####################################",
     "####################################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "z": {"tipo": "cartel", "tecla": "accion"},
     "B": {"tipo": "bloque", "empuje": 1, "entera": true},
     "b": {"tipo": "boton", "canal": "x", "requiere": 1, "modo": "mantener"},

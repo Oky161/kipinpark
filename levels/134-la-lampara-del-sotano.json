@@ -1,6 +1,6 @@
 {
   "nombre": "La lámpara del sótano",
-  "pista": "Con Bajar se cruza un piso fino. Cada tramo de la escalera está mientras alguien pisa su botón.",
+  "pista": "Con Bajar se cruza un piso fino. La escalera está mientras todos menos uno pisan el botón.",
   "reglas": {"camara": "sala"},
   "mapa": [
     "..................................",
@@ -9,7 +9,7 @@
     "..................................",
     "..................................",
     "..................................",
-    ".P..cc...................bb....G..",
+    ".P.....................bbbbbbb.G..",
     "##########-------------###########",
     "##########.L.........II###########",
     "##########.........HH..###########",
@@ -19,12 +19,11 @@
     "##################################"
   ],
   "objetos": {
-    "c": {"tipo": "simbolo", "es": ".", "con": {"3": {"tipo": "boton", "canal": "c", "requiere": 1, "modo": "mantener"}}},
     "z": {"tipo": "cartel", "tecla": "bajar"},
-    "b": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
+    "b": {"tipo": "boton", "canal": "a", "requiere": "otros", "modo": "mantener"},
     "E": {"tipo": "puente", "canal": "a"},
     "F": {"tipo": "puente", "canal": "a"},
-    "H": {"tipo": "puente", "canal": "a", "con": {"3": {"canal": "c"}}},
-    "I": {"tipo": "puente", "canal": "a", "con": {"3": {"canal": "c"}}}
+    "H": {"tipo": "puente", "canal": "a"},
+    "I": {"tipo": "puente", "canal": "a"}
   }
 }

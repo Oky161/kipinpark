@@ -4,8 +4,8 @@ import { toca } from '../geometria';
 import { aspirar } from './boca';
 import { contacto } from './bloques';
 import { paredEn } from './choques';
-import { faseDe } from './cuerpo';
 import { moverX } from './movimiento';
+import { tapado } from './peligros';
 import type { Mundo } from '../mundo';
 import type { Ataque, Bloque, Jefe } from '../tipos';
 
@@ -27,9 +27,7 @@ export function atacar(w: Mundo, j: Jefe, a: Ataque, van: number): boolean {
     // Sale por entre los dientes.
     while (w.grietas.some((g) => toca(g, tiro))) tiro.x += tiro.dir;
     // Con el escudo contra la boca no llega a salir.
-    // Aspirando pega a todos a la pared, y ahí el escudo queda un poco adentro de él.
-    const sale = { ...tiro, x: tiro.x - (faseDe(j).boca ? 4 * j.dir : 0) };
-    if (!w.escudos.some((e) => e.de && (toca(e, tiro) || toca(e, sale)))) w.tiros.push(tiro);
+    if (!tapado(w, tiro)) w.tiros.push(tiro);
   } else if (!van) a.en.slice(w.bichos.length).forEach((k, i) => {
     const x0 = Math.round(j.x + j.w / 2 - 6), y0 = j.y + 8;
     w.bichos.push({ id: w.tick + i, x: x0, y: y0, w: 12, h: 10, dir: i % 2 ? 1 : -1, clase: 0, vuelo: { x0, y0, x1: k * T + 2, y1: j.base - 10, t: 0 } });
@@ -79,7 +77,7 @@ function ceder(w: Mundo, b: Bloque, s: number): boolean {
 }
 
 /** Sale volando y vuelve a caer donde empezó. */
-export function lanzarCaja(j: Jefe, b: Bloque): void { Object.assign(b, { ...j.cajas.get(b), y: -b.h, vy: 0, restoY: 0 }); }
+export function lanzarCaja(j: Jefe, b: Bloque): void { Object.assign(b, { ...j.cajas.get(b), y: -b.h, vy: 0, restoY: 0, resto: 0, envion: 0, cae: false }); }
 
 const contraPared = (w: Mundo, j: Jefe, x: number): boolean => paredEn(w, { x, y: j.y, w: j.w, h: j.h });
 

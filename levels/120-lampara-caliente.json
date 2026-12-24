@@ -1,7 +1,7 @@
 {
   "nombre": "Lámpara caliente",
   "pista": "Hay que ir a buscarla y volver. Cambia de manos al chocar, y si se cae quien la lleva, vuelve a su lugar.",
-  "reglas": {"reaparecer": true, "camara": "grupo"},
+  "reglas": {"campana": "vidrio", "reaparecer": true, "camara": "grupo"},
   "crece": [{"de": 45, "a": 48, "fila": 9}],
   "mapa": [
     "###############....................................",
@@ -13,13 +13,14 @@
     "#.............D...............................L....",
     "#.............D................!...................",
     "#.............D................!.............----..",
-    "#P.......G.a..D................!bb.................",
+    "#P.......G.a..D................!bbKKKKKKK..........",
     "#################~~#~~~##~~~#~~####################",
     "#################..#...##...#..####################",
     "#################..#...##...#..####################",
     "#################..#...##...#..####################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"sobran","modo":"mantener"},
     "a": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
     "b": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
     "D": {"tipo": "compuerta", "canal": "a"}

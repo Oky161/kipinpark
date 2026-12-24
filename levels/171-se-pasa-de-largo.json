@@ -1,7 +1,7 @@
 {
   "nombre": "Se pasa de largo",
   "pista": "Al piso de arriba se llega con un hombro. El impulsor de abajo lanza siempre igual de lejos. La salida está al fondo del pozo.",
-  "reglas": {"reaparecer":true,"camara":"sala"},
+  "reglas": {"campana": "vidrio", "reaparecer":true,"camara":"sala"},
   "mapa": [
     "........................",
     "........................",
@@ -17,10 +17,12 @@
     "###############.#.......",
     "#...............#.......",
     "#...............#.......",
-    "#..G...L........#.......",
+    "#...............#.......",
+    "#.G.L.KKKKKKK...#.......",
     "#################......."
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "z": {"tipo":"cartel","muestra":"impulsor"},
     "i": {"tipo":"impulsor","dir":"der","largo":9,"alto":3.8}
   }

@@ -1,29 +1,30 @@
 {
   "nombre": "El Muro",
-  "pista": "La pelota tiene que pasar por dos antes de pegarle en el ojo. El escudo frena los tiros.",
-  "reglas": {"pelotas": "todos"},
+  "pista": "Tóquenla dos distintos para que la pelota brille, y brillando péguenle en el ojo abierto. El escudo frena los tiros.",
+  "reglas": {"campana": "vidrio", "pelotas": "todos"},
   "mapa": [
-    "...................JJJJD..............",
-    "...................JJJJD..............",
-    "...................JJJJD..............",
-    "...................JJJJD..............",
-    "..................bJJJJD..............",
-    "..................bJJJJD..............",
-    "..................bJJJJD..............",
-    "..................bJJJJD..............",
-    "...................JJJJD..............",
-    ".P......ee.((((....JJJJD....L....G....",
-    "######################################",
-    "######################################"
+    "...................JJJJD...............",
+    "...................JJJJD...............",
+    "...................JJJJD...............",
+    "...................JJJJD...............",
+    "..................bJJJJD...............",
+    "..................bJJJJD...............",
+    "..................bJJJJD...............",
+    "..................bJJJJD...............",
+    "...................JJJJD...............",
+    ".P......ee.((((....JJJJD...KKKKKKK.L.G.",
+    "#######################################",
+    "#######################################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "J": {"tipo": "jefe", "aspecto": "muro", "canal": "a", "muerte": "fase", "fases": [
       {"golpes": 1, "debil": "pelota", "pide": 2, "ritmo": 3, "ojos": {"altos": [2], "mide": 2}, "patron": [
-        {"tipo": "dispara", "aviso": 1.8, "alturas": [1], "veces": 3, "cada": 2.7, "vel": 0.67}]},
+        {"tipo": "dispara", "aviso": 1.8, "alturas": [1], "veces": 3, "cada": 2.7, "vel": 1.4}]},
       {"golpes": 1, "debil": "pelota", "pide": 2, "ritmo": 3, "ojos": {"altos": [2], "mide": 2, "mueve": 1}, "patron": [
-        {"tipo": "dispara", "aviso": 1.5, "alturas": [1], "veces": 3, "cada": 2.7, "vel": 0.83}]},
+        {"tipo": "dispara", "aviso": 1.5, "alturas": [1], "veces": 3, "cada": 2.4, "vel": 1.6}]},
       {"golpes": 1, "debil": "pelota", "pide": 2, "ritmo": 3.75, "ojos": {"altos": [2, 3.25, 4.5], "mide": 1, "dura": 9}, "patron": [
-        {"tipo": "dispara", "aviso": 1.5, "alturas": [1], "veces": 2, "cada": 2.7, "vel": 0.83}]}]},
+        {"tipo": "dispara", "aviso": 1.5, "alturas": [1], "veces": 2, "cada": 2.4, "vel": 1.8}]}]},
     "b": {"tipo": "ladrillo", "golpes": 1, "vuelve": [0, 0, 18]},
     "e": {"tipo": "simbolo", "es": ")", "cuantos": "cuarto"},
     "D": {"tipo": "compuerta", "canal": "a"}

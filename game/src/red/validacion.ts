@@ -73,7 +73,7 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
   if (p.k === 'pausa') return Number.isInteger(p.de) && p.de >= 0 && p.de <= MAX ? { k: 'pausa', de: p.de } : null;
   const f = p.f;
   if (p.k !== 'foto' || !esObjeto(f) || !num(f.tick) || !['jugando', 'derrota', 'victoria', 'fin'].includes(f.fase)) return null;
-  const ok = esObjeto(f.farol) && num(f.farol.x, f.farol.y, f.farol.de)
+  const ok = esObjeto(f.farol) && num(f.farol.x, f.farol.y, f.farol.de, f.farol.campana ?? 0)
     && lista(f.js, MAX, (o) => num(o.id, o.x, o.y, o.dir, o.posta, o.w, o.h, o.en, o.queda, o.s))
     && lista(f.bloques, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay, o.de, o.inclina) && Array.isArray(o.empujan) && o.empujan.length <= MAX * 4 && num(...o.empujan))
     && lista(f.ascensores, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay))

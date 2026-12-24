@@ -94,9 +94,10 @@ export const pintarHueco = (lleno: boolean, borde = MADERA[2]): Pintor => (g, w)
   r(g, lleno ? '#ff9f43' : borde, 1, 0, w - 2, w); r(g, lleno ? '#ff9f43' : borde, 0, 1, w, w - 2);
   if (lleno) { r(g, '#ffd76a', 1, 1, 1, w - 3); r(g, '#3d8f56', w >> 1, 0, 1, 1); } else r(g, '#4b3437', 1, 1, w - 2, w - 2);
 };
-/** Dónde va el hueco `i` de `n`, desde el medio del portón y desde su borde de arriba, y cuánto mide. Con más de 12 no entran. */
-export const MAX_HUECOS = 12;
+/** Dónde va el hueco `i` de `n`, desde el medio del portón y desde su borde de arriba, y cuánto mide. Con más de 25 no entran. */
+export const MAX_HUECOS = 25;
 export function hueco(i: number, n: number): { x: number; y: number; w: number } {
+  if (n > 12) { const filas = Math.ceil(n / 5), fila = Math.floor(i / 5), hay = Math.min(5, n - fila * 5); return { x: ((i % 5) - (hay - 1) / 2) * 3.8 - 1.5, y: 15 + (fila - (filas - 1) / 2) * 4 - 1.5, w: 3 }; }
   const w = n > 8 ? 4 : 5, cols = n > 8 ? 4 : n > 1 ? 2 : 1, filas = Math.ceil(n / cols), fila = Math.floor(i / cols), hay = Math.min(cols, n - fila * cols), paso = w + 1;
   const x = ((i % cols) - (hay - 1) / 2) * (n > 8 ? paso - 0.5 : 9) - w / 2;
   return { x, y: 15 + (fila - (filas - 1) / 2) * paso - w / 2, w };

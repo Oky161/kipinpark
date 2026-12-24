@@ -1,14 +1,14 @@
 {
   "nombre": "Relevo de aire",
   "pista": "El aire sopla mientras alguien pisa un botón, y un rato más. Los de arriba están sobre pisos que se rompen.",
-  "reglas": {"camara": "sala"},
+  "reglas": {"campana": "vidrio", "camara": "sala"},
   "mapa": [
     "........................................",
     "..............WWW.......................",
     "..............WWW.......................",
     "..............WWW.......................",
-    "..............WWW.................L.....",
-    "..............WWW........cc..dd......G..",
+    "..............WWW.....................L.",
+    "..............WWW........cc..dd.KKKKKK.G",
     "..............WWW########~~##~~#########",
     "..............WWW########..##..#########",
     "..............WWW.................######",
@@ -23,6 +23,7 @@
     "########################################"
   ],
   "objetos": {
+    "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "a": {"tipo": "boton", "canal": "a", "requiere": "mitad", "modo": "mantener"},
     "c": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 2},
     "d": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 2},

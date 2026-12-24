@@ -7,3 +7,5 @@ build/
 .env.*
 .claude/settings.local.json
 Thumbs.db
+# Capturas de otros juegos: solo en esta PC
+referencia-local/

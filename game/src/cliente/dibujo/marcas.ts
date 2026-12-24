@@ -48,6 +48,11 @@ export function flotando(c: Cuadro, x: number, y: number, pide: number, quienes:
   }
 }
 
+/** Una carita suelta, con el medio en `x` y el borde de arriba en `y`; apagada si todavía no cumplió. */
+export function cara(c: Cuadro, id: number, x: number, y: number, cumplio: boolean): void {
+  c.im.figura(marca(c, 'carita', id, 'aire'), x, y).setOrigin(0.5, 0).setAlpha(cumplio ? 1 : 0.4).setDepth(5);
+}
+
 /** Quiénes están parados sobre `base`, también unos arriba de otros. El grande va dos veces: pesa por dos. `s`: -1 si cuelgan de un techo; `hundido`: cuánto adentro de ella pisan, como en un botón. */
 export function parados({ f }: Cuadro, base: Caja, s = 1, hundido = 0): number[] {
   const js = f.js.filter((j) => !j.dentro && !j.muerto && !j.en && !j.auto && j.s === s), cosas: Caja[] = [base], van = new Set<Caja>(), ids: number[] = [];

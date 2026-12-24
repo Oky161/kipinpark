@@ -13,13 +13,18 @@ export const enPlataforma = (m: Mundo, q: Jugador) => { const p = m.plataformas[
 /** Por abajo: a la izquierda hasta el hueco, a la derecha hasta la escalera y arriba. La lámpara queda de paso. */
 export const vueltaPorAbajo = (m: Mundo, j: Jugador): number =>
   pies(j) <= 7 * T && j.x < 31 * T ? IZQ : j.x < 32 * T + 4 ? DER : j.piso ? pulso(m, SALTAR) : 0;
-/** Ya cruzó: se corre lo justo para que entren los demás. */
+/** Ya cruzó: se queda en el botón del vidrio y se corre lo justo para que entren los demás. */
 const lugar = (m: Mundo, j: Jugador, e: Equipo): number => {
+  // Llega la lámpara: los que están adelante se corren contra el fondo, para que alcance el portal.
+  const trae = m.jugadores.find((q) => q.id === m.farol.de);
+  if (trae && cruzoBarra(trae) && trae.x < j.x) return j.x < m.ancho - j.w - 1 - 13 * m.jugadores.filter((q) => q.x > j.x).length ? DER : 0;
+  // Ya entraron todos los que hacen falta: moverse también gasta.
+  if (m.botones.some((b) => b.canal === 'vidrio' && b.activo && pisa(j, b)) && !m.jugadores.some((q) => !porAbajo(q) && !cruzoBarra(q) && q.x > CASA)) return 0;
   const quietas = e.gente(m).filter((q) => cruzoBarra(q) && e.quieto(q) > 5).map((q) => q.x);
-  const x = huecos(33 * T, 39 * T, j.w, quietas)[turno(j, e.suyos(m).filter(cruzoBarra), 1e6)] ?? 33 * T;
+  const x = huecos(30 * T, 36 * T, j.w, quietas)[turno(j, e.suyos(m).filter(cruzoBarra), 1e6)] ?? 30 * T;
   // Contra otro no empuja: también gasta.
   const pegado = m.jugadores.some((q) => q !== j && (q.x - j.x) * (x - j.x) > 0 && Math.abs(q.x - j.x) < 14 && Math.abs(q.y - j.y) < 12);
-  return Math.abs(j.x - x) < 5 || (pegado && j.x > 32 * T) ? 0 : hacia(j, x);
+  return Math.abs(j.x - x) < 5 || (pegado && j.x > 30 * T) ? 0 : hacia(j, x);
 };
 
 export const barra: Juega = (m, j, e) => {

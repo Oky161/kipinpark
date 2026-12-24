@@ -286,7 +286,7 @@ prueba('suenan el aviso, el golpe, el cambio de fase y la derrota del jefe', () 
 });
 
 // ---------- El host ----------
-prueba('al perder, el host sigue desde la fase; al reiniciar o si cambia la gente, desde el principio', () => {
+prueba('al perder, el host sigue desde la fase; al reiniciar o si se va alguien, desde el principio; quien entra mira', () => {
   const g = globalThis as any, antes = { Worker: g.Worker, createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL, Blob: g.Blob, performance: g.performance };
   let hora = 0, host: any;
   Object.assign(g, { Worker: class { terminate(): void { /* nada */ } }, Blob: class { /* nada */ }, performance: { now: () => hora } });
@@ -305,7 +305,13 @@ prueba('al perder, el host sigue desde la fase; al reiniciar o si cambia la gent
     host.reiniciar();
     assert.deepStrictEqual([host.mundo.jefe.fase, host.mundo.tick], [1, 0]);
     host.empezar(0, { fase: 3, tick: 900 }); host.gente([1, 2, 3]);
-    assert.strictEqual(host.mundo.jefe.fase, 1);
+    assert.deepStrictEqual([host.mundo.jefe.fase, host.mundo.jugadores.length], [3, 2]);
+    host.gente([1, 2]);
+    assert.strictEqual(host.mundo.jefe.fase, 3);
+    host.gente([1, 2, 3]); host.reiniciar();
+    assert.strictEqual(host.mundo.jugadores.length, 3);
+    host.empezar(0, { fase: 3, tick: 900 }); host.gente([1, 2]);
+    assert.deepStrictEqual([host.mundo.jefe.fase, host.mundo.jugadores.length], [1, 2]);
   } finally {
     Object.assign(g, { Worker: antes.Worker, Blob: antes.Blob, performance: antes.performance });
     Object.assign(URL, { createObjectURL: antes.createObjectURL, revokeObjectURL: antes.revokeObjectURL });

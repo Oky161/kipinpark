@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Poderes".
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { alPortal, avanzar, escalar, Etapa, fin, hacia, ir, lugar, pasar, Planes, pulso } from '../bots';
+import { vidrioAlFinal, alPortal, avanzar, bajoVidrio, escalar, Etapa, fin, hacia, ir, lugar, pasar, Planes, pulso } from '../bots';
 
 const caminos = new WeakMap<Mundo, Map<string, number[]>>();
 /** A cuántas casillas está cada una de la casilla `x, y`, sin pasar por paredes, pinchos ni el cañón `k`. Las compuertas no cuentan: se espera ahí. */
@@ -65,14 +65,15 @@ const planes: Planes = {
     { bot: (m, j, i) => {
       const n = m.jugadores.length, abajo = m.jugadores[n - 1];
       if (j === abajo) return pasar(m, j, DERECHA - 13);
-      if (i !== n - 2) return pasar(m, j, 24 * T + 2 + i * 13);
+      if (i !== n - 2) return pasar(m, j, 16 * T + 2 + i * 13);
       if (pies(j) <= 8 * T && j.x > DERECHA - 8) return hacia(j, m.farol.x);
       if (Math.abs(abajo.x - DERECHA + 13) > 2 || !abajo.piso) return pasar(m, j, 29 * T);
       return pies(j) <= abajo.y && j.piso ? DER | pulso(m, SALTAR) : j.piso ? pasar(m, j, DERECHA - 13 - 22) | (j.x > DERECHA - 13 - 30 ? DER | pulso(m, SALTAR) : 0) : pies(j) > abajo.y ? 0 : DER;
     }, hasta: (m) => m.farol.de >= 0 },
     { bot: (m, j, i) => {
       const b = m.bloques[0], cayo = b.y > 8 * T;
-      if (i) return j.x > 32 * T ? IZQ : 0;
+      if (i) return !cayo && pies(j) <= 9 * T && j.x < 26 * T ? pasar(m, j, 25.5 * T + i * 13) : j.x > 32 * T ? IZQ : 0;
+      if (!cayo && m.jugadores.some((q, k) => k && q.x < b.x + b.w)) return 0;
       if (!cayo) return alMedio(m, j) ?? (j.x < b.x + b.w ? pasar(m, j, b.x + b.w + 3) : IZQ);
       // La caja cae pegada al borde: camina por encima y la empuja desde abajo de la plataforma.
       return pies(j) <= 9 * T ? IZQ : j.x < b.x + b.w ? (j.piso ? j.x < b.x - 16 || pies(j) <= b.y ? DER : pulso(m, SALTAR) | (j.x > b.x - 14 ? IZQ : DER) : DER) : IZQ;
@@ -123,14 +124,14 @@ const planes: Planes = {
       if (pies(j) <= base.y) return DER | (j.piso ? pulso(m, SALTAR) : 0);
       return !j.piso ? DER : j.x < base.x - 30 ? pasar(m, j, base.x - 20) : DER | pulso(m, SALTAR);
     }, hasta: (m) => m.jugadores[1].x > PASADA },
-    { bot: (m, j, i) => (i || j.w === 7 ? (m.bloques[0].y > 10 * T && i !== 1 ? ir(m, j, 1) : DER) : tocar(m, j, 9)), hasta: (m) => m.bloques[0].y > 10 * T && m.jugadores[0].x > PASADA }, fin],
+    { bot: (m, j, i) => (i || j.w === 7 ? (m.bloques[0].y > 10 * T && i !== 1 ? ir(m, j, 1) : DER) : tocar(m, j, 9)), hasta: (m) => m.bloques[0].y > 10 * T && m.jugadores[0].x > PASADA }, bajoVidrio, fin],
   // Con los puentes puestos la caja llega a la punta; sin ellos, a la vuelta cae al lado del botón.
   '162-la-caja-no-sube': [
     { bot: (m, j, i) => (i ? sostienen(m, i) ? hacia(j, lugar(10, i - Math.floor(m.jugadores.length / 2))) : 0 : volarA(m, j, 6, 4) | (pies(j) === 15 * T ? pulso(m, SALTAR) : 0)), hasta: (m) => m.puentes.every((p) => p.firme) && m.jugadores[0].x < 9 * T - 12 && m.jugadores[0].piso && pies(m.jugadores[0]) === 5 * T },
     { bot: (_m, _j, i) => (i ? 0 : DER), hasta: (m) => m.bloques[0].y > 5 * T },
     { bot: (m, j, i) => (i ? sostienen(m, i) ? IZQ : 0 : volarA(m, j, 24, 9)), hasta: (m) => m.puentes.every((p) => !p.firme) && m.jugadores[0].piso && m.jugadores[0].x > 23 * T },
     { bot: (_m, _j, i) => (i ? 0 : IZQ), hasta: (m) => m.bloques[0].y > 10 * T },
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? volarA(m, j, 2, 7) : 0), hasta: (m) => m.farol.de >= 0 && !m.tiros.some((t) => t.x > m.bloques[0].x) },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? m.botones.find((b) => b.canal === 'vidrio')!.activo ? volarA(m, j, 2, 7) : volarA(m, j, 9, 11) : caeEnBoton(m, j, 2 * T + 2 + i * 13)), hasta: (m) => m.farol.de >= 0 && !m.tiros.some((t) => t.x > m.bloques[0].x) },
     { bot: (m, j) => (j.dentro ? 0 : m.abierto && Math.abs(j.x - m.portal.x - 2) < 8 ? alPortal(m, j) : m.abierto || m.farol.de === j.id ? volarA(m, j, 37, 14) : 0), hasta: fin.hasta }],
   // El del escudo baja primero, apenas pasa un tiro, y se queda mirando al cañón; los demás bajan detrás y se lo apagan.
   '163-tiros-por-la-espalda': [
@@ -139,7 +140,7 @@ const planes: Planes = {
       hasta: (m) => m.botones[0].activo && m.jugadores.slice(0, -1).every((j) => j.x > 22 * T) },
     { bot: () => 0, hasta: (m) => !m.tiros.length },
     { bot: (m, j, i) => (i === m.jugadores.length - 1 ? DER : 0), hasta: (m) => m.jugadores[m.jugadores.length - 1].x > 21 * T },
-    escalar(32, (m) => m.farol.de >= 0, { piso: 12 }), fin],
+    vidrioAlFinal, fin],
   // Se reparten las semillas. En las dos encerradas, uno sostiene el botón y otro entra.
   '78-aleteo-a-oscuras': [
     ...[[60, 8, 0], [3, 7, 1]].map(([x, y, k]): Etapa => ({ bot: (m, j, i) => {
@@ -150,7 +151,13 @@ const planes: Planes = {
       return mia ? volarA(m, j, ...casilla(mia)) : volarA(m, j, 14 - (i % 4), 13);
     }, hasta: (m) => !m.semillas.some((q) => q.y > 16 * T && (k ? q.x > 58 * T : q.x < 5 * T)) && Math.abs(m.jugadores[1].x - 31.5 * T) < 18 * T })),
     { bot: (m, j, i) => { const q = m.semillas[(i * 3) % Math.max(1, m.semillas.length)]; return q ? volarA(m, j, ...casilla(q)) : 0; }, hasta: (m) => !m.semillas.length },
-    { bot: (m, j, i) => { const l = m.farol; return l.de < 0 ? (i ? volarA(m, j, 8 - i, 13) : volarA(m, j, ...casilla(l))) : volarA(m, j, l.de === j.id ? 12 : 8 - i, 13); }, hasta: (m) => m.abierto },
+    { bot: (m, j, i) => (m.farol.de === j.id ? volarA(m, j, 12, 13) : !i ? (m.botones.find((q) => q.canal === 'vidrio')!.activo ? volarA(m, j, ...casilla(m.farol)) : volarA(m, j, 16, 11)) : caeEnBoton(m, j, 3 * T + 2 + (i - 1) * 13)), hasta: (m) => m.abierto },
     { bot: (m, j) => (j.dentro ? 0 : Math.abs(j.x - m.portal.x - 2) < 8 && j.y > 12 * T ? alPortal(m, j) : volarA(m, j, 12, 13)), hasta: fin.hasta }],
 };
-export default planes;
+export default planes;/** Volando, llega por arriba a su lugar en el botón del vidrio y se deja caer. */
+const caeEnBoton = (m: Mundo, j: Jugador, x: number): number => {
+  const b = m.botones.find((q) => q.canal === 'vidrio')!, d = Math.abs(j.x - x);
+  if (pies(j) > b.y + b.h + 4 || d > 12) return volarA(m, j, Math.floor((x + 6) / T), Math.floor(b.y / T) - 1);
+  return d > 1 ? hacia(j, x) : 0;
+};
+

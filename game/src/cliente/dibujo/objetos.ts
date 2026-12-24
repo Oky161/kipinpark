@@ -1,9 +1,9 @@
 // Lo que se junta o se busca: portal, semillas, relojes, escudos, habilidades sueltas y banderines.
 import { T } from '../../sim/mundo';
 import type { Cuadro } from './cuadro';
-import { barra, Suaves } from './marcas';
+import { barra, cara, Suaves } from './marcas';
 import { ARBOL, HOJA, hueco, MAX_HUECOS, pintarArbol, pintarBandera, pintarHoja, pintarHueco } from './piezas/fondo';
-import { hex, TONOS } from './sprites';
+import { TONOS } from './sprites';
 
 /** Dónde está el portal: la casilla de su esquina de arriba. `null` en los modos con puntaje, que no tienen. */
 export function lugarDelPortal(mapa: string[]): { x: number; y: number } | null {
@@ -39,12 +39,36 @@ function porton(c: Cuadro, x: number, y: number, abre: number): void {
     }
     return;
   }
-  const van = f.total - f.semillas.length, medio = x + HOJA.x + HOJA.w;
-  if (f.total > MAX_HUECOS) { barra(c, medio, y + HOJA.y + 12, van / f.total, 0xff9f43, 18); return; }
-  for (let i = 0; i < f.total; i++) {
-    const { x: dx, y: dy, w } = hueco(i, f.total), de = f.semillas[i - van]?.de, tono = de ? color(de) : -1;
-    im.pieza(`hueco-${i < van}-${tono}`, w, w, () => pintarHueco(i < van, tono < 0 ? undefined : hex(TONOS[tono])), medio + dx, y + HOJA.y + dy);
+  const medio = x + HOJA.x + HOJA.w, suyas = deCadaUno(c);
+  // Las que tienen dueño no van en el portón: arriba del árbol, la cara de cada uno con sus semillas abajo. Apagada, le faltan.
+  const cols = suyas.length > 4 ? Math.ceil(suyas.length / 2) : suyas.length;
+  suyas.forEach(({ id, total: hay, faltan }, i) => {
+    const fila = Math.floor(i / cols), son = Math.min(cols, suyas.length - fila * cols);
+    const px = Math.round(medio + (i % cols - (son - 1) / 2) * 13), py = y - 16 - (Math.ceil(suyas.length / cols) - 1 - fila) * 15;
+    cara(c, id, px, py, !faltan);
+    for (let k = 0; k < hay; k++) {
+      const w = hay > 3 ? 2 : 3, lleno = k < hay - faltan;
+      g.fillStyle(0x1c1a2e, 0.55).fillRect(px + (k - (hay - 1) / 2) * (w + 1) - w / 2 - 0.5, py + 9, w + 1, 4);
+      g.fillStyle(lleno ? TONOS[color(id)] : 0xf3f8f5, lleno ? 1 : 0.85).fillRect(px + (k - (hay - 1) / 2) * (w + 1) - w / 2, py + 9.5, w, 3);
+    }
+  });
+  // Las de todos: un hueco por cada una.
+  const total = f.total - suyas.reduce((t, s) => t + s.total, 0), van = total - f.semillas.filter((s) => !s.de).length;
+  if (total > MAX_HUECOS) { barra(c, medio, y + HOJA.y + 12, van / total, 0xff9f43, 18); return; }
+  for (let i = 0; i < total; i++) {
+    const { x: dx, y: dy, w } = hueco(i, total);
+    im.pieza(`hueco-${i < van}`, w, w, () => pintarHueco(i < van), medio + dx, y + HOJA.y + dy);
   }
+}
+
+/** Con semillas propias, cuántas tiene cada uno en el nivel y cuántas le faltan. El reparto es el de `armar.ts`: si sobran dueños, se vuelve a empezar por el primero. */
+function deCadaUno({ f, nivel: { mapa, objetos } }: Cuadro): { id: number; total: number; faltan: number }[] {
+  const total = new Map<number, number>();
+  for (const [letra, o] of Object.entries(objetos)) if (o.tipo === 'semilla' && f.js.length) {
+    const { id } = f.js[(o.dueno - 1) % f.js.length];
+    total.set(id, (total.get(id) ?? 0) + mapa.reduce((t, fila) => t + fila.split(letra).length - 1, 0));
+  }
+  return f.js.flatMap(({ id }) => (total.has(id) ? [{ id, total: total.get(id)!, faltan: f.semillas.filter((s) => s.de === id).length }] : []));
 }
 
 export function semillas({ f, im, ahora, color }: Cuadro): void {

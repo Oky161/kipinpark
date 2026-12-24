@@ -25,6 +25,21 @@ El criterio es el plan: tiene que haber algo que resolver antes de moverse, y un
 | Mezclas | | El dueño tiene que crecer, Cargar al dormido, Botas y cuerda, Aterrizar antes de dormir | Escudo a oscuras, De espaldas en la cinta y Cabezazo desde el techo (acortados), Un tuki en cuadro, Carro en la luna | |
 | El último tramo | | Barra corta, camino largo, El casco no cruza, Alguien que empuje, Un tuki y dos cajas | Lanzar de cabeza, Techo a ciegas, Atados y empujados (acortado), Lanzados en verde, El Tragón | Pase entre dormidos, Pasar los poderes, El aire es gratis, Cada uno a su puesto |
 
+## 1.14.0: con uno menos no se gana
+
+Con uno quieto en el inicio, la persona simulada y los bots no abrieron el portal en ningún nivel de los que tienen persona simulada (3, 4, 5, 6 y 8 jugadores). En los demás lo pide una pieza del mapa (`node tools/uno-menos.js`).
+
+| Cómo piden a todos | Dónde |
+|---|---|
+| Salir juntos, con caja o ascensor | Los pasillos y todo "Sin ayuda" |
+| Vidrio de la lámpara | Casi todas las salas |
+| Teclas compartidas | Los de un personaje para todos |
+| Lo propio del nivel | "La lámpara del sótano", "De una sola mano", "Que nadie salte", jefes |
+
+"A encastrar" es el menos estricto: quien se queda quieto igual cae como pieza, y estorba más de lo que ayuda.
+
+"Un botón de un solo lado" salió y entró "Que nadie salte". "Poca energía" y "Semillas en el aire" son otros.
+
 ## Qué mirar con personas
 
 | Nivel | Qué mirar |

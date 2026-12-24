@@ -35,7 +35,7 @@ export const doble: Bot = (m, j) => {
   }
   const lugar = (p: Jugador): number => {
     const f = fila(p.s), i = f.indexOf(p), s = sano(m, p.s);
-    return s < 0 ? medio - 1 - (f.length - i) * 13 : s > 0 ? medio + 1 + i * 13 : medio + i * 13 - Math.round(f.length * 6.5);
+    return s < 0 ? medio - (f.length - i) * 12 : s > 0 ? medio + i * 12 : medio + i * 13 - Math.round(f.length * 6.5);
   };
   // Todos o ninguno: la misma cuenta para los dos grupos.
   const mitad = Math.ceil(n / 2), listos = lado.length < n && lado.length <= mitad && n - lado.length <= mitad && q.estado !== 'mareado'
@@ -140,7 +140,9 @@ const lengua: Bot = (m, j, i) => {
     if (casco && casco.piso && casco.y === j.y && j.y === tarima && casco.x > j.x) return j.dir < 0 ? DER : pulso(m, ACCION);
     return tiran && j.piso && j.y === tarima ? DER : subir(15 * T + 4);
   }
-  return pasar(m, j, i < 5 ? 25 * T - i * 13 : 11 * T + (i - 5) * 13);
+  // Quien va a la tarima pasa primero: si saltaran los dos a la vez se chocarían siempre.
+  if (Math.abs(tira.x - j.x) < 24 && tira.y > tarima) return 0;
+  return pasar(m, j, i < 5 ? 402 - (i - 2) * 13 : 11 * T + (i - 5) * 13);
 };
 export const tragon: Bot = (m, j, i) => (m.jefe!.pausa ? reunirse(m, j, i) : [caja, pelota, lengua][m.jefe!.fase - 1](m, j, i));
 

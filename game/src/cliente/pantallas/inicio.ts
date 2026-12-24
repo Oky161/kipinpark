@@ -45,7 +45,7 @@ function borrarCodigo(): void {
 export function ver(vista: string): void {
   $('inicio').dataset.vista = vista;
   avisar('');
-  if (vista === 'codigo') codigo.focus(); else borrarCodigo();
+  if (vista === 'codigo') codigo.focus(); else { borrarCodigo(); $('rotulo-codigo').textContent = 'Código de la sala'; }
 }
 
 /** Si hay una versión más nueva publicada, recarga la página con ella. Devuelve si está recargando. */
@@ -62,6 +62,17 @@ export async function actualizar(): Promise<boolean> {
     location.replace(u.href);
     return true;
   } catch { return false; }
+}
+
+/** ¿Ya se le preguntó el nombre? Al segundo intento sin escribirlo entra igual, con uno al azar. */
+let preguntado = false;
+/** Antes de entrar a la sala de otro: sin nombre, se lo pide. */
+function faltaNombre(): boolean {
+  if (nombre.value.trim() || preguntado) return false;
+  preguntado = true;
+  nombre.focus();
+  avisar('¿Cómo te llamás? Escribí tu nombre, o tocá Entrar de nuevo para uno al azar');
+  return true;
 }
 
 let ocupado = false;
@@ -102,8 +113,12 @@ export function prepararInicio(): void {
   $('unirse').onsubmit = (e) => {
     e.preventDefault();
     const c = limpiarCodigo(codigo.value);
-    if (c.length === LARGO_CODIGO) void alDia((n) => entrarASala(c, n));
+    if (c.length === LARGO_CODIGO && !faltaNombre()) void alDia((n) => entrarASala(c, n));
   };
   revisarCodigo();
-  if (codigo.value) ver('codigo');
+  if (!codigo.value) return;
+  // Llegó por un link: lo único que falta es saber quién es.
+  $('rotulo-codigo').textContent = 'Te invitaron a esta sala';
+  ver('codigo');
+  if (!nombre.value.trim()) { nombre.focus(); avisar('¿Cómo te llamás? Escribí tu nombre y entrá'); preguntado = true; }
 }

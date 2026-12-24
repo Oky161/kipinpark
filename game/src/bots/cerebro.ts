@@ -3,29 +3,31 @@ import { paredesAltas } from './altas';
 import { botasYGuantes, cajaLista, casco, conAlas, hastaElCasco, hastaLasAlas, montacargas as montacargasSolo, unPar } from './cosas';
 import { puenteAgrietado } from './puente';
 import { alasYViento } from './viento';
-import { aletea, cajaNoSube } from './vuelo';
-import { DER, IZQ, Mundo, SALTAR, T } from '../sim/mundo';
+import { aLaLampara, aletea, cajaNoSube, cajaTapa, porAbajo, PUAS, volar } from './vuelo';
+import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../sim/mundo';
 import { compartido, Hace, porElTecho, unSoloTuki } from './compartido';
 import { comun, crecer, pies } from './comun';
-import { acompana, Equipo, Juega } from './equipo';
+import { acompana, Equipo, Juega, BAJAR } from './equipo';
 import { escalon } from './escalon';
-import { aLaMitad, deEspaldas, deUnaMano, esclusa, relevoConPosta, relevoDeAire } from './caminos';
+import { aLaMitad, deEspaldas, deUnaMano, esclusa, mediosPuentes, relevoDeAire } from './caminos';
 import { cabina, enTecho } from './cabina';
+import { Campana, campana } from './campana';
 import { carro } from './carro';
 import { despierto } from './despierto';
 import { guardar } from './guardar';
 import { alMismoPaso, enCordada } from './cuerda';
 import { idaYVuelta } from './ida-y-vuelta';
 import { mano } from './mano';
-import { pasar } from './andar';
+import { hacia, pasar, pulso } from './andar';
 import { bichos, canon, corre, detras, iman, pase, primero, puerta, relojes, sube } from './tramos';
-import { vuela } from './rastro';
+import { cuida, vuela } from './rastro';
 import { semillas } from './saltos';
 import { hueco, porArribaOAbajo } from './chicos';
 import { cubierto } from './poderes';
 import { rodador } from './rodador';
+import { salida, sumarse } from './salida';
 import { tragon } from './tragon';
-import { contrapeso, dosSubidas, enPares, quietosArriba, sotano, tirarCaja, umbral } from './salas';
+import { contrapeso, dosSubidas, enPares, quietosArriba, sotano, tirarCaja } from './salas';
 import { atajar, livianoArriba, relojesParaOtro, semillasEnElAire } from './lejos';
 import { pelotaQueVuelve } from './pelota';
 import { guardados } from './guardados';
@@ -74,8 +76,8 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '52-por-el-techo': comun({ par: { suelta: 1, fija: 2 } }),
   '54-el-iman': comun({ antes: iman }),
   '73-un-tuki-por-el-techo': { hace: porElTecho },
-  '135-un-boton-de-un-lado': comun({ antes: umbral(0, 0) }),
-  '134-la-lampara-del-sotano': comun({ antes: sotano(0, 7) }),
+  '197-que-nadie-salte': comun({ entre: () => [0, 14 * T] }),
+  '134-la-lampara-del-sotano': comun({ antes: sotano(7) }),
   '133-debajo-del-ascensor': comun({ antes: primero(quietosArriba, sube) }),
   '121-piso-prestado': comun({ antes: enPares({ arriba: 7 * T, abajo: 10 * T, borde: 12 * T, saltos: [[122, 10 * T], [144, 9 * T], [176, 8 * T]] }) }),
   '64-ida-y-vuelta': comun({ antes: idaYVuelta }),
@@ -87,7 +89,7 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '137-el-boton-pide-a-todos': comun({ antes: contrapeso(0, 1) }),
   '138-un-solo-viaje': comun({ entre: (m) => [0, m.ascensores[0].trabado ? Infinity : 15 * T] }),
   '48-todos-al-carro': carro,
-  '145-un-banderin-de-cada-lado': comun({ antes: relevoConPosta(0, 1) }),
+  '145-un-banderin-de-cada-lado': comun({ antes: mediosPuentes(0, 1) }),
   '128-dos-puertas-un-boton': comun({ antes: esclusa(0, 1), sobran: (_m, e) => e.tareas.has('esclusa'), entre: (_m, _j, e) => [e.tareas.has('esclusa') ? 22 * T : 0, Infinity] }),
   '147-de-una-sola-mano': comun({ antes: deUnaMano(0, 12, 7, 30) }),
   '146-hasta-la-mitad': comun({ antes: aLaMitad }),
@@ -107,11 +109,11 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '170-liviano-arriba': comun({ antes: livianoArriba(13, 6, 18) }),
   '171-se-pasa-de-largo': comun({ antes: atajar(7, 8, 16, 11) }),
   '172-dos-relojes-en-el-camino': comun({ antes: relojesParaOtro(17, 21, 36, 8) }),
-  '43-semillas-en-el-aire': comun({ antes: semillasEnElAire({ x: 5, fila: 8, muro: 14, alta: 21 }) }),
+  '43-semillas-en-el-aire': comun({ antes: semillasEnElAire({ x: 7, fila: 8, muro: 16, espera: 33 }) }),
   '168-la-pelota-vuelve': comun({ antes: pelotaQueVuelve(10, 18, 27.3) }),
   '11-atados': comun({ antes: enCordada(22) }),
   '123-al-mismo-paso': comun({ antes: alMismoPaso }),
-  '131-el-de-la-cabina': comun({ antes: cabina, entre: (m) => [0, m.jugadores.some(enTecho) ? Infinity : 10 * T - 13] }),
+  '131-el-de-la-cabina': comun({ antes: cabina, entre: (m) => [0, m.jugadores.some((q) => enTecho(q) || q.x > 11 * T) ? Infinity : 10 * T - 13] }),
   '29-poca-energia': guardar,
   '155-uno-despierto-por-vez': comun({ antes: despierto }),
   '78-aleteo-a-oscuras': comun({ antes: aletea, entre: () => [0, 10 * T] }),
@@ -140,13 +142,53 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '111-techo-a-ciegas': aCiegas,
   '114-atados-y-empujados': comun({ antes: empujados }),
   '115-lanzados-en-verde': cadena,
-  '193-el-casco-no-cruza': comun({ antes: primero(deAUnoConBotas, conRepisa(27, 31, 3, 8, true, [31.4, 37.2])) }),
+  '193-el-casco-no-cruza': comun({ antes: deAUnoConBotas }),
   '194-un-tuki-y-dos-cajas': { hace: dosCajas },
   '195-barra-corta-camino-largo': barra,
   '196-alguien-que-empuje': comun({ antes: primero(guardados, conRepisa(34, 37, 8, 10)) }),
   '117-el-tragon': (m, j, e) => (m.jefe!.vencido ? acompana(m, j, e) : tragon(m, j, e)),
   '70-el-rodador': (m, j, e) => (m.jefe!.vencido ? acompana(m, j, e) : rodador(m, j, e.bots)),
 };
+/** En los que tienen campana, lo propio de cada uno. */
+const CAMPANAS: Record<string, Campana> = {
+  // El botón también sostiene el puente: no lo sueltan hasta que volvió quien trae la lámpara.
+  '125-falta-uno': { desde: 12.2 },
+  '129-un-hueco-chiquito': { desde: 26, si: (m) => m.jugadores.every((q) => q.y + q.h <= 9 * T) },
+  '161-por-arriba-o-por-abajo': { desde: 19, si: (m) => m.bloques[0].y > 10 * T + 2 },
+  '162-la-caja-no-sube': { si: cajaTapa, busca: aLaLampara, va: porAbajo },
+  '160-dos-paredes-altas': { solo: true },
+  '53-unos-arriba-otros-abajo': { desde: 31, si: (m) => m.jugadores.every((q) => q.s > 0) },
+  '172-dos-relojes-en-el-camino': { cerca: 4, si: (m) => m.jugadores.every((q) => q.y < 8 * T - 1) },
+  '55-todos-de-cabeza': { si: (m) => m.bloques[0].y > 5 * T && !m.volteado && m.jugadores.every((q) => q.y > 12 * T) },
+  '63-pisos-que-se-turnan': { si: (m) => m.jugadores.every((q) => q.y + q.h <= 5 * T + 2) },
+  '25-no-le-des-la-espalda': { desde: 26 },
+  '65-relevo-de-aire': { desde: 24, si: (m) => m.jugadores.every((q) => q.y < 7 * T) },
+  '78-aleteo-a-oscuras': { si: (m) => !m.semillas.length && m.jugadores.every((q) => q.y < 16 * T || (q.x > 11.5 * T && q.x < 51 * T)), busca: aLaLampara, va: (m, j, x) => (j.y < 13 * T || j.y > 15 * T || Math.abs(j.x - x) > 10 * T ? volar(m, j, 6, 13, PUAS) : hacia(j, x)) },
+  '196-alguien-que-empuje': { solo: true },
+  '145-un-banderin-de-cada-lado': { desde: 22 },
+  '146-hasta-la-mitad': { desde: 21.5 },
+  '106-aterrizar-antes-de-dormir': { desde: 35 },
+  '101-el-dueno-tiene-que-crecer': { desde: 34 },
+  '40-un-reloj-cada-uno': { desde: 53, solo: true },
+  '102-cargar-al-dormido': { desde: 26 },
+  '131-el-de-la-cabina': { desde: 32.5 },
+  '132-espinas-de-los-dos-lados': { desde: 32, si: (m) => !m.volteado },
+  '163-tiros-por-la-espalda': { desde: 23 },
+  '168-la-pelota-vuelve': { desde: 20, si: (m) => m.dianas[0].activo && m.jugadores.every((q) => q.y > 12 * T) },
+  '170-liviano-arriba': { desde: 20 },
+  '171-se-pasa-de-largo': { si: (m) => m.jugadores.every((q) => q.y > 13 * T) },
+  '193-el-casco-no-cruza': { desde: 23 },
+  '90-alas-y-viento': { desde: 37 },
+  '155-uno-despierto-por-vez': { desde: 23, si: (m) => m.botones.some((b) => b.fijo && b.activo) },
+  // Los que cruzan ya esperan arriba del botón.
+  '195-barra-corta-camino-largo': { si: () => false },
+  '31-contra-reloj': { va: (m, j, x) => (j.y + j.h > 8 * T ? pasar(m, j, x) : j.x > 44 ? IZQ : pulso(m, BAJAR)), si: (m) => !m.semillas.length && m.jugadores.every((q) => q.y < 10 * T) },
+  '130-puente-agrietado': { desde: 25.9 },
+  '121-piso-prestado': { desde: 48 },
+  '197-que-nadie-salte': { espera: 22.6, hasta: (m) => (m.jugadores.find((q) => q.id === m.farol.de)?.x ?? 1e6) < 22 * T },
+};
+/** Donde vuelven todos juntos saltando pozos: quien trae la lámpara espera que haya lugar. */
+const CON_FILA = new Set(['13-a-oscuras']);
 /** ¿Los bots saben jugar este nivel? */
 export const sabenJugar = (id: string): boolean => id in JUEGAN;
 
@@ -155,6 +197,18 @@ export class Cerebro {
   private equipo: Equipo;
   constructor(private nivel: string, bots: Iterable<number>) { this.equipo = new Equipo(new Set(bots)); }
 
+  /** Pasos que esperó quien trae la lámpara. */
+  private espera = 0;
+  /** Trae la lámpara y adelante hay un pozo con alguien justo del otro lado: chocarían en el aire y se perdería. Espera un poco. */
+  private hayFila(m: Mundo, j: Jugador, pide: number): boolean {
+    const s = pide & DER ? 1 : pide & IZQ ? -1 : 0, fila = m.nivel.mapa[Math.floor((j.y + j.h + 2) / T)] ?? '';
+    const piso = (k: number) => '#-~<>'.includes(fila[Math.floor((j.x + j.w / 2 + s * k * T) / T)] ?? '#');
+    const espera = !!s && j.piso && this.espera < 120 && (!piso(1) || !piso(2)) && m.jugadores.some((q) => q !== j && !q.dentro && (q.x - j.x) * s > 0 && Math.abs(q.x - j.x) < 5.5 * T && Math.abs(q.y - j.y) < 3 * T);
+    this.espera = espera ? this.espera + 1 : Math.max(0, this.espera - (j.piso ? 0 : 3));
+    return espera;
+  }
+  /** Pasos que lleva cada bot sin nada que hacer. */
+  private parado = new Map<number, number>();
   /** Lo que aprieta cada bot en el próximo paso. `entradas`: lo que aprietan las personas. */
   pensar(m: Mundo, entradas: ReadonlyMap<number, number>): Map<number, number> {
     const e = this.equipo, juega = JUEGAN[this.nivel], salen = new Map<number, number>();
@@ -166,7 +220,12 @@ export class Cerebro {
       if (typeof juega === 'object') { salen.set(id, compartido(m, id, e, juega.hace) | sube(id)); continue; }
       const j = m.jugadores.find((q) => q.id === id);
       if (!j) continue;
-      const pide = j.dentro || j.muerto ? 0 : e.enElAire(m, j, e.bajando(m, j) ?? juega(m, j, e));
+      let pide = j.dentro || j.muerto ? 0 : e.enElAire(m, j, e.bajando(m, j) ?? salida(m, j) ?? campana(m, j, e, CAMPANAS[this.nivel]) ?? juega(m, j, e));
+      if (m.farol.de === id && CON_FILA.has(this.nivel) && this.hayFila(m, j, pide)) pide = 0;
+      // Lleva un rato parado mientras otros hacen fuerza para salir: va a sumarse.
+      const parado = pide === 0 && j.piso ? (this.parado.get(id) ?? 0) + 1 : 0;
+      this.parado.set(id, Math.min(parado, 91));
+      if (parado > 90) { const x = sumarse(m, j); if (x !== null) pide = cuida(m, j, e.sobre(m, j) ? e.despejar(m, j) : e.pasar(m, j, x)); }
       if (j.piso && !(pide & (DER | IZQ))) e.paro(j);
       salen.set(id, pide | sube(id));
     }

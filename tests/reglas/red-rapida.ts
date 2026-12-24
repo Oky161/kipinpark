@@ -194,7 +194,14 @@ prueba('con pérdidas se cambia de nivel, se pausa, se entra con la partida empe
   a.mandar({ t: 'pausa' }); sim.pasar(1500);
   assert.strictEqual(a.pausa, 0); assert(a.ultima!.tick > quieto);
   const b = sim.sumar('Beto'); sim.pasar(2500);
-  for (const g of [a, b]) { assert.strictEqual(g.nivel, 1); assert.strictEqual(g.ultima!.js.length, 3); }
+  // Quien entra tarde mira: recién juega en el próximo nivel, y si se va no corta la partida.
+  for (const g of [a, b]) { assert.strictEqual(g.nivel, 1); assert.strictEqual(g.ultima!.js.length, 2); }
+  const tarde = sim.sumar('Caro'); sim.pasar(2500);
+  const iba = a.ultima!.tick;
+  tarde.salir(); sim.pasar(1500);
+  assert(a.ultima!.tick > iba, 'se fue uno que miraba y se reinició');
+  sim.host.empezar(1); sim.pasar(1500);
+  for (const g of [a, b]) assert.strictEqual(g.ultima!.js.length, 3);
   b.salir(); sim.pasar(1500);
   assert.strictEqual(a.ultima!.js.length, 2);
   sim.host.esperar(); sim.pasar(1500);
