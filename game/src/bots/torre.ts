@@ -78,7 +78,7 @@ export function torre(m: Mundo, j: Jugador, e: Equipo, x: number, alto: number, 
     const meta = suelo - k * ALTO;
     e.subiendo(j);
     if (pies(j) <= meta) return hacia(j, en);
-    if (pies(j) < suelo || listos) return trepar(m, j, x, suelo, alto, (w, q, a) => e.pasar(w, q, a));
+    if (pies(j) < suelo || listos) return trepar(m, j, x, suelo, alto, (w, q, a) => e.pasar(w, q, a), true);
   }
   // Espera atrás, cada uno en su lugar para no tapar a nadie.
   if (e.sobre(m, j) && j.piso) return e.despejar(m, j);
@@ -89,9 +89,11 @@ export function torre(m: Mundo, j: Jugador, e: Equipo, x: number, alto: number, 
 }
 
 /** Sube por una escalera armada: se acerca al escalón más bajo y de ahí salta siempre para adelante. */
-export function trepar(m: Mundo, j: Jugador, x: number, suelo: number, alto: number, pasa: (m: Mundo, j: Jugador, x: number) => number): number {
+export function trepar(m: Mundo, j: Jugador, x: number, suelo: number, alto: number, pasa: (m: Mundo, j: Jugador, x: number) => number, deLejos = false): number {
   const izq = x - Math.max(...escalera(alto).map(([c]) => c)) * (ANCHO + 1);
   if (pies(j) >= suelo && j.piso) return izq - j.x > 26 ? pasa(m, j, izq) : j.x > izq - 6 ? pasa(m, j, izq - 14) : DER | pulso(m, SALTAR);
+  // Viene de un piso más alto: recién salta cuando está cerca. Los planes de las pruebas no lo piden.
+  if (deLejos && izq - j.x > 3 * T) return pasa(m, j, izq);
   // Una plataforma fina se atraviesa de costado: contra ella salta derecho y avanza recién arriba. Si la pasó de largo, vuelve.
   if (j.x > x + 8 && pies(j) > suelo - alto) return IZQ | (j.piso ? pulso(m, SALTAR) : 0);
   const c = Math.floor((x + ANCHO + 4) / T), fina = m.nivel.mapa.some((f) => f[c] === '-');

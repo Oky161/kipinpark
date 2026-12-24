@@ -1,61 +1,113 @@
 // Los bots de la sala: qué niveles saben jugar y qué aprieta cada uno. Corre en el navegador del host. Pura: sin red, reloj ni pantalla.
-import { DER, IZQ, Mundo, SALTAR } from '../sim/mundo';
-import { carro } from './carro';
+import { paredesAltas } from './altas';
+import { botasYGuantes, cajaLista, casco, conAlas, hastaElCasco, hastaLasAlas, montacargas as montacargasSolo, unPar } from './cosas';
+import { puenteAgrietado } from './puente';
+import { alasYViento } from './viento';
+import { aletea, cajaNoSube } from './vuelo';
+import { DER, IZQ, Mundo, SALTAR, T } from '../sim/mundo';
 import { compartido, Hace, porElTecho, unSoloTuki } from './compartido';
-import { comun, crecer, plataforma, resorte } from './comun';
-import { acompana, Equipo, Juega, T } from './equipo';
+import { comun, crecer, pies } from './comun';
+import { acompana, Equipo, Juega } from './equipo';
 import { escalon } from './escalon';
+import { aLaMitad, deEspaldas, deUnaMano, esclusa, relevoConPosta, relevoDeAire } from './caminos';
+import { cabina, enTecho } from './cabina';
+import { carro } from './carro';
+import { despierto } from './despierto';
+import { guardar } from './guardar';
+import { alMismoPaso, enCordada } from './cuerda';
+import { idaYVuelta } from './ida-y-vuelta';
 import { mano } from './mano';
-import { pasar, soltarse } from './andar';
-import { cubierto, bichos, cadaUna, canon, corre, detras, iman, montacargas, muelle, pase, primero, puerta, relojes, sube } from './tramos';
+import { pasar } from './andar';
+import { bichos, canon, corre, detras, iman, pase, primero, puerta, relojes, sube } from './tramos';
 import { vuela } from './rastro';
-import { corral, repisa, semillas, suCaja } from './saltos';
+import { semillas } from './saltos';
+import { hueco, porArribaOAbajo } from './chicos';
+import { cubierto } from './poderes';
 import { rodador } from './rodador';
-import { techo } from './techo';
+import { contrapeso, dosSubidas, enPares, quietosArriba, sotano, tirarCaja, umbral } from './salas';
+import { atajar, livianoArriba, relojesParaOtro, semillasEnElAire } from './lejos';
+import { pelotaQueVuelve } from './pelota';
+import { cajaPorElPuente, pegados, relojYSemillas } from './presion';
+import { bajoFlecha, cajaColgada, deCabeza, delPrimero, foso, giranJuntos, hacerPie, orillas, porElHueco } from './techo';
 
-const desdeAbajo = comun({ antes: primero(repisa(15, 17, 4), puerta(0, 1, 27, false, true)) });
 const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '01-un-hombro-amigo': escalon,
   '02-empujon': comun(),
   '03-subida-completa': comun({ antes: sube }),
   '04-pisos-timidos': comun({ antes: puerta(0, 1, 17, true) }),
-  '05-todos-a-una': comun({ antes: resorte }),
   '06-puente-apurado': comun({ antes: corre(20, 30, 37), desde: 30, par: { suelta: 1, fija: 2, espera: [30, 37], va: (m, j) => pasar(m, j, m.botones[2].x + 4) } }),
   '07-la-ronda': comun({ antes: primero(semillas, bichos) }),
   '08-detras-del-escudo': comun({ antes: canon(2, 1, 44, 54) }),
   '09-contra-la-corriente': comun({ par: { suelta: 0, fija: 1 } }),
-  '10-el-transbordador': comun({ antes: primero(muelle(12, 30), montacargas(1)) }),
   '12-quietos': comun(),
   '13-a-oscuras': comun(),
   '14-se-viene-la-niebla': comun({ par: { suelta: 1, fija: 2 } }),
   '15-un-solo-tuki': { hace: unSoloTuki },
-  '16-paso-de-luna': comun(),
-  '17-puntos-de-control': comun({ antes: bichos }),
-  '18-cruce-largo': comun({ antes: primero(plataforma(25, 39), (m, j, e) => (m.farol.de < 0 ? null : cubierto(57, 60)(m, j, e))) }),
-  '19-camara-en-movimiento': comun({ antes: primero(puerta(0, 1, 19), puerta(2, 3, 47)) }),
-  '20-gomosos-y-erizos': comun({ antes: primero(corral(13, 19, true), corral(33, 44, false)) }),
   '21-cajas-de-colores': comun(),
   '22-ventiladores': comun({ par: { suelta: 1, fija: 0 } }),
   '23-escudo': comun({ antes: detras }),
   '24-rayos': comun({ antes: puerta(0, 1, 38), desde: 40 }),
   '26-chicos-y-grandes': comun({ antes: crecer(42, 58) }),
   '27-aleteo': comun({ antes: vuela }),
-  '30-por-turnos': comun({ par: { suelta: 0, fija: 1 } }),
-  '31-contra-reloj': comun({ antes: semillas }),
   '32-pelota': comun({ antes: pase(21, 26) }),
-  '33-no-tocar': comun(),
-  '34-todo-junto': comun({ antes: primero(suCaja(13), (m, j, e) => (m.botones[0].activo && j.x > 46 * T ? primero(corral(61, 71, false), sube)(m, j, e) : null)), par: { suelta: 1, fija: 0 } }),
-  '36-una-para-cada-uno': comun({ antes: cadaUna(27) }),
-  '38-desde-abajo': (m, j, e) => soltarse(m, j, desdeAbajo(m, j, e), 27, 30),
   '39-cada-uno-la-suya': comun({ antes: semillas }),
   '40-un-reloj-cada-uno': comun({ antes: primero(relojes, puerta(0, 1, 48)) }),
-  '41-liviano-y-pesado': comun({ par: { suelta: 1, fija: 0 } }),
   '52-por-el-techo': comun({ par: { suelta: 1, fija: 2 } }),
   '54-el-iman': comun({ antes: iman }),
   '73-un-tuki-por-el-techo': { hace: porElTecho },
-  '28-mano-larga': mano,
+  '135-un-boton-de-un-lado': comun({ antes: umbral(0, 0) }),
+  '134-la-lampara-del-sotano': comun({ antes: sotano(0, 7) }),
+  '133-debajo-del-ascensor': comun({ antes: primero(quietosArriba, sube) }),
+  '121-piso-prestado': comun({ antes: enPares({ arriba: 7 * T, abajo: 10 * T, borde: 12 * T, saltos: [[122, 10 * T], [144, 9 * T], [176, 8 * T]] }) }),
+  '64-ida-y-vuelta': comun({ antes: idaYVuelta }),
+  '125-falta-uno': comun({ antes: tirarCaja(12, 7) }),
+  // Al pozo de la lámpara baja una persona: ellos esperan arriba.
+  '127-una-sola-caja': comun({ antes: (m, j, e) => (m.farol.de >= 0 ? puerta(0, 1, 25)(m, j, e) : null), entre: (m, _j, e) => [e.gente(m).some((q) => m.bloques[0].y < 9 * T && q.x > m.bloques[0].x) ? m.bloques[0].x + 60 : 7 * T + 2, Infinity] }),
+  '126-abajo-esta-la-lampara': comun({ entre: (m) => [0, m.bloques[0].y < 9 * T ? 16 * T : Infinity] }),
+  '136-la-lampara-del-pozo': comun({ entre: (m) => [0, m.bloques[0].y < 9 * T ? m.bloques[0].x - 16 : Infinity] }),
+  '137-el-boton-pide-a-todos': comun({ antes: contrapeso(0, 1) }),
+  '138-un-solo-viaje': comun({ entre: (m) => [0, m.ascensores[0].trabado ? Infinity : 15 * T] }),
   '48-todos-al-carro': carro,
-  '53-unos-arriba-otros-abajo': techo,
+  '145-un-banderin-de-cada-lado': comun({ antes: relevoConPosta(0, 1) }),
+  '128-dos-puertas-un-boton': comun({ antes: esclusa(0, 1), entre: (_m, _j, e) => [e.tareas.has('esclusa') ? 21 * T : 0, Infinity] }),
+  '147-de-una-sola-mano': comun({ antes: deUnaMano(0, 12, 7, 30) }),
+  '146-hasta-la-mitad': comun({ antes: aLaMitad }),
+  '25-no-le-des-la-espalda': comun({ antes: deEspaldas(0, 1, [6, 12]) }),
+  '63-pisos-que-se-turnan': comun({ antes: dosSubidas }),
+  '65-relevo-de-aire': comun({ antes: relevoDeAire, entre: (m, j, e) => [j.x > 27 * T ? 31 * T + 2 : 0, e.gente(m).some((q) => q.x > 23 * T) ? Infinity : 21 * T] }),
+  '28-mano-larga': mano,
+  '53-unos-arriba-otros-abajo': bajoFlecha(14, 20, 'colgada', comun({ antes: primero(cajaColgada(1, 17 * T - 6, 4 * T + 2), (m, j, e) => (m.bloques[0].s < 0 ? orillas(1, 2, 24, 32)(m, j, e) : null)) })),
+  '55-todos-de-cabeza': comun({ antes: deCabeza(0, 14, 20) }),
+  '132-espinas-de-los-dos-lados': comun({ antes: giranJuntos([[1, 4, 11], [-1, 13, 20], [1, 23, 30], [-1, 32, 40]]), entre: (_m, j) => [j.x > 31 * T ? 32 * T + 4 : 0, Infinity] }),
+  '92-romper-el-techo': comun({ antes: primero(delPrimero, foso(13, 15), porElHueco(22, 6, 7)) }),
+  '51-hagan-pie': comun({ antes: hacerPie(14, 16, 10) }),
+  '50-cuesta-arriba': comun(),
+  '124-con-la-caja-a-cuestas': comun({ antes: pegados([26, 58]) }),
+  '19-camara-en-movimiento': comun({ antes: cajaPorElPuente(13, 15, 22) }),
+  '31-contra-reloj': comun({ antes: relojYSemillas }),
+  '170-liviano-arriba': comun({ antes: livianoArriba(13, 6, 18) }),
+  '171-se-pasa-de-largo': comun({ antes: atajar(7, 8, 16, 11) }),
+  '172-dos-relojes-en-el-camino': comun({ antes: relojesParaOtro(17, 21, 36, 8) }),
+  '43-semillas-en-el-aire': comun({ antes: semillasEnElAire({ x: 5, fila: 8, muro: 14, alta: 21 }) }),
+  '168-la-pelota-vuelve': comun({ antes: pelotaQueVuelve(10, 18, 27.3) }),
+  '11-atados': comun({ antes: enCordada(22) }),
+  '123-al-mismo-paso': comun({ antes: alMismoPaso }),
+  '131-el-de-la-cabina': comun({ antes: cabina, entre: (m) => [0, m.jugadores.some(enTecho) ? Infinity : 10 * T - 13] }),
+  '29-poca-energia': guardar,
+  '155-uno-despierto-por-vez': comun({ antes: despierto }),
+  '78-aleteo-a-oscuras': comun({ antes: aletea, entre: () => [0, 10 * T] }),
+  '129-un-hueco-chiquito': comun({ antes: hueco, entre: (_m, j) => (j.x >= 26 * T ? [27 * T, Infinity] : [0, 6 * T]) }),
+  '160-dos-paredes-altas': comun({ antes: paredesAltas }),
+  '161-por-arriba-o-por-abajo': comun({ antes: porArribaOAbajo }),
+  '162-la-caja-no-sube': comun({ antes: cajaNoSube, entre: () => [0, 8 * T] }),
+  '176-un-solo-par-de-botas': comun({ antes: unPar, entre: () => [0, 8 * T] }),
+  '44-botas-y-guantes': comun({ antes: botasYGuantes, entre: (m, j) => (!m.compuertas[0].abierta ? [0, 8 * T] : !cajaLista(m) && j.x < 24 * T ? [0, 23 * T] : [0, Infinity]) }),
+  '45-casco': comun({ antes: casco, entre: hastaElCasco }),
+  '46-con-alas': comun({ antes: conAlas, entre: hastaLasAlas }),
+  '130-puente-agrietado': comun({ antes: puenteAgrietado, entre: (_m, j) => (j.x > 24 * T ? [27 * T + 2, Infinity] : [0, 3 * T]) }),
+  '175-el-montacargas': comun({ antes: montacargasSolo }),
+  '90-alas-y-viento': comun({ antes: alasYViento, entre: (_m, j) => (j.x > 38 * T - 11 ? [38 * T, Infinity] : [0, 4 * T]) }),
+  '163-tiros-por-la-espalda': comun({ antes: cubierto(7 * T, 11 * T, 22 * T), entre: (m, j) => (pies(j) > 7 * T + 2 ? [22 * T, Infinity] : [0, m.escudos[0].de ? (m.botones[0].activo ? Infinity : 10 * T) : 6 * T]) }),
   '70-el-rodador': (m, j, e) => (m.jefe!.vencido ? acompana(m, j, e) : rodador(m, j, e.bots)),
 };
 /** ¿Los bots saben jugar este nivel? */

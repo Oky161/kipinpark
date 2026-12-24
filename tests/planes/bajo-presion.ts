@@ -1,16 +1,15 @@
 // Planes de bots del mundo "Bajo presión".
 import { ACCION, CINTAS, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { acompanan, avanzar, Bot, empujaSolo, encima, Etapa, fin, hacia, ir, llegar, lugar, montar, Planes, pulso, puertas, rayos, saltarBicho, ventilador, escalar } from '../bots';
+import { acompanan, avanzar, Bot, encima, fin, hacia, ir, llegar, lugar, montar, pasar, Planes, pulso, escalar } from '../bots';
 
-/** Semillas altas: el último hace de escalón en `c` y el anterior salta desde arriba. */
-const escalon = (c: number): Etapa[] => [
-  { bot: (m, j, i) => (i === m.jugadores.length - 1 ? llegar(m, j, c * T + 2) : 0),
-    hasta: (m) => { const j = m.jugadores[m.jugadores.length - 1]; return j.piso && Math.abs(j.x - c * T - 2) < 3; } },
-  { bot: (m, j, i) => {
-    if (i !== m.jugadores.length - 2) return 0;
-    const d = c * T + 2 - j.x;
-    return d > 24 ? ir(m, j, 1) : hacia(j, c * T + 2) | pulso(m, SALTAR);
-  }, hasta: (m) => !m.semillas.some((q) => Math.abs(q.x - c * T) < T) }];
+type Hace = (m: Mundo, j: Jugador) => number;
+const pies = (j: Jugador) => j.y + j.h;
+/** Nivel 19: salta el pozo aunque el puente no esté. */
+const porElPozo = (m: Mundo, j: Jugador, x: number): number => (x > 13 * T && j.x > 11 * T && j.x < 15 * T ? ((j.piso || j.x < 12.3 * T) && m.jugadores.some((q) => q !== j && q.x > j.x && q.x < 16.5 * T) ? 0 : DER | (j.x < 12.3 * T ? 0 : j.piso ? pulso(m, SALTAR) : SALTAR)) : pasar(m, j, x));
+/** Nivel 31: por la escalera de la punta al piso de arriba, y se cae del otro lado. */
+const porArriba: Hace = (m, j) => (pies(j) <= 4 * T || m.semillas.every((s) => s.x > 20 * T) ? DER : j.x > 3 * T - 4 ? pasar(m, j, 2 * T) : pulso(m, SALTAR));
+/** Se tira al pozo de la punta y vuelve por el túnel. */
+const porAbajo: Hace = (m, j) => (pies(j) <= 9 * T && m.semillas.some((s) => s.x > 20 * T) ? pasar(m, j, 37 * T) : m.semillas.some((s) => s.x > 20 * T) ? DER : pies(j) <= 9 * T || j.x > 28 * T ? IZQ : hacia(j, 27 * T) | pulso(m, SALTAR));
 
 /** En cadena: quien tiene lugar adelante atrae al que viene atrás y lo lanza. Al borde de un pozo espera a que lo crucen, y nadie deja lejos al último. */
 const cadena: Bot = (m, j) => {
@@ -39,16 +38,22 @@ const planes: Planes = {
       { bot: obedece((m, j, i) => llegar(m, j, lugar(38, i))), hasta: (m: Mundo) => m.compuertas[0].abierta },
       { bot: obedece(avanzar), hasta: fin.hasta }];
   })(),
-  // Sin pegarse al borde derecho, que corta los saltos, y de a uno en pozos y espinas.
-  '19-camara-en-movimiento': [{
-    bot: puertas([[14, 19, 23], [37, 47, 51]], (m, j, i) => {
-      const borde = m.camara() + 384, k = Math.floor((j.x + j.w + 10) / T), pozo = m.nivel.mapa[10][k] === '.';
-      const lleno = m.jugadores.some((q) => q !== j && (q.piso ? q.x > j.x + 24 && q.x < j.x + 70 : Math.abs(q.x - j.x) < 60));
-      if (j.piso && ((borde - j.x < 2.5 * T && borde < m.ancho) || (pozo && lleno))) return 0;
-      return avanzar(m, j, i);
-    }), hasta: fin.hasta }],
+  // Uno salta el pozo y sostiene el puente; otro pasa la caja, con el primero encima, y desde ahí suben todos.
+  '19-camara-en-movimiento': [
+    { bot: (m, j, i) => {
+      const n = m.jugadores.length, c = m.bloques[0];
+      if (i === n - 1) return c.x < 262 ? porElPozo(m, j, 282) : j.piso && pies(j) === c.y ? hacia(j, c.x + 2) : hacia(j, c.x + 2) | (pies(j) > c.y ? pulso(m, SALTAR) : 0);
+      const llega = m.jugadores[n - 1], sube = c.x >= 262 && !(llega.piso && pies(llega) === c.y);
+      if (i === n - 2) return m.puentes[0].firme && !sube || c.x > 270 ? DER : 0;
+      return c.x > 16 * T ? (j.x < 9 * T || !m.jugadores.some((q) => q !== j && q.x > j.x && q.x < 16 * T) ? porElPozo(m, j, c.x - 28 - 13 * (n - 3 - i)) : 0) : 0;
+    }, hasta: (m) => m.bloques[0].x >= 21 * T },
+    { bot: (m, j, i) => (j.x > 24 * T || pies(j) <= 8 * T && j.x > 21.5 * T ? avanzar(m, j, i) : porElPozo(m, j, [26 * T, 19 * T, 19 * T - 13, 19 * T - 26, 10 * T, 10 * T - 13, 10 * T - 26, 10 * T - 39][
+      [...m.jugadores].filter((q) => !(q.x > 24 * T || pies(q) <= 8 * T && q.x > 21.5 * T)).sort((p, q) => q.x - p.x || p.id - q.id).indexOf(j)])), hasta: fin.hasta }],
   '13-a-oscuras': [...acompanan([{ bot: (m, j, i) => llegar(m, j, lugar(32, i)), hasta: (m) => m.compuertas[0].abierta }]), ...acompanan([escalar(63, (m) => m.farol.de >= 0)], 14, 43), fin],
-  '31-contra-reloj': acompanan([...escalon(31), fin]),
+  // Primero el reloj, que pide un hombro; después, uno para cada lado, y se juntan en el medio.
+  '31-contra-reloj': [
+    { bot: (m, j, i) => (i > 1 ? pasar(m, j, 19 * T + i * 13) : i ? hacia(j, 17 * T + 2) : j.piso && pies(j) === 9 * T && j.x < 15 * T ? pasar(m, j, 16 * T + 2) : hacia(j, 17 * T + 2) | pulso(m, SALTAR)), hasta: (m) => !m.relojes.length },
+    { bot: (m, j, i) => (i > 1 ? 0 : i ? porAbajo(m, j) : porArriba(m, j)), hasta: (m) => !m.semillas.length && m.jugadores[0].x > 13 * T && m.jugadores[1].x < 25 * T && pies(m.jugadores[1]) <= 9 * T }, fin],
   // Uno se sube a otro para pasar la puerta, y el último sostiene el puente.
   '14-se-viene-la-niebla': [
     { bot: (m, j, i) => {
@@ -61,10 +66,11 @@ const planes: Planes = {
       if (j === ultimo) return llegar(m, j, 49 * T + 4);
       return j.x > 55 * T - 8 || j.x + j.w < 54 * T + 8 || (m.puentes[0].firme && ultimo.x > Math.min(49 * T - 12, 54 * T - 13 * m.jugadores.length)) ? ir(m, j, 1) : 0;
     }, hasta: (m) => m.botones.some((b) => b.x > 60 * T && b.activo) }, fin],
-  '34-todo-junto': acompanan([{ bot: rayos((m, j, i) => (j.id !== 2 && m.bloques[0].x > 20 * T ? hacia(j, 4 * T + i * 13) : empujaSolo(m, j, 2, 14))), hasta: (m) => m.bloques[0].x + m.bloques[0].w === 26 * T },
-    ...ventilador(38, 49, 46).map((e) => ({ ...e, bot: rayos(e.bot) })),
-    { bot: (m, j, i) => (j.x < 56 * T ? ir(m, j, 1) : saltarBicho(61, 71, false)(m, j, i)), hasta: (m) => m.jugadores.every((j) => j.x > 71 * T) },
-    { bot: (m, j, i) => (j.x < 74 * T + 2 + i * 13 ? ir(m, j, 1) : 0), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope }, fin], 18),
+  // Empujan todos en fila, trepan por la caja y, en la cinta, no aflojan.
+  '124-con-la-caja-a-cuestas': [
+    { bot: () => DER, hasta: (m) => m.bloques[0].x + m.bloques[0].w === 26 * T },
+    { bot: (m, j, i) => (j.x > 34 * T && j.y > 8 * T ? hacia(j, 43 * T - 14 - (m.jugadores.length - 1 - i) * 13) : ir(m, j, 1)), hasta: (m) => m.jugadores.every((j) => j.x >= 34 * T && j.piso) },
+    { bot: () => DER, hasta: (m) => m.bloques[1].x + m.bloques[1].w === 58 * T }, fin],
   '97-que-no-quede-nadie': [{ bot: cadena, hasta: fin.hasta }],
   // En amarillo solo cruza quien llega; después del pozo se corre para dejar lugar.
   '98-la-camara-no-frena': [{ bot: (m, j, i) => {
@@ -77,7 +83,7 @@ const planes: Planes = {
       if (queda < 45 || lleno) return 0;
     }
     // El último pozo sale de una cinta, que lo deja parado en el borde: espera a que haya lugar del otro lado y en la pantalla.
-    if (j.piso && punta > 81.5 * T && j.x < 83 * T && (queda < 45 || (borde < m.ancho && borde - punta < 4.5 * T) || m.jugadores.some((q) => q !== j && !q.dentro && q.x > j.x && q.x < 89 * T && q.y >= j.y))) return 0;
+    if (j.piso && punta > 56.5 * T && j.x < 58 * T && (queda < 45 || (borde < m.ancho && borde - punta < 4.5 * T) || m.jugadores.some((q) => q !== j && !q.dentro && q.x > j.x && q.x < 64 * T && q.y >= j.y))) return 0;
     return avanzar(m, j, i);
   }, hasta: fin.hasta }],
   // De a dos: el de atrás carga al de adelante. En las cintas nadie camina, y en cada obstáculo se bajan y se vuelven a subir.

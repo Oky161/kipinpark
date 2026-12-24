@@ -66,6 +66,18 @@ prueba('girar con habilidades: se gira con una puesta y se suelta con Interactua
   toca(i, ACCION, 0, 40); assert.deepStrictEqual(lados(i), [-1, 1], 'con el imán no gira a nadie');
   toca(i, ACCION, 1, 40); assert.deepStrictEqual(lados(i), [-1, -1]);
 });
+prueba('mano: alguien chico agarra parado en el piso, y una pared lo sigue frenando', () => {
+  const chico = (fila: string, xs: number[]) => {
+    const m = cuarto({ mano: 5 }, xs, { k: { tipo: 'tamano', a: 'chico' } }, fila);
+    const [j] = m.jugadores, piso = j.y + j.h;
+    Object.assign(j, { w: 7, h: 8, y: piso - 8 });
+    return m;
+  };
+  const libre = chico('P.............k.....LG..', [3, 6]); agarra(libre);
+  assert.strictEqual(libre.jugadores[1].en, libre.jugadores[0].id);
+  const pared = chico('P....#........k.....LG..', [3, 6]); agarra(pared);
+  assert.strictEqual(pared.jugadores[1].en, 0);
+});
 prueba('mano con girar: lanza si lleva a alguien, atrae si hay alguien al alcance y, si no, gira', () => {
   for (const girar of ['propia', 'todos'] as const) {
     const m = cuarto({ mano: 4, girar }, [3, 6, 12]), [, b] = m.jugadores;

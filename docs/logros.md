@@ -4,7 +4,7 @@ Todo se guarda en cada navegador y cada uno cuenta lo suyo. Host e invitados mir
 
 | Archivo de `game/src/cliente/logros/` | Qué tiene |
 |---|---|
-| `lista.ts` | Los 40 logros, como datos |
+| `lista.ts` | Los 41 logros, como datos |
 | `cuenta.ts` | De las fotos de un nivel a lo que pasó en él |
 | `datos.ts` | Lo guardado: cómo es, cómo se lee aunque esté roto y cómo se suma |
 | `evaluar.ts` | Cuánto va de cada logro y cuáles son nuevos |
@@ -77,7 +77,7 @@ Cada nivel tiene en `tiempos.json` su `bot` y, si hace falta:
 
 En los niveles de encastrar, el tiempo del bot es la mediana de las partidas que gana, entre 21.
 
-Llevan `mano` los niveles donde el tiempo del bot es cuestión de suerte: los jefes "El Muro", "Doble Cara" y "El Tragón", "Patear bajo tiros", "Cargar al dormido" y "Pase entre dormidos". En "El Muro", por ejemplo, tarda 169 segundos con 2 y 43 con 5. En los demás niveles el bot tiene que sacar oro, y en estos, alguna medalla: lo revisa una prueba.
+Llevan `mano` los niveles donde el tiempo del bot es cuestión de suerte: los jefes "El Muro", "Doble Cara" y "El Tragón", y algunos de "Sin ayuda". En "El Muro", por ejemplo, tarda 169 segundos con 2 y 43 con 5. En los demás niveles el bot tiene que sacar oro, y en estos, alguna medalla: lo revisa una prueba.
 
 ## Medir los tiempos
 

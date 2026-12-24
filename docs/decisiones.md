@@ -217,6 +217,17 @@ Tomadas el 2026-12-23, al probar la 1.12.2 con bots hasta el 3-1. Valen para tod
 | Explicaciones | Cada una, una sola vez en toda la campaña, sin repetir por mundo ni para quien juega con bots. El dibujo tiene que ser igual a lo que se ve en el juego. La del pase de la lámpara se saca: no ayudaba a resolver |
 | Bots | Si la persona se ofrece de escalón arriba de una caja, el bot la usa. Con alguien parado encima, se queda quieto |
 
+Tomadas el 2026-12-23 sobre el diseño de niveles, porque los que hay resultan lineales. Donde contradicen a una de arriba, mandan estas.
+
+| Tema | Decisión |
+|---|---|
+| Qué se busca | Niveles entretenidos, que se quieran repetir, con risa, tensión, dificultad y trabajo en grupo |
+| Arruinar a otro sin querer | Se puede, y se busca: que el error de uno le complique el intento a los demás. Con niveles cortos, para que empezar de nuevo no pese |
+| Aprender de otros juegos | Por cómo se juegan y lo que cuentan sus autores. Sus archivos no se abren |
+| Skill `level-design` | Va antes que `crear-nivel`: sin su ficha completa, el nivel no se hace |
+| Pilotos | Tres niveles a prueba, que se juegan con amigos |
+| Revisar la campaña | Se revisa con el skill sin esperar a los pilotos, y se cambia, saca o crea a criterio. El resultado, en `docs/revision-niveles.md` |
+
 ## Pedidos después de jugar con amigos
 
 - Contador de muertes por jugador: se ve en la sala y en la pausa, nunca mientras se juega. Dura lo que la sala. Si el nivel se reinicia, suma solo quien lo causó.
@@ -385,4 +396,20 @@ Tomadas el 2026-12-23, al probar la 1.12.2 con bots hasta el 3-1. Valen para tod
 - Todos los botones se pueden pisar: no hay más botones solo de caja. En los niveles donde así la caja sobraba, el botón pasó a mantenerse apretado o quedó en el fondo de un pozo.
 - "Desde abajo": el rayo de la subida llega hasta el piso, no a la primera plataforma, y el dibujo de Bajar va hacia el medio de la meseta.
 - Las puertas violetas de los dibujos miden lo mismo de ancho que las reales.
+- Revisión de la campaña: se fueron "La caja sirve dos veces", "Dormidos en la cinta", "Colgados en rojo", "Cada tamaño por su lado" y "Todo junto"; se acortaron siete, que repetían la misma sala; y entraron "Piso prestado", "Arriba de la balsa", "Al mismo paso" y "Con la caja a cuestas". "Poderes" queda con ocho.
+- "Al mismo paso" y "Con la caja a cuestas" llevan la lámpara baja: atado, o con una caja que pide a todos, uno solo no llega. En "Arriba de la balsa" va alta y sin `crece`, porque el piso se mueve: alcanza con subirse a uno.
+- Los pilotos van en un mundo propio, "Pilotos", siempre abierto, sin logros ni medallas y sin bots en la sala por ahora. En "Sostener en el aire" abajo hay un pozo y no espinas: caerse se perdona, y lo que reinicia es soplar de más. En "Lámpara caliente" quien cae a la vuelta reaparece del otro lado, con la lámpara si la llevaba.
 - Quien sostiene un botón no cuenta para el borde de la cámara: los demás pueden seguir sin él. Si tiran las dos puntas a la vez, el borde también afloja.
+- Los niveles tienen que hacer planificar: no alcanza con ir para adelante, mover cosas y terminar. Es lo primero que pide el skill `level-design`.
+- Una idea por nivel: si aparecen varias, van en más niveles y no todas juntas en unos pocos. Se pueden reordenar los mundos, siempre que sea divertido.
+- "Para pensar": ocho salas de una pantalla, en un mundo aparte como "Pilotos". Primero las juega el usuario; si van por buen camino se sigue con el resto, según `docs/revision-niveles.md`.
+- En esas salas se puede quedar trabado: es la primera idea que falla. Son cortas y se reinicia.
+- En "Puente agrietado" se puede cruzar también sin escudo, saltando de cabeza en cabeza. Queda: hay que entender el problema igual.
+- Los mundos se rehacen sin esperar a que se jueguen las salas: lo pidió el usuario. Las ocho pasan a la campaña, cada una en su mundo, y "Para pensar" no queda como mundo aparte.
+- "Primeros pasos" se parte en dos: el que sigue es "Cajas y botones", con su logro.
+- Los mundos se rehicieron por partes, con un agente por mundo, y se publican juntos en la 1.13.0: lo pidió el usuario. De 117 niveles salieron 32 y entraron 39. Qué quedó en cada mundo, qué mirar con personas y las ideas que sobraron, en `docs/revision-niveles.md`.
+- Los niveles rehechos conservan archivo y nombre si la mecánica es la misma: las medallas ganadas no se pierden, pero los tiempos de medalla son nuevos.
+- "Un tuki por el techo", "Un tuki en cuadro" y "Carro en la luna" no tienen mucho que planificar. Quedan por la tensión, a revisar jugando.
+- "Un lado cada uno" salió por largo (hasta 158 segundos con 8). Su idea sigue en "La pelota vuelve".
+- Alguien chico puede agarrar con Acción parado en el piso: antes el agarre chocaba con el suelo. Era un error.
+- En la 1.13.0 los bots de la sala saben 77 de los 124 niveles. Faltan "Sin ayuda", "Mezclas" y "El último tramo" enteros, casi todo "Pelotas y piezas" y algunos sueltos. Con muchas personas y bots a la vez hay mezclas que no siempre salen: están anotadas en `MEZCLAS`, en `tests/reglas/bots.ts`.

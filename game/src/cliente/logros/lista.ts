@@ -30,6 +30,7 @@ const jefe = (id: string, titulo: string, nombre: string, nivel: string): Logro 
 
 export const LOGROS: Logro[] = [
   mundo('primeros-pasos', 'Primeros pasos'),
+  mundo('cajas-y-botones', 'Cajas y botones'),
   mundo('caminos', 'Caminos'),
   mundo('peligros', 'Peligros'),
   mundo('en-equipo', 'En equipo'),

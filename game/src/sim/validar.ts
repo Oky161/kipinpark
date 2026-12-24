@@ -13,6 +13,8 @@ const REGLAS = ['cuerda', 'tiempo', 'relojes', 'semaforo', 'oscuro', 'gravedad',
   'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar'];
 const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar'];
 const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto', 'otros'];
+/** Lo más ancho que se ve bien entero, en casillas. */
+const SALA = 40;
 const esCantidad = (c: unknown) => CANTIDADES.includes(c as string) || (c as number) > 0;
 
 /** Lo que activa un canal. */
@@ -154,7 +156,7 @@ function numerosDe(regla: string, v: any): unknown[] {
 
 function revisarReglas({ n, e }: Revision): void {
   for (const [r, v] of Object.entries(n.reglas ?? {})) {
-    if (r === 'camara' && typeof v === 'string') { if (v !== 'grupo' && v !== 'propia') e.push('cámara desconocida'); continue; }
+    if (r === 'camara' && typeof v === 'string') { if (!['grupo', 'propia', 'sala'].includes(v)) e.push('cámara desconocida'); continue; }
     const numeros = numerosDe(r, v);
     if (!REGLAS.includes(r) || numeros.some((x) => !((x as number) > 0))) e.push(`regla inválida: ${r}`);
   }
@@ -164,6 +166,7 @@ function revisarCamara({ n, e }: Revision): void {
   const { niebla, reaparecer, camara, oscuro } = n.reglas ?? {};
   if (niebla && reaparecer) e.push('con niebla no se puede reaparecer: el punto de control queda tapado');
   if (typeof camara === 'object' && oscuro) e.push('la cámara que avanza no se combina con oscuro');
+  if (camara === 'sala' && Math.max(n.mapa[0].length, n.mapa.length * 16 / 9) > SALA) e.push(`con la cámara sala el nivel entra entero en pantalla: hasta ${SALA} casillas de ancho y ${Math.floor(SALA * 9 / 16)} de alto`);
   if (oscuro && camara) e.push('a oscuras la cámara siempre es propia');
   if (reaparecer && !n.mapa[n.mapa.length - 1].includes('.'))
     e.push('con reaparecer tiene que haber algún pozo sin fondo: es la única muerte que deja volver');

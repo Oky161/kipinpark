@@ -1,0 +1,30 @@
+{
+  "nombre": "Sostener en el aire",
+  "pista": "El aire sopla mientras alguien pisa un botón. Si sopla de más, los que vuelan llegan al rayo.",
+  "reglas": {"gravedad": 0.6, "reaparecer": true, "camara": "grupo"},
+  "mapa": [
+    "##########################################",
+    "#############RRRRR##QQQQQ#################",
+    "#############WWWWW##VVVVV#################",
+    "#############WWWWW##VVVVV#################",
+    "#............WWWWW##VVVVV................#",
+    "#............WWWWWL.VVVVV................#",
+    "#............WWWWWXXVVVVV................#",
+    "#............WWWWWXXVVVVV!...............#",
+    "#............WWWWWXXVVVVV!...............#",
+    "#P.........aaWWWWWXXVVVVV!bb.........G...#",
+    "#############WWWWWXXVVVVV#################",
+    "#############WWWWWXXVVVVV#################",
+    "#############WWWWWXXVVVVV#################",
+    "#############............#################"
+  ],
+  "objetos": {
+    "a": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
+    "b": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
+    "R": {"tipo": "rayo"},
+    "Q": {"tipo": "rayo"},
+    "W": {"tipo": "viento", "dir": "arriba", "canal": "a"},
+    "X": {"tipo": "viento", "dir": "arriba", "canal": "a"},
+    "V": {"tipo": "viento", "dir": "arriba", "canal": "a"}
+  }
+}

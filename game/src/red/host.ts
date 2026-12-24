@@ -60,8 +60,8 @@ export class Host {
 
   /** Con bots, solo los niveles que saben jugar. */
   private sirve(n: number): boolean { return !this.bots.length || sabenJugar(this.niveles[n].id); }
-  /** El que sigue en la campaña; -1 si no hay más. */
-  private proximo(): number { return this.niveles.findIndex((q, i) => i > this.n && !q.modo && this.sirve(i)); }
+  /** El que sigue en la campaña o, desde un piloto, entre los pilotos; -1 si no hay más. */
+  private proximo(): number { return this.niveles.findIndex((q, i) => i > this.n && !q.modo && !q.piloto === !this.niveles[this.n].piloto && this.sirve(i)); }
 
   /** `desde`: la fase del jefe a la que se vuelve; si falta, desde el principio. */
   empezar(n: number, desde?: Desde): void {

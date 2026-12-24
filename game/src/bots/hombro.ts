@@ -2,7 +2,7 @@
 // si se queda quieta contra ella, es el primer escalón y sube un bot.
 import { Jugador, Mundo, SOLIDOS, T } from '../sim/mundo';
 import { hacia, lleva, pasar, pulso } from './andar';
-import { DER, Equipo, SALTAR } from './equipo';
+import { Equipo, SALTAR } from './equipo';
 import { armada, creceEn, escalera, muroEn, reparto, torre, trepar } from './torre';
 
 /** Pasos quieta contra la pared para que se le suban, y desde el último salto contra ella para que le hagan de escalón. */
@@ -51,10 +51,11 @@ export function hombro(m: Mundo, j: Jugador, e: Equipo, desde = 0): number | nul
   pedidos.set(e, suyos);
   const premio = buscar(m, j, e);
   if (premio !== null) return premio;
+  // En una sala, si salta lejos de la pared y arriba de otro, sigue pidiendo lo mismo: si no, la escalera se arma y se desarma con cada salto.
   for (const g of gente) {
     const muro = pared(m, g, sueloDe(m, e, g)), era = suyos.get(g.id);
     if (muro && abajoDe(g, muro) && e.salto(g) < INTENTA) suyos.set(g.id, { muro, tick: Math.max(m.tick - e.salto(g), era?.muro.x === muro.x ? era.tick : 0) });
-    else if (era && (m.tick - era.tick > (era.muro.varios ? PACIENCIA * (m.reglas.turnos ? 3 : 1) : INTENTA) || !abajoDe(g, era.muro) || muroEn(m, era.muro.x / T, era.muro.suelo)?.alto !== era.muro.alto)) suyos.delete(g.id);
+    else if (era && (m.tick - era.tick > (era.muro.varios ? PACIENCIA * (m.reglas.turnos ? 3 : 1) : INTENTA) || (!abajoDe(g, era.muro) && (g.piso || m.reglas.camara !== 'sala' || g.x + g.w > era.muro.x - T)) || muroEn(m, era.muro.x / T, era.muro.suelo)?.alto !== era.muro.alto)) suyos.delete(g.id);
   }
   // La que se quedó quieta en un puesto ya no pide subir: es parte de la escalera.
   for (const g of gente) { const p = suyos.get(g.id); if (p?.muro.varios && e.quieto(g) > 20 && g.x > p.muro.x - 3.5 * g.w && pies(g) > p.muro.suelo - p.muro.alto) suyos.delete(g.id); }
@@ -81,7 +82,7 @@ const filaDe = (m: Mundo, e: Equipo, { x, hueca }: Muro) => e.suyos(m).filter((q
 
 /** La persona es el primer escalón: los que hacen falta completan la escalera y sube el que sigue. */
 function sube(m: Mundo, j: Jugador, e: Equipo, muro: Muro, g: Jugador, desde: number): number | null {
-  const { x, alto, suelo, varios, hueca } = muro, fila = filaDe(m, e, muro);
+  const { x, alto, suelo, varios } = muro, fila = filaDe(m, e, muro);
   if (j.x > x && pies(j) <= suelo - alto) return null;
   if (varios) {
     const va = torre(m, j, e, g.x, alto, fila, suelo, true);
@@ -95,7 +96,7 @@ function sube(m: Mundo, j: Jugador, e: Equipo, muro: Muro, g: Jugador, desde: nu
   if (!e.toma('sube', j, quedan.filter((q) => !lleva(m, q)))) return varios && quedan.includes(j) ? aparte(m, j, e, g.x, alto, desde) : null;
   if (varios && pies(j) >= suelo && !armada(m, g.x, suelo, alto)) return aparte(m, j, e, g.x, alto, desde);
   e.subiendo(j);
-  return trepar(m, j, g.x, suelo, alto, (w, q, a) => e.pasar(w, q, a));
+  return trepar(m, j, g.x, suelo, alto, (w, q, a) => e.pasar(w, q, a), true);
 }
 /** Los que no tienen puesto esperan atrás, sin tapar el primer escalón. */
 function aparte(m: Mundo, j: Jugador, e: Equipo, x: number, alto: number, desde: number): number {

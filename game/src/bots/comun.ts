@@ -3,12 +3,12 @@
 import { contacto } from '../sim/sistemas/bloques';
 import { JUNTOS, PISO_AUSENTE, PISO_AVISO } from '../sim/constantes';
 import { estira, sostiene } from '../sim/sistemas/camara';
-import { CINTAS, Jugador, Mundo, SOLIDOS, turnoDe } from '../sim/mundo';
+import { CINTAS, Jugador, Mundo, turnoDe } from '../sim/mundo';
 import type { Bloque, Caja } from '../sim/tipos';
-import { hacia, lleva, paraCaja, pulso } from './andar';
+import { hacia, lleva, paraCaja } from './andar';
 import { antesDelMuro, hombro } from './hombro';
 import { cuida } from './rastro';
-import { DER, Equipo, IZQ, Juega, SALTAR, T, vivo } from './equipo';
+import { DER, Equipo, IZQ, Juega, SALTAR, T } from './equipo';
 
 /** Lo poco que cambia de un nivel a otro. */
 export interface Propio {
@@ -16,12 +16,16 @@ export interface Propio {
   par?: { suelta: number; fija: number; va?: (m: Mundo, j: Jugador, e: Equipo) => number; espera?: [number, number] };
   /** De dónde no vuelve para atrás cuando acompaña, en casillas: el borde de un puente que se va. */
   desde?: number;
+  /** Entre dónde acompaña, en píxeles, cuando depende de cómo va el nivel: no baja a un pozo ni pasa una caja antes de tiempo. */
+  entre?: (m: Mundo, j: Jugador, e: Equipo) => [number, number];
   /** Un tramo con reglas propias; `null` si no le toca. */
   antes?: (m: Mundo, j: Jugador, e: Equipo) => number | null;
 }
 
 /** Pasos que sigue empujando después de que la persona afloja, y los que espera a que una caja trabada se mueva. */
-const SIGUE = 12, TRABADA = 60;
+const SIGUE = 12, TRABADA = 60, FIRMES = 150;
+/** Una caja que va por una rampa de hielo, o que recién salió: si aflojan, se resbalan los que vienen atrás. */
+const enHielo = (m: Mundo, b: Mundo['bloques'][number]) => m.rampas.some((r) => r.resbala && b.x + b.w > r.x && b.x < r.x + r.w + 8 * T);
 export const pies = (j: Jugador) => j.y + j.h;
 export const pisa = (q: Jugador, b: Caja) => !!q.piso && q.x + q.w > b.x && q.x < b.x + b.w && Math.abs(pies(q) - b.y - b.h) < 4;
 /** Salta en el lugar, justo encima de donde estaba parado: no se fue. */
@@ -48,7 +52,7 @@ function empujar(m: Mundo, j: Jugador, e: Equipo): number | null {
       if (!e.gente(m).some((p) => p.x > b.x - 8 * T)) continue;
       v.s = 1; v.toco = m.tick;
     } else for (const s of [1, -1]) if (contacto(m, b, s, 3).some((p) => !e.esBot(p) && e.teclas(p.id) & (s > 0 ? DER : IZQ))) { v.s = s; v.toco = m.tick; }
-    if (m.tick - v.toco >= SIGUE) continue;
+    if (m.tick - v.toco >= (enHielo(m, b) ? FIRMES : SIGUE)) continue;
     const s = v.s, tecla = s > 0 ? DER : IZQ, lejos = s > 0 ? b.x - j.x - j.w : j.x - b.x - b.w;
     if (!b.de && Math.abs(b.y + b.h - pies(j)) > 3 * T && j.piso) continue;
     // Quedó arriba de la caja: se baja para atrás.
@@ -158,6 +162,8 @@ export const queda = (m: Mundo): number => {
 export const apuro = (m: Mundo) => (m.reglas.semaforo ? 85 : 60);
 /** Al borde de unos pisos frágiles que una persona ya pasó: sale si ninguno se va a romper antes de que llegue al otro lado. */
 function fragiles(m: Mundo, j: Jugador, e: Equipo): number | null {
+  // El que corre de vuelta para la izquierda no espera a nadie: lo lleva su tramo.
+  if (e.tareas.get('vuelve') === j.id) return null;
   // Parado sobre otro, cuenta el piso del de abajo.
   let base = j;
   for (let q = e.sobre(m, j); q; q = e.sobre(m, q)) base = q;
@@ -183,7 +189,7 @@ function fragiles(m: Mundo, j: Jugador, e: Equipo): number | null {
 
 /** Si pasó un punto de control sin tocarlo, vuelve: al caerse quedaría del otro lado de lo que ya se cerró. */
 function bandera(m: Mundo, j: Jugador, e: Equipo): number | null {
-  const falta = m.reglas.reaparecer && !m.reglas.vuelo && m.postas.find((p, i) => i > j.posta && p.x + p.w < j.x && j.x - p.x < 6 * T && Math.abs(p.y + p.h - pies(j)) < 2 * T);
+  const falta = m.reglas.reaparecer && !m.reglas.vuelo && m.postas.find((p, i) => i > j.posta && p.x + p.w <= j.x && j.x - p.x < 6 * T && Math.abs(p.y + p.h - pies(j)) < 2 * T);
   return falta && j.piso ? e.pasar(m, j, falta.x) : null;
 }
 
@@ -229,6 +235,8 @@ function arrimarse(m: Mundo, j: Jugador, e: Equipo): number | null {
   // De atrás, si adelante quieren seguir; de adelante, si atrás quieren volver.
   if (!va && !(t > 10 && lado & (s > 0 ? 2 : 1))) return null;
   const x = s > 0 ? x2 - JUNTOS.largo + 4 * T : x1 + JUNTOS.largo - 4 * T;
+  // Ya llegó: se queda ahí mientras sigan tirando, que si no va y viene.
+  if (va && Math.abs(x - j.x) < 4 && m.tiron.t > 10 && !lleva(m, j)) { e.tareas.set(clave, -1); return 0; }
   if ((x - j.x) * s < 4 || !despejado(m, j, x)) return null;
   e.tareas.set(clave, -1);
   // Arriba de otro se baja para ese lado: para el otro no lo dejaría el borde.
@@ -237,9 +245,9 @@ function arrimarse(m: Mundo, j: Jugador, e: Equipo): number | null {
 
 export const comun = (propio: Propio = {}): Juega => (m, j, e) => {
   e.cuidado = true;
-  const x = previa(m), desde = propio.desde && j.x > propio.desde * T - 13 ? propio.desde * T : 0;
+  const [de, a] = propio.entre?.(m, j, e) ?? [0, Infinity], ida = previa(m), x = m.farol.de >= 0 && m.portal.x < ida ? 0 : Math.min(ida, a), desde = Math.max(de, propio.desde && j.x > propio.desde * T - 13 ? propio.desde * T : 0);
   const pide = bandera(m, j, e) ?? fragiles(m, j, e) ?? arrimarse(m, j, e) ?? propio.antes?.(m, j, e) ?? resorte(m, j, e) ?? ((e.alBorde(m, j) || e.seBaja(m, j)) && e.sobre(m, j) ? e.despejar(m, j) : null) ?? (m.abierto ? e.final(m, j) : null) ?? empujar(m, j, e) ?? juntarse(m, j, e) ?? abre(m, j, e) ?? hombro(m, j, e, desde)
-    ?? (propio.par ? repartirse(m, j, e, propio.par, x, desde) : null) ?? e.final(m, j) ?? e.abrePaso(m, j) ?? e.seguir(m, j, desde, antesDelMuro(m, e), x);
+    ?? (propio.par ? repartirse(m, j, e, propio.par, x, desde) : null) ?? e.final(m, j) ?? e.abrePaso(m, j) ?? e.seguir(m, j, desde, Math.min(a, antesDelMuro(m, e)), x);
   return obedece(m, j, cuida(m, j, pide));
 };
 

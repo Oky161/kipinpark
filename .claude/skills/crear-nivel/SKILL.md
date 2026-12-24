@@ -3,6 +3,7 @@ name: crear-nivel
 description: Crear o cambiar un nivel de campaña de TukiPark. Usar cuando el usuario pide un nivel nuevo, cambiar uno que existe, o revisar si obliga a cooperar.
 ---
 
+0. Si es un nivel nuevo o hay que rehacerlo, primero el skill `level-design`: sale de ahí con su ficha completa.
 1. Leer `docs/niveles.md`, `docs/mecanicas.md` y `docs/decisiones.md`, y mirar en `levels/` los que usen las mismas piezas. Si falta una decisión de diseño, preguntar con opciones y recomendación.
 2. Definir la idea central, el giro y qué hace cada uno, también el que espera.
 3. Normas de siempre:

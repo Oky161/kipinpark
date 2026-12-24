@@ -1,0 +1,27 @@
+{
+  "nombre": "Un tuki y dos cajas",
+  "pista": "Manejan un solo personaje, que empuja de a una caja. La pared se abre con algo encima del botón, y del otro lado hacen falta las dos cajas.",
+  "reglas": {"compartido":true,"camara":"sala"},
+  "mapa": [
+    "..............DDDD............E.........",
+    "..............DDDD............E.........",
+    "..............DDDD............E.........",
+    "..............DDDD............E.........",
+    "..............DDDD............E.........",
+    "..............DDDD............E.........",
+    "..............DDDD............E..L...G..",
+    "..............DDDD........##############",
+    ".P..B..C.a....DDDD...c....##############",
+    "########################################",
+    "########################################",
+    "########################################"
+  ],
+  "objetos": {
+    "B": {"tipo":"bloque","empuje":1},
+    "C": {"tipo":"bloque","empuje":1},
+    "a": {"tipo":"boton","canal":"a","requiere":1,"modo":"mantener"},
+    "D": {"tipo":"compuerta","canal":"a"},
+    "c": {"tipo":"boton","canal":"b","requiere":1,"modo":"mantener"},
+    "E": {"tipo":"compuerta","canal":"b"}
+  }
+}

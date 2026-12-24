@@ -188,7 +188,7 @@ export class Equipo {
     if (m.prohibidos.some((p) => p.x < x + 20 && x - 6 < p.x + p.w)) return false;
     // Ni donde se prende un rayo.
     if (m.rayos.some((r) => !(r.canal && !r.e) && r.x < x + 16 && x - 4 < r.x + r.w)) return false;
-    return [x, x + 11].every((q) => { const c = Math.floor(q / T); return c < 0 || (m.nivel.mapa.some((f, y) => y * T > m.alto / 3 && f[c] === '#') && !m.nivel.mapa.some((f) => f[c] === '^' || f[c] === '~')); });
+    return [x, x + 11].every((q) => { const c = Math.floor(q / T); return c < 0 || c >= m.nivel.mapa[0].length || (m.nivel.mapa.some((f, y) => y * T > m.alto / 3 && f[c] === '#') && !m.nivel.mapa.some((f) => f[c] === '^' || f[c] === '~')); });
   }
   /** El lugar con piso más cercano a `x`, del lado del que viene. */
   private apoyo(m: Mundo, j: Jugador, x: number): number {

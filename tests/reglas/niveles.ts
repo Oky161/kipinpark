@@ -35,9 +35,16 @@ prueba('el primero de cada mundo está abierto y los demás se abren de a uno', 
   assert.strictEqual(siguiente(lista, new Set(['e']), 4), 0);
 });
 prueba('con el orden de verdad hay un nivel abierto por mundo y se llega a todos', () => {
-  const lista = enOrden(), campana = lista.filter((n) => !n.modo), g = new Set<string>();
+  const lista = enOrden(), campana = lista.filter((n) => !n.modo && !n.piloto), g = new Set<string>();
   assert.deepStrictEqual(campana.filter((_, i) => abierto(lista, i, g)).map((n) => n.mundo), [...new Set(campana.map((n) => n.mundo))]);
   for (let i = 0; i < campana.length; i++) { assert.strictEqual(siguiente(lista, g), i); g.add(lista[i].id); }
+});
+prueba('los pilotos están siempre abiertos y no cuentan para la campaña', () => {
+  const lista = enOrden(), pilotos = lista.filter((n) => n.piloto);
+  assert(pilotos.every((n) => !n.modo && abierto(lista, lista.indexOf(n), new Set())));
+  // Con toda la campaña ganada no manda a un piloto.
+  assert.strictEqual(siguiente(lista, new Set(lista.filter((n) => !n.modo && !n.piloto).map((n) => n.id))), 0);
+  return `(${pilotos.length})`;
 });
 prueba('las teclas guardadas de antes se conservan y Acción toma una libre', () => {
   const viejas = { izquierda: 'ArrowLeft', derecha: 'ArrowRight', saltar: 'ArrowUp' };

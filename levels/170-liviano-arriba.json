@@ -1,0 +1,27 @@
+{
+  "nombre": "Liviano arriba, pesado abajo",
+  "pista": "En lo lila se salta más y se cae despacio. En lo gris casi no se salta. Lo que está apagado se prende con el botón de arriba.",
+  "reglas": {"camara":"sala"},
+  "mapa": [
+    ".........u...uv..v............",
+    "..............................",
+    "......z.......................",
+    "..............................",
+    "..............................",
+    "....................aa..L...G.",
+    "..............v..v############",
+    ".........u...uh...############",
+    ".........l....h...############",
+    ".P.......l...lh..h############",
+    "##############################",
+    "##############################"
+  ],
+  "objetos": {
+    "z": {"tipo":"cartel","muestra":"zona"},
+    "u": {"tipo":"gravedad","fuerza":0.2},
+    "v": {"tipo":"gravedad","fuerza":0.2},
+    "h": {"tipo":"gravedad","fuerza":2.5},
+    "l": {"tipo":"gravedad","fuerza":0.2,"canal":"a"},
+    "a": {"tipo":"boton","canal":"a","requiere":1,"modo":"mantener"}
+  }
+}

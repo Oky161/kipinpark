@@ -143,7 +143,7 @@ async function menus(nav, tam, guardar) {
     await clic(host, '#silenciar'); await clic(host, '.vista [data-ir=principal]:not([type])');
     await clic(host, '#ver-novedades'); guardar(nombre('changelog'), await host.foto()); await clic(host, '#cerrar-novedades');
 
-    await host.correr("localStorage.setItem('tukipark.ganados', JSON.stringify(['02-empujon', '01-un-hombro-amigo'])); document.getElementById('nombre').value = 'Ana'");
+    await host.correr("localStorage.setItem('tukipark.ganados', JSON.stringify(['03-subida-completa', '01-un-hombro-amigo'])); document.getElementById('nombre').value = 'Ana'");
     await clic(host, '#crear'); await host.esperar("document.body.dataset.pantalla === 'sala'");
     const sala = await host.correr("document.getElementById('codigo').textContent"), tapar = "document.getElementById('codigo').textContent = 'ABC234'";
     const otro = await abrir(`?sala=${sala.toLowerCase()}`);
@@ -209,7 +209,7 @@ async function capturarNiveles(nav, tam, guardar, parte) {
 
 async function medir(nav) {
   const { t, cerrar } = await abrirNiveles(nav, tamanos[0]);
-  const ids = solo ? [solo] : ['50-cuesta-arriba', '34-todo-junto', '13-a-oscuras'];
+  const ids = solo ? [solo] : ['50-cuesta-arriba', '65-relevo-de-aire', '13-a-oscuras'];
   for (const id of ids) await t.correr(`medir('${id}', 600, real)`); // para que el motor ya haya compilado todo
   for (const id of ids) {
     const rs = [];
@@ -256,7 +256,7 @@ async function f3(nav) {
       await t.esperar(enSala);
     }
     await host.correr(tecla('F3'));
-    for (const id of solo ? [solo] : ['50-cuesta-arriba', '34-todo-junto', '13-a-oscuras']) {
+    for (const id of solo ? [solo] : ['50-cuesta-arriba', '65-relevo-de-aire', '13-a-oscuras']) {
       // Con los anteriores ganados, este queda abierto.
       const previos = JSON.stringify(ids.slice(0, ids.indexOf(id)));
       await host.correr(`localStorage.setItem('tukipark.ganados', '${previos}')`);

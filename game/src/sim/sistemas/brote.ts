@@ -16,7 +16,7 @@ function delante(w: Mundo, j: Jugador, dir: number, largo: number): Jugador | un
   return w.presentes().filter((q) => q !== j && lejos(q) > 0 && lejos(q) <= largo && Math.abs(cy(q) - cy(j)) < 12).sort((a, b) => lejos(a) - lejos(b))[0];
 }
 const tapado = (w: Mundo, j: Jugador, dir: number, largo: number): boolean =>
-  paredEn(w, { x: Math.round(dir > 0 ? cx(j) : cx(j) - largo), y: j.y + 4, w: Math.round(largo), h: 6 });
+  paredEn(w, { x: Math.round(dir > 0 ? cx(j) : cx(j) - largo), y: j.y + 4, w: Math.round(largo), h: Math.min(6, j.h - 4) });
 const lleva = (w: Mundo, q: Jugador): boolean => w.jugadores.some((v) => v.en === q.id);
 
 /** ¿Hay a quién agarrar desde donde está? */

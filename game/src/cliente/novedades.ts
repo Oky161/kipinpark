@@ -5,6 +5,31 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.13.0', cambios: [
+    ['nuevo', 'Campaña rehecha: 39 niveles nuevos y más de 20 cambiados. Ahora casi todos tienen algo para pensar antes de moverse, y lo primero que se les ocurre no siempre sirve.'],
+    ['nuevo', 'Muchos niveles son una sala de una pantalla, con todo a la vista desde el principio. Si se traban, reinicien: son cortos.'],
+    ['nuevo', 'Mundo "Cajas y botones", con su logro. Sale de "Primeros pasos", que era largo: ahora hay 124 niveles en 14 mundos.'],
+    ['nuevo', '"Primeros pasos": "Un botón de un solo lado", "La lámpara del sótano", "Debajo del ascensor" y "Piso prestado".'],
+    ['nuevo', '"Cajas y botones": "El botón pide a todos", "La lámpara del pozo", "Falta uno", "Un solo viaje", "Abajo está la lámpara" y "Una sola caja".'],
+    ['nuevo', '"Caminos": "Un banderín de cada lado", "Hasta la mitad", "Dos puertas, un botón", "De una sola mano" y "Arriba de la balsa".'],
+    ['nuevo', '"En equipo": "Uno despierto por vez", "El de la cabina" y "Al mismo paso".'],
+    ['nuevo', '"Poderes": "Dos paredes altas", "Un hueco chiquito", "Tiros por la espalda", "Por arriba o por abajo" y "La caja no sube".'],
+    ['nuevo', '"Pelotas y piezas": "El arquero", "El puente de ladrillos", "La caja y la pelota" y "La pelota vuelve".'],
+    ['nuevo', '"A saltos": "Liviano arriba, pesado abajo", "Dos relojes en el camino" y "Se pasa de largo".'],
+    ['nuevo', '"Cada uno lo suyo": "Un solo par de botas", "Puente agrietado" y "El montacargas".'],
+    ['nuevo', '"Espinas de los dos lados" en "Patas para arriba" y "Con la caja a cuestas" en "Bajo presión".'],
+    ['nuevo', '"El último tramo": "Barra corta, camino largo", "El casco no cruza", "Alguien que empuje" y "Un tuki y dos cajas".'],
+    ['nuevo', 'Mundo "Pilotos": tres niveles a prueba, siempre abiertos y aparte de la campaña. Son "Sostener en el aire", "Ascensor apretado" y "Lámpara caliente". No dan medallas ni logros.'],
+    ['nuevo', 'Los bots saben jugar 77 niveles. Los tienen todos en "Primeros pasos", "Cajas y botones", "En equipo" y "Poderes", y casi todos en "Caminos", "Cada uno lo suyo" y "Patas para arriba".'],
+    ['cambio', 'Los bots todavía no juegan "Sin ayuda", "Mezclas", "El último tramo" ni los pilotos.'],
+    ['cambio', 'Rehechos en "Peligros": "Gomosos y erizos", "No tocar", "Fantasma", "Entre dos fuegos" y "Uno para cada lado".'],
+    ['cambio', 'Rehechos en "En equipo", "A saltos" y "Cada uno lo suyo": "Poca energía", "Un personaje para todos", "Semillas en el aire", "Lanzar en pleno vuelo" y "Todos al carro".'],
+    ['cambio', 'Rehechos en "Patas para arriba": "Hagan pie", "Unos arriba, otros abajo", "Todos de cabeza" y "Romper el techo".'],
+    ['cambio', 'Rehechos en "Bajo presión" y "Mezclas": "Cámara en movimiento", "Contra reloj", "El dueño tiene que crecer", "Cargar al dormido", "Botas y cuerda" y "Aterrizar antes de dormir".'],
+    ['cambio', 'Más cortos, sin salas repetidas: "Relevo de aire", "Alas y viento", "La cámara no frena", "Escudo a oscuras", "De espaldas en la cinta", "Cabezazo desde el techo" y "Atados y empujados".'],
+    ['cambio', 'Salieron 32 niveles de la campaña, por parecidos entre ellos o por ser solo ir para adelante. Los tiempos de medalla de los rehechos son nuevos.'],
+    ['fix', 'Quien está chico ya puede agarrar a otro con Acción parado en el piso.'],
+  ] },
   { v: '1.12.5', cambios: [
     ['cambio', 'De la puerta de salida se vuelve con Bajar, la S. Para entrar sigue siendo Saltar.'],
     ['cambio', 'Todos los botones se pueden pisar: ya no hay botones que solo aprieta la caja. La caja sirve para que pasen todos sin que nadie se quede.'],

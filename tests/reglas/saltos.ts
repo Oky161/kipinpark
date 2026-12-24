@@ -133,17 +133,4 @@ prueba('en los niveles de A saltos, lo que pide ayuda no se pasa solo', () => {
   alta.jugadores[dueno].x = s.x - 2;
   correr(alta, 300, (m, _j, i) => (i === dueno ? pulso(m, SALTAR) : 0));
   assert(alta.semillas.includes(s));
-  // 41: sin el botón no se sube el escalón.
-  const pared = de('41');
-  correr(pared, 1350, (m, j, i) => (i ? (j.x < 9 * T || j.x > 12 * T ? DER | pulso(m, SALTAR) : DER) : 0));
-  assert(pared.jugadores[1].x < 24 * T && pared.jugadores[1].y > 8 * T);
-  // 42: solo no se llega al otro lado, salte cuando salte.
-  for (let cada = 1; cada < 40; cada += 2) {
-    const foso = de('42');
-    foso.jugadores[1].x = 28 * T;
-    let lejos = 0;
-    correr(foso, 240, (m, j, i) => { if (i && !j.muerto) lejos = Math.max(lejos, j.y <= 10 * T - 14 ? j.x : 0); return i ? DER
-      | (m.tick % cada < 2 ? SALTAR : 0) : 0; });
-    assert(lejos < 42 * T - 12 && !foso.botones[0].activo, `llegó a ${lejos / T}`);
-  }
 });

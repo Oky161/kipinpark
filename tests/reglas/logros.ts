@@ -11,7 +11,7 @@ import { mini, subidos, techo } from '../escenas';
 import { correr, enOrden, prueba } from '../marco';
 import { planes } from '../planes/indice';
 
-const lista = enOrden(), campana = lista.filter((n) => !n.modo), nivel = (id: string) => lista.find((n) => n.id === id)!;
+const lista = enOrden(), campana = lista.filter((n) => !n.modo && !n.piloto), nivel = (id: string) => lista.find((n) => n.id === id)!;
 const vacio = () => leer(null);
 const ids = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const nadaPaso: Suceso = { llevar: 0, techo: 0, torre: 0 };
@@ -44,9 +44,9 @@ const con = (f: Foto, x: Partial<Foto>): Foto => ({ ...f, ...x });
 /** Cambia los personajes de una foto. */
 const tukis = (f: Foto, cambia: (j: Foto['js'][number], i: number) => Partial<Foto['js'][number]>) => con(f, { js: f.js.map((j, i) => ({ ...j, ...cambia(j, i) })) });
 
-prueba('logros: son 40, con id único, y los que nombran un nivel existen', () => {
-  assert.strictEqual(LOGROS.length, 40);
-  assert.strictEqual(new Set(LOGROS.map((l) => l.id)).size, 40);
+prueba('logros: son 41, con id único, y los que nombran un nivel existen', () => {
+  assert.strictEqual(LOGROS.length, 41);
+  assert.strictEqual(new Set(LOGROS.map((l) => l.id)).size, 41);
   const mundos = new Set(campana.map((n) => n.mundo)), sin: string[] = [];
   for (const { id, meta, fuente: f } of LOGROS) {
     assert(meta === undefined ? f.de === 'ganados' : meta > 0, id);
@@ -71,7 +71,7 @@ prueba('logros: de cero no hay ninguno, y con todo hecho están todos', () => {
   const d = { niveles, ganados: new Set(de.map((n) => n.id)), record: () => 99, guardado: g };
   // Los inventados no tienen tiempo, y alcanza con los de verdad.
   assert.deepStrictEqual(avances(d).filter((a) => !a.hecho).map((a) => a.id), []);
-  assert.strictEqual(nuevos(d).length, 40);
+  assert.strictEqual(nuevos(d).length, 41);
   assert.deepStrictEqual(nuevos({ ...d, guardado: { ...g, hechos: LOGROS.map((l) => l.id) } }), [], 'no se consiguen dos veces');
 });
 prueba('logros: mundos, jefes, campaña y récords salen de lo que ya estaba guardado', () => {
@@ -99,7 +99,7 @@ prueba('logros: lo conseguido no se pierde aunque cambie la meta', () => {
 prueba('logros: se muestran primero los más cercanos y al final los hechos', () => {
   const as = ordenados(avances(datos({ ganados: new Set(campana.slice(0, 9).map((n) => n.id)), record: (id) => (id === 'sinfin-1-columnas' ? 24 : 0) })));
   assert.deepStrictEqual(as.slice(0, 2).map((a) => a.id), ['record-columnas', 'campana-diez']);
-  assert.strictEqual(as[39].id, 'mundo-primeros-pasos');
+  assert.strictEqual(as[40].id, 'mundo-primeros-pasos');
   assert(as.every((a) => !a.texto.includes('#')));
 });
 
@@ -286,7 +286,7 @@ prueba('cuenta: con un solo tuki para todos, lo caminado por el techo es de cada
 });
 
 prueba('cuenta: host e invitados llegan a lo mismo, aunque se pierdan fotos', () => {
-  for (const id of ['02-empujon', '43-semillas-en-el-aire', '55-todos-de-cabeza', '70-el-rodador', '37-a-encastrar', '15-un-solo-tuki', '16-paso-de-luna']) {
+  for (const id of ['02-empujon', '43-semillas-en-el-aire', '55-todos-de-cabeza', '70-el-rodador', '37-a-encastrar', '15-un-solo-tuki', '160-dos-paredes-altas']) {
     const n = nivel(id);
     if ((planes as Record<string, unknown>)[id] === 'tablero') continue;
     const todas = jugar(n, 3), pocas = jugar(n, 3, 4);

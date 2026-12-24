@@ -14,6 +14,8 @@ import mezclas from './mezclas';
 import jefes from './jefes';
 import elUltimoTramo from './el-ultimo-tramo';
 import jefesFinales from './jefes-finales';
+import paraPensar from './para-pensar';
+import pilotos from './pilotos';
 
 export const planes = { ...primerosPasos, ...caminos, ...peligros, ...enEquipo, ...poderes, ...pelotasYPiezas,
-  ...aSaltos, ...cadaUnoLoSuyo, ...patasParaArriba, ...sinAyuda, ...bajoPresion, ...mezclas, ...jefes, ...elUltimoTramo, ...jefesFinales };
+  ...aSaltos, ...cadaUnoLoSuyo, ...patasParaArriba, ...sinAyuda, ...bajoPresion, ...mezclas, ...jefes, ...elUltimoTramo, ...jefesFinales, ...pilotos, ...paraPensar };

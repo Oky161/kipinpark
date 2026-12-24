@@ -12,11 +12,11 @@ exports.leerNiveles = (dir) => {
   // Un nivel sin tiempo se juega igual, pero no da medalla.
   const tiempos = fs.existsSync(path.join(dir, 'tiempos.json')) ? leer('tiempos.json') : {};
   const lista = [];
-  for (const { nombre, niveles } of leer('orden.json').mundos) for (const id of niveles) {
+  for (const { nombre, niveles, piloto } of leer('orden.json').mundos) for (const id of niveles) {
     const n = sueltos.get(id);
     if (!n || n.modo) throw new Error(`orden.json: "${id}" no existe, está repetido o no es de campaña`);
     sueltos.delete(id);
-    lista.push({ id, mundo: nombre, ...n, ...(tiempos[id] ? { tiempos: tiempos[id] } : {}) });
+    lista.push({ id, mundo: nombre, ...n, ...(piloto ? { piloto } : {}), ...(tiempos[id] ? { tiempos: tiempos[id] } : {}) });
   }
   for (const [id, n] of sueltos) if (!n.modo) throw new Error(`Falta "${id}" en levels/orden.json`);
   for (const [modo, mundo] of [['sinfin', 'Sin fin'], ['duelo', 'Duelos']]) for (const [id, n] of sueltos) if (n.modo === modo) lista.push({ id, mundo, ...n });

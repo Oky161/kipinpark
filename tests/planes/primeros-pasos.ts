@@ -1,6 +1,6 @@
-// Planes de bots del mundo "Primeros pasos".
-import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { acompanan, avanzar, Bot, encima, Etapa, fin, hacia, ir, lugar, montar, nada, pasar, Planes, pulso, sostener, escalar, soltarse } from '../bots';
+// Planes de bots de los mundos "Primeros pasos" y "Cajas y botones".
+import { BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import { acompanan, avanzar, Bot, encima, Etapa, fin, hacia, ir, lugar, montar, nada, pasar, Planes, pulso, sostener, escalar } from '../bots';
 
 const mitad = (m: Mundo) => Math.ceil(m.jugadores.length / 2);
 const pies = (j: Jugador) => j.y + j.h;
@@ -35,6 +35,9 @@ const vuelta = (sube: Bot, queda: Bot): Bot => (m, j, i) => {
   return k < mitad(m) ? sube(m, j, k) : queda(m, j, k - mitad(m));
 };
 
+/** Nivel 133: cada uno en su lugar arriba del ascensor. */
+const aBordo = (m: Mundo, j: Jugador, i: number) => (pies(j) > m.ascensores[0].y ? DER | (j.x + j.w > 10 * T + 6 ? pulso(m, SALTAR) : 0) : hacia(j, lugar(11, i)));
+
 const planes: Planes = {
   // La caja hace de escalón contra la puerta y uno se sube al otro; después, lo mismo para la lámpara, sin caja.
   '02-empujon': acompanan([
@@ -56,39 +59,47 @@ const planes: Planes = {
     { bot: (_m, j, i) => hacia(j, lugar(11, i)), hasta: (m) => m.botones[0].activo },
     { bot: () => DER, hasta: (m) => m.jugadores.every((j) => j.x > 30 * T) },
     { bot: (_m, j, i) => (i ? (_m.puentes[1].firme || j.x < 35 * T ? DER : 0) : hacia(j, 33 * T + 2)), hasta: (m) => m.botones[2].activo }, fin],
-  '05-todos-a-una': [{ bot: () => DER, hasta: (m) => m.bloques[0].x >= 17 * T + 8 },
-    { bot: (m, j) => (j.y > 10 * T || j.x < 37 * T + 2 + (j.id - 1) * 13 ? avanzar(m, j, 0) : 0), hasta: (m) => m.ascensores[0].trabado }, fin],
-  // Suben de a uno por los pisos finos, apenas se apaga el rayo.
-  '38-desde-abajo': [{ bot: (m, j, i) => {
-    const pies = j.y + j.h, sigue = m.jugadores.slice(i + 1).every((q) => q.piso && q.y + q.h === 4 * T);
-    if (j.x >= 17 * T - 8 && pies <= 4 * T) return hacia(j, 18 * T + 4 + i * 13);
-    if (!sigue) return 0;
-    // En zigzag: de un escalón al del otro lado, con el rayo apagado.
-    const f = Math.ceil(pies / T), va = f % 2 ? -1 : 1, borde = va < 0 ? 15 * T : 14 * T - j.w;
-    if (!j.piso) return pies > 9 * T + 1 ? 0 : j.dir < 0 && f !== 10 ? IZQ : DER;
-    // El rayo llega al piso: también se cruza apagado.
-    if (f === 10 && j.x < 14 * T - j.w + 2 && m.tick % 312 > 110) return hacia(j, 13 * T, 3);
-    if (f === 10) return hacia(j, 15 * T + 6) || pulso(m, SALTAR);
-    if (f === 5) return j.x < 16 * T ? DER : DER | pulso(m, SALTAR);
-    const falta = hacia(j, borde, 3);
-    return falta || (m.tick % 312 > 110 ? 0 : (va < 0 ? IZQ : DER) | pulso(m, SALTAR));
-  }, hasta: (m) => m.jugadores.every((j) => j.piso && j.y + j.h === 4 * T) && m.botones[0].activo },
-    // Los demás cruzan el pozo con Bajar, y le sostienen el rayo del otro lado.
-    { bot: (m, j, i) => (!i ? hacia(j, 18 * T + 4) : m.jugadores[0].x > 18 * T ? soltarse(m, j, hacia(j, 36 * T + 8 + (i - 1) % 2 * 13 - Math.floor((i - 1) / 2) * 13), 27, 30) : 0),
-      hasta: (m) => m.jugadores.slice(1).every((j) => j.x > 30 * T && j.piso && j.y > 8 * T) && m.botones[1].activo },
-    { bot: (m, j, i) => (i ? 0 : soltarse(m, j, DER, 27, 30)), hasta: (m) => m.jugadores[0].y > 8 * T && m.jugadores[0].x > 31 * T },
-    escalar(48, (m) => m.farol.de >= 0), fin],
-  // Suben dos a la caja, uno llega al estante desde los hombros del otro, y recién ahí la caja va al botón.
-  '62-la-caja-sirve-dos-veces': [{ bot: () => DER, hasta: (m) => m.bloques[0].x >= 22 * T },
+  // Uno sostiene el botón y otro se para en la puerta: con alguien ahí no se cierra, y pasa el que apretaba.
+  '135-un-boton-de-un-lado': [
+    { bot: (m, j, i) => (!i ? pasar(m, j, 12 * T + 4) : i > 1 ? pasar(m, j, 20 * T + (i - 1) * 13) : m.jugadores.slice(2).every((q) => q.x > 19 * T) ? pasar(m, j, 18 * T + 2) : 0),
+      hasta: (m) => m.jugadores[1].piso && Math.abs(m.jugadores[1].x - 18 * T - 2) < 2 && m.jugadores.slice(2).every((j) => j.x > 19 * T) },
+    { bot: (m, j, i) => (i ? 0 : pasar(m, j, 20 * T)), hasta: (m) => m.jugadores[0].x > 19 * T }, fin],
+  // Uno se queda en el botón; otro se deja caer justo arriba de la lámpara y vuelve por la escalera.
+  '134-la-lampara-del-sotano': [
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? pasar(m, j, 25 * T + 8) : 0), hasta: (m) => m.puentes[0].firme },
+    { bot: (m, j, i) => (i ? 0 : j.piso && pies(j) === 7 * T && j.x === m.farol.x - 1 ? pulso(m, BAJAR) : pies(j) > 7 * T ? 0 : pasar(m, j, m.farol.x - 1) || hacia(j, m.farol.x - 1, 0)), hasta: (m) => m.farol.de === 1 && m.jugadores[0].piso && pies(m.jugadores[0]) === 12 * T },
+    { bot: (m, j, i) => (i ? 0 : DER | (j.x < 13 * T || j.piso && m.tick % 2 ? 0 : SALTAR)), hasta: (m) => m.jugadores[0].piso && pies(m.jugadores[0]) === 7 * T }, fin],
+  // Suben todos, uno se tira a buscar la lámpara antes de que baje el ascensor, y vuelven a subir.
+  '133-debajo-del-ascensor': [
+    { bot: (m, j, i) => aBordo(m, j, i), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope },
+    { bot: (_m, j, i) => (i ? 0 : hacia(j, pies(j) < 11 * T ? 10 * T : 12 * T)), hasta: (m) => m.farol.de === 1 },
+    { bot: (_m, _j, i) => (i ? 0 : IZQ | SALTAR), hasta: (m) => m.jugadores[0].x < 10 * T },
+    { bot: (m, j, i) => (i || m.ascensores[0].y === m.ascensores[0].base || pies(j) < 10 * T + 1 ? aBordo(m, j, i) : 0), hasta: (m) => m.ascensores[0].y === m.ascensores[0].tope }, fin],
+  // Primero la lámpara y después la caja.
+  '136-la-lampara-del-pozo': [
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? ir(m, j, 1) : 0), hasta: (m) => m.farol.de >= 0 },
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? pasar(m, j, m.bloques[0].x - 14) : 0), hasta: (m) => m.jugadores.every((j) => j.piso && j.x + j.w < m.bloques[0].x) },
+    { bot: () => DER, hasta: (m) => m.bloques[0].y > 8 * T }, fin],
+  // La caja reemplaza a uno, que va a abrir del otro lado.
+  '137-el-boton-pide-a-todos': [
+    { bot: (m, j, i) => (i < m.jugadores.length - 1 ? pasar(m, j, T + 1 + i * 13) : j.x >= m.bloques[0].x + m.bloques[0].w ? IZQ : pasar(m, j, m.bloques[0].x + m.bloques[0].w + 3)),
+      hasta: (m) => m.bloques[0].x < 9 * T - 8 && m.botones[0].activo },
+    { bot: (m, j, i) => (i < m.jugadores.length - 1 ? pasar(m, j, T + 1 + i * 13) : ir(m, j, 1)), hasta: (m) => m.botones[1].activo }, fin],
+  // Vuelven a buscar la caja y la suben con ellos: arriba queda sosteniendo el puente.
+  '138-un-solo-viaje': [{ bot: (m, j) => (j.x + j.w <= m.bloques[0].x ? DER : pasar(m, j, m.bloques[0].x - 14)), hasta: (m) => m.ascensores[0].trabado && m.bloques[0].y === 5 * T }, fin],
+  // De a pares, uno justo arriba del otro: cada uno le sostiene el piso a su par. Si sobra uno, va a la cabeza del de abajo.
+  '121-piso-prestado': [
     { bot: (m, j, i) => {
-      const n = m.jugadores.length, abajo = m.jugadores[n - 1];
-      if (i === n - 1) return j.x < 22 * T + 8 ? DER | pulso(m, SALTAR) : 0;
-      if (i !== n - 2 || !abajo.piso || pies(abajo) > 10 * T || pies(j) <= 8 * T) return 0;
-      return encima(j, abajo) ? pulso(m, SALTAR) : pies(j) > 10 * T ? DER | pulso(m, SALTAR) : montar(m, j, abajo);
-    }, hasta: (m) => m.jugadores[m.jugadores.length - 2].piso && pies(m.jugadores[m.jugadores.length - 2]) === 8 * T },
-    { bot: (m, j, i) => (i === m.jugadores.length - 2 ? 0 : i === m.jugadores.length - 1 ? IZQ : j.x > lugar(6, i) ? IZQ : 0),
-      hasta: (m) => pies(m.jugadores[m.jugadores.length - 1]) === 11 * T },
-    { bot: (m, j, i) => (i === m.jugadores.length - 2 ? 0 : DER), hasta: (m) => m.compuertas[0].abierta }, fin],
+      const n = m.jugadores.length, p = Math.floor(n / 2), r = n - 1 - i, k = r % p, x = 16 * T - 14 - k * 13, abajo = m.jugadores[n - 2 * p];
+      if (r === 2 * p) return m.jugadores.every((q, l) => !l || q.x === 16 * T - 14 - ((n - 1 - l) % p) * 13) ? montar(m, j, abajo) : 0;
+      if (r >= p) return m.jugadores.slice(n - p).every((q) => pies(q) === 7 * T) ? hacia(j, x, 0) : 0;
+      if (pies(j) <= 7 * T) return j.piso ? hacia(j, x, 0) : DER;
+      if (k && pies(m.jugadores[i + 1]) > 7 * T) return 0;
+      const desde = pies(j) === 10 * T ? 122 : pies(j) === 9 * T ? 144 : 176;
+      return !j.piso ? DER : Math.abs(j.x - desde) < 4 ? pulso(m, DER | SALTAR) : pies(j) === 10 * T ? pasar(m, j, desde) : hacia(j, desde);
+    }, hasta: (m) => { const n = m.jugadores.length, p = Math.floor(n / 2); return m.jugadores.every((j, i) => j.piso && (n - 1 - i === 2 * p ? encima(j, m.jugadores[1]) : j.x === 16 * T - 14 - ((n - 1 - i) % p) * 13 && pies(j) === (n - 1 - i < p ? 7 : 10) * T)); } },
+    { bot: () => DER, hasta: (m) => m.jugadores.every((j) => j.x > 52 * T && j.piso && j.y > 8 * T) },
+    escalar(63, (m) => m.farol.de >= 0), fin],
   '63-pisos-que-se-turnan': [
     { bot: (m, j, i) => hacia(j, i < mitad(m) ? 6 * T + 2 + i * 13 : 25 * T - (m.jugadores.length - 1 - i) * 13), hasta: (m) => m.botones.some((b) => b.activo) },
     ...[0, 1, 2].flatMap((k) => [turno(true, k), turno(false, k)]),

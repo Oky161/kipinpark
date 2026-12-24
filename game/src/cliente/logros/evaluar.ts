@@ -7,7 +7,7 @@ export interface Datos { niveles: Nivel[]; ganados: ReadonlySet<string>; record(
 export interface Avance { id: string; titulo: string; texto: string; va: number; meta: number; hecho: boolean }
 
 function medir({ fuente: f }: Logro, { niveles, ganados, record, guardado: g }: Datos): { va: number; hay: number } {
-  const campana = niveles.filter((n) => !n.modo);
+  const campana = niveles.filter((n) => !n.modo && !n.piloto);
   const contar = (ns: Nivel[], esta: (id: string) => boolean) => ({ va: ns.filter((n) => esta(n.id)).length, hay: ns.length });
   const del = (mundo?: string) => campana.filter((n) => !mundo || n.mundo === mundo);
   switch (f.de) {

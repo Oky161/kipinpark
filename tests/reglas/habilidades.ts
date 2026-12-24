@@ -99,16 +99,16 @@ prueba('la habilidad soltada cae, vuelve a su lugar desde el vacío y se suelta 
 prueba('en los niveles de Cada uno lo suyo, lo que pide una habilidad o el carro no se pasa sin eso', () => {
   const de = (id: string, n = 1) => { const m = new Mundo(niveles.find((x) => x.id.startsWith(id))!, Array.from({ length: n }, (_, i) => i + 1));
     m.poderes = []; return m; };
-  // 44 y 47: la repisa de las botas. 49: la de la pared, que pide hombros.
-  for (const [id, x, y] of [['44', 13, 6], ['47', 15, 6], ['49', 53, 7]] as [string, number, number][]) {
+  // Las repisas de las botas.
+  for (const [id, x, y] of [['44', 13, 6], ['176', 15, 10], ['175', 10, 8]] as [string, number, number][]) {
     const m = de(id); m.vehiculo = null; m.jugadores[0].x = (x - 2) * T;
     for (let t = 0; t < 300; t++) { correr(m, 1, (_m, j) => (t % 60 < 30 ? DER : IZQ) | (j.piso ? pulso(m, SALTAR) : 0));
       assert(m.jugadores[0].y + 14 > y * T, `${id}: subió`); }
   }
-  // 46 y 47: los pozos de las alas. 48 y 49: los del carro.
-  for (const [id, a, b] of [['46', 16, 22], ['47', 73, 79], ['48', 32, 36], ['48', 70, 74], ['49', 37, 42]] as [string, number, number][])
+  // 46: el pozo de las alas. 48 y 89: los del carro.
+  for (const [id, a, b] of [['46', 16, 22], ['48', 25, 30], ['89', 28, 34]] as [string, number, number][])
     for (let desde = 0; desde < 40; desde += 2) {
-    const m = de(id), j = m.jugadores[0]; m.vehiculo = null; j.x = (a - 5) * T;
+    const m = de(id), j = m.jugadores[0]; m.vehiculo = null; m.compuertas = []; j.x = (a - 5) * T;
     for (let t = 0; t < 120 && !j.muerto && m.fase === 'jugando'; t++) { correr(m, 1, () => DER | (j.x > (a - 2) * T + desde ? SALTAR : 0));
       assert(j.x < b * T - 11 || j.y > 10 * T - 14, `${id}: cruzó`); }
   }

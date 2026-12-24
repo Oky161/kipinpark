@@ -26,10 +26,10 @@ export function recordDe(id: string): number {
 }
 /** Con bots en la sala, cuáles saben jugar. Sin bots no se pasa. */
 export type Juegan = (id: string) => boolean;
-type Puesto = Pick<Nivel, 'id' | 'modo' | 'mundo'>;
-/** Está abierto el primero de cada mundo, lo ya ganado y lo que sigue a un ganado. Los modos aparte, siempre. */
+type Puesto = Pick<Nivel, 'id' | 'modo' | 'mundo' | 'piloto'>;
+/** Está abierto el primero de cada mundo, lo ya ganado y lo que sigue a un ganado. Los modos aparte y los pilotos, siempre. */
 const normal = (niveles: Puesto[], i: number, g: Set<string>): boolean =>
-  !!niveles[i].modo || !i || niveles[i].mundo !== niveles[i - 1].mundo || g.has(niveles[i].id) || g.has(niveles[i - 1].id);
+  !!niveles[i].modo || !!niveles[i].piloto || !i || niveles[i].mundo !== niveles[i - 1].mundo || g.has(niveles[i].id) || g.has(niveles[i - 1].id);
 /** Lo que decide qué está abierto. Con bots vale todo lo ganado. Sin bots, una práctica vale recién cuando se llega a ese nivel: haber salteado los de antes no los da por hechos. */
 export function hechos(niveles: Puesto[], juegan?: Juegan): Set<string> {
   const g = ganados(), p = practicas();
@@ -42,7 +42,7 @@ export function abierto(niveles: Puesto[], i: number, g: Set<string>, juegan?: J
 }
 /** El primero abierto sin ganar; si están todos, el primero. Con `desde`, se busca primero de ahí en adelante. */
 export function siguiente(niveles: Puesto[], g: Set<string>, desde = 0, juegan?: Juegan): number {
-  const toca = (n: Puesto, i: number) => !n.modo && !g.has(n.id) && abierto(niveles, i, g, juegan);
+  const toca = (n: Puesto, i: number) => !n.modo && !n.piloto && !g.has(n.id) && abierto(niveles, i, g, juegan);
   const adelante = niveles.findIndex((n, i) => i >= desde && toca(n, i));
   if (adelante >= 0) return adelante;
   const otro = niveles.findIndex(toca);

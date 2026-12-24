@@ -57,6 +57,8 @@ export class Camara {
       this.ancho = pide > this.ancho || pide === VISTA.w ? pide : Math.min(this.ancho, pide + SOBRA);
       meta = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: this.ancho };
     }
+    // La sala se ve siempre entera: el problema se piensa antes de moverse.
+    if (reglas?.camara === 'sala') meta = { x: w / 2, y: h / 2, w: Math.max(VISTA.w, w, h * VISTA.w / VISTA.h) };
     // Contra un jefe se ve la arena entera, hasta la compuerta que abre al vencerlo.
     const s = f.jefe && salida(nivel);
     if (f.jefe?.vencido) this.vencido ||= ahora;

@@ -1,7 +1,7 @@
 // Rampas.
 import assert from 'assert';
 import { leerPaquete } from '../../game/src/red/sala';
-import { DER, IZQ, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
+import { ACCION, DER, IZQ, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
 import { nada } from '../bots';
 import { cuesta, pon } from '../escenas';
 import { correr, niveles, prueba, validar } from '../marco';
@@ -87,15 +87,14 @@ prueba('en los niveles de Patas para arriba, nadie pasa solo ni sin rampas, tech
   };
   frena('50', 1, 34);
   frena('50', 2, 34, 0, (m) => { m.bloques = []; });
-  frena('51', 1, 18);
+  frena('51', 1, 16, 0, (m) => { m.poderes = []; });
   frena('52', 1, 29);
   frena('52', 2, 75, 38, (m) => { m.bloques = []; });
-  frena('53', 2, 21, 0, (m) => { m.giros = []; });
-  frena('53', 1, 54, 30);
+  frena('53', 2, 28, 0, (m) => { m.giros = []; });
   frena('54', 2, 20, 0, (m) => { m.poderes = []; });
   frena('54', 1, 54, 0);
-  frena('55', 2, 14);
-  frena('55', 1, 75, 59, undefined, BAJAR);
+  frena('55', 1, 18);
+  frena('55', 2, 23, 0, undefined, ACCION);
 });
 prueba('empujando en el hielo se hace pie hasta que la caja termina de subir', () => {
   for (const suave of [false, true]) for (const ancho of [1, 2]) for (const n of [2, 8]) {

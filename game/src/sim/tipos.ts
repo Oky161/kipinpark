@@ -109,9 +109,10 @@ export interface Reglas {
   /**
    * Sin esta regla, el tamaño es fijo y el grupo va junto: frena en el borde a quien se aleja del resto.
    * `grupo`: no frena a nadie y se aleja para que entren todos. `propia`: cada uno se sigue a sí mismo.
+   * `sala`: quieta, con el nivel entero a la vista; no frena a nadie.
    * `avance`: se mueve sola, a tantas casillas por segundo; nadie puede salir de cuadro y al que se atrasa lo empuja.
    */
-  camara?: 'grupo' | 'propia' | { avance: number };
+  camara?: 'grupo' | 'propia' | 'sala' | { avance: number };
   /** Casillas a las que se puede atraer a un compañero con la tecla Acción; otra vez la tecla lo lanza. */
   mano?: number;
   /** Segundos de movimiento por jugador, en una barra de todo el equipo. */
@@ -150,6 +151,8 @@ export interface Nivel {
   modo?: 'sinfin' | 'duelo';
   /** Grupo del selector; lo pone `niveles.js` según `orden.json`. */
   mundo?: string;
+  /** A prueba: siempre abierto, y no cuenta para la campaña, los logros ni las medallas. Lo pone `niveles.js`, del mundo de `orden.json`. */
+  piloto?: boolean;
   /** De `levels/tiempos.json`; lo pone `niveles.js`. La simulación no lo usa. */
   tiempos?: Tiempos;
 }

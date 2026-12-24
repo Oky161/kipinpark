@@ -1,0 +1,42 @@
+{
+  "nombre": "Piso prestado",
+  "pista": "Los de abajo pisan los botones y sostienen el piso de los de arriba. Después es al revés.",
+  "reglas": {"reaparecer": true},
+  "crece": [{"de": 63, "a": 66, "fila": 9}],
+  "mapa": [
+    "............................................................................",
+    "............................................................................",
+    "............................z...............................................",
+    "............................................................................",
+    "............................................................................",
+    "............................................................................",
+    "..................................fffggghhhiii..................L...........",
+    "............####AAABBBCCCDDDEEE#################............................",
+    "..........--....................................--.............----.........",
+    ".P......--......aaabbbcccdddeee.!.................--.!.................G....",
+    "##################################FFFKKKHHHIII##############################",
+    "##################################............##############################",
+    "##################################............##############################"
+  ],
+  "objetos": {
+    "z": {"tipo":"cartel","muestra":"banderin"},
+    "a": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
+    "A": {"tipo": "puente", "canal": "a"},
+    "b": {"tipo": "boton", "canal": "b", "requiere": 1, "modo": "mantener"},
+    "B": {"tipo": "puente", "canal": "b"},
+    "c": {"tipo": "boton", "canal": "c", "requiere": 1, "modo": "mantener"},
+    "C": {"tipo": "puente", "canal": "c"},
+    "d": {"tipo": "boton", "canal": "d", "requiere": 1, "modo": "mantener"},
+    "D": {"tipo": "puente", "canal": "d"},
+    "e": {"tipo": "boton", "canal": "e", "requiere": 1, "modo": "mantener"},
+    "E": {"tipo": "puente", "canal": "e"},
+    "f": {"tipo": "boton", "canal": "f", "requiere": 1, "modo": "mantener"},
+    "F": {"tipo": "puente", "canal": "f"},
+    "g": {"tipo": "boton", "canal": "g", "requiere": 1, "modo": "mantener"},
+    "K": {"tipo": "puente", "canal": "g"},
+    "h": {"tipo": "boton", "canal": "h", "requiere": 1, "modo": "mantener"},
+    "H": {"tipo": "puente", "canal": "h"},
+    "i": {"tipo": "boton", "canal": "i", "requiere": 1, "modo": "mantener"},
+    "I": {"tipo": "puente", "canal": "i"}
+  }
+}

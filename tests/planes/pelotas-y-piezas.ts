@@ -2,10 +2,10 @@
 import { BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
 import { PELOTA, ROMPE } from '../../game/src/sim/constantes';
 import type { Pelota } from '../../game/src/sim/tipos';
-import { acompanan, bajarse, conducir, fin, hacia, ir, pasar, patear, Planes, pulso, escalar } from '../bots';
+import { acompanan, avanzar, bajarse, conducir, Etapa, fin, hacia, ir, pasar, patear, Planes, pulso, escalar } from '../bots';
 
 type Vuelo = { x: number; y: number };
-/** ¿Una pelota que sale así le pega con envión a algún ladrillo de `grupo`, o cae en una diana si no se pide ninguno? */
+/** ¿Una pelota que sale así le pega con envión a algún ladrillo de `grupo`? */
 const pega = (m: Mundo, p: Vuelo, vx: number, vy: number, grupo: string): boolean => {
   const hay = (c: { x: number; y: number; w: number; h: number }, x: number, y: number) => c.x < x + 10 && x < c.x + c.w && c.y < y + 10 && y < c.y + c.h;
   for (let { x, y } = p, t = 0; t < 90; t++) {
@@ -14,25 +14,12 @@ const pega = (m: Mundo, p: Vuelo, vx: number, vy: number, grupo: string): boolea
     // Primero de costado y después para arriba, como en la simulación.
     for (const [dx, dy] of [[vx, 0], [0, vy]]) {
       x += dx; y += dy;
-      if (!grupo && m.dianas.some((d) => !d.activo && hay(d, x, y))) return true;
       const l = m.ladrillos.find((b) => hay(b, x, y));
       if (l) return l.grupo === grupo && Math.abs(dx || dy) >= ROMPE;
       if ([...m.compuertas.filter((c) => !c.abierta), ...m.canones].some((c) => hay(c, x, y)) || [[x, y], [x + 9, y], [x, y + 9], [x + 9, y + 9]].some(([a, b]) => m.nivel.mapa[Math.floor(b / T)]?.[Math.floor(a / T)] === '#')) return false;
     }
   }
   return false;
-};
-/** ¿Dónde se queda quieta si la patean para `s`? Rueda y rebota como en la simulación; nada si se cae. */
-const rueda = (m: Mundo, q: Pelota, s: number): number | undefined => {
-  let { x, y } = q, vx = s * PELOTA.lejos, vy = -PELOTA.sube;
-  const choca = (a: number, b: number) => [[a, b], [a + 9, b], [a, b + 9], [a + 9, b + 9]].some(([c, d]) => /[#kq]/.test(m.nivel.mapa[Math.floor(d / T)]?.[Math.floor(c / T)] ?? '.'));
-  for (let t = 0; t < 400 && Math.abs(vx) > 0.2; t++) {
-    vy += PELOTA.cae;
-    if (choca(x + vx, y)) vx *= -0.7; else x += vx;
-    if (choca(x, y + vy)) { vy = Math.abs(vy) < 0.67 ? 0 : vy * -0.55; vx *= 0.9; } else y += vy;
-    if (y > m.alto) return undefined;
-  }
-  return x;
 };
 /** ¿Para qué lado hay que llevar rodando la pelota para poder acertarle a `grupo` desde ahí? El lugar más cercano, sin paredes en el medio. */
 const lugar = (m: Mundo, q: Pelota, grupo: string): 1 | -1 | undefined => {
@@ -53,12 +40,11 @@ const apuntar = (m: Mundo, j: Jugador, q: Pelota, grupo: string, x: number, piso
     return pies === q.y + 10 ? DER : pies < q.y + 10 && j.piso ? hacia(j, q.x) | (Math.abs(q.x - j.x) < 16 ? BAJAR : 0) : alHueco(m, j);
   }
   if (q.y + 10 > piso - 8 && Math.abs(q.vy) < 1) {
-    const bien = grupo === '>' ? ((rueda(m, q, 1) ?? 0) > q.x + 40 ? 1 : undefined) : ([1, -1] as const).find((s) => pega(m, q, s * PELOTA.lejos, -PELOTA.sube, grupo));
-    if (grupo === '>' && !bien && Math.abs(q.vx) > 0.6) return 0;
-    const va = bien || grupo === '>' ? undefined : lugar(m, q, grupo);
+    const bien = ([1, -1] as const).find((s) => pega(m, q, s * PELOTA.lejos, -PELOTA.sube, grupo));
+    const va = bien ? undefined : lugar(m, q, grupo);
     if (va) return conducir(m, j, q, va);
     // Si no hay desde dónde, la mueve; de a ratos para atrás, para no repetir siempre el mismo rebote.
-    const s = bien ?? (Math.floor(m.tick / 200) % 3 && grupo !== '>' ? lado : -lado as 1 | -1), x0 = s > 0 ? q.x - 13 : q.x + 22;
+    const s = bien ?? (Math.floor(m.tick / 200) % 3 ? lado : -lado as 1 | -1), x0 = s > 0 ? q.x - 13 : q.x + 22;
     const pared = x0 < 0 || /[#k=]/.test(m.nivel.mapa[Math.floor((q.y + 5) / T)][Math.floor(x0 / T)]) || m.compuertas.some((c) => !c.abierta && c.x < x0 && x0 < c.x + c.w && c.y + c.h > q.y)
       || m.jugadores.some((o) => o !== j && Math.abs(o.x + o.w / 2 - x0) < 12);
     // Sin lugar para ponerse atrás, la patea contra la pared y la deja volver por abajo.
@@ -69,11 +55,10 @@ const apuntar = (m: Mundo, j: Jugador, q: Pelota, grupo: string, x: number, piso
       const baja = pared ? s : -s, choca = m.nivel.mapa[Math.floor((j.y + 7) / T)][Math.floor((cj + baja * 28) / T)] === '#';
       return (choca ? -baja : baja) > 0 ? DER : IZQ;
     }
-    const e = bien && !pared && grupo !== '>' ? patear(m, j, q, s, true) : conducir(m, j, q, pared ? -s as 1 | -1 : s);
+    const e = bien && !pared ? patear(m, j, q, s, true) : conducir(m, j, q, pared ? -s as 1 | -1 : s);
     // Apretar cayendo guarda el salto: rebotaría sobre el escalón.
     return j.piso ? e : e & ~SALTAR;
   }
-  if (grupo === '>') return 0;
   // Donde la va a poder cabecear.
   let { x: a, y: b, vx, vy } = q;
   while (b + 10 < piso - j.h) { vy += PELOTA.cae; b += vy; a += vx; }
@@ -94,59 +79,52 @@ const alHueco = (m: Mundo, j: Jugador): number => {
   if (j.y + j.h > 10 * T) return hacia(j, 22.6 * T, 6) | (Math.abs(j.x - 22.6 * T) < 20 ? pulso(m, SALTAR) : 0);
   return DER | (j.piso && ((j.y + j.h === 10 * T && j.x > 22.8 * T) || (j.y + j.h === 9 * T && j.x > 25.5 * T)) ? pulso(m, SALTAR) : 0);
 };
-/** Si un compañero le corta el paso, lo salta. */
-const saltando = (m: Mundo, j: Jugador, e: number): number => {
-  const s = e & DER ? 1 : -1;
-  return e & (DER | IZQ) && m.jugadores.some((p) => p !== j && (p.x - j.x) * s > 0 && Math.abs(p.x - j.x) < 17 && Math.abs(p.y - j.y) < 14
-    // De a turnos, para que no salten los dos a la vez.
-    && (Math.floor(m.tick / 40) % 2 > 0) === j.id < p.id) ? e | pulso(m, SALTAR) : e;
+/** Lleva la pelota rodando hasta que quede entre `a` y `b`, y desde ahí la patea hacia `s`. */
+const enLugar = (m: Mundo, j: Jugador, q: Pelota, a: number, b: number, s: 1 | -1): number => {
+  if (Math.abs(q.vy) > 1 || q.espera) return 0;
+  return q.x < a ? conducir(m, j, q, 1) : q.x > b ? conducir(m, j, q, -1) : patear(m, j, q, s, true);
 };
-/** En "Un lado cada uno", los de la segunda mitad pasan por el hueco. */
-const pasa = (m: Mundo, i: number): boolean => i >= Math.ceil(m.jugadores.length / 2);
-/** ¿Es el que tiene la pelota más cerca, de los de su lado? */
-const cercano = (m: Mundo, i: number, q: Pelota, lado?: boolean): boolean => {
-  const lejos = (k: number) => Math.abs(m.jugadores[k].x - q.x) + k / 9;
-  return m.jugadores.every((_, k) => (lado !== undefined && pasa(m, k) !== lado) || lejos(k) >= lejos(i));
+/** Los que están pasando la pelota por arriba. */
+const cruzan = new WeakSet<Jugador>();
+/** La lleva hacia `s` o, con `fuerte`, la patea. Del lado equivocado, primero la salta entera, sin rozarla. */
+const mover = (m: Mundo, j: Jugador, q: Pelota, s: 1 | -1, fuerte = false): number => {
+  const d = (q.x + 5 - j.x - j.w / 2) * s, va = s > 0 ? DER : IZQ, vuelve = s > 0 ? IZQ : DER;
+  if (j.piso) cruzan.delete(j);
+  if (cruzan.has(j)) return vuelve | (j.vy < 0 ? SALTAR : 0);
+  if (!j.piso) return va;
+  if (d > 40) return ir(m, j, s);
+  if (d > 0) return va | (fuerte && d < 14 ? pulso(m, SALTAR) : 0);
+  if (d < -20) return pasar(m, j, q.x + 5 - j.w / 2 + 18 * s);
+  if (d > -16) return va;
+  cruzan.add(j);
+  return vuelve | SALTAR;
 };
-const quedan = (m: Mundo, grupo: string): boolean => m.ladrillos.some((l) => l.grupo === grupo);
-
-/** Los tiros altos pasan por encima de quien no salta. */
-const sinTiros = (m: Mundo, j: Jugador, e: number): number => (m.tiros.some((t) => t.y < j.y + j.h - 20 && t.x > j.x - 20 && t.x - j.x < 140) ? e & ~SALTAR : e);
-/** Camina de frente a los tiros y salta solo por el terreno; baja los escalones entre uno y otro. */
-const conEscudo = (m: Mundo, j: Jugador): number => {
-  const c = (x: number, y: number) => m.nivel.mapa[Math.floor(y / T)]?.[Math.floor(x / T)] ?? '.', x = j.x + j.w, y = j.y + j.h;
-  const viene = m.tiros.some((t) => t.x > j.x && t.x - j.x < 115), borde = c(x + 2, y + 2) === '.' && c(j.x - 1, y + 2) === '#', pozo = borde && c(x + 2, y + 34) === '.';
-  if (!j.piso) return DER;
-  // Al escalón del cañón sube recién disparado: pegado a la boca, el escudo no alcanza.
-  if (c(x + 22, y - 2) === 'k') return m.tiros.some((t) => t.y > j.y && t.x > j.x + 20 && t.x - j.x < 90) ? 0 : m.canones[0] && m.tick % 132 > 12 && m.tick % 132 < 75 ? DER | pulso(m, SALTAR) : 0;
-  if ((borde || c(x + 3, y - 2) === '#') && viene) return 0;
-  return DER | (c(x + 3, y - 2) === '#' || pozo ? pulso(m, SALTAR) : 0);
+/** La patea hacia `s` desde el lugar más cercano, entre `a` y `b`, donde le pega a algún ladrillo que quede. */
+const aLadrillos = (m: Mundo, j: Jugador, s: 1 | -1, a: number, b: number): number => {
+  const q = m.pelotas[0];
+  // Mientras vuela o vuelve sola, la espera sin meterse abajo.
+  if (!q) return 0;
+  if (q.espera || Math.abs(q.vy) > 1 || Math.abs(q.vx) > 1.1 || m.ladrillos.some((l) => q.y < l.y && q.x + q.w > l.x && q.x < l.x + l.w)) {
+    // Si le va a caer en la cabeza, se corre.
+    const d = j.x + j.w / 2 - q.x - q.w / 2;
+    return q.y < j.y && Math.abs(d) < 16 ? (d * s < 0 || j.x * s > (s > 0 ? b : -a) ? -s : s) > 0 ? DER : IZQ : j.x < a ? DER : j.x > b ? IZQ : 0;
+  }
+  // Contra la compuerta no hay lugar para ponerse atrás: apretada, salta sola para el otro lado.
+  if (m.compuertas.some((c) => !c.abierta && q.y < c.y + c.h && (s > 0 ? q.x - c.x - c.w : c.x - q.x - q.w) < 11 && (q.x - c.x) * s > 0)) return s > 0 ? IZQ : DER;
+  const sirve = (x: number) => x >= a && x <= b && pega(m, { x, y: q.y }, s * PELOTA.lejos, -PELOTA.sube, 'c');
+  // Donde va a parar rodando.
+  const fin = q.x + q.vx * 40;
+  if (sirve(fin)) return Math.abs(q.vx) > 0.15 ? 0 : mover(m, j, q, s, true);
+  for (let d = 2; d < 30 * T; d += 2) for (const k of [1, -1] as const) if (sirve(fin + k * d)) return mover(m, j, q, k);
+  return 0;
 };
-/** Adelante espera el del escudo, cerca del pedestal; si le quedó una pelota contra el cañón, la saca. */
-const cubrir = (m: Mundo, j: Jugador): number => {
-  if (j.x < 882) return conEscudo(m, j);
-  const der = j.x < 890 ? DER : 0;
-  if (!j.piso) return der;
-  if (m.pelotas.some((p) => p.x > 895 && p.y > 8 * T && Math.abs(p.vx) < 0.3)) return der | pulso(m, SALTAR);
-  // La que le cae en la cabeza va para la diana.
-  if (m.pelotas.some((p) => (p.x > j.x + 8 && p.y > 7 * T) || (Math.abs(p.x - j.x) < 14 && p.vy > 0 && p.y < j.y && j.y - p.y < 20)) && j.x < 889) return DER;
-  return j.x > 889 && !m.tiros.some((t) => t.x > j.x && t.x - j.x < 60) && m.tick % 108 > 12 && m.tick % 108 < 60 ? IZQ : j.dir < 0 ? DER : 0;
+/** Tapa la diana en el hueco y, si la pelota quedó pegada a la pared, la saca. */
+const arquero = (m: Mundo, j: Jugador): number => {
+  const q = m.pelotas[0];
+  return q && q.x < 17 * T && q.x > j.x && Math.abs(q.vy) < 1 && Math.abs(q.vx) < 1.1 ? DER : hacia(j, 14 * T + 2);
 };
-/** Cada uno lleva siempre la misma pelota: hasta la segunda parte, pateando; ahí la cabecea a la diana sin adelantarse al escudo. */
-const llevar = (m: Mundo, j: Jugador): number => {
-  const q = m.pelotas.find((p) => p.x0 === (22 + m.jugadores.indexOf(j)) * T + 3) ?? (j.x > 45 * T ? m.pelotas.find((p) => p.x > 45 * T) : undefined), cubre = m.jugadores[m.jugadores.length - 1];
-  // Quien se queda sin pelota espera lejos de la pared, para no tapar las que vuelven.
-  if (!q) return j.x > 45 * T ? hacia(j, 868 - m.jugadores.indexOf(j) * 13) : bajarse(m, j) || hacia(j, 14 * T - 4 - m.jugadores.indexOf(j) * 13);
-  if (j.piso && m.jugadores.some((o) => o !== j && !o.dentro && o.y === j.y + j.h && o.x < j.x + j.w && j.x < o.x + o.w)) return DER | pulso(m, SALTAR);
-  // Arrinconada contra el escalón: la empuja cayéndole por arriba.
-  if (q.x > 45 * T - 2 && q.x < 46 * T && j.x < q.x && j.x > 42 * T) return DER | pulso(m, SALTAR);
-  let f = Math.floor((q.y + 5) / T);
-  while (f < 10 && ![q.x, q.x + 9].some((x) => /[#k]/.test(m.nivel.mapa[f][Math.floor(x / T)]))) f++;
-  const lejos = q.x < 45 * T, e = apuntar(m, j, q, lejos ? '>' : '', lejos ? 999 * T : 58 * T, f * T);
-  if (j.x > cubre.x - 14 && cubre.x > 53 * T) return IZQ;
-  const pared = m.nivel.mapa[Math.floor((j.y + 12) / T)]?.[Math.floor((j.x + (e & DER ? 15 : -4)) / T)] === '#';
-  return sinTiros(m, j, saltando(m, j, e) | (pared ? pulso(m, SALTAR) : 0));
-};
+/** El portal está atrás: primero llega quien trae la lámpara. */
+const conLampara: Etapa = { bot: (m, j, i) => (m.abierto ? avanzar(m, j, i) : j.id === m.farol.de ? pasar(m, j, m.portal.x + 2) : bajarse(m, j) && DER), hasta: fin.hasta };
 const planes: Planes = {
   // Uno se queda en el botón con la pelota; los demás cruzan, él se la pasa por arriba del pozo y otro la recibe.
   '32-pelota': [
@@ -164,48 +142,44 @@ const planes: Planes = {
       if (!l) return 0;
       return i === n - 1 ? apuntar(m, j, q, 'c', l.x + 8, 10 * T) : 0;
     }, hasta: (m) => m.compuertas[0].abierta }, { bot: (m, j, i) => (j.x > (33.5 + i * 0.9) * T ? 0 : ir(m, j, 1)), hasta: (m) => m.jugadores.every((j) => j.x > 33 * T && j.piso) }, escalar(44, (m) => m.farol.de >= 0, { lejos: true }), fin], 10, 12),
-  // Cada uno lleva la suya.
-  '36-una-para-cada-uno': [{ bot: (m, j, i) => {
-    // Recién reaparecido, espera a tocar el piso.
-    if (j.y < 5 * T) return 0;
-    const q = m.pelotas.find((p) => p.x0 === (9 + 2 * i) * T + 3), e = q ? conducir(m, j, q, 1) : j.x < 48 * T ? ir(m, j, 1) : 0;
-    // Si otro le corta el paso, lo salta.
-    const s = e & DER ? 1 : -1, tapa = m.jugadores.some((p) => p !== j && (p.x - j.x) * s > 0 && Math.abs(p.x - j.x) < 16 && Math.abs(p.y - j.y) < 12);
-    return e | (e && tapa && (Math.floor(m.tick / 30) + j.id) % 3 ? pulso(m, SALTAR) : 0);
-  }, hasta: (m) => m.dianas[0].activo }, escalar(62, (m) => m.farol.de >= 0, { lejos: true }), fin],
   '37-a-encastrar': 'tablero',
   '79-una-pieza-para-todos': 'tablero',
-  '80-filas-contra-reloj': 'tablero',
-  // La segunda mitad pasa al otro lado, cada lado rompe lo suyo y al final van las dos pelotas a la diana.
-  '81-un-lado-cada-uno': [
+  // Uno patea, otro cuida la diana; con la lámpara, la pelota va a la diana.
+  '165-el-arquero': [
     { bot: (m, j, i) => {
-      if (!pasa(m, i)) return hacia(j, 10 * T + i * 13);
-      if (j.x > 36 * T - 8) return j.y > 11 * T ? hacia(j, 37 * T + (i % 4) * 9) : DER;
-      return alHueco(m, j);
-    }, hasta: (m) => m.jugadores.every((j, i) => !pasa(m, i) || (j.x > 36 * T && j.y > 11 * T)) },
+      const n = m.jugadores.length, q = m.pelotas[0], arco = m.jugadores[n - 2];
+      if (i < n - 1) return i === n - 2 ? arquero(m, j) : pasar(m, j, 11 * T - (n - 3 - i) * 13);
+      return arco.x < 13 * T ? pasar(m, j, 17 * T) : (q?.x < 17 * T && j.x > 18 * T) ? 0 : q?.x > 21.5 * T ? conducir(m, j, q, -1) : aLadrillos(m, j, 1, 17 * T, 21 * T);
+    }, hasta: (m) => !m.ladrillos.length },
+    { bot: (m, j, i) => pasar(m, j, 24 * T + i * 13), hasta: (m) => m.jugadores.every((j) => j.x > 23 * T) },
+    escalar(35, (m) => m.farol.de >= 0, { lejos: true }),
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? conducir(m, j, m.pelotas[0], -1) : pasar(m, j, 7 * T + i * 13)), hasta: (m) => m.dianas[0].activo }, conLampara],
+  // Cruzan todos por la lámpara, vuelven con ella y recién ahí rompen el puente.
+  '166-puente-de-ladrillos': [
+    escalar(32, (m) => m.farol.de >= 0, { piso: 9, lejos: true }),
+    // Quien patea sube al escalón de la pelota; los demás esperan abajo, donde les pasa por arriba.
+    { bot: (m, j, i) => pasar(m, j, i === m.jugadores.length - 1 ? 9 * T : 14 * T + 2 + i * 13), hasta: (m) => m.jugadores.every((j, i) => j.piso && j.x < (i === m.jugadores.length - 1 ? 13 : 19.5) * T) },
     { bot: (m, j, i) => {
-      const n = m.jugadores.length, der = pasa(m, i), q = m.pelotas.find((p) => (p.x > 30 * T) === der);
-      // De este lado, los que no patean esperan adentro del hueco; del otro va el más cercano.
-      if (!der && i !== Math.ceil(n / 2) - 1) return j.w < 12 && j.x > 28 * T ? hacia(j, 34 * T - i * 10) : alHueco(m, j);
-      if (!q || (der && !cercano(m, i, q, der))) return der ? pasar(m, j, 51 * T - 12 - (n - 2 - i) * 13) : 0;
-      const grupo = der ? (quedan(m, 'r') ? 'r' : 'u') : quedan(m, 'l') ? 'l' : 't';
-      const tapados = grupo === 'u' ? quedan(m, 'l') : grupo === 't' && quedan(m, 'r');
-      if (tapados || !quedan(m, grupo)) return 0;
-      return saltando(m, j, apuntar(m, j, q, grupo, { l: 28, t: 5, r: 36, u: 48 }[grupo] * T, 12 * T));
-    }, hasta: (m) => !quedan(m, 't') && !quedan(m, 'u') },
+      const n = m.jugadores.length, q = m.pelotas[0], baja = q.y > 9 * T;
+      // Si quedó abajo, uno la empuja al pozo y vuelve sola arriba.
+      if (i === n - 2 && baja && q.x < 20 * T) return j.x > 19.5 * T ? 0 : j.x > q.x - 2 * T && j.x < q.x ? DER : pasar(m, j, q.x - 14);
+      // La que le rebota en la cabeza va para el puente.
+      if (i < n - 1 && q.y < j.y && Math.abs(q.x - j.x) < 12) return j.x < 18.5 * T ? DER : IZQ;
+      return i < n - 1 ? pasar(m, j, 14 * T + 2 + i * 13) : baja ? hacia(j, 9 * T) : aLadrillos(m, j, 1, 6 * T, 14 * T - 5);
+    }, hasta: (m) => !m.ladrillos.length }, conLampara],
+  // La pelota va primero, por arriba de la caja, y después empujan todos.
+  '167-la-caja-y-la-pelota': [
+    { bot: (m, j, i) => (i === m.jugadores.length - 1 && m.pelotas[0].x < 17 * T ? enLugar(m, j, m.pelotas[0], 12 * T, 13 * T + 12, 1) : pasar(m, j, 6 * T + 2 + i * 13)),
+      hasta: (m) => m.pelotas[0].x > m.bloques[0].x + m.bloques[0].w && m.pelotas[0].vy === 0 && Math.abs(m.pelotas[0].vx) < 0.3 },
+    { bot: () => DER, hasta: (m) => m.dianas[0].activo },
+    { bot: (m, j, i) => (m.farol.de < 0 ? (i ? 0 : ir(m, j, -1)) : m.abierto ? avanzar(m, j, i) : j.id === m.farol.de ? pasar(m, j, m.portal.x + 2) : 0), hasta: fin.hasta }],
+  // Uno se queda arriba: tira la pelota por el agujero y, cuando vuelve del vacío, la lleva a la diana.
+  '168-la-pelota-vuelve': [
+    { bot: (m, j, i) => (!i ? 0 : j.y < 9 * T ? ir(m, j, 1) : pasar(m, j, 21 * T + i * 13)), hasta: (m) => m.jugadores.every((j, i) => !i || (j.piso && j.x > 21 * T)) },
     { bot: (m, j, i) => {
-      const q = m.pelotas.find((p) => cercano(m, i, p));
-      // Los demás van detrás de la última, sin taparla; si está contra la pared, le dejan lugar.
-      if (!q && m.pelotas[0].x < 5 * T) return hacia(j, 10 * T + i * 13);
-      return q ? saltando(m, j, apuntar(m, j, q, '', 61 * T, 12 * T)) : pasar(m, j, Math.max(0, Math.min(...m.pelotas.map((p) => p.x)) - 60 - i * 13));
+      const q = m.pelotas[0], arriba = q.y < 9 * T;
+      if (!i) return arriba && !q.espera && (q.x < 16 * T || m.compuertas[0].abierta) ? conducir(m, j, q, m.compuertas[0].abierta ? -1 : 1) : 0;
+      return i > 1 || arriba ? 0 : m.ladrillos.length ? aLadrillos(m, j, -1, 9 * T, 17 * T) : q.x < 7 * T ? 0 : conducir(m, j, q, -1);
     }, hasta: (m) => m.dianas[0].activo }, fin],
-  // El del escudo apaga el primer cañón y después cubre al pie del pedestal; los demás llevan las pelotas.
-  '82-patear-bajo-tiros': [
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? conEscudo(m, j) : hacia(j, i * 13)), hasta: (m) => m.botones[0].activo },
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 ? cubrir(m, j) : llevar(m, j)), hasta: (m) => m.dianas[0].activo },
-    // De a uno al puente, que hay que tomar desde afuera.
-    // El del escudo sostiene la compuerta hasta que otro aprieta el botón del otro lado.
-    { bot: (m, j, i) => (i === m.jugadores.length - 1 && !m.botones[2].activo ? hacia(j, 885) : j.x > 57 * T ? hacia(j, 64 * T + i * 13) : j.y + j.h <= 7 * T ? DER | (j.x > 55.6 * T ? pulso(m, SALTAR) : 0)
-      : j.x > 53.7 * T ? IZQ : pasar(m, j, 53.5 * T) | (j.x > 53 * T ? pulso(m, SALTAR) | DER : 0)), hasta: (m) => m.jugadores.every((j) => j.x > 60 * T) }, fin],
 };
 export default planes;

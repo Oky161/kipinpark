@@ -52,7 +52,7 @@ export const jugando = (): Nivel | undefined => niveles[nivelActual];
 /** ¿Hay algún bot en la sala? */
 export const conBots = (): boolean => hayBots(sala);
 /** Si después del que se juega no queda otro de campaña; con bots, otro que sepan jugar. */
-export const esElUltimo = () => !niveles.some((n, i) => i > nivelActual && !n.modo && (!conBots() || sabenJugar(n.id)));
+export const esElUltimo = () => !niveles.some((n, i) => i > nivelActual && !n.modo && !n.piloto === !niveles[nivelActual]?.piloto && (!conBots() || sabenJugar(n.id)));
 
 // ---------- Conectarse ----------
 

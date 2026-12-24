@@ -143,11 +143,11 @@ prueba('el tiro va a lo que dice el nivel y afloja un poco con más jugadores', 
 prueba('los cañones se aceleran a lo largo del juego: ninguno va más lento que los de niveles anteriores', () => {
   let antes = 0;
   for (const n of enOrden()) {
-    if (n.modo) continue;
+    if (n.modo || n.piloto) continue;
     for (const o of Object.values(n.objetos)) if (o.tipo === 'canon') { const v = o.vel ?? TIRO; assert(v >= antes, `${n.id} va a ${v}, después de ${antes}`); antes = v; }
   }
   const de = (id: string) => Object.values(niveles.find((n) => n.id.startsWith(id))!.objetos).filter((o) => o.tipo === 'canon');
-  for (const id of ['18-', '08-']) assert(de(id).every((o) => o.tipo === 'canon' && o.vel === undefined));
+  for (const id of ['08-']) assert(de(id).every((o) => o.tipo === 'canon' && o.vel === undefined));
 });
 
 prueba('los puntos de una cinta van a la misma velocidad que la gente y no se cortan entre casillas', () => {

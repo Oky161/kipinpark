@@ -67,7 +67,7 @@ export class Cuenta {
     if (f.fase !== 'victoria' && f.fase !== 'fin') return null;
     this.cerrado = true;
     const s = this.sacar();
-    if (f.fase === 'victoria' && !n.modo) {
+    if (f.fase === 'victoria' && !n.modo && !n.piloto) {
       s.victoria = { id: n.id, cuantos: this.cuantos, pasos: f.tick, limpio: !this.fallo, juntos: this.juntos(f), semillas: f.total - f.semillas.length };
     }
     // Si empatan todos, no le ganaron a nadie.

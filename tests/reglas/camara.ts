@@ -101,7 +101,7 @@ prueba('un salto con envión de cinta termina aunque pase el borde', () => {
 });
 prueba('no frena con otra cámara, a oscuras, con un jefe ni si el nivel entra en la pantalla', () => {
   assert(vaJunto(llano()) && vaJunto(llano({ reaparecer: true })));
-  for (const r of [{ camara: 'grupo' }, { camara: 'propia' }, { camara: { avance: 1 } }, { oscuro: 4 }] as Nivel['reglas'][]) assert(!vaJunto(llano(r)));
+  for (const r of [{ camara: 'grupo' }, { camara: 'propia' }, { camara: 'sala' }, { camara: { avance: 1 } }, { oscuro: 4 }] as Nivel['reglas'][]) assert(!vaJunto(llano(r)));
   assert(!vaJunto(mini(['P.....................LG', '#'.repeat(24)])));
   const lejos = tirante(2, llano({ camara: 'grupo' }));
   assert(mide(lejos.jugadores) > JUNTOS.largo && lejos.foto().borde === null);

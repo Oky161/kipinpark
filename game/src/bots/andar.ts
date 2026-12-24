@@ -30,7 +30,7 @@ export const ir = (m: Mundo, j: Jugador, s: 1 | -1): number => {
   let pozo = true;
   for (let y = pies + 2; y < m.alto; y += T) if (celda(adelante - corto, y) !== '.') pozo = false;
   const tiro = m.tiros.some((t) => (t.x - j.x) * -t.dir > 0 && Math.abs(t.x - j.x) < 28 + (t.vel - 1.35) * 8 && t.y < pies && t.y > j.y - 4);
-  const salta = m.bloques.some(choca) || m.ladrillos.some(choca) || m.canones.some(choca) || firme(frente) || espina || pozo || tiro
+  const salta = m.bloques.some(choca) || m.ladrillos.some(choca) || m.canones.some(choca) || m.ascensores.some(choca) || firme(frente) || espina || pozo || tiro
     || m.prohibidos.some((p) => p.x > j.x === s > 0 && Math.abs(p.x - j.x) < 18 && p.y < pies && p.y > j.y)
     || (m.farol.de < 0 && junta(m.farol)) || m.semillas.some(junta);
   const cargado = m.jugadores.some((q) => !q.dentro && q.y + q.h === j.y && q.x < j.x + j.w && j.x < q.x + q.w);

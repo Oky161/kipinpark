@@ -1,5 +1,5 @@
 // Planes de bots del mundo "Cada uno lo suyo".
-import { ACCION, DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
+import { DER, IZQ, Jugador, Mundo, SALTAR, T, BAJAR } from '../../game/src/sim/mundo';
 import { acompanan, avanzar, bajarse, Bot, dejar, encima, filaEn, fin, hacia, ir, llegar, lugar, montar, pasar, Planes, pulso, tiene, escalar } from '../bots';
 
 /** Quien lleva las alas cruza el pozo que empieza en `c` con otro encima, y los dos pisan el botón de `b`. */
@@ -35,12 +35,10 @@ export const manejar = (saltos: number[][], alto = 1e9): Bot => (m, j, i) => {
 };
 /** Salta con las ruedas de atrás en el borde de la casilla `c`: con la punta en el borde no alcanza para los pozos largos. */
 export const borde = (c: number) => [(c - 0.9) * T, c * T];
-/** Con `mano`: `quien` guarda a `otro`, que tiene delante, camina hasta el borde de la casilla `c` y lo lanza. */
-const lanza = (m: Mundo, quien: Jugador, otro: Jugador, c: number): number => {
-  if (otro.en !== quien.id) return otro.piso && quien.piso && quien.dir > 0 && otro.x > quien.x ? pulso(m, ACCION) : 0;
-  return quien.x < c * T - 13 ? DER : pulso(m, ACCION);
-};
 export const bajen: Bot = (m, j) => (j.auto > 0 ? (m.vehiculo!.vx ? 0 : pulso(m, BAJAR)) : avanzar(m, j, 0));
+
+/** Nivel 176: los que ya subieron con las botas y las tienen que devolver. */
+const sale = new WeakSet<Jugador>();
 
 const planes: Planes = {
   '44-botas-y-guantes': [
@@ -68,9 +66,6 @@ const planes: Planes = {
     { bot: (m, j, i) => pasar(m, j, lugar(24, i)), hasta: (m) => m.compuertas[0].abierta },
     // El del casco rompe la ventana desde los hombros de otro.
     ...acompanan([escalar(42, (m) => m.compuertas[1].abierta, { meta: 48 * T + 8, quien: (m) => m.jugadores[m.jugadores.length - 1], espera: 3, lejos: true })]), fin],
-  '48-todos-al-carro': [
-    { bot: manejar([borde(32), [52 * T - 48 - 50, 52 * T - 48 - 36], borde(70)]), hasta: (m) => m.vehiculo!.x === 81 * T && !m.vehiculo!.vx },
-    { bot: bajen, hasta: (m) => m.fase === 'victoria' }],
   '46-con-alas': acompanan([
     { bot: (m, j, i) => filaEn(m, j, i, 14 * T), hasta: (m) => tiene(m, 'planear').length > 0 && m.jugadores[m.jugadores.length - 1].x > 13.5 * T },
     { bot: cruzarCon(16, 24), hasta: (m) => m.botones[0].activo },
@@ -82,39 +77,6 @@ const planes: Planes = {
       if (j.x < 42 * T) return pasar(m, j, 42.5 * T);
       return j.x > 57 * T && j.piso ? hacia(j, 58 * T + 6) : DER | (j.piso ? (j.x > 43.3 * T ? pulso(m, SALTAR) : 0) : SALTAR);
     }, hasta: (m) => m.botones[1].activo }, escalar(72, (m) => m.farol.de >= 0, { lejos: true }), fin]),
-  '47-cada-uno-lo-suyo': acompanan([
-    { bot: (m, j, i) => { // las botas sostienen la pared desde arriba y el casco pasa
-      const n = m.jugadores.length, casco = n > 4 ? n - 3 : n - 2;
-      if (i === n - 1) {
-        if (j.y < 6 * T) return hacia(j, 16 * T + 8);
-        return j.x < 14 * T - 2 ? DER : j.piso ? pulso(m, SALTAR) : j.y + j.h <= 6 * T ? DER : 0;
-      }
-      if (!m.botones[0].activo) return 0;
-      if (i === casco) return n > 4 && !m.jugadores[n - 2].piso ? 0 : n > 4 && m.jugadores[n - 2].x < 23 * T - 4 ? 0 : j.x < 24 * T
-        ? pasar(m, j, 24.2 * T) : j.x < 31 * T + 6 ? DER : 0;
-      return i === n - 2 ? pasar(m, j, 23 * T) : 0;
-    }, hasta: (m) => m.botones[1].activo },
-    { bot: (m, j, i) => (j.piso ? dejar(m, j, ['fuerza', 'planear']) : 0) | filaEn(m, j, i, 47 * T), hasta: (m) => tiene(m, 'fuerza').length > 0
-      && m.jugadores.every((j, i) => !['salto', 'romper'].includes(m.poder(j)!) && Math.abs(j.x - (47 * T - (m.jugadores.length - 1 - i) * 13)) < 3) },
-    { bot: empujar(40), hasta: (m) => m.botones[3].activo },
-    { bot: (m, j, i) => filaEn(m, j, i, 71 * T), hasta: (m) => tiene(m, 'planear').length > 0
-      && m.jugadores.every((j, i) => Math.abs(j.x - (71 * T - (m.jugadores.length - 1 - i) * 13)) < 3) },
-    { bot: cruzarCon(73, 81), hasta: (m) => m.botones[4].activo }, fin]),
-  '49-frenen-a-tiempo': [
-    { bot: manejar([], 23.5 * T), hasta: (m) => m.vehiculo!.x > 22 * T && !m.vehiculo!.vx && m.tick % 312 === 0 },
-    { bot: manejar([borde(37)], 48 * T), hasta: (m) => m.vehiculo!.x > 45 * T && !m.vehiculo!.vx },
-    { bot: (m, j, i) => { // dos abren la pared: uno desde los hombros del otro
-      if (j.auto > 0) return i > 1 ? 0 : pulso(m, BAJAR);
-      const [abajo, sube] = m.jugadores;
-      if (i > 1) return 0;
-      if (j === abajo) return j.y + j.h > 9 * T ? pasar(m, j, 52 * T) || (j.piso ? pulso(m, SALTAR) : 0) : hacia(j, 53 * T - 13);
-      if (j.y < 7 * T) return hacia(j, 54 * T + 8);
-      if (encima(j, abajo) || (!j.piso && j.x > 51 * T && j.y + j.h < abajo.y)) return j.y + j.h <= 7 * T ? DER : j.piso ? pulso(m, SALTAR)
-        : hacia(j, 53 * T - 13);
-      return Math.abs(abajo.x - (53 * T - 13)) < 2 && abajo.piso ? montar(m, j, abajo) : 0;
-    }, hasta: (m) => m.compuertas[0].abierta },
-    { bot: manejar([borde(79), borde(97), [112 * T - 48 - 50, 112 * T - 48 - 36]]), hasta: (m) => m.vehiculo!.x === 119 * T && !m.vehiculo!.vx },
-    { bot: bajen, hasta: (m) => m.fase === 'victoria' }],
   '89-carro-a-oscuras': [
     { bot: manejar([borde(28)]), hasta: (m) => m.vehiculo!.x === 63 * T && !m.vehiculo!.vx },
     { bot: (m, j, i) => { // la mitad baja al sótano que el carro pasó de largo: ahí están la semilla y el botón
@@ -130,29 +92,6 @@ const planes: Planes = {
     }, hasta: (m) => m.jugadores.every((j) => j.auto > 0) },
     { bot: manejar([borde(79), borde(96), [112 * T - 84, 112 * T - 72], [118 * T - 84, 118 * T - 72]]), hasta: (m) => m.vehiculo!.x === 121 * T && !m.vehiculo!.vx },
     { bot: bajen, hasta: (m) => m.fase === 'victoria' }],
-  '88-lanzar-el-casco': acompanan([
-    { bot: (m, j, i) => filaEn(m, j, i, 14 * T), hasta: (m) => tiene(m, 'romper')[0] === m.jugadores[m.jugadores.length - 1]
-      && m.jugadores.every((j, i) => Math.abs(j.x - (14 * T - (m.jugadores.length - 1 - i) * 13)) < 3) },
-    { bot: (m, j, i) => { // lanzan al del casco, que rompe el muro, sostiene los puentes y lo deja en el piso
-      const n = m.jugadores.length, casco = m.jugadores[n - 1];
-      if (i === n - 2) return casco.x < 17 * T ? lanza(m, j, casco, 17) : 0;
-      if (j !== casco || j.en || j.tiro || j.x < 17 * T) return 0;
-      return j.x < 33 * T - 8 ? DER : m.poder(j) ? pulso(m, BAJAR) : hacia(j, 34 * T + 2);
-    }, hasta: (m) => m.botones[1].activo && m.jugadores[m.jugadores.length - 1].x > 34 * T },
-    { bot: (m, j, i) => { // otro lo agarra al pasar y rompe el muro siguiente
-      const n = m.jugadores.length;
-      return i !== n - 2 ? 0 : pasar(m, j, m.poder(j) ? 61 * T : 33 * T - 8);
-    }, hasta: (m) => m.botones[2].activo },
-    { bot: (m, j, i) => { // el del casco y uno más suben a la torre
-      const n = m.jugadores.length;
-      return pasar(m, j, m.poder(j) ? 73 * T : i === n - 1 ? 73 * T - 13 : 66 * T - (n - i) * 13);
-    }, hasta: (m) => m.jugadores.every((j, i) => j.piso && (m.poder(j) ? j.x > 73 * T - 3 : i === m.jugadores.length - 1 ? Math.abs(j.x - 73 * T + 13) < 3 : j.x > 57 * T)) },
-    { bot: (m, j, i) => {
-      const casco = tiene(m, 'romper')[0];
-      if (i === m.jugadores.length - 1) return casco.x < 75 * T ? lanza(m, j, casco, 75) : 0;
-      return j !== casco || j.en || j.x < 75 * T ? 0 : DER;
-    }, hasta: (m) => m.compuertas[0].abierta },
-    { bot: (_m, j) => (j.x > 80 * T && j.y < 6 * T ? IZQ : 0), hasta: (m) => m.jugadores.every((j) => j.x <= 80 * T && j.piso) }, fin]),
   '90-alas-y-viento': (() => {
     const alas = (m: Mundo) => tiene(m, 'planear')[0];
     /** Quien prende los vientos: el último que no lleva las alas. */
@@ -181,10 +120,51 @@ const planes: Planes = {
         if (j.piso) return sopla(m, 'a') ? pasar(m, j, 16 * T) : 0;
         return j.x > 17 * T && !sopla(m, 'a') || j.x > 20 * T || otro && j.x > 17 * T ? DER : flota(j);
       }, hasta: (m) => m.jugadores.every(cruzo) },
-      // El de las alas y otro suben con el viento fijo a la torre; de ahí planean los dos hasta el botón, que pide dos.
-      { bot: (m, j) => (j !== alas(m) && j !== ayuda(m) ? (j.x > 53 * T ? IZQ : bajarse(m, j)) : j.y < 5 * T && j.x > 56 * T ? (j.piso ? pasar(m, j, (j === alas(m) ? 61.4 : 59) * T) : DER) : j.x < 54 * T ? pasar(m, j, 55 * T)
-        : j.y + j.h < 5 * T ? DER : hacia(j, 55 * T)), hasta: (m) => [alas(m), ayuda(m)].every((j) => j.piso && j.y < 5 * T && j.x > 58.8 * T) && m.jugadores.every((j) => j === alas(m) || j === ayuda(m) || j.x < 54 * T) },
-      { bot: (m, j, i) => (j === alas(m) || j === ayuda(m) ? cruzarCon(63, 82)(m, j, i) : 0), hasta: (m) => m.botones[4].activo }, fin];
+      fin];
+  })(),
+  // La mitad se baja del carro y lleva la caja para atrás, hasta el botón: si se queda alguien pisándolo, el carro no anda.
+  '48-todos-al-carro': [
+    { bot: manejar([]), hasta: (m) => m.jugadores.every((j) => j.auto > 0) },
+    { bot: (m, j, i) => (i >= m.bloques[0].pide ? 0 : j.auto > 0 ? pulso(m, BAJAR) : IZQ), hasta: (m) => m.bloques[0].y > 9 * T },
+    { bot: manejar([borde(25)], 36 * T), hasta: (m) => m.vehiculo!.x > 31 * T && !m.vehiculo!.vx },
+    { bot: bajen, hasta: (m) => m.fase === 'victoria' }],
+  // Cada uno sube con las botas, salta para afuera, las suelta en el aire y vuelve a caer arriba.
+  '176-un-solo-par-de-botas': [
+    { bot: (m, j) => {
+      const p = m.poderes[0], arriba = (q: Jugador) => q.y + q.h <= 10 * T, abajo = m.jugadores.filter((q) => !(q.piso && arriba(q))), queda = abajo.filter((q) => q !== j).length;
+      if (arriba(j) && j.x > 12 * T && m.poder(j) !== 'salto') return j.x < 16 * T ? DER : pasar(m, j, lugar(19, m.jugadores.indexOf(j)));
+      if (m.poder(j) === 'salto') {
+        // Todavía abajo: contra la pared y para arriba.
+        if (!sale.has(j)) {
+          if (j.y + j.h <= 10 * T && j.piso) { if (queda) sale.add(j); return DER; }
+          return j.x < 14 * T - 4 && j.piso ? pasar(m, j, 14 * T + 3) : DER | (j.piso ? pulso(m, SALTAR) : SALTAR);
+        }
+        if (j.piso) return j.x > 15 * T + 4 ? IZQ : IZQ | pulso(m, SALTAR);
+        if (j.x < 14 * T - 3) return pulso(m, BAJAR) | SALTAR;
+        return IZQ | SALTAR;
+      }
+      sale.delete(j);
+      const va = abajo.filter((q) => !m.poder(q)).sort((a, b) => b.x - a.x || a.id - b.id)[0];
+      return !p.de && j === va && p.y > 11 * T ? pasar(m, j, p.x) : j.x > 12 * T && j.piso ? pasar(m, j, 11 * T - 13 * abajo.indexOf(j)) : 0;
+    }, hasta: (m) => m.compuertas[0].abierta }, fin],
+  // El casco viaja solo en la plataforma, porque el botón los pide a todos. Arriba se cambian las botas por el casco.
+  '175-el-montacargas': (() => {
+    const botas = (m: Mundo) => m.jugadores[0], casco = (m: Mundo) => m.jugadores[1], base = (m: Mundo) => m.jugadores[m.jugadores.length - 1];
+    return [
+      { bot: (m, j) => (j === botas(m) && !m.poder(j) ? pasar(m, j, 13 * T) : j === casco(m) && !m.poder(j) && m.poder(botas(m)) ? pasar(m, j, 15 * T) : 0),
+        hasta: (m) => m.poder(botas(m)) === 'salto' && m.poder(casco(m)) === 'romper' },
+      { bot: (m, j) => (j === casco(m) ? (j.x > 2 * T + 4 ? pasar(m, j, 2 * T) : pulso(m, BAJAR)) : 0), hasta: (m) => !m.poder(casco(m)) },
+      { bot: (m, j, i) => pasar(m, j, lugar(18, i)), hasta: (m) => m.plataformas[0].ida },
+      { bot: (m, j) => {
+        const a = botas(m), b = base(m);
+        if (j === b) return pasar(m, j, 13 * T);
+        if (j !== a) return 0;
+        if (j.y + j.h > 8 * T) return Math.abs(b.x - 13 * T) < 3 && b.piso ? montar(m, j, b) | (encima(j, b) ? pulso(m, SALTAR) : !j.piso && j.y + j.h < b.y ? SALTAR : 0) : 0;
+        return j.x > 2 * T + 2 ? IZQ : m.poder(j) === 'salto' ? pulso(m, BAJAR) : 0;
+      }, hasta: (m) => m.poder(botas(m)) === 'romper' },
+      { bot: (m, j) => (j === botas(m) ? (m.farol.de < 0 ? DER : IZQ) : 0), hasta: (m) => m.farol.de >= 0 && botas(m).x < 13 * T },
+      { bot: (m, j) => (j === botas(m) ? (j.piso ? pulso(m, BAJAR) : 0) : 0), hasta: (m) => botas(m).y > 11 * T },
+      fin];
   })(),
 };
 export default planes;

@@ -78,7 +78,7 @@ export function mostrarFoto(f: Foto): void {
   escena.ponerFoto(f);
   pintarHud(hud, f, n, laSala()!.yo, (id) => { const q = persona(id); return { color: q?.color ?? id - 1, bot: !!q?.bot }; });
   if (f.fase === 'victoria') ganar(n.id, conBots());
-  $('cartel').textContent = f.fase === 'victoria' ? (esElUltimo() ? 'Fin de la campaña' : 'Nivel completado') : f.fase === 'fin' ? resultado(f, n) : cartelDeFase(f, n);
+  $('cartel').textContent = f.fase === 'victoria' ? (esElUltimo() && !n.piloto ? 'Fin de la campaña' : 'Nivel completado') : f.fase === 'fin' ? resultado(f, n) : cartelDeFase(f, n);
   // Al final: los logros miran lo ganado y los récords.
   contarFoto(f, n);
 }

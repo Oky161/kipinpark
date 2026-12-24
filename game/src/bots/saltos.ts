@@ -5,7 +5,7 @@ import { alcanza, Jugador, Mundo } from '../sim/mundo';
 import { cabe, estira } from '../sim/sistemas/camara';
 import { encima, hacia, ir, lleva, montar, pasar, pulso } from './andar';
 import { enFila, pies, previa, Propio } from './comun';
-import { DER, Equipo, IZQ, SALTAR, T, vivo } from './equipo';
+import { DER, IZQ, SALTAR, T, vivo } from './equipo';
 
 type Tramo = NonNullable<Propio['antes']>;
 type Semilla = Mundo['semillas'][number];
@@ -156,8 +156,3 @@ export const repisa = (x: number, borde: number, arriba: number): Tramo => (m, j
   return e.pasar(m, j, x * T);
 };
 
-/** Antes de un rayo le dejan lugar al dueño de la caja, que va primero. `rayo`: después de qué casilla ya pasó. */
-export const suCaja = (rayo: number): Tramo => (m, j, e) => {
-  const dueno = e.suyos(m).find((q) => q.id === m.bloques[0].de);
-  return dueno && j !== dueno && dueno.x < rayo * T && j.x < rayo * T ? e.seguir(m, j, 0, (rayo - 6) * T, (rayo - 6) * T) : null;
-};
