@@ -521,3 +521,7 @@ Del 2026-12-25.
 - En 2-2, los cubos como en el original: tres con 2 jugadores y uno solo, el de la lámpara, desde 3.
 - El motor es el mismo para "Clásicos", "Clásicos 2" y los originales. Primero se replica todo "Clásicos" y gran parte de "Clásicos 2"; recién ahí se revisan los originales, en mecánicas, bots y diseño. Hasta entonces no se tocan, y lo que haya que llevarles se anota en `ROADMAP.md`.
 - La 1.14.2 se publica con los dos primeros mundos de "Clásicos". Sigue el mundo 3.
+
+### Publicación
+
+- Las pruebas corren en GitHub repartidas en 8 partes a la vez, porque en fila ya tardaban diez minutos. Son las mismas, y si falla una no se publica.

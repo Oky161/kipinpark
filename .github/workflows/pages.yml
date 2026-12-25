@@ -10,8 +10,25 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: true
-# Dos trabajos: si falla publicar, "Re-run failed jobs" no vuelve a generar el paquete.
+# Trabajos separados: si falla uno, "Re-run failed jobs" repite solo ese. Se publica si salen bien todos.
 jobs:
+  # Las pruebas, repartidas en 8 partes a la vez. Para cambiar cuántas, tocar la lista: el total sale de ahí.
+  probar:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4, 5, 6, 7, 8]
+    defaults:
+      run:
+        working-directory: game
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test -- --parte=${{ matrix.parte }}/${{ strategy.job-total }}
   compilar:
     runs-on: ubuntu-latest
     defaults:
@@ -24,13 +41,12 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run check
-      - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: game/dist/publico
   publicar:
-    needs: compilar
+    needs: [probar, compilar]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

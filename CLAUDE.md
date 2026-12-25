@@ -35,7 +35,7 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
   - `sonido/`: sonidos sintetizados (`sonidos.ts`); `oido.ts` decide cuándo.
 - Jefes: `sistemas/jefe.ts` lleva fases, golpes y vidas; `ataques.ts`, lo que hacen; `cuerpo.ts`, `caras.ts` y `boca.ts`, cómo se los lastima; `cambio-fase.ts`, dónde queda cada uno al pasar de fase; `validar-jefe.ts`, su revisión. Cada jefe es un nivel, sin código propio.
 - `servidor/`: archivos para probar en local y `relevo.ts`, el relevo con límites del modo túnel.
-- `.github/workflows/pages.yml`: prueba, compila y publica en GitHub Pages con cada push.
+- `.github/workflows/pages.yml`: prueba en 8 partes a la vez, compila y publica en GitHub Pages con cada push.
 - `tests/` (`pruebas.ts` es la entrada): `reglas/`, mecánicas y red; `planes/`, los bots de cada nivel, un archivo por mundo; `campana.ts`, lo que se le pide a cada nivel; `bots.ts` y `escenas.ts`, ayudas; `personas.ts`, `personas-poderes.ts` y `personas-saltos.ts`, personas simuladas para probar los bots de la sala. Lo de "Clásicos" va un archivo por mundo, en `personas-clasicos/` y `reglas/clasicos/`.
 - `tests/huellas.json`: resumen de cada paso de cada nivel. Si una huella cambia sin querer, se rompió algo. Solo se rehace la de un nivel que cambia a propósito: se borra su entrada y `npm test -- --anotar` agrega las que faltan.
 - Comandos, desde `game/`: `npm start` (puerto 8080), `npm test`, `npm run check`. `npm test -- 44-botas` corre lo que tenga ese texto; `--parte=1/4`, una de cuatro partes, para correrlas a la vez.
