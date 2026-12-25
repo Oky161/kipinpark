@@ -41,12 +41,13 @@ export function armar(w: Mundo, ids: number[], azar: number): void {
   }
 }
 
-/** Salen en fila desde P hacia la derecha; el mapa deja 8 lugares libres. Con otro `inicio`, los últimos salen desde ahí. */
+/** Salen en fila desde P hacia la derecha; el mapa deja 8 lugares libres. Con otro `inicio`, los últimos salen desde ahí; con `puesto`, cada uno desde el suyo. */
 function ponerJugadores(w: Mundo, ids: number[]): void {
-  const [letra, otro] = Object.entries(w.nivel.objetos).find(([, o]) => o.tipo === 'inicio') ?? [];
-  const lugar = letra ? zonasDe(w.nivel).get(letra) : undefined;
+  const [letra, otro] = Object.entries(w.nivel.objetos).find(([, o]) => o.tipo === 'inicio' && !o.puesto) ?? [];
+  const zonas = zonasDe(w.nivel), lugar = letra ? zonas.get(letra) : undefined;
+  const propio = new Map(Object.entries(w.nivel.objetos).flatMap(([l, o]) => (o.tipo === 'inicio' && o.puesto && zonas.has(l) ? [[o.puesto - 1, { x: zonas.get(l)!.x + 2, y: zonas.get(l)!.y }]] : [])));
   const arriba = lugar && otro?.tipo === 'inicio' ? ids.length - escalar(otro.cuantos ?? 'mitad', ids.length) : ids.length;
-  const donde = (i: number) => (i < arriba ? { x: w.inicio.x + i * (ANCHO + 1), y: w.inicio.y } : { x: lugar!.x + (i - arriba) * (ANCHO + 1), y: lugar!.y });
+  const donde = (i: number) => propio.get(i) ?? (i < arriba ? { x: w.inicio.x + i * (ANCHO + 1), y: w.inicio.y } : { x: lugar!.x + (i - arriba) * (ANCHO + 1), y: lugar!.y });
   ids.forEach((id, i) => w.jugadores.push({
     tipo: 'jugador', id, x: donde(i).x, y: donde(i).y + T - ALTO, w: ANCHO, h: ALTO,
     vy: 0, restoX: 0, restoY: 0, dir: 1, piso: true, coyote: 0, buffer: 0, previo: 0, andando: false, dentro: false, cuelga: false,
@@ -116,6 +117,8 @@ const junto = (w: Mundo, canal: string, z: Caja): boolean => [...zonasDe(w.nivel
   const o = w.nivel.objetos[letra], lejos = q.x - z.x - z.w;
   return o.tipo === 'compuerta' && o.canal === canal && lejos === 0;
 });
+/** El botón de `"lado": "centro"`: cada casilla y media, entre dos queda justo lo que mide una caja. */
+const CHICO = 8;
 /** Los botones que suman tiempo: chicos y a la misma distancia uno de otro. */
 function ponerSumas(w: Mundo, z: Caja, techo: boolean, suma: number, cuantos: number): void {
   const cada = z.w / cuantos, ancho = Math.min(12, Math.floor(cada) - 2);
@@ -143,8 +146,8 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
       if (o.modo === 'suma') { ponerSumas(w, z, techo, o.segundos, typeof o.cuantos === 'string' ? escalar(o.cuantos, n) : o.cuantos ?? z.w / T); break; }
       // Con la cantidad justa para la escalera no sobra nadie: el botón no está, y la campana tampoco.
       if (!escalar(o.requiere, n)) break;
-      const pide = escalar(o.requiere, n), ancho = o.lado === 'todo' ? z.w : Math.min(z.w, anchoDeBoton(pide));
-      w.botones.push({ x: z.x + (o.lado === 'der' || junto(w, o.canal, z) ? z.w - ancho : 0), y: techo ? z.y : z.y + z.h - 4, w: ancho, h: 4, techo, canal: o.canal, pide, hay: 0, lleno: false, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0, suma: 0 });
+      const pide = escalar(o.requiere, n), ancho = o.lado === 'centro' ? CHICO : o.lado === 'todo' ? z.w : Math.min(z.w, anchoDeBoton(pide));
+      w.botones.push({ x: z.x + (o.lado === 'centro' ? (z.w - ancho) / 2 : o.lado === 'der' || junto(w, o.canal, z) ? z.w - ancho : 0), y: techo ? z.y : z.y + z.h - 4, w: ancho, h: 4, techo, canal: o.canal, pide, hay: 0, lleno: false, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0, suma: 0 });
       break;
     }
     case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: !!o.alReves, alReves: !!o.alReves }); break;

@@ -8,7 +8,7 @@ import { volverAEmpezar } from './relevo';
 import type { Mundo } from '../mundo';
 import type { Caja, Jugador } from '../tipos';
 
-/** Caer al vacío deja volver si el nivel lo permite, y con `siempre`, morir de cualquier forma; si no, cualquier otra muerte lo reinicia. Devuelve si la partida sigue. */
+/** Caer al vacío deja volver si el nivel lo permite, y con `siempre`, morir de cualquier forma; con `posta`, también, pero solo a quien ya tocó un banderín. Si no, cualquier otra muerte lo reinicia. Devuelve si la partida sigue. */
 export function morir(w: Mundo, j: Jugador, vacio: boolean): boolean {
   soltarA(w, j);
   // Con `piso` vuelve con la lámpara: si no, se podría perder donde ya nadie llega.
@@ -19,7 +19,7 @@ export function morir(w: Mundo, j: Jugador, vacio: boolean): boolean {
   j.muerto = REAPARECE;
   // Con vidas del equipo se vuelve siempre, hasta que se acaban. Vencido el jefe, ya no se pierden.
   if (w.jefe && w.jefe.vidas > 0 && (w.jefe.vencido || --w.jefe.vidas)) return true;
-  if (w.reglas.reaparecer === 'siempre' || (vacio && w.reglas.reaparecer)) return true;
+  if (w.reglas.reaparecer === 'siempre' || (w.reglas.reaparecer === 'posta' && j.posta >= 0) || (vacio && w.reglas.reaparecer)) return true;
   w.fase = w.nivel.modo ? 'fin' : 'derrota';
   return false;
 }
@@ -82,7 +82,9 @@ export function revivir(w: Mundo): void {
     if (ocupado(w, c, [j])) { j.muerto = 1; continue; }
     Object.assign(j, { ...c, vy: 0, restoX: 0, restoY: 0, buffer: 0, coyote: 0, piso: false, cuelga: false, tiro: 0, envion: 0, inercia: 0,
       resbala: false, hielo: false, patina: 0, salto: 0, s: 1, vuelta: w.volteado });
+    // En las colecciones cae derecho: moverse en el aire dejaba volver más adelante.
+    if (w.nivel.coleccion) j.baja = true;
     volverAEmpezar(w, j);
-    if (w.reglas.mece) Object.assign(j, { mece: 0, izado: undefined, tira: undefined, rebota: undefined, estirada: undefined });
+    if (w.reglas.mece) Object.assign(j, { mece: 0, trae: 0, pasa: 0, izado: undefined, tira: undefined, rebota: undefined, estirada: undefined });
   }
 }

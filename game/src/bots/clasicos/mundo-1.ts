@@ -7,7 +7,7 @@ import { alFinal, andar, Bloque, Boton, busca, cadena, cerca, CORRE, encimaDe, e
 // ---------- 1-1: el puente, el ascensor y la lámpara al costado ----------
 const primero: Hace = (m, j, r) => {
   const a = m.ascensores[0], b = m.botones[0], alto = 6 * T;
-  const u = m.puentes[0], van = vivos(m), borde = 34 * T, paso = (q: Jugador) => q.x > 41 * T - 12 || (q.x + q.w > u.x + u.w - u.largo && pies(q) >= 11 * T - 2);
+  const u = m.puentes[0], van = vivos(m), borde = 34 * T, paso = (q: Jugador) => q.x > 42 * T - 12 || (q.x + q.w > u.x + u.w - u.largo && pies(q) >= 11 * T - 2);
   if (u.largo < u.w) {
     if (paso(j)) return !b.activo ? pasar(m, j, b.x + 8) : 0;
     // El primer pozo, de a uno: en el aire se chocarían.
@@ -19,7 +19,7 @@ const primero: Hace = (m, j, r) => {
     if (j.x < 28 * T || (!j.piso && pies(j) > 10 * T && !salta.has(j))) return j.piso && j.x > 27 * T - 40 && van.some((q) => q !== j && q.x > j.x && q.x < 28 * T) ? DER | pulso(m, SALTAR) : pasar(m, j, 29 * T);
     if (b.activo) return j.piso ? 0 : salta.has(j) ? DER : 0;
     // Antes de armarla, que estén todos en la loma.
-    return escalera(m, j, r, borde - 8, 10 * T, 1, van.length, van.filter((q) => q.x > 27 * T));
+    return escalera(m, j, r, borde - 4, 10 * T, 1, van.length, van.filter((q) => q.x > 27 * T), 9);
   }
   if (busca.has(j)) { if (pies(j) > alto + 12 || !van.some((q) => pies(q) > alto + 12)) busca.delete(j); else return hacia(j, a.x + 30); }
   const fila = a.x - 20;
@@ -147,7 +147,7 @@ function conUna(m: Mundo, j: Jugador, r: Reparto, c: Bloque, botones: Boton[], f
 }
 /** Con el puente puesto: las tres cajas juntas sobre los tres primeros botones y alguien en el último. */
 function conCajas(m: Mundo, j: Jugador, r: Reparto, e: Bloque, f: Bloque, h: Bloque, b1: Boton, b4: Boton, falta: boolean): number {
-  const van = vivos(m).filter((q) => !arriba(q)), piso = 10 * T, puestas = e.x >= b1.x - 6 && e.x + e.w > b1.x + 2, traigo = e.y + e.h <= j.y && sobre(j, e);
+  const van = vivos(m).filter((q) => !arriba(q)), piso = 10 * T, puestas = [e, f, h].every((c, i) => c.y + c.h === piso && c.x + c.w > b1.x + i * 24 && c.x < b1.x + i * 24 + b1.w), traigo = e.y + e.h <= j.y && sobre(j, e);
   if (!falta && !m.abierto) return va(m, j, 37 * T + 14 * van.indexOf(j), 5);
   if (puestas) {
     const ultimo = van.find((q) => q.x + q.w > b4.x && q.x < b4.x + b4.w && pies(q) === piso);
@@ -157,7 +157,7 @@ function conCajas(m: Mundo, j: Jugador, r: Reparto, e: Bloque, f: Bloque, h: Blo
     return j.x > h.x ? va(m, j, 36 * T + 14 * van.indexOf(j), 5) : enFila(m, j, e.x - 2 * T);
   }
   // Se pasó: la fila vuelve empujada desde el otro lado.
-  if (e.x > b1.x + 10) return j.x > h.x + h.w - 2 ? IZQ : pasar(m, j, h.x + h.w + 4);
+  if (e.x >= b1.x + b1.w || h.x >= b1.x + 48 + b1.w) return j.x > h.x + h.w - 2 ? IZQ : pasar(m, j, h.x + h.w + 4);
   // Con la caja en la cabeza camina hasta que el bloque se la tira.
   if (traigo) return DER;
   if (e.y + e.h < piso) return j.x > e.x - 4 ? 0 : van.length > 1 ? enFila(m, j, Math.min(e.x, 16 * T) - 2 * T) : DER;

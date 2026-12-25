@@ -1,7 +1,7 @@
 {
   "nombre": "Diez saltos",
   "pista": "Diez saltos para cruzar, y el control pasa al siguiente con cada uno. Solo se recargan en el piso.",
-  "reglas": {"compartido": true, "relevo": {"saltos": 10}, "reaparecer": "siempre"},
+  "reglas": {"compartido": true, "relevo": {"saltos": 10}, "reaparecer": "posta"},
   "mapa": [
     "##################################################",
     "##################################################",

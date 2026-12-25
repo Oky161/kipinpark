@@ -169,7 +169,7 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
     case 'vehiculo': return si(z.w !== CARRO.w || z.h !== CARRO.h, `tiene que medir ${CARRO.w} por ${CARRO.h}`);
     case 'cartel': return si(!('muestra' in o ? MUESTRAS.includes(o.muestra) : ['mover', 'accion', 'saltar', 'bajar'].includes(o.tecla)) || area !== 1,
       `necesita tecla (mover, accion, saltar o bajar) o muestra (${MUESTRAS.join(', ')}), y una sola casilla`);
-    case 'inicio': return si(area !== 1 || (o.cuantos !== undefined && !esCantidad(o.cuantos)), 'tiene que ocupar una sola casilla, con cuantos válido');
+    case 'inicio': return si(area !== 1 || (o.cuantos !== undefined && !esCantidad(o.cuantos)) || (o.puesto !== undefined && !(Number.isInteger(o.puesto) && o.puesto >= 1 && o.puesto <= 8)), 'tiene que ocupar una sola casilla, con cuantos o puesto (de 1 a 8) válido');
     case 'grieta': return si(o.cuantos !== undefined && !esCantidad(o.cuantos), 'necesita cuantos válido');
     case 'ladrillo': return si(![1, 2, 3].includes(o.golpes ?? 1), 'tiene que romperse con 1, 2 o 3 golpes');
     default: return [];
@@ -220,7 +220,7 @@ function revisarCamara({ n, e }: Revision): void {
   if (typeof camara === 'object' && oscuro) e.push('la cámara que avanza no se combina con oscuro');
   if (camara === 'sala' && Math.max(n.mapa[0].length, n.mapa.length * 16 / 9) > SALA) e.push(`con la cámara sala el nivel entra entero en pantalla: hasta ${SALA} casillas de ancho y ${Math.floor(SALA * 9 / 16)} de alto`);
   if (oscuro && camara) e.push('a oscuras la cámara siempre es propia');
-  if (reaparecer && reaparecer !== 'siempre' && !n.mapa[n.mapa.length - 1].includes('.'))
+  if (reaparecer && !['siempre', 'posta'].includes(String(reaparecer)) && !n.mapa[n.mapa.length - 1].includes('.'))
     e.push('con reaparecer tiene que haber algún pozo sin fondo: es la única muerte que deja volver');
 }
 

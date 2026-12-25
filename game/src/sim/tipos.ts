@@ -11,7 +11,7 @@ export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto'
 
 type Pieza =
   | { tipo: 'boton'; canal: string; requiere: Cantidad; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number;
-    /** Con pocos no ocupa toda su zona: se queda de este lado. Si falta, a la izquierda. `todo`, si es la repisa entera. */ lado?: 'der' | 'todo' }
+    /** Con pocos no ocupa toda su zona: se queda de este lado. Si falta, a la izquierda. `todo`, si es la repisa entera; `centro`, chico y en el medio de su zona, para poner varios cerca sin que una caja o alguien pise dos. */ lado?: 'der' | 'todo' | 'centro' }
   /** El mismo botón, sin canal: se pisa una vez, queda apretado y suma `segundos` al reloj del nivel. `cuantos`: los que hay, repartidos en la zona; si no se pone, uno por casilla. */
   | { tipo: 'boton'; modo: 'suma'; segundos: number; cuantos?: Cantidad; canal?: undefined }
   /** `alReves`: está abierta y se cierra cuando el botón está activo. */
@@ -56,8 +56,8 @@ type Pieza =
   /** `cuantos`: las que hay, de izquierda a derecha y de abajo hacia arriba; si no se pone, todas. */
   | { tipo: 'grieta'; cuantos?: Cantidad }
   | { tipo: 'vehiculo' }
-  /** Otro lugar de salida: los últimos `cuantos` de la fila (si no se pone, la mitad) arrancan acá en vez de en `P`. */
-  | { tipo: 'inicio'; cuantos?: Cantidad }
+  /** Otro lugar de salida: los últimos `cuantos` de la fila (si no se pone, la mitad) arrancan acá en vez de en `P`. Con `puesto`, arranca acá solo ese de la fila, desde 1, y puede haber varios. */
+  | { tipo: 'inicio'; cuantos?: Cantidad; puesto?: number }
   /** Un dibujo en el cielo: qué hace una tecla (`mover` muestra izquierda y derecha) o cómo funciona una mecánica. No toca nada. */
   | { tipo: 'cartel'; tecla: 'mover' | 'accion' | 'saltar' | 'bajar' }
   | { tipo: 'cartel'; muestra: Muestra }
@@ -133,7 +133,7 @@ export interface Reglas {
    */
   relevo?: { saltos: number; suben?: Record<string, number> };
   /** Quien cae al vacío vuelve a caer del cielo en su último punto de control; con `piso`, en el último suelo firme que pisó, sin poner puntos de control. Lo demás reinicia el nivel, salvo con `siempre`: ahí también se vuelve de púas, rayos y bichos. */
-  reaparecer?: boolean | 'piso' | 'siempre';
+  reaparecer?: boolean | 'piso' | 'siempre' | 'posta';
   /**
    * Sin esta regla, el tamaño es fijo y el grupo va junto: frena en el borde a quien se aleja del resto.
    * `grupo`: no frena a nadie y se aleja para que entren todos. `propia`: cada uno se sigue a sí mismo.
@@ -237,12 +237,18 @@ export interface Jugador extends Cuerpo {
   andando: boolean; dentro: boolean; cuelga: boolean;
   /** Con la regla `mece`, el último paso en que la soga lo subió contra una pared, y su envión para el costado. */
   izado?: number;
+  /** Con `mece`: el envión que traía cuando lo frenó un filo, y para qué lado lo está pasando. */
+  trae?: number; pasa?: number;
+  /** Con `mece`: a qué altura pisó por última vez, y cuánto más arriba que quien lo sostiene se tiró. */
+  apoyo?: number; alto?: number;
   mece?: number;
   /** Cuánto está estirada la soga que lo une con el anterior de la fila, y a qué velocidad: rebota hasta quedar en su largo. */
   estirada?: number;
   /** A qué velocidad va mientras tira de alguien que no cede. */
   tira?: number;
   rebota?: number;
+  /** Vuelve cayendo del cielo, en las colecciones: hasta hacer pie no se mueve de costado. */
+  baja?: boolean;
   /** Pasos que faltan para reaparecer; 0 si está en juego. */
   muerto: number;
   /** Con `reaparecer: "piso"`, la casilla de arriba del último suelo firme que pisó. */

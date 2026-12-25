@@ -63,9 +63,11 @@ export function cara(c: Cuadro, id: number, x: number, y: number, cumplio: boole
 /** Quiénes están parados sobre `base`, también unos arriba de otros. El grande va dos veces: pesa por dos. `s`: -1 si cuelgan de un techo; `hundido`: cuánto adentro de ella pisan, como en un botón. */
 export const parados = (c: Cuadro, base: Caja, s = 1, hundido = 0): number[] => sobreBase(c, base, s, hundido).ids;
 
-/** Con qué se llena cada lugar de los `pide`: las personas desde la izquierda y las cajas desde la derecha, donde están los lugares que la gente no alcanza a llenar. */
+/** Con qué se llena cada lugar de los `pide`: las personas desde la izquierda y las cajas desde la derecha, donde están los lugares que la gente no alcanza a llenar.
+ * Con la regla `pesa`, todos los lugares son iguales: se llenan de corrido con lo que haya, persona o caja. */
 export function llenan(c: Cuadro, base: Caja, pide: number, s = 1, hundido = 0): (number | undefined)[] {
   const { ids, cajas } = sobreBase(c, base, s, hundido), lugares: (number | undefined)[] = Array(pide).fill(undefined);
+  if (c.nivel.reglas?.pesa) return lugares.map((_, k) => (k < ids.length ? ids[k] : k < ids.length + cajas ? CAJA : undefined));
   for (let k = c.f.js.length; k < pide; k++) lugares[k] = FALTA_CAJA;
   for (let k = 0; k < cajas && k < pide; k++) lugares[pide - 1 - k] = CAJA;
   ids.slice(0, pide - Math.min(cajas, pide)).forEach((id, k) => { lugares[k] = id; });

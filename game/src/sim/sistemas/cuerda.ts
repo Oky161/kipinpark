@@ -1,5 +1,5 @@
 // La cuerda que une a cada jugador con el siguiente (regla `cuerda`).
-import { T, VEL } from '../constantes';
+import { ALTO, T, VEL } from '../constantes';
 import { cx, cy } from '../geometria';
 import { DER, IZQ, SALTAR } from '../teclas';
 import { libre } from './choques';
@@ -80,11 +80,11 @@ export function tironear(w: Mundo): void {
 // ---------- Con la regla `mece`: quien cuelga tiene peso, se balancea y sube parejo ----------
 
 /** La soga elástica: a qué velocidad de caída empieza a estirarse y la máxima que cuenta; cuánto tira de vuelta por píxel, con uno colgado; cuánto conserva por paso, y cuánto se estira como mucho.
- * `arrastra`: a qué velocidad se llevan los colgados a quienes los sostienen, si son más; `suma`, cuánto más por cada uno de diferencia. */
-const PESO = { desde: 1.4, tope: 2.6, tira: 0.045, sigue: 0.95, largo: 16, arrastra: 0.6, suma: 0.2 };
+ * `arrastra`: a qué velocidad se llevan los colgados a quienes los sostienen, si son más; `suma`, cuánto más por cada uno de diferencia. `envion`: cuánto más rápido llega por cada píxel más arriba que quien lo sostiene se haya tirado. */
+const PESO = { desde: 1.4, tope: 2.6, tira: 0.045, sigue: 0.95, largo: 16, arrastra: 0.6, suma: 0.2, envion: 0.8 };
 /** Cuánto se estira antes de frenar a quien tira, en píxeles; cuánto conserva el balanceo por paso; a qué parte de su velocidad anda quien sube a uno o arrastra a otro;
- * cuánto se impulsa por paso quien cuelga; cuánto arrima por paso al otro quien salta y cuánta soga más tiene; con qué envión pasa un filo el que suben; y hasta qué alto y a qué velocidad trepa un filo. */
-const MECE = { estira: 1.5, sigue: 0.985, carga: 0.5, tope: 3, impulso: 0.03, arrima: 0.7, salto: 4, suelta: 1, filo: 20, trepa: 0.8 };
+ * cuánto se impulsa por paso quien cuelga; cuánto arrima por paso al otro quien salta y cuánta soga más tiene; con qué envión pasa un filo el que suben; hasta qué alto y a qué velocidad trepa un filo; hasta qué velocidad lleva al pasarlo a quien suben, y cuánto salto saca cada uno que cuelga. */
+const MECE = { estira: 1.5, sigue: 0.985, carga: 0.5, tope: 3, impulso: 0.03, arrima: 0.7, salto: 4, suelta: 1, filo: 20, trepa: 0.8, pasa: 1.4, pesa: 0.2 };
 
 const fx = (j: Jugador) => cx(j) + j.restoX;
 const fy = (j: Jugador) => cy(j) + (j.piso ? 0 : j.restoY);
@@ -128,6 +128,15 @@ export function ritmo(w: Mundo, j: Jugador, s: number, desde?: Jugador): number 
   }));
 }
 
+/** Qué parte de su salto le queda a quien lleva gente colgada: cuantos más, menos. */
+export function salto(w: Mundo, j: Jugador): number {
+  if (!w.reglas.mece) return 1;
+  const js = w.jugadores;
+  let cuelgan = 0;
+  for (const s of [-1, 1]) for (let k = js.indexOf(j) + s; js[k]?.cuelga && js[k].y > j.y && !js[k].muerto && !js[k].dentro; k += s) cuelgan++;
+  return Math.max(0.35, 1 - MECE.pesa * cuelgan);
+}
+
 /** Corre a `j` esa fracción de píxel y guarda lo que sobra. Devuelve si algo lo frenó. */
 function correrX(w: Mundo, j: Jugador, dx: number): boolean {
   j.restoX += dx;
@@ -144,8 +153,10 @@ function correrY(w: Mundo, j: Jugador, dy: number): void {
 
 /** El balanceo que trae quien está en el aire. */
 export function mecer(w: Mundo, j: Jugador): void {
+  if (j.piso) { j.trae = 0; j.apoyo = j.y + j.h; }
   if (!j.mece) return;
-  if (j.piso) j.mece = 0; else if (correrX(w, j, j.mece)) j.mece = 0;
+  // Lo frenó un filo: si la soga lo termina de subir, sigue con el envión que traía.
+  if (j.piso) j.mece = 0; else if (correrX(w, j, j.mece)) { if (Math.abs(j.mece) > Math.abs(j.trae ?? 0)) j.trae = j.mece; j.mece = 0; }
 }
 
 /** Tirar de quien no cede: la soga se estira, frena de a poco y devuelve. `tira`: por píxel; `fuerza`: hasta cuántos píxeles la estira caminando; `sigue`: cuánto conserva por paso, y `largo`, lo máximo. */
@@ -242,7 +253,12 @@ export function tensar(w: Mundo, antes: Map<Jugador, { x: number; y: number }>):
       if (pasa <= 0.01) continue;
       falta = true;
       // Cae de golpe: la soga se estira y después vuelve.
-      if (!n && pasa > PESO.desde && b.rebota === undefined && ((sa && dy < 0) || (sb && dy > 0)) && Math.abs(dy) > Math.abs(dx)) b.rebota = Math.min(PESO.tope, pasa);
+      if (!n && pasa > PESO.desde && b.rebota === undefined && ((sa && dy < 0) || (sb && dy > 0)) && Math.abs(dy) > Math.abs(dx)) {
+        // Quien se tiró desde arriba de otro cae con más envión, y la soga le da más.
+        const [cae, queda] = dy > 0 ? [b, a] : [a, b];
+        b.alto = Math.max(0, Math.min(ALTO, queda.y + queda.h - (cae.apoyo ?? cae.y + cae.h)));
+        b.rebota = Math.min(PESO.tope, pasa) + b.alto * PESO.envion;
+      }
       const k = pasa / d / (sa && sb ? 2 : 1);
       if (sa) tirar(w, a, dx * k, dy * k);
       if (sb) tirar(w, b, -dx * k, -dy * k);
@@ -252,6 +268,7 @@ export function tensar(w: Mundo, antes: Map<Jugador, { x: number; y: number }>):
   for (const j of js) {
     if (!suelto.get(j)) { if (hay(j)) j.cuelga = false; continue; }
     const p = antes.get(j)!, tope = (v: number) => Math.max(-MECE.tope, Math.min(MECE.tope, v));
+    if (j.pasa) { pasarFilo(j, j.pasa, p.y - fy(j)); continue; }
     j.cuelga = colgados.has(j) && [...atados(w, j)].some((v) => firme(w, v, j));
     if (!j.cuelga) continue;
     j.mece = tope(fx(j) - p.x) * MECE.sigue;
@@ -259,6 +276,13 @@ export function tensar(w: Mundo, antes: Map<Jugador, { x: number; y: number }>):
     j.vy = j.izado && w.tick - j.izado < 4 ? Math.max(-MECE.suelta, fy(j) - p.y) : tope(fy(j) - p.y);
   }
   arrastrar(w, colgados);
+}
+/** Terminó de subir: pasa el filo con el envión de quien lo sube, o con el que traía si es más, y cae parado del otro lado. */
+function pasarFilo(j: Jugador, s: number, sube: number): void {
+  const trae = Math.sign(j.trae ?? 0) === s ? Math.abs(j.trae!) : 0;
+  j.mece = s * Math.min(MECE.tope, Math.max(trae, Math.min(MECE.pasa, sube)));
+  j.vy = -Math.min(MECE.pasa, Math.max(0, sube));
+  j.cuelga = false; j.izado = 0; j.pasa = 0; j.trae = 0;
 }
 /** El vaivén de la soga entre `a` y `b`: cuantos más cuelgan de ella, más se estira y más lento vuelve. */
 function rebotar(w: Mundo, a: Jugador, b: Jugador, suelto: Map<Jugador, boolean>): void {
@@ -269,7 +293,7 @@ function rebotar(w: Mundo, a: Jugador, b: Jugador, suelto: Map<Jugador, boolean>
   for (let k = js.indexOf(abajo ? b : a); js[k] && suelto.get(js[k]); k += paso) peso++;
   const x = b.estirada ?? 0;
   b.rebota = (b.rebota - x * PESO.tira / Math.max(1, peso)) * PESO.sigue;
-  b.estirada = Math.min(PESO.largo, x + b.rebota);
+  b.estirada = Math.min(PESO.largo + (b.alto ?? 0), x + b.rebota);
   if (Math.abs(b.estirada) < 0.15 && Math.abs(b.rebota) < 0.05) b.rebota = b.estirada = undefined;
 }
 /** Para qué lado se cae quien sostiene: el de los colgados o, si le quedaron justo abajo, el borde más cerca. */
@@ -310,6 +334,8 @@ function acompanar(v: Jugador, j: Jugador, antes: Map<Jugador, { x: number; y: n
 /** Si contra una pared no puede ir para el costado, la soga corre por el filo y lo sube. */
 function tirar(w: Mundo, j: Jugador, dx: number, dy: number): void {
   const traba = correrX(w, j, dx);
-  if (traba && dy <= 0) { j.izado = w.tick; correrY(w, j, dy - Math.abs(dx)); } else correrY(w, j, dy);
+  if (traba && dy <= 0) { j.izado = w.tick; j.pasa = 0; correrY(w, j, dy - Math.abs(dx)); return; }
+  if (!traba && Math.abs(dx) > 0.05 && j.izado && w.tick - j.izado < 4) j.pasa = Math.sign(dx);
+  correrY(w, j, dy);
 }
 export const donde = (w: Mundo): Map<Jugador, { x: number; y: number }> => new Map(w.presentes().map((j) => [j, { x: fx(j), y: fy(j) }]));

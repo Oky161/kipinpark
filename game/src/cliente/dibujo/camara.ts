@@ -10,7 +10,7 @@ const MIRA = 2200;
 /** Cuánto cielo se deja libre arriba para el cartel de las teclas repartidas, que si no tapa el techo. */
 const AIRE = 46;
 
-/** Aire de punta a punta del grupo: apenas cuando va junto, que es lo que deja su freno, y más donde la cámara se aleja. */
+/** Aire de punta a punta del grupo: apenas cuando va junto, que es lo que deja su freno (nada en las colecciones), y más donde la cámara se aleja. */
 const MARGEN = { junto: 24, grupo: 7 * T - ANCHO };
 /** Cuánto tiene que sobrar para volver a acercarse: así no respira con cada paso. */
 const SOBRA = 24;
@@ -59,7 +59,7 @@ export class Camara {
       const xs = visibles.map((s) => s.x + ANCHO / 2), ys = visibles.map((s) => s.y + ALTO / 2);
       const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys);
       // Se aleja lo necesario para que entren todos con margen; nunca por más alto que el nivel.
-      const pide = Math.max(VISTA.w, x2 - x1 + ANCHO + (vaJunto(nivel) ? MARGEN.junto : MARGEN.grupo), Math.min(h, y2 - y1 + 5 * T) * VISTA.w / VISTA.h);
+      const pide = Math.max(VISTA.w, x2 - x1 + ANCHO + (!vaJunto(nivel) ? MARGEN.grupo : nivel.coleccion ? 0 : MARGEN.junto), Math.min(h, y2 - y1 + 5 * T) * VISTA.w / VISTA.h);
       this.ancho = pide > this.ancho || pide === VISTA.w ? pide : Math.min(this.ancho, pide + SOBRA);
       // Sin llenar media pantalla de tierra: si abajo no hay nada, se ve más cielo.
       const fondo = hondoDe(nivel, x1 - 7 * T, x2 + 7 * T) - this.ancho * VISTA.h / VISTA.w / 2;

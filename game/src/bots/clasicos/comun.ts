@@ -157,18 +157,18 @@ export function entrar(m: Mundo, j: Jugador, a: Lift, alto: number, r: Reparto):
 // ---------- La escalera corrida: cada uno se para un poco más adelante que el de abajo, y lo que asoma de cada espalda es el escalón del que sube ----------
 export const CORRE = 7;
 /** Los que ya están puestos, de abajo hacia arriba. `x`: dónde va el primero; `s`: para qué lado se inclina. */
-export function cadena(m: Mundo, x: number, piso: number, s: 1 | -1, margen = 4): Jugador[] {
+export function cadena(m: Mundo, x: number, piso: number, s: 1 | -1, margen = 4, corre = CORRE): Jugador[] {
   const van = vivos(m).filter((q) => q.piso), hay: Jugador[] = [];
   for (;;) {
-    const antes = hay[hay.length - 1], k = hay.length, en = antes ? antes.x + s * CORRE : x;
+    const antes = hay[hay.length - 1], k = hay.length, en = antes ? antes.x + s * corre : x;
     const q = van.filter((o) => !hay.includes(o) && pies(o) === piso - 14 * k && Math.abs(o.x - en) <= (k ? 4 : margen)).sort((a, b) => Math.abs(a.x - en) - Math.abs(b.x - en))[0];
     if (!q) return hay;
     hay.push(q);
   }
 }
 /** Sube por las espaldas hasta quedar parado arriba del último. */
-export function trepar(m: Mundo, j: Jugador, hay: Jugador[], x: number, piso: number, s: 1 | -1): number {
-  const k = hay.length, arriba = k ? hay[k - 1].x + s * CORRE : x, nivel = Math.floor((piso - pies(j)) / 14), adelante = s > 0 ? DER : IZQ;
+export function trepar(m: Mundo, j: Jugador, hay: Jugador[], x: number, piso: number, s: 1 | -1, corre = CORRE): number {
+  const k = hay.length, arriba = k ? hay[k - 1].x + s * corre : x, nivel = Math.floor((piso - pies(j)) / 14), adelante = s > 0 ? DER : IZQ;
   /** Dónde se para en ese escalón. */
   const escalon = (n: number) => (n < k ? hay[n].x - s * 12 : arriba);
   if (!k) return Math.abs(j.x - x) > 2 * T ? pasar(m, j, x - s * 28) : hacia(j, x);
@@ -179,9 +179,9 @@ export function trepar(m: Mundo, j: Jugador, hay: Jugador[], x: number, piso: nu
   return adelante | (lleva(m, j) ? 0 : pulso(m, SALTAR));
 }
 /** Se arma entre todos y el de arriba salta hacia adelante. Los que no suben todavía esperan atrás. */
-export function escalera(m: Mundo, j: Jugador, r: Reparto, x: number, piso: number, s: 1 | -1, cuantos: number, gente: Jugador[]): number {
+export function escalera(m: Mundo, j: Jugador, r: Reparto, x: number, piso: number, s: 1 | -1, cuantos: number, gente: Jugador[], corre = CORRE): number {
   if (salta.has(j)) { if (!j.piso) return s > 0 ? DER : IZQ; salta.delete(j); }
-  const hay = cadena(m, x, piso, s), k = hay.indexOf(j), adelante = s > 0 ? DER : IZQ;
+  const hay = cadena(m, x, piso, s, 4, corre), k = hay.indexOf(j), adelante = s > 0 ? DER : IZQ;
   // El de arriba, corriendo hacia la punta.
   const debajo = hay[cuantos - 2];
   if (debajo && debajo !== j && j.piso && pies(j) === debajo.y && sobre(j, debajo)) {
@@ -195,7 +195,7 @@ export function escalera(m: Mundo, j: Jugador, r: Reparto, x: number, piso: numb
   const faltan = gente.filter((q) => !hay.includes(q)).sort((p, q) => (q.x - p.x) * s || p.id - q.id);
   // Uno que ya está subiendo termina antes de que empiece otro.
   const sube = faltan.find((q) => pies(q) < piso && hay.length && Math.abs(q.x - x) < 80), va = toma(m, { ...r, espera: r.espera / 3, son: r.son }, 'escala', sube ? [sube] : faltan);
-  if (va === j.id) return trepar(m, j, hay, x, piso, s);
+  if (va === j.id) return trepar(m, j, hay, x, piso, s, corre);
   // Espera donde está; solo se corre si tapa la subida.
   const lejos = (x - j.x) * s;
   return lejos >= 24 || !j.piso ? 0 : pasar(m, j, x - s * 40);

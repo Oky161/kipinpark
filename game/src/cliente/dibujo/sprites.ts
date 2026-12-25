@@ -24,8 +24,9 @@ const TALLOS: Record<Tallo | 'vuelo-gira', string[]> = {
 };
 // Tuki: gelatina de un solo ojo con un brote. 12x17 (el brote sobresale de la caja de choque).
 const BROTE = ['...vv..vv...', '....vVVv....', '.....V......'];
+// La cabeza y los pies llegan al borde de la caja de choque: se ve sobre qué está parado, también en la punta.
 const CUERPO = [
-  '....cccc....', '..cccccccc..', '.cccccccccc.', '.ccccbbbbcc.', 'ccccbbbbbbcc', 'ccccbbbnnbcc',
+  '.cccccccccc.', 'cccccccccccc', 'cccccccccccc', 'cccccbbbbccc', 'ccccbbbbbbcc', 'ccccbbbnnbcc',
   'ccccbbbnnbcc', 'ccccbbbbbbcc', 'cccccbbbbccc', 'cccccccccccc', 'cccccccccccc',
 ];
 const pegar = (filas: string[], y: number, x: number, parche: string[]) =>
@@ -40,14 +41,14 @@ const PARPADO = {
   cerrado: CUERPO_DORMIDO,
 };
 const PIES = {
-  quieto: ['cccccccccccc', 'dddddddddddd', '.dddddddddd.'],
+  quieto: ['cccccccccccc', 'dddddddddddd', 'dddddddddddd'],
   paso: ['cccccccccccc', 'ddd.dddd.ddd', 'dd...dd...dd'],
-  aire: ['.cccccccccc.', '..dddddddd..', '....dddd....'],
+  aire: ['cccccccccccc', '.dddddddddd.', '..dddddddd..'],
 };
 // Robot: el mismo cuerpo, con antena, visor, juntas de chapa y un tornillo en cada placa.
 const ANTENA = ['.....ee.....', '.....ee.....', '.....dd.....'];
 const CHAPA = [
-  '....hhhh....', '..hhcccccc..', '.hcccccccccc'.slice(0, 11) + '.', '.cccnnnnnnc.', 'hccnnnnbbnnc', 'cccnnnnbbnnc',
+  '.hhhhhhhhhh.', 'hhcccccccccc', 'hccccccccccc', 'ccccnnnnnncc', 'hccnnnnbbnnc', 'cccnnnnbbnnc',
   'cccnnnnbbnnc', 'cdccnnnnnncc', 'cccccccccccc', 'dddddddddddd', 'cdccccccccdc',
 ];
 /** El visor en cruz y con una raya, como el ojo del tuki. */

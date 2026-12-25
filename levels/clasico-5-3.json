@@ -1,7 +1,7 @@
 {
   "nombre": "Con paciencia",
   "pista": "Cada uno maneja una parte del control. La lámpara está abajo del último piso.",
-  "reglas": {"compartido": true, "reaparecer": "siempre"},
+  "reglas": {"compartido": true, "reaparecer": "posta"},
   "mapa": [
     "#..........................................................",
     "#..........................................................",

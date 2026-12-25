@@ -14,7 +14,7 @@ prueba('el ascensor de "2-4" cuenta las cajas: con 2 y 3 jugadores hacen falta t
 });
 // Si corre sola y ya no se puede seguir, empiezan de nuevo.
 deciden(MUNDO_2, (id, como) => {
-  const corre = como === 'se adelanta', primero = como.startsWith('pasa primero');
+  const corre = como === 'se adelanta', primero = como.startsWith('pasa primero') || como.startsWith('ataja');
   return {
     bots: corre ? [1, 3, 7] : primero ? [1, 2, 4, 5, 7] : [1],
     intentos: corre || primero ? 5 : 1,

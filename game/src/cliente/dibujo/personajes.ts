@@ -142,10 +142,11 @@ export class Personajes {
   /** Quien cuelga se inclina para donde tira la soga, salvo que tenga una pared de ese lado. */
   private inclinar(c: Cuadro, j: JugadorFoto, s: Imagen): void {
     const { js } = c.f, i = js.indexOf(j), largo = c.nivel.reglas!.cuerda! * T;
-    const de = j.piso || j.muerto || j.dentro ? undefined : [js[i - 1], js[i + 1]].find((q) => q && !q.muerto && !q.dentro && q.y < j.y - 6 && Math.hypot(q.x - j.x, q.y - j.y) > largo - 3);
-    const lado = de ? Math.sign(de.x - j.x) : 0, junto = Math.floor((lado > 0 ? j.x + j.w + 1 : j.x - 2) / T);
-    const va = de && esAire(c, Math.floor((j.y + 7) / T), junto) ? Math.max(-28, Math.min(28, Math.atan2(de.x - j.x, j.y - de.y) * 180 / Math.PI)) : 0;
-    const antes = this.inclinados.get(j.id) ?? 0, giro = antes + (va - antes) * 0.15;
+    const de = j.piso || j.muerto || j.dentro ? undefined : [js[i - 1], js[i + 1]].find((q) => q && !q.muerto && !q.dentro && q.y < j.y - 6 && Math.hypot(q.x - j.x, q.y - j.y) > largo * 0.6);
+    // Casi derecho no se inclina: con el de arriba saltando, iba y venía de un lado al otro.
+    const lado = de && Math.abs(de.x - j.x) > 12 ? Math.sign(de.x - j.x) : 0, junto = Math.floor((lado > 0 ? j.x + j.w + 1 : j.x - 2) / T);
+    const va = de && lado && esAire(c, Math.floor((j.y + 7) / T), junto) ? Math.max(-28, Math.min(28, Math.atan2(de.x - j.x, j.y - de.y) * 180 / Math.PI)) : 0;
+    const antes = this.inclinados.get(j.id) ?? 0, giro = antes + (va - antes) * (j.piso ? 0.4 : 0.12);
     this.inclinados.set(j.id, Math.abs(giro) < 0.3 ? 0 : giro);
     if (Math.abs(giro) < 0.3 || j.muerto || j.dentro) return;
     const { x, y } = s.getCenter();

@@ -33,9 +33,21 @@ const deciden: DelMundo['deciden'] = {
   'clasico-2-2+': { 'se adelanta': (m, j, i, bots) => corre('clasico-2-2', 48 * T, m, j, i, bots) },
   'clasico-2-4': { 'se adelanta': (m, j, i, bots) => corre('clasico-2-4', 43 * T, m, j, i, bots) },
   // Pasa el escalón antes que nadie y se queda parada un rato, donde le parece.
-  'clasico-2-4+': { 'pasa primero pegada': espera(226), 'pasa primero': espera(254), 'pasa primero lejos': espera(280) },
+  'clasico-2-4+': { 'pasa primero pegada': espera(226), 'pasa primero': espera(254), 'pasa primero lejos': espera(280), 'ataja': ataja(262), 'ataja de cerca': ataja(240), 'ataja de lejos': ataja(290) },
 };
 const llego = new WeakMap<Mundo, number>();
+/** Se para en `x` del otro lado y, cuando le tiran una caja, corre a ponerse abajo. Con las dos en la cabeza, sigue como cualquiera. */
+function ataja(x: number): Persona {
+  return (m, j, i, bots) => {
+    const a = m.ascensores[0], hoyo = 13 * T, vuela = m.bloques.find((b) => b.cae && b.x > hoyo - 4 && b.y + b.h < j.y);
+    if (j.x > 42 * T || a.y > a.base + 2) return sabe('clasico-2-4')(m, j, i, bots);
+    if (m.bloques.length && j.piso && pies(j) < 9 * T && j.x > hoyo) return DER;
+    const puestas = m.bloques.filter((b) => b.y + b.h <= j.y && !b.cae && b.x > hoyo + T);
+    if (puestas.length === m.bloques.length) return sabe('clasico-2-4')(m, j, i, bots);
+    if (vuela && j.x > hoyo + T) { const v = vuela.vy, cae = j.y - vuela.y - vuela.h, t = (-v + Math.sqrt(Math.max(0, v * v + 0.33 * cae))) / 0.165; return hacia(j, vuela.x + t * vuela.envion + (puestas.length ? 12 : 2), 2); }
+    return puestas.length || (j.piso && j.x > hoyo + T && m.bloques.some((b) => b.x > hoyo - 20)) ? 0 : m.resortes.length && j.piso && j.x > hoyo - 30 && j.x < hoyo + 14 ? DER | SALTAR : pasar(m, j, x);
+  };
+}
 function espera(x: number): Persona {
   return (m, j, i, bots) => {
     const a = m.ascensores[0], hoyo = 13 * T;

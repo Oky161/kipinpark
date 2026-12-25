@@ -7,7 +7,7 @@ import { viene } from './sistemas/brote';
 import { enCuadro, juntos } from './sistemas/camara';
 import { impulso } from './sistemas/cintas';
 import { afuera, apoya, libre, ocupado } from './sistemas/choques';
-import { agarrarse, cuerdaDeja, donde, forcejear, mecer, ritmo, sostenido, tensar } from './sistemas/cuerda';
+import { agarrarse, cuerdaDeja, donde, forcejear, mecer, ritmo, salto, sostenido, tensar } from './sistemas/cuerda';
 import { alcanzaFarol } from './sistemas/farol';
 import { caer } from './sistemas/gravedad';
 import { accionar, agrandar, golpear, soltarCosa } from './sistemas/habilidades';
@@ -159,7 +159,8 @@ function caminar(w: Mundo, j: Jugador, llevado: boolean): void {
   const e = w.teclas(j);
   // Colgado de la cuerda no hay de dónde agarrarse: depende de sus compañeros.
   // En el vuelo de un impulsor tampoco: ni él ni quien lleva encima.
-  const s = llevado || j.cuelga || j.tiro || j.envion ? 0 : (e & DER ? 1 : 0) - (e & IZQ ? 1 : 0);
+  if (j.baja && (j.piso || j.cuelga)) j.baja = false;
+  const s = llevado || j.cuelga || j.tiro || j.envion || j.baja ? 0 : (e & DER ? 1 : 0) - (e & IZQ ? 1 : 0);
   if (w.reglas.energia && s) w.gasto++;
   j.andando = s !== 0;
   // Recién apoyado ya no: ahí manda lo que pisa.
@@ -227,7 +228,7 @@ function soltarse(w: Mundo, j: Jugador): boolean {
 
 function saltar(w: Mundo, j: Jugador, envion: number): void {
   const { vuelo, energia } = w.reglas;
-  j.vy = -j.s * (vuelo ? ALETEO : w.poder(j) === 'salto' ? SALTO_ALTO : SALTO);
+  j.vy = -j.s * (vuelo ? ALETEO : w.poder(j) === 'salto' ? SALTO_ALTO : SALTO) * salto(w, j);
   j.restoY = 0; j.buffer = 0; j.coyote = 0; j.piso = false;
   j.salto = vuelo ? 0 : Math.abs(j.vy);
   // Quien salta desde arriba de uno que vuela conserva el envión; un aleteo lo corta.

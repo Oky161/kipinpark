@@ -114,9 +114,16 @@ const colgados: Hace = (m, j, r) => {
 };
 
 // ---------- 2-3: la lámpara a la izquierda, la vuelta por la derecha y todos adentro ----------
-const anillo: Hace = (m, j) => {
+/** Desde cuándo cuelga quien se tiró a buscar la lámpara. */
+const colgando = new WeakMap<Jugador, { tick: number; desde: number }>();
+const anillo: Hace = (m, j, r) => {
   const techo = 4 * T, izq = 4 * T, der = 22 * T, suelo = 11 * T, escalon = 10 * T, escalonFin = 9 * T, meseta = 8 * T, van = vivos(m);
   const encimaDelAnillo = (q: Jugador) => pies(q) <= techo && q.x > izq - 12 && q.x < der;
+  // De a dos, el que se quedó quieto en la punta hace de escalón, y el que se subió a la cabeza del otro es el que se tira.
+  if (van.length === 2 && m.farol.de < 0 && m.tick > 60) {
+    const { fila: [abajo, cuelga] } = atadosEnFila(m, j, true);
+    if (van.every(encimaDelAnillo) && (encimaDe(abajo, cuelga) || (j === abajo && cuelga.piso && cuelga.x < izq + 12 && !encimaDe(cuelga, abajo) && quieto(m, cuelga) > 90))) puntas.set(m, !puntas.get(m));
+  }
   const { fila, p } = atadosEnFila(m, j, m.tick > 1), n = fila.length, a = fila[p - 1], b = fila[p + 1], cuelgan = n < 4 ? 1 : 2, sostiene = n - cuelgan - 1;
   const adentro = (q: Jugador) => pies(q) <= meseta && pies(q) > techo + 8 && q.x > 11 * T - 12 && q.x < 20 * T;
   // Ya adentro, el que quedó lejos se arrima: si no, la soga frena al que tiene que pasar.
@@ -125,14 +132,33 @@ const anillo: Hace = (m, j) => {
   // Los que están entre la lámpara y el portal se quedan quietos: si saltan todos a la vez, se chocan en el aire.
   const luz = van.find((q) => q.id === m.farol.de);
   if (van.every(adentro) && !m.abierto && luz && luz !== j && !encimaDe(j, luz) && j.x > luz.x && j.x < m.portal.x - 6) return 0;
-  if (van.every((q) => adentro(q) && q.piso) || (m.abierto && n < m.jugadores.length)) return alFinal(m, j);
+  // Entrar corta la soga: nadie entra hasta que todos hacen pie bien adentro.
+  if (van.every((q) => adentro(q) && q.piso && q.x > 11 * T - 4) || (m.abierto && n < m.jugadores.length)) return alFinal(m, j);
   // Primero la lámpara: se descuelgan los de la punta de atrás.
   if (m.farol.de < 0) {
+    if (cuelgan === 1 && p >= sostiene) {
+      // Dejarse caer no alcanza: el último se tira desde la cabeza del que sostiene.
+      if (p === sostiene) {
+        if (!encimaDelAnillo(j)) return 0;
+        if (pies(b) <= techo) return va(m, j, izq + 1, 1);
+        // No llegó: lo sube y se prueba de nuevo.
+        const v = colgando.get(b) ?? { tick: -9, desde: 0 };
+        if (v.tick < m.tick - 2) v.desde = m.tick;
+        v.tick = m.tick; colgando.set(b, v);
+        return m.tick - v.desde > 100 ? DER : 0;
+      }
+      if (!j.piso) return j.cuelga ? 0 : a.x > izq + 12 && j.x < izq + 4 ? DER : (j.apoyo ?? 1e6) < techo ? (j.x > izq - 13 ? IZQ : 0) : hacia(j, a.x);
+      if (encimaDe(j, a)) return a.x < izq + 6 ? IZQ : 0;
+      // Recién subido: lo dejan pasar por arriba y no se cruzan en el aire.
+      if (a.x > j.x) return 0;
+      return a.piso && a.x < izq + 6 ? montar(m, j, a) : va(m, j, izq + 44, 3);
+    }
     if (p > sostiene) {
       if (!j.piso) return j.cuelga ? 0 : IZQ;
       const cayo = !b || pies(b) > techo + 4;
       return cayo && (p === sostiene + 1 ? fila[sostiene].x < izq + 44 : a.x < izq + 44) ? IZQ : va(m, j, izq + 2 + 14 * (n - 1 - p), 2);
     }
+    if (cuelgan === 1 && b && b.x > izq + 12) return ceder(j, b, false, der - 30, 1);
     return b && (!b.piso || pies(b) > techo) ? hacia(j, izq + 14 * (sostiene - p), 1) : (n < 5 ? va : andar)(m, j, izq + 4 + 14 * (n - 1 - p), 2);
   }
   const subiendo = fila.find((q) => q.x < izq + 4 && pies(q) > techo);
@@ -169,13 +195,13 @@ const anillo: Hace = (m, j) => {
     return delante.some((q) => j.x - q.x < 14 && pies(q) === pies(j)) ? 0 : ir(m, j, -1);
   }
   const c = fila.findIndex((q) => !adentro(q)), sube = fila[c];
-  if (c < 0) return alFinal(m, j);
+  if (c < 0) return van.some((q) => persona(m, r, q) && !(q.piso && q.x > 11 * T - 4)) ? 0 : alFinal(m, j);
   if (p < c) {
     // Ya entraron: hacen lugar, y el último de ellos sube al que falta.
     const tira = c === n - 1 && sube.x > 120 && !sube.piso;
     if (p < c - 1) return ceder(j, fila[p + 1], tira, 20 * T - 13 - 13 * p, 1, 2, 18);
     // Mientras el último viene por abajo, le da soga desde la punta.
-    if (c === n - 1) return tira ? DER : pies(sube) > escalon ? hacia(j, m.reglas.cuerda! < 5 ? 168 : 190, 2) : hacia(j, Math.min(20 * T - 13 - 12 * p, sube.x + m.reglas.cuerda! * T - 14), 3);
+    if (c === n - 1) return tira ? DER : pies(sube) > escalon ? hacia(j, m.reglas.cuerda! < 5 ? 168 : 190, 2) : hacia(j, Math.min(m.portal.x - 18, sube.x + m.reglas.cuerda! * T - 14), 3);
     const listo = encimaDe(sube, fila[c + 1]) && fila[c + 1].x > 134;
     return hacia(j, listo || salta.has(sube) ? 196 : 168, 2);
   }
@@ -344,9 +370,16 @@ function piramide(m: Mundo, j: Jugador, r: Reparto, pies2: number): number {
   if (pies(j) <= l.y) return hacia(j, l.x, pies(j) === l.y ? 1 : 0);
   return j.x < 206 ? DER : j.x > 218 ? IZQ : DER | pulso(m, SALTAR);
 }
+/** Dos bots que se cruzan saltan a la vez y chocan siempre: salta uno solo. */
+const cede = (m: Mundo, j: Jugador, r: Reparto, teclas: number): number => r.sala && j.piso && teclas & SALTAR && vivos(m).some((q) => q.id < j.id && !persona(m, r, q) && Math.abs(q.x - j.x) < 18 && Math.abs(pies(q) - pies(j)) < 20 && (q.x - j.x) * (teclas & DER ? 1 : -1) > 0) ? 0 : teclas;
+/** Las que ya están en la cabeza de `carga`, también si quedaron una arriba de la otra. */
+function apiladas(cajas: Bloque[], piso: number, carga: Jugador | undefined): Bloque[] {
+  const van = cajas.filter((b) => b.y + b.h < piso && carga && b.y + b.h === carga.y);
+  return cajas.filter((b) => van.includes(b) || van.some((o) => o !== b && b.y + b.h === o.y && b.x < o.x + o.w && o.x < b.x + b.w));
+}
 /** Una empuja las cajas al resorte, otra las recibe en la cabeza, y los demás suben con el mismo resorte. */
 function conResorte(m: Mundo, j: Jugador, r: Reparto, cajas: Bloque[], carga: Jugador | undefined): number {
-  const piso = 9 * T, hoyo = 13 * T, cae = 247, van = vivos(m), dos = cajas.length === 2, puestas = cajas.filter((b) => b.y + b.h < piso && carga && b.y + b.h === carga.y), faltan = cajas.filter((b) => !puestas.includes(b));
+  const piso = 9 * T, hoyo = 13 * T, cae = 247, van = vivos(m), dos = cajas.length === 2, puestas = apiladas(cajas, piso, carga), faltan = cajas.filter((b) => !puestas.includes(b));
   const mem = memoria(m, { son: siempre, espera: 0 });
   // Quién las recibe: el que ya lleva una o el primero que está del otro lado.
   const cruzo = van.filter((q) => q.x > hoyo + T && pies(q) === piso && q.piso).sort((p, q) => Math.abs(p.x - cae) - Math.abs(q.x - cae));
@@ -356,6 +389,11 @@ function conResorte(m: Mundo, j: Jugador, r: Reparto, cajas: Bloque[], carga: Ju
   else if (ella && !(estaba && persona(m, r, estaba) && estaba.x > hoyo - 20)) mem.quien.set('base', ella.id);
   else if (!van.some((q) => q.id === mem.quien.get('base') && q.x > hoyo - 20) && cruzo[0]) mem.quien.set('base', cruzo[0].id);
   const base = van.find((q) => q.id === mem.quien.get('base')) ?? null, x = !dos ? cae + 2 : !puestas.length ? cae - 6 : carga && persona(m, r, carga) ? Math.min(cae + 15, cae + 17 - Math.max(...puestas.map((b) => b.x)) + carga.x) : cae + 11;
+  // Al revés: la persona le quedó arriba queriendo ese lugar. Se lo deja.
+  const arriba = faltan.length && !puestas.length && r.sala && van.find((q) => persona(m, r, q) && q.x > hoyo + T && encimaDe(q, j));
+  if (arriba && hace(m, r, 'suLugar', 60)) { mem.quien.set('base', arriba.id); return IZQ; }
+  // Quedó parado arriba de la persona, que espera las cajas: se baja y vuelve a buscarlas.
+  if (r.sala && faltan.length && j.piso && j.x > hoyo && van.some((q) => persona(m, r, q) && Math.abs(pies(j) - q.y) < 4 && Math.abs(j.x - q.x) < j.w)) return IZQ;
   if (!base) { const va1 = toma(m, r, 'base', [...van].sort((p, q) => q.x - p.x || p.id - q.id)); if (va1 === j.id) return pasarHoyo(m, j, x); }
   // La caja le cayó encima a uno que estaba en la cabeza de otro: así chocan arriba. Se baja, y se vuelve a tirar.
   if (base && base.piso && pies(base) < piso && van.some((q) => encimaDe(base, q))) return pies(j) < piso ? IZQ : 0;
@@ -364,6 +402,8 @@ function conResorte(m: Mundo, j: Jugador, r: Reparto, cajas: Bloque[], carga: Ju
   if (j === base && suelta && !lleva(m, j)) return j.x < suelta.x ? pasarHoyo(m, j, hoyo - 5 * T) : j.piso && j.x < suelta.x + 32 ? DER : 0;
   // Quedó sobre un bot y la persona a la vez: el bot se corre, y se empieza de nuevo.
   if (j === base && r.sala && carga === j && j.x < hoyo + 4) return DER;
+  // Le cayó a un bot con una persona adelante, que ya no puede volver a subirse: la suelta en el hueco, y se empieza de nuevo.
+  if (j === base && r.sala && carga === j && !persona(m, r, j) && van.some((q) => persona(m, r, q) && pies(q) === piso && q.x > j.x + 8) && hace(m, r, 'adelante', 60)) return IZQ;
   if (j === base && r.sala && carga === j && j.piso && j.x < x - 14 && hace(m, r, 'apretado', 120)) return IZQ;
   if (j === base) return !j.piso ? hacia(j, x) : cajas.some((b) => b.y + b.h < piso && !puestas.includes(b)) && Math.abs(j.x - x) < 3 ? 0 : j.x < hoyo + T ? pasarHoyo(m, j, x) : va(m, j, x, 1);
   if (faltan.length) {
@@ -371,15 +411,19 @@ function conResorte(m: Mundo, j: Jugador, r: Reparto, cajas: Bloque[], carga: Ju
     if (empuja !== j.id) return j.x > hoyo - 10 ? pasarHoyo(m, j, hoyo - 6 * T) : va(m, j, Math.min(...faltan.map((q) => q.x)) - 50 - 14 * van.indexOf(j), 5);
     // Se cayó del otro lado: la devuelve al hueco.
     const perdida = faltan.find((q) => q.x > hoyo && q.y + q.h === piso);
+    // Hay una persona entre él y la caja: le hace lugar y después la pasa por arriba.
+    const medio = perdida && van.find((q) => q !== j && persona(m, r, q) && pies(q) === piso && q.x >= perdida.x + perdida.w - 2 && q.x < j.x);
+    if (perdida && medio) return j.x < medio.x + 28 && medio.x < perdida.x + perdida.w + 16 ? DER : pasar(m, j, perdida.x + perdida.w + 2);
     if (perdida) return j.x < perdida.x + perdida.w ? pasarHoyo(m, j, perdida.x + perdida.w + 3) : IZQ;
-    if (b.y + b.h < piso - 2 && b.x > hoyo) return 0;
+    if (!j.piso && j.x > hoyo - 12 && j.x < hoyo + T && b.cae) return IZQ;
+    if (b.y + b.h < piso - 2 && b.x > hoyo && !cajas.some((o) => o !== b && o.y === b.y + b.h && o.x < b.x + b.w && b.x < o.x + o.w)) return 0;
     // Quedó parado arriba de una caja: se baja por atrás.
     if (pies(j) < piso && j.piso) return IZQ;
     if (j.x > atras.x - j.w + 2) return pasar(m, j, atras.x - 30);
     const listo = base && Math.abs(base.x - x) < 4 && base.piso, cerquita = b.x > hoyo - 8;
-    // La persona no tiene por qué pararse justo: alcanza con que le caiga en la cabeza, al lado de la que ya lleva. Si no está ahí, espera: tirada mal, la caja se pierde.
+    // A la persona se las tira de a una apenas está del otro lado: ella se acomoda mirando por dónde viene. Si no la ataja, la devuelve y prueba de nuevo.
     if (cerquita && base && van.some((q) => encimaDe(q, base) || (q !== base && pies(q) === piso && q.x > hoyo + T))) return r.sala && m.tick % 150 < 4 ? pulso(m, SALTAR) : 0;
-    if (cerquita && base && persona(m, r, base)) { if (!base.piso || base.x < cae - 9 || base.x > cae + (dos ? (puestas.length ? 15 : -2) : 13) || puestas.some((q) => q.x < cae + 16)) return r.sala && m.tick % 150 < 4 ? pulso(m, SALTAR) : 0; }
+    if (cerquita && base && persona(m, r, base)) { if (faltan.some((q) => q !== b && q.x > hoyo + T) || !hace(m, r, `tira${puestas.length}`, r.sala ? 60 : 1)) return 0; }
     else if (cerquita && !listo && !hace(m, r, `espera${puestas.length}`, 400)) return 0;
     // Hay alguien entre él y la caja: lo pasa.
     return atras.x - j.x - j.w > 13 ? pasar(m, j, atras.x - j.w - 2) : DER;
@@ -388,7 +432,7 @@ function conResorte(m: Mundo, j: Jugador, r: Reparto, cajas: Bloque[], carga: Ju
   const suben = van.filter((q) => q !== base && !(q.piso && puestas.some((b) => pies(q) === b.y && sobre(q, b))));
   if (!suben.includes(j)) { const i = van.filter((q) => q !== base).sort((p, q) => p.x - q.x || p.id - q.id).indexOf(j), b = puestas[0]; return dos ? 0 : hacia(j, b.x + (i ? 9 : -5), 1); }
   // Un poco corrida también sirve, si es la persona o si alguien no la deja acomodarse.
-  if (!base || Math.abs(base.x - x) > 14 || (Math.abs(base.x - x) > 4 && !persona(m, r, base) && !hace(m, r, 'corrida', 90))) return 0;
+  if (!base || Math.abs(base.x - x) > (persona(m, r, base) ? 40 : 14) || (Math.abs(base.x - x) > 4 && !persona(m, r, base) && !hace(m, r, 'corrida', 90))) return 0;
   const vuela = !j.piso && j.x > hoyo - 14 && pies(j) < piso, medio = puestas.reduce((t, b) => t + b.x + b.w / 2, 0) / puestas.length - 6, i = van.filter((q) => q !== base).sort((p, q) => p.x - q.x || p.id - q.id).indexOf(j);
   if (vuela) return pies(j) > puestas[0].y && j.vy < 0 ? hacia(j, hoyo + 2, 0) : hacia(j, dos ? medio : medio + (van.length > 2 ? (i ? 7 : -7) : 0), 0);
   if (pies(j) > piso) return 0;
@@ -434,4 +478,4 @@ function enLaSala(m: Mundo, j: Jugador, r: Reparto, a: Lift): number {
   return m.abierto ? alFinal(m, j) : m.farol.de === j.id ? pasar(m, j, m.portal.x + 2) : alFondo();
 }
 
-export const MUNDO_2: Record<string, Hace> = { 'clasico-2-1': colgados, 'clasico-2-2': sinFrenar, 'clasico-2-3': anillo, 'clasico-2-4': aCuestas };
+export const MUNDO_2: Record<string, Hace> = { 'clasico-2-1': colgados, 'clasico-2-2': sinFrenar, 'clasico-2-3': anillo, 'clasico-2-4': (m, j, r) => m.bloques.length ? cede(m, j, r, aCuestas(m, j, r)) : aCuestas(m, j, r) };
