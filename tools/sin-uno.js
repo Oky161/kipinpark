@@ -8,7 +8,7 @@ const esbuild = require(path.join(raiz, 'game/node_modules/esbuild'));
 const archivo = path.join(raiz, `game/dist/sin-uno-${process.pid}.js`);
 fs.mkdirSync(path.dirname(archivo), { recursive: true });
 esbuild.buildSync({ bundle: true, platform: 'node', target: 'node14', format: 'cjs', outfile: archivo, logLevel: 'warning', define: { __VERSION__: '"x"', __PUBLICA__: '"x"' },
-  stdin: { contents: "export { PERSONAS } from './personas'; import './personas-saltos'; import './personas-mezclas'; import './personas-ultimo'; import './personas-clasicos'; export { enOrden } from './marco'; export { Mundo } from '../game/src/sim/mundo'; export { Cerebro } from '../game/src/bots/cerebro'; export { salida } from '../game/src/bots/salida';", resolveDir: path.join(raiz, 'tests'), loader: 'ts' } });
+  stdin: { contents: "export { PERSONAS } from './personas'; import './personas-saltos'; import './personas-mezclas'; import './personas-ultimo'; import './personas-clasicos/indice'; export { enOrden } from './marco'; export { Mundo } from '../game/src/sim/mundo'; export { Cerebro } from '../game/src/bots/cerebro'; export { salida } from '../game/src/bots/salida';", resolveDir: path.join(raiz, 'tests'), loader: 'ts' } });
 const { PERSONAS, enOrden, Mundo, Cerebro, salida } = require(archivo);
 fs.unlinkSync(archivo);
 const opcion = (n, d) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || `=${d}`).split('=')[1];

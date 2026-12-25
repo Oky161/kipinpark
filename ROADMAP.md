@@ -18,7 +18,7 @@ El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; est
 | Ascensor que cuenta cajas, que baja con la carga, y velocidad propia de ascensores y plataformas | `cajas`, `baja` y `vel` |
 | Piso que no vuelve, de piedra, y resorte que lanza cajas | Reglas `sinVuelta` y `lanzaCajas` |
 | Cajas que se empujan en fila y puente que se extiende | Regla `enFila` y `extiende` |
-| Bots que miran qué hace la persona y no se traban si se adelanta | Solo en `bots/clasicos.ts` |
+| Bots que miran qué hace la persona y no se traban si se adelanta | Solo en `bots/clasicos/` |
 
 ## Dónde estamos
 
@@ -87,7 +87,7 @@ Qué conviene mirar:
 - Los videos son de dos jugadores. Qué cambia con más está en `docs/escalado.md`, sacado de un video de seis: cubre los mundos 1 a 4 y 6. El 5 y del 7 al 12 hay que deducirlos.
 - Se copia el diseño del nivel. Código, arte, música y textos siguen siendo propios.
 
-**Hecho, sin publicar:** el selector de colección, "Próximamente" y los mundos 1 y 2, con bots. El 1 está corregido después de la primera prueba del usuario; el 2 todavía no lo jugó nadie. Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `docs/clasicos.md`.
+**Hecho, sin publicar:** el selector de colección, "Próximamente" y los mundos 1 y 2, con bots. El 1 está corregido después de la primera prueba del usuario; el 2 todavía no lo jugó nadie. Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `docs/clasicos/`.
 
 **Lo que sigue**
 1. El usuario vuelve a probar el mundo 1 y prueba el 2, con lo que cambia según cuántos juegan.

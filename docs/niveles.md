@@ -7,7 +7,7 @@ Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `m
 - Una `rampa` ocupa un rectángulo tan ancho como alto (empinada) o del doble de ancho (suave), con suelo en toda su base.
 - Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad), `"cuarto"`, `"otros"` (todos menos uno), `"todos-2"` (con 2 no hay botón), `"sobran"` (los que no entran en la escalera de una lámpara con `crece`) o `"todos+1"` (para un ascensor que pide a todos y una caja); se ajustan a los jugadores presentes.
 - Un `simbolo` puede correr con `con` el inicio (`P`), la lámpara (`L`) o el portal (`G`) según cuántos juegan. Las `reglas` también aceptan `con`, para que una cambie con la cantidad.
-- En `levels/orden.json`, un mundo con `coleccion` (`clasicos` o `clasicos-2`) aparece en esa colección del selector. Va siempre como piloto: abierto, sin medallas ni logros. Qué se supuso en cada uno: `docs/clasicos.md`.
+- En `levels/orden.json`, un mundo con `coleccion` (`clasicos` o `clasicos-2`) aparece en esa colección del selector. Va siempre como piloto: abierto, sin medallas ni logros. Qué se supuso en cada uno: `docs/clasicos/mundo-N.md`.
 - Un `puente` ocupa una sola fila. Para una pared que aparece con un botón, `compuerta` con `alReves`.
 
 Lo que se pasa haciendo escalera va en `crece`, al lado de `mapa`, y el mapa lo dibuja para 2 jugadores (dos casillas de alto); con más, sube solo:

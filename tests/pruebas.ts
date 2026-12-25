@@ -34,7 +34,7 @@ import './reglas/medallas';
 import './reglas/bots';
 import './reglas/observaciones';
 import './reglas/vidrio';
-import './reglas/clasicos';
+import './reglas/clasicos/indice';
 import './campana';
 import { pruebaConRed, terminar } from './marco';
 import { probarRelevo } from './reglas/relevo';

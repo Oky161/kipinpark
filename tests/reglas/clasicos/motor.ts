@@ -1,13 +1,11 @@
-// Lo que piden los niveles de "Clásicos": el ascensor que baja, la pared que corre a la gente, las cajas en fila y las colecciones.
+// Lo que "Clásicos" le pide al motor: el ascensor que baja, la pared que corre a la gente, las cajas en fila, la soga con peso y las colecciones.
 import assert from 'assert';
-import { abierto } from '../../game/src/cliente/progreso';
-import { delMismoGrupo } from '../../game/src/sim/nivel';
-import { DER, IZQ, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { nada } from '../bots';
-import { mini } from '../escenas';
-import { jugar } from '../personas';
-import { DECIDEN } from '../personas-clasicos';
-import { correr, enOrden, prueba, validar } from '../marco';
+import { abierto } from '../../../game/src/cliente/progreso';
+import { delMismoGrupo } from '../../../game/src/sim/nivel';
+import { DER, IZQ, Mundo, SALTAR, T } from '../../../game/src/sim/mundo';
+import { nada } from '../../bots';
+import { mini } from '../../escenas';
+import { correr, enOrden, prueba, validar } from '../../marco';
 
 prueba('el ascensor que baja espera a todos, se queda abajo y sube cuando saltan', () => {
   const n = mini(['.........LG', '...........', '....P......', '###AAA#####', '###...#####', '###...#####', '###...#####', '###########'], { A: { tipo: 'ascensor', carga: 'todos', sube: 3, baja: true } } as never);
@@ -242,24 +240,6 @@ prueba('con la regla pesa, arriba de otro que camina se va a una vez y media, y 
   assert(con({ pesa: true }) === 0, 'saltó con la caja encima');
   assert(con({}) > 4, 'sin la regla tenía que saltar');
 });
-prueba('el ascensor de "2-4" cuenta las cajas: con 2 y 3 jugadores hacen falta todas', () => {
-  const nivel = enOrden().find((n) => n.id === 'clasico-2-4')!;
-  for (const [n, pide, cajas] of [[2, 4, 2], [3, 4, 1], [4, 4, 0], [6, 6, 0]]) {
-    const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1));
-    assert(m.ascensores[0].pide === pide && m.bloques.length === cajas, `con ${n}, pide ${m.ascensores[0].pide} y hay ${m.bloques.length} cajas`);
-  }
-});
-// La persona elige qué le toca, y el bot hace lo otro; si corre sola y ya no se puede seguir, empiezan de nuevo.
-for (const [clave, formas] of Object.entries(DECIDEN)) for (const [como, persona] of Object.entries(formas)) for (const atras of [false, true]) for (const bots of como === 'se adelanta' ? [1, 3, 7] : como.startsWith('pasa primero') ? [1, 2, 4, 5, 7] : [1]) {
-  prueba(`bots en ${clave}, ${como}${atras ? ', con la persona adelante' : ''}: 1 y ${bots}`, () => {
-    const id = clave.replace('+', '');
-    let luz = 0;
-    const r = jugar(enOrden().find((n) => n.id === id)!, id, persona, 1, bots, 1, 60 * 150, 2, (m) => { if (m.farol.de >= 0) luz ||= m.farol.de; }, atras);
-    assert(r.gano && r.intentos <= (como === 'se adelanta' || como.startsWith('pasa primero') ? 5 : 1), `ganó: ${r.gano}, con ${r.intentos} intentos`);
-    if (id === 'clasico-2-1') assert((luz === 1) === (como === 'hace de escalón'), `la lámpara la agarró ${luz}`);
-  });
-}
-
 prueba('quien cae al vacío vuelve a caer del cielo en el último suelo firme que pisó', () => {
   const n = mini(['...........', '...........', '...........', '...........', 'P........LG', '###~~.#####', '###...#####'], {}, { reaparecer: 'piso', sinVuelta: true } as never);
   assert.deepStrictEqual(validar(n), []);

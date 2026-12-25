@@ -1,6 +1,7 @@
 // Selector de niveles de la sala: una colección, y de ella un mundo por vez, con miniaturas. Lo usa el host.
 import { pintarMiniatura } from '../dibujo/piezas/miniatura';
 import { sabenJugar } from '../../bots/cerebro';
+import { COLECCIONES, coleccionDe, mundosDe, numeroDe } from '../colecciones';
 import { lienzoTuki } from '../dibujo/sprites';
 import { conBots, empezar, laSala, losNiveles, marcarNivel } from '../partida';
 import { abierto, ganados, hechos, practicas, siguiente } from '../progreso';
@@ -19,26 +20,10 @@ let antes = -1;
 const juegan = () => (conBots() ? sabenJugar : undefined);
 const yaHechos = () => hechos(losNiveles(), juegan());
 
-/** Las colecciones. De las que se van armando se dice cuántos mundos van a tener y cuántos niveles cada uno: lo que falta se ve como "Próximamente". */
-const COLECCIONES: { id?: string; nombre: string; mundos?: number; porMundo?: number }[] = [
-  { nombre: 'TukiPark' },
-  { id: 'clasicos', nombre: 'Clásicos', mundos: 12, porMundo: 4 },
-  { id: 'clasicos-2', nombre: 'Clásicos 2', mundos: 15, porMundo: 4 },
-];
 /** La colección y el mundo que se están viendo. */
 let coleccion = COLECCIONES[0], visto = 0;
 
-/** Los mundos de una colección, también los que todavía no tienen niveles. */
-function mundos(c = coleccion): string[] {
-  const hay = [...new Set(losNiveles().filter((n) => n.coleccion === c.id).map((n) => n.mundo!))];
-  return [...hay, ...Array.from({ length: Math.max(0, (c.mundos ?? 0) - hay.length) }, (_, k) => `Mundo ${hay.length + k + 1}`)];
-}
-const coleccionDe = (i: number) => COLECCIONES.find((c) => c.id === losNiveles()[i].coleccion) ?? COLECCIONES[0];
-/** El mundo y el número dentro del suyo: "2-4". */
-function numero(i: number): string {
-  const niveles = losNiveles(), { mundo, coleccion: id } = niveles[i];
-  return `${mundos(coleccionDe(i)).indexOf(mundo!) + 1}-${niveles.slice(0, i + 1).filter((n) => n.mundo === mundo && n.coleccion === id).length}`;
-}
+const mundos = (c = coleccion) => mundosDe(losNiveles(), c), numero = (i: number) => numeroDe(losNiveles(), i);
 export function rotulo(i: number): string {
   const n = losNiveles()[i];
   return n.modo ? n.nombre : `${numero(i)} ${n.nombre}`;
@@ -140,7 +125,7 @@ function pintarColecciones(): void {
   }));
 }
 
-function elegir(i: number): void { elegido = i; coleccion = coleccionDe(i); verMundo(mundos().indexOf(losNiveles()[i].mundo!)); }
+function elegir(i: number): void { elegido = i; coleccion = coleccionDe(losNiveles(), i); verMundo(mundos().indexOf(losNiveles()[i].mundo!)); }
 export const elegirSiguiente = () => elegir(siguiente(losNiveles(), yaHechos(), 0, juegan()));
 /** Al volver a la sala queda marcado el nivel del que se salió, ganado o no. */
 export const elegirElDeAntes = elegir;

@@ -496,7 +496,7 @@ Del 2026-12-25.
 - Lo que falta se ve apagado, con una valla de obra y "Próximamente". Un mundo se publica aunque los demás no estén.
 - Con uno menos, acá manda el parecido con el original. La regla de TukiPark sigue igual en el resto.
 - Los bots los juegan desde el primer mundo, sobre todo para poder probarlos.
-- La referencia principal es de dos jugadores. Lo que se copió y lo que se supuso está en `docs/clasicos.md`; el usuario los juega, dice qué cree que cambia y se compara.
+- La referencia principal es de dos jugadores. Lo que se copió y lo que se supuso está en `docs/clasicos/`; el usuario los juega, dice qué cree que cambia y se compara.
 - En 2-2 y 2-4, el piso que se desarma no vuelve. En los demás niveles sigue volviendo.
 - En 2-4, el resorte también lanza cajas. Queda como pieza para niveles propios.
 - En 2-3, la soga cambia según cuántos juegan: larga con 2 y más corta con más.

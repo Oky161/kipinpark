@@ -1,5 +1,5 @@
 // Planes de "Clásicos": todos siguen la misma solución que los bots de la sala, sin esperar a nadie.
-import { CLASICOS, Reparto } from '../../game/src/bots/clasicos';
+import { CLASICOS, Reparto } from '../../game/src/bots/clasicos/indice';
 import type { Planes } from '../bots';
 
 const todos: Reparto = { son: () => true, espera: 0 };

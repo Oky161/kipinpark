@@ -1,6 +1,6 @@
 // Los bots de la sala: qué niveles saben jugar y qué aprieta cada uno. Corre en el navegador del host. Pura: sin red, reloj ni pantalla.
 import { mitades } from './mitades';
-import { CLASICOS, clasico, esClasico } from './clasicos';
+import { CLASICOS, clasico, esClasico } from './clasicos/indice';
 import { Vida } from './vida';
 import { paredesAltas } from './altas';
 import { botasYGuantes, cajaLista, casco, conAlas, hastaElCasco, hastaLasAlas, montacargas as montacargasSolo, unPar } from './cosas';

@@ -1,29 +1,10 @@
-// Personas simuladas de "Clásicos", para probar los bots de la sala. Una sabe la solución y toma los papeles; la otra acompaña, y recién los toma si pasa un rato y no los tomó nadie.
-import { CLASICOS, Reparto } from '../game/src/bots/clasicos';
-import { hacia, montar, pasar, pulso } from '../game/src/bots/andar';
-import { DER, Jugador, Mundo, SALTAR, T } from '../game/src/sim/mundo';
-import { Persona, PERSONAS } from './personas';
+// "Clásicos", mundo 2: personas simuladas propias.
+import { hacia, montar, pasar, pulso } from '../../game/src/bots/andar';
+import { DER, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
+import type { Persona } from '../personas';
+import { corre, DelMundo, encima, pies, sabe, trepa } from './comun';
 
-const repartos = new WeakMap<ReadonlySet<number>, Reparto[]>();
-/** `cual`: 0, toma los papeles enseguida; 1, tarde. */
-const con = (id: string, cual: 0 | 1): Persona => (m, j, _i, bots) => {
-  const r = repartos.get(bots) ?? [{ son: (q) => !bots.has(q.id), espera: 0 }, { son: (q) => !bots.has(q.id), espera: 300 }];
-  repartos.set(bots, r);
-  return CLASICOS[id](m, j, r[cual]);
-};
-Object.assign(PERSONAS, Object.fromEntries(Object.keys(CLASICOS).map((id) => [id, { 'sabe qué hacer': con(id, 0), 'espera a ver qué hacen': con(id, 1) }])));
-
-// ---------- Una persona que decide sola qué le toca, con un bot ----------
-const pies = (j: Jugador) => j.y + j.h, encima = (j: Jugador, q: Jugador) => pies(j) === q.y && Math.abs(j.x - q.x) < 12;
-const salto = new WeakSet<Jugador>(), primera = new WeakMap<ReadonlySet<number>, Mundo>();
-/** Sube desde la cabeza del otro y salta hacia adelante. */
-const trepa = (m: Mundo, j: Jugador, q: Jugador, listo: boolean, sigue: number): number => {
-  if (salto.has(j)) { if (!j.piso) return DER; salto.delete(j); }
-  if (encima(j, q) && j.piso) { if (j.x < q.x + 4) return DER; salto.add(j); return DER | pulso(m, SALTAR); }
-  return listo && q.piso ? montar(m, j, q) : sigue;
-};
-const sabe = (id: string): Persona => con(id, 0);
-export const DECIDEN: Record<string, Record<string, Persona>> = {
+const deciden: DelMundo['deciden'] = {
   'clasico-2-1': {
     'va arriba': (m, j, i, bots) => {
       const q = m.jugadores.find((o) => o !== j)!, orilla = 41 * T, abajo = (o: Jugador) => o.x > 29 * T && o.x < orilla && pies(o) > 4 * T;
@@ -69,7 +50,5 @@ function espera(x: number): Persona {
     return m.tick - ya < 600 ? 0 : sabe('clasico-2-4')(m, j, i, bots);
   };
 }
-function corre(id: string, fin: number, m: Mundo, j: Jugador, i: number, bots: ReadonlySet<number>): number {
-  if (!primera.has(bots)) primera.set(bots, m);
-  return primera.get(bots) !== m ? sabe(id)(m, j, i, bots) : pasar(m, j, fin);
-}
+
+export const MUNDO_2: DelMundo = { deciden, esperan: [] };

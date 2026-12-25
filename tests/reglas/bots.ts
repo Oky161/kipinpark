@@ -14,7 +14,7 @@ import { jugar, Persona, PERSONAS } from '../personas';
 import '../personas-saltos';
 import '../personas-mezclas';
 import '../personas-ultimo';
-import '../personas-clasicos';
+import { ESPERAN } from '../personas-clasicos/indice';
 
 // ---------- La sala ----------
 const sala = () => {
@@ -277,8 +277,8 @@ const SUELTAS: Record<string, Persona> = {
 for (const id of Object.keys(PERSONAS)) {
   prueba(`los bots arrancan sin esperar en ${id}`, () => {
     // En "29" cada paso gasta la barra: si la persona no se mueve, la esperan un rato antes de llevarla.
-    // En "1-3" de Clásicos el papel de subir es de la persona: se lo dejan un momento.
-    if (id.startsWith('29') || id === 'clasico-1-3') return;
+    // En algunos de "Clásicos" el primer papel es de la persona: se lo dejan un momento.
+    if (id.startsWith('29') || ESPERAN.has(id)) return;
     for (const b of [1, 3, 7]) {
       // En "15" y en "107" primero se va para la izquierda.
       let primera = -1, espera = false;

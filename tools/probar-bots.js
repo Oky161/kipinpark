@@ -7,7 +7,7 @@ const esbuild = require(path.join(raiz, 'game/node_modules/esbuild'));
 const salida = path.join(raiz, `game/dist/probar-bots-${process.pid}.js`);
 fs.mkdirSync(path.dirname(salida), { recursive: true });
 esbuild.buildSync({ bundle: true, platform: 'node', target: 'node14', format: 'cjs', outfile: salida, logLevel: 'warning', define: { __VERSION__: '"x"', __PUBLICA__: '"x"' },
-  stdin: { contents: "export { jugar, PERSONAS } from './personas'; import './personas-saltos'; import './personas-mezclas'; import './personas-ultimo'; import './personas-clasicos'; export { enOrden } from './marco';", resolveDir: path.join(raiz, 'tests'), loader: 'ts' } });
+  stdin: { contents: "export { jugar, PERSONAS } from './personas'; import './personas-saltos'; import './personas-mezclas'; import './personas-ultimo'; import './personas-clasicos/indice'; export { enOrden } from './marco';", resolveDir: path.join(raiz, 'tests'), loader: 'ts' } });
 const { jugar, PERSONAS, enOrden } = require(salida);
 fs.unlinkSync(salida);
 const opcion = (n, d) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || `=${d}`).split('=')[1];
