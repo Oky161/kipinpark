@@ -77,7 +77,7 @@ Al diseñar:
 - Un botón de `mantener` no va en el camino hacia lo que activa: lo aprietan sin querer los que pasan. Salvo que ese sea el accidente buscado, como en "Sostener en el aire".
 - Un botón de `mantener` pegado a su compuerta deja pasar a uno solo: la toca antes de soltarlo, y no se cierra encima de nadie. Dejar dos casillas en el medio.
 - No terminar la línea de tiro de un cañón donde el grupo hace fila.
-- Si caer deja a alguien encerrado, poner un pozo sin fondo con `reaparecer` o una salida. Con `"reaparecer": "piso"` no hacen falta banderines: cada uno vuelve al último suelo firme que pisó. En "Clásicos", todo nivel con vacío la lleva, y lo revisa una prueba.
+- Si caer deja a alguien encerrado, poner un pozo sin fondo con `reaparecer` o una salida. Con `"reaparecer": "piso"` no hacen falta banderines: cada uno vuelve al último suelo firme que pisó. Con `"reaparecer": "siempre"` se vuelve al banderín de cualquier muerte, también de púas y bichos, y no hace falta que haya vacío. En "Clásicos", todo nivel con vacío la lleva, y lo revisa una prueba.
 - Con `relojes`, poner suficientes `@` para 8: cada uno sirve a uno solo.
 - Donde cae un impulsor, dejar lugar: si cae sobre alguien, queda parado encima.
 - Hay pocas habilidades de cada una: si todos tienen que pasar por donde hace falta, dejar cómo devolverla o que quien la tiene abra el paso para los demás.

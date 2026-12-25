@@ -126,6 +126,8 @@ export class Personajes {
       this.cruzar(c, j, s);
       this.nombrar(c, j, x, y, gente.get(j.id), lejos);
       this.contar(c, j, x, y);
+      // Los saltos que quedan, arriba de la cabeza o de la lámpara.
+      if (f.relevo && !j.dentro && !j.muerto) c.im.numero(x + j.w / 2, y - (f.farol.de === j.id && !f.abierto ? 24 : 10), f.relevo.quedan, f.relevo.quedan ? 'ocre' : 'rojo', 1);
     });
     this.caidas.forEach((q, id) => {
       caer(c, q, color(id), cuerpo(id));

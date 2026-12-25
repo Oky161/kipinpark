@@ -110,6 +110,7 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && Array.isArray(f.ganan) && f.ganan.length <= MAX && num(...f.ganan)
     && lista(f.semillas, 100, (o) => num(o.x, o.y, o.de))
     && lista(f.mandos, MAX, (o) => num(o.id, o.b, o.ya))
+    && (f.relevo === undefined || num(f.relevo?.de, f.relevo?.quedan))
     && num(f.total, f.resta, f.senal, f.niebla, f.camara, f.borde ?? 0, f.energia, f.puntos);
   return ok ? { k: 'foto', f: f as any } : null;
 }

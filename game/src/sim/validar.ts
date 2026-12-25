@@ -9,7 +9,7 @@ import type { Caja, Nivel, Objeto } from './tipos';
 
 /** Símbolos con significado propio: no se pueden usar como letra de un objeto. */
 const FIJOS = `${SOLIDOS}.PLG^S~*%!$&?)(@_=-`;
-const REGLAS = ['cuerda', 'tiempo', 'relojes', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia',
+const REGLAS = ['relevo', 'cuerda', 'tiempo', 'relojes', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia',
   'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar', 'campana', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa'];
 const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa'];
 const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto', 'otros', 'sobran', 'todos-2', 'todos+1'];
@@ -170,6 +170,7 @@ function numerosDe(regla: string, v: any): unknown[] {
     case 'oleada': return [v.cada, v.vel, v.hueco ?? 1];
     case 'encastre': return [v?.cada, v?.meta ?? 1];
     case 'campana': return [];
+    case 'relevo': return [v?.saltos, ...Object.values(v?.suben ?? {})];
     case 'niebla': return [v === 'persigue' ? 1 : v];
     default: return SI_O_NO.includes(regla) ? [] : [v];
   }
@@ -179,6 +180,11 @@ function revisarReglas({ n, e }: Revision): void {
   for (const [r, v] of Object.entries(n.reglas ?? {})) {
     if (r === 'camara' && typeof v === 'string') { if (!['grupo', 'propia', 'sala'].includes(v)) e.push('cámara desconocida'); continue; }
     if (r === 'campana' && !Object.values(n.objetos).some((o) => activa(o) && 'canal' in o && o.canal === v)) e.push('nada levanta la campana');
+    if (r === 'relevo') {
+      if (!n.reglas!.compartido || n.reglas!.vuelo) e.push('el relevo necesita compartido, y no se combina con vuelo');
+      const canales = Object.values(n.objetos).flatMap((o) => (activa(o) && 'canal' in o ? [o.canal] : []));
+      if (Object.keys(v?.suben ?? {}).some((c) => !canales.includes(c))) e.push('nada activa los saltos que suben');
+    }
     const numeros = numerosDe(r, v);
     if (!REGLAS.includes(r) || numeros.some((x) => !((x as number) > 0))) e.push(`regla inválida: ${r}`);
   }
@@ -190,7 +196,7 @@ function revisarCamara({ n, e }: Revision): void {
   if (typeof camara === 'object' && oscuro) e.push('la cámara que avanza no se combina con oscuro');
   if (camara === 'sala' && Math.max(n.mapa[0].length, n.mapa.length * 16 / 9) > SALA) e.push(`con la cámara sala el nivel entra entero en pantalla: hasta ${SALA} casillas de ancho y ${Math.floor(SALA * 9 / 16)} de alto`);
   if (oscuro && camara) e.push('a oscuras la cámara siempre es propia');
-  if (reaparecer && !n.mapa[n.mapa.length - 1].includes('.'))
+  if (reaparecer && reaparecer !== 'siempre' && !n.mapa[n.mapa.length - 1].includes('.'))
     e.push('con reaparecer tiene que haber algún pozo sin fondo: es la única muerte que deja volver');
 }
 

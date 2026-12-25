@@ -17,6 +17,7 @@ import { mortales } from './sistemas/peligros';
 import { resbalon } from './sistemas/rampas';
 import { desandar, morir, pisarFirme } from './sistemas/reaparecer';
 import { resta } from './sistemas/reglas';
+import { lequeda, pasarMando, recargar, sostieneSalto } from './sistemas/relevo';
 import { bajar } from './sistemas/vehiculo';
 import { ACCION, BAJAR, DER, IZQ, SALTAR } from './teclas';
 import type { Mundo } from './mundo';
@@ -82,14 +83,16 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   if (sostenido(w, j)) agarrarse(w, j); else caminar(w, j, cae !== 0 || !!monta);
   mecer(w, j);
   apoyarse(w, j, cae !== 0 || firme);
+  recargar(w, j);
   const cruza = (nuevo & BAJAR) > 0 && soltarse(w, j);
   j.buffer = nuevo & SALTAR ? BUFFER : Math.max(0, j.buffer - 1);
   const cargado = encima(w, j).some((m) => m.tipo === 'jugador');
   const pesado = cargado || (!!w.reglas.pesa && encima(w, j).some((m) => m.tipo === 'bloque'));
-  if (j.buffer && (j.coyote || w.reglas.vuelo) && (!pesado || w.reglas.vuelo || alas)) {
+  if (j.buffer && (w.relevo ? lequeda(w) : j.coyote || w.reglas.vuelo) && (!pesado || w.reglas.vuelo || alas)) {
     // Rebotar justo al caer también rompe el piso.
     if (j.vy * j.s > 1.3) golpear(w, j, 0, j.s);
     saltar(w, j, monta?.envion ?? 0);
+    pasarMando(w, j);
   }
   frenarSubida(w, j);
   if (j.tiro) volar(w, j);
@@ -230,7 +233,7 @@ function frenarSubida(w: Mundo, j: Jugador): void {
   if (j.salto) {
     const sube = -j.vy * j.s;
     if (sube <= 0) j.salto = 0;
-    else if (!(w.teclas(j) & SALTAR) && sube <= j.salto * CORTE.desde) { j.vy = -j.s * Math.min(sube, j.salto * CORTE.queda); j.salto = 0; }
+    else if (!sostieneSalto(w, j) && sube <= j.salto * CORTE.desde) { j.vy = -j.s * Math.min(sube, j.salto * CORTE.queda); j.salto = 0; }
   }
   // En la corriente de aire se sube flotando.
   if (w.vientos.some((v) => v.activo && v.dir === 'arriba' && toca(j, v))) { j.vy = Math.max(j.vy - 0.31, -1.6); j.salto = 0; }

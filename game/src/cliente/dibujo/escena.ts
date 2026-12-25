@@ -159,13 +159,15 @@ export class Escena extends Phaser.Scene {
     // El personaje que manejan entre todos es blanco: el mismo para todos, y de nadie.
     const entreTodos = !!this.nivel.reglas?.compartido, elegido = (id: number) => (this.gente.get(id)?.color ?? id - 1) % COLORES.length;
     const tallo = talloDe(this.nivel.reglas);
+    // Si pasa de mano en mano, es del color de quien lo tiene.
+    const tiene = (id: number) => f.relevo?.de ?? id, blanco = entreTodos && !f.relevo;
     const c: Cuadro = {
       a, f, ahora, nivel: this.visto, yo: this.yo, im: this.im, camara: this.cameras.main,
       mezcla: (p, q) => (Math.abs(q - p) > 48 ? q : p + (q - p) * k),
       foco: f.js.find((j) => j.id === this.yo) ?? f.js[0],
       g: this.movil.clear(), detras: this.detras.clear(), frente: this.frente.clear(),
-      elegido, color: (id) => (entreTodos ? BLANCO : elegido(id)),
-      cuerpo: (id) => (entreTodos ? `tuki${BLANCO}-${tallo}` : `${this.gente.get(id)?.bot ? 'robot' : 'tuki'}${elegido(id)}-${tallo}`),
+      elegido, color: (id) => (blanco ? BLANCO : elegido(tiene(id))),
+      cuerpo: (id) => (blanco ? `tuki${BLANCO}-${tallo}` : `${this.gente.get(tiene(id))?.bot ? 'robot' : 'tuki'}${elegido(tiene(id))}-${tallo}`),
     };
     this.im.empezar();
     this.suaves.empezar(ahora);

@@ -115,8 +115,13 @@ export interface Reglas {
   niebla?: number | 'persigue';
   /** Un solo personaje; cada jugador maneja algunas teclas. */
   compartido?: boolean;
-  /** Quien cae al vacío vuelve a caer del cielo en su último punto de control; con `piso`, en el último suelo firme que pisó, sin poner puntos de control. Lo demás siempre reinicia el nivel. */
-  reaparecer?: boolean | 'piso';
+  /**
+   * Con `compartido`: en vez de repartirse las teclas, lo maneja entero uno por vez. Tiene `saltos` seguidos, también en el aire:
+   * cada uno se lo pasa al que sigue, y en el piso vuelven todos. `suben`: por canal, los saltos que da un botón.
+   */
+  relevo?: { saltos: number; suben?: Record<string, number> };
+  /** Quien cae al vacío vuelve a caer del cielo en su último punto de control; con `piso`, en el último suelo firme que pisó, sin poner puntos de control. Lo demás reinicia el nivel, salvo con `siempre`: ahí también se vuelve de púas, rayos y bichos. */
+  reaparecer?: boolean | 'piso' | 'siempre';
   /**
    * Sin esta regla, el tamaño es fijo y el grupo va junto: frena en el borde a quien se aleja del resto.
    * `grupo`: no frena a nadie y se aleja para que entren todos. `propia`: cada uno se sigue a sí mismo.
@@ -469,4 +474,6 @@ export interface Foto {
   borde: number | null;
   /** Con control compartido o en el vehículo: las teclas de cada uno y, de esas, las que está apretando. */
   mandos: { id: number; b: number; ya: number }[];
+  /** Con `relevo`: quién maneja al personaje y los saltos que le quedan. */
+  relevo?: { de: number; quedan: number };
 }

@@ -5,6 +5,7 @@ import { Encastre, LADO } from './encastre';
 import { ponerVidrio } from './sistemas/farol';
 import { nacer } from './sistemas/jefe';
 import { cuelga, escalar, medioDeLampara, repartirTeclas, zonasDe } from './nivel';
+import { DER, IZQ, SALTAR } from './teclas';
 import type { Mundo } from './mundo';
 import type { Boton, Caja, Objeto } from './tipos';
 
@@ -12,7 +13,8 @@ export function armar(w: Mundo, ids: number[], azar: number): void {
   const { nivel, reglas } = w, carro = Object.values(nivel.objetos).some((o) => o.tipo === 'vehiculo');
   if (carro || reglas.compartido) w.reparto = repartirTeclas(ids, reglas, carro, azar);
   if (reglas.compartido) {
-    w.mandos = ids.map((id) => ({ id, b: w.reparto.get(id)!, ya: 0 }));
+    w.mandos = ids.map((id) => ({ id, b: reglas.relevo ? IZQ | DER | SALTAR : w.reparto.get(id)!, ya: 0 }));
+    if (reglas.relevo) w.relevo = { de: 0, salto: 0, quedan: reglas.relevo.saltos };
     ids = ids.slice(0, 1);
   }
   nivel.mapa.forEach((fila, f) => [...fila].forEach((c, k) => ponerSimbolo(w, c, f, k)));

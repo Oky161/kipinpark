@@ -163,6 +163,8 @@ export class Mundo {
   /** Cuánto hace que alguien tira del borde y dónde estaba la otra punta; `cede`: aflojó, hasta que se junten. */
   tiron = { t: 0, atras: 0, adelante: 0, cede: false, lado: 0 };
   mandos: Foto['mandos'] = [];
+  /** Con `relevo`: quién lo maneja y quién dio el último salto, por su lugar en `mandos`, y los saltos que quedan. */
+  relevo: { de: number; salto: number; quedan: number } | null = null;
   /** Con un personaje o un vehículo para todos, qué teclas maneja cada uno. */
   reparto = new Map<number, number>();
   encastre: Encastre | null = null;

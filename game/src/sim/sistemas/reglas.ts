@@ -3,6 +3,7 @@ import { AVISO, GRACIA, NIEBLA_ESPERA, PERSIGUE, T } from '../constantes';
 import { cx, toca } from '../geometria';
 import { escalar, turnoDe } from '../nivel';
 import { DER, IZQ, SALTAR } from '../teclas';
+import { delDuenio } from './relevo';
 import type { Mundo } from '../mundo';
 import type { Jugador } from '../tipos';
 
@@ -12,7 +13,7 @@ export function repartir(w: Mundo, entradas: Map<number, number>): Map<number, n
     for (const m of w.mandos) m.ya = (entradas.get(m.id) ?? 0) & m.b;
     // Una tecla de varios anda cuando la aprietan todos los que la tienen.
     const juntas = w.mandos.reduce((e, m) => e & ~(m.b & ~m.ya), w.mandos.reduce((e, m) => e | m.ya, 0));
-    entradas = new Map([[w.jugadores[0].id, juntas]]);
+    entradas = new Map([[w.jugadores[0].id, w.relevo ? delDuenio(w) : juntas]]);
   }
   if (!w.reglas.turnos) return entradas;
   return new Map(w.jugadores.map((j) => [j.id, leToca(w, j) ? entradas.get(j.id) ?? 0 : 0]));

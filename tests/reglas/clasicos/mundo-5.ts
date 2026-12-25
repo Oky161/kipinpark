@@ -2,4 +2,4 @@
 import { MUNDO_5 } from '../../personas-clasicos/mundo-5';
 import { deciden } from './comun';
 
-deciden(MUNDO_5, () => ({ bots: [1], intentos: 1 }));
+deciden(MUNDO_5, () => ({ bots: [1, 4], intentos: 2 }));

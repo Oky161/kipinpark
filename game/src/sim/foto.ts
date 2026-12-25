@@ -74,6 +74,7 @@ export function sacarFoto(m: Mundo): Foto {
     senal: m.senal(), niebla: m.niebla(), camara: m.camara(), borde: m.borde || null,
     mandos: m.vehiculo ? m.jugadores.flatMap((j) => { const b = m.reparto.get(j.id)!; return j.auto > 0 ? [{ id: j.id, b, ya: m.teclas(j) & b }] : []; })
       : m.mandos.map((q) => ({ ...q })),
+    ...(m.relevo ? { relevo: { de: m.mandos[m.relevo.de].id, quedan: m.relevo.quedan } } : {}),
   };
 }
 
