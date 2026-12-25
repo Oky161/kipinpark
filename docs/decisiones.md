@@ -456,3 +456,15 @@ Tomadas el 2026-12-23 sobre el diseño de niveles, porque los que hay resultan l
 - Cambia la regla de niveles 100 % propios: puede haber niveles con el mismo diseño que los de PICO PARK 1 y 2. Código, arte, música y textos siguen siendo propios.
 - **Para más adelante, sin hacer:** un botón aparte dentro de la sala que abra los mundos de PICO PARK y los de PICO PARK 2, con el diseño de sus niveles copiado literal. Es solo para probar mecánicas y no cuenta para la campaña. Material: `docs/referencia-coop.md` y las capturas de `referencia-local/`.
 - Las capturas de los videos se guardan en `referencia-local/`, fuera de git: el repositorio es público y son imágenes de otro juego.
+
+### Plan de la 1.14 a la 1.17
+
+Tomadas el 2026-12-24, sin hacer todavía. Donde contradicen a una de arriba, valen estas. Las propuestas y lo que falta definir están en `ROADMAP.md`.
+
+- **1.14:** primero se arregla lo que salga de probar la 1.14.0. La última subversión recrea los niveles de PICO PARK, solo los del primer juego.
+- En la sala, a la derecha de los mundos, un selector elige qué mundos se ven: los originales, los de PICO PARK o los de PICO PARK 2. Reemplaza al botón aparte. Lo que no está recreado se muestra igual, como no disponible, y tiene que entenderse que todavía no existe, no que se desbloquea. La meta es hacerlos todos.
+- **1.15, comunicación:** puntero propio dentro del juego; un clic hace una onda del color del personaje, para señalar; el mundo se elige también tocando los círculos; y una rueda de gestos y textos. El movimiento sigue siendo solo con teclado.
+- **1.16, personalización:** bastantes logros nuevos, sobre todo individuales, como entregar la lámpara uno mismo 100 veces. Dan recompensas cosméticas: lentes, gorros y tipos de piel.
+- Los tipos de piel son acabados, como metálico o mate, y respetan el color de cada uno. No hay colores nuevos.
+- Los gestos y los textos de la rueda se desbloquean; no se compra nada. Cuáles vienen bloqueados se decide con la rueda ya hecha.
+- **1.17, editor de niveles:** los jugadores van a poder hacer niveles desde el navegador. Reemplaza a "sin editor". Está solo anotado: se analiza más adelante.
