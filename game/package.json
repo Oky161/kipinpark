@@ -7,7 +7,8 @@
     "start": "node build.js && node dist/servidor.js",
     "tunel": "node build.js && node dist/servidor.js --tunel",
     "check": "tsc --noEmit",
-    "test": "node build.js --test && node dist/pruebas.js"
+    "test": "node build.js --test && node dist/pruebas.js",
+    "todo": "node ../tools/pruebas.js"
   },
   "dependencies": {
     "peerjs": "^1.5.4",

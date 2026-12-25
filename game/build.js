@@ -22,7 +22,8 @@ const define = { __VERSION__: JSON.stringify(version), __PUBLICA__: JSON.stringi
 
 const nodo = { define, bundle: true, platform: 'node', target: 'node14', logLevel: 'warning' };
 if (process.argv.includes('--test')) {
-  esbuild.buildSync({ ...nodo, entryPoints: [en('../tests/pruebas.ts')], outfile: en('dist/pruebas.js') });
+  const salida = (process.argv.find((a) => a.startsWith('--salida=')) || '--salida=pruebas.js').slice(9);
+  esbuild.buildSync({ ...nodo, entryPoints: [en('../tests/pruebas.ts')], outfile: en(`dist/${salida}`) });
 } else {
   for (const f of fs.readdirSync(en('publico'))) fs.copyFileSync(en('publico', f), en('dist/publico', f));
   const pagina = fs.readFileSync(en('publico/index.html'), 'utf8').replace(/(estilo\.css|juego\.js|icono\.svg)"/g, `$1?v=${version}"`);
