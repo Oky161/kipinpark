@@ -10,6 +10,7 @@ import { lugarDelPortal, postasDe } from './objetos';
 import { barra, parados, ROJO, VERDE } from './marcas';
 import { colorNombre, subir, TONOS } from './sprites';
 import { Brillo, brillar, brotar, esAire } from './vueltas';
+import { pintarNave } from './piezas/vehiculo';
 
 type Imagen = Phaser.GameObjects.Image;
 interface Punto { x: number; y: number }
@@ -92,9 +93,9 @@ export class Personajes {
       let s = this.tukis.get(j.id);
       if (!s) { this.tukis.set(j.id, s = this.escena.add.image(0, 0, 'farol').setOrigin(0).setDepth(2)); this.entran.set(j.id, ahora); }
       const p = a.js.find((q) => q.id === j.id) ?? j;
-      const dormido = !j.activo && j.piso;
+      const dormido = !j.activo && (j.piso || !!c.nivel.reglas?.naves);
       // En el hielo mueve los pies en el lugar: se ve que quiere y no puede.
-      const pose = dormido ? 'dormido' : j.resbala && j.piso ? (Math.floor(ahora / 70) % 2 ? 'paso' : 'aire') : !j.piso ? 'aire' : j.andando && Math.floor(ahora / 110) % 2 ? 'paso' : 'quieto';
+      const nave = !!c.nivel.reglas?.naves, pose = dormido ? 'dormido' : j.resbala && j.piso ? (Math.floor(ahora / 70) % 2 ? 'paso' : 'aire') : nave ? 'quieto' : !j.piso ? 'aire' : j.andando && Math.floor(ahora / 110) % 2 ? 'paso' : 'quieto';
       const v = vienen.get(j.id), ropa = cuerpo(j.id);
       // Parpadea quien no camina ni salta, aunque algo lo lleve. Los bots no.
       let ojo = '';
@@ -122,6 +123,7 @@ export class Personajes {
       }
       if (j.resbala && j.piso && !j.muerto && !j.dentro) escarcha(c, j, x, y);
       if (!v) vestir(c, j, x, y);
+      if (nave && !j.muerto && !j.dentro) navegar(c, j, x, y);
       if (c.nivel.reglas?.mece) this.inclinar(c, j, s);
       this.cruzar(c, j, s);
       this.nombrar(c, j, x, y, gente.get(j.id), lejos);
@@ -186,9 +188,11 @@ export class Personajes {
   }
 
   /** Al cambiar de tamaño se estira de uno al otro, se pasa un poco y vuelve. Agrandarse echa chispas para afuera; achicarse, para adentro. */
-  private crecer({ frente: g, ahora }: Cuadro, j: JugadorFoto, s: Imagen, x: number, y: number): void {
+  private crecer({ frente: g, ahora, f: nivel }: Cuadro, j: JugadorFoto, s: Imagen, x: number, y: number): void {
     let m = this.medidas.get(j.id);
     if (!m || j.muerto || j.dentro) { this.medidas.set(j.id, { w: j.w, h: j.h, w0: j.w, h0: j.h, t: -CAMBIA }); return; }
+    // De a poco no hay golpe: va creciendo solo.
+    if (nivel.medidas?.length) { Object.assign(m, { w: j.w, h: j.h, w0: j.w, h0: j.h }); return; }
     if (m.w !== j.w) this.medidas.set(j.id, m = { w: j.w, h: j.h, w0: m.w, h0: m.h, t: ahora });
     const t = (ahora - m.t) / CAMBIA;
     if (t >= 1) return;
@@ -289,6 +293,16 @@ export class Personajes {
 function traer(s: Imagen, { x, y, k }: Punta): void {
   const e = 0.6 + 0.4 * k;
   s.setScale(e).setPosition(x - 6 * e, y - 10 * e);
+}
+
+/** La nave: un plato con el color de quien va adentro y, si avanza, el fuego que sale por abajo. */
+function navegar({ im, g, ahora, color }: Cuadro, j: JugadorFoto, x: number, y: number): void {
+  if (j.andando) {
+    const l = 3 + Math.floor(ahora / 70) % 3;
+    g.fillStyle(0xff9f43).fillRect(x + 3, y + 14, 6, l).fillStyle(0xffd76a).fillRect(x + 4, y + 14, 4, l - 2);
+  }
+  const de = color(j.id);
+  im.pieza(`nave-${de}`, 18, 7, () => pintarNave(de), x - 3, y + 8).setDepth(2.5);
 }
 
 /** Astillas de hielo que saltan de los pies de quien resbala. */

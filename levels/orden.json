@@ -16,6 +16,7 @@
     { "nombre": "El último tramo", "niveles": ["109-lanzar-de-cabeza", "195-barra-corta-camino-largo", "111-techo-a-ciegas", "193-el-casco-no-cruza", "114-atados-y-empujados", "196-alguien-que-empuje", "115-lanzados-en-verde", "194-un-tuki-y-dos-cajas", "117-el-tragon"] },
     { "nombre": "Pilotos", "piloto": true, "niveles": ["118-sostener-en-el-aire", "119-ascensor-apretado", "120-lampara-caliente", "198-mitad-y-mitad"] },
     { "nombre": "Mundo 1", "coleccion": "clasicos", "niveles": ["clasico-1-1", "clasico-1-2", "clasico-1-3", "clasico-1-4"] },
-    { "nombre": "Mundo 2", "coleccion": "clasicos", "niveles": ["clasico-2-1", "clasico-2-2", "clasico-2-3", "clasico-2-4"] }
+    { "nombre": "Mundo 2", "coleccion": "clasicos", "niveles": ["clasico-2-1", "clasico-2-2", "clasico-2-3", "clasico-2-4"] },
+    { "nombre": "Mundo 4", "coleccion": "clasicos", "niveles": ["clasico-4-1", "clasico-4-2", "clasico-4-3", "clasico-4-4"] }
   ]
 }

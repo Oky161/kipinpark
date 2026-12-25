@@ -13,6 +13,7 @@ import { caer } from './sistemas/gravedad';
 import { accionar, agrandar, golpear, soltarCosa } from './sistemas/habilidades';
 import { hiere, pisarJefe } from './sistemas/jefe';
 import { encima, moverX, pasarACaja, pila, subir } from './sistemas/movimiento';
+import { navegar } from './sistemas/naves';
 import { mortales } from './sistemas/peligros';
 import { resbalon } from './sistemas/rampas';
 import { desandar, morir, pisarFirme } from './sistemas/reaparecer';
@@ -29,7 +30,7 @@ interface Monta { sobre: Movil; envion: number }
 export function moverJugadores(w: Mundo, firmes: Set<Jugador>): boolean {
   // Primero los de adelante, para que una fila avance sin abrir huecos.
   const orden = (j: Jugador) => { const e = w.teclas(j); return e & DER ? -j.x : e & IZQ ? j.x : 0; };
-  const activos = w.presentes().sort((a, b) => b.s - a.s || (b.y - a.y) * a.s || orden(a) - orden(b) || a.id - b.id);
+  const activos = w.presentes().sort((a, b) => (w.reglas.naves ? orden(a) - orden(b) : 0) || b.s - a.s || (b.y - a.y) * a.s || orden(a) - orden(b) || a.id - b.id);
   const montan = montados(w), antes = w.reglas.mece ? donde(w) : null;
   if (w.reglas.relojes) for (const j of w.jugadores) if (!j.dentro) j.queda--;
   for (const j of w.jugadores) if (j.dentro || j.en || j.auto > 0) salir(w, j, tocadas(w, j));
@@ -75,7 +76,9 @@ function salir(w: Mundo, j: Jugador, nuevo: number): void {
 
 /** Todo lo que hace un jugador en un paso. Devuelve si la partida sigue. */
 function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
-  const nuevo = tocadas(w, j), alas = w.poder(j) === 'planear';
+  const nuevo = tocadas(w, j);
+  if (w.reglas.naves) { navegar(w, j); return tocar(w, j, nuevo, false, false); }
+  const alas = w.poder(j) === 'planear';
   if (j.golpe) j.golpe--;
   if (monta) seguir(w, j, monta.sobre);
   const cae = resbalar(w, j, firme);
@@ -103,6 +106,11 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   }
   const pisado = pisarBicho(w, j);
   if (w.jefe) pisarJefe(w, w.jefe, j);
+  return tocar(w, j, nuevo, cruza, cargado, pisado);
+}
+
+/** Ya movido: lo que junta, lo que lo lastima, la lámpara, el portal y las teclas que sueltan o accionan. Devuelve si la partida sigue. */
+function tocar(w: Mundo, j: Jugador, nuevo: number, cruza: boolean, cargado: boolean, pisado?: Bicho): boolean {
   juntar(w, j, nuevo);
   despegar(w, j);
   const vacio = afuera(w, j, j.s);

@@ -8,10 +8,11 @@ import { revisarJefe } from './validar-jefe';
 import type { Caja, Nivel, Objeto } from './tipos';
 
 /** Símbolos con significado propio: no se pueden usar como letra de un objeto. */
-const FIJOS = `${SOLIDOS}.PLG^S~*%!$&?)(@_=-`;
+const FIJOS = `${SOLIDOS}.PLG^S~*%!$&?)(@_=-+`;
 const REGLAS = ['cuerda', 'tiempo', 'relojes', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia',
-  'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar', 'campana', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa'];
-const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa'];
+  'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar', 'campana', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa',
+  'naves', 'escudos', 'cronometros'];
+const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa', 'naves'];
 const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto', 'otros', 'sobran', 'todos-2', 'todos+1'];
 /** Lo más ancho que se ve bien entero, en casillas. */
 const SALA = 50;
@@ -47,7 +48,7 @@ function revisarCon(n: Nivel): string[] {
   const bien = (con: unknown) => con === undefined || (esMapa(con) && Object.entries(con as object).every(([k, v]) => /^[3-8]$/.test(k) && esMapa(v)));
   return (bien(n.reglas?.con) ? [] : ['las reglas necesitan con: desde cuántos jugadores, de 3 a 8, y qué cambia'])
     .concat(Object.entries(n.objetos).flatMap(([letra, o]) => (bien(o.con) ? [] : [`${letra} necesita con: desde cuántos jugadores, de 3 a 8, y qué cambia`])))
-    .concat(Object.entries(n.objetos).flatMap(([letra, o]) => (o.tipo === 'simbolo' && !jefeDe(n) && ![...SOLIDOS, ...'.^S~*%$&?)(@_=-!PLG'].includes(o.es) && !(o.es !== letra && n.objetos[o.es] && n.objetos[o.es].tipo !== 'simbolo') ? [`${letra} necesita es, con un símbolo del mapa o la letra de otra pieza`] : [])));
+    .concat(Object.entries(n.objetos).flatMap(([letra, o]) => (o.tipo === 'simbolo' && !jefeDe(n) && ![...SOLIDOS, ...'.^S~*%$&?)(@_=-+!PLG'].includes(o.es) && !(o.es !== letra && n.objetos[o.es] && n.objetos[o.es].tipo !== 'simbolo') ? [`${letra} necesita es, con un símbolo del mapa o la letra de otra pieza`] : [])));
 }
 
 function validarEntero(n: Nivel): string[] {
@@ -134,10 +135,14 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
     case 'canon': return [...si(area !== 1 || !(o.cada > 0), 'tiene que ocupar una casilla y tener cada > 0'),
       ...si(o.vel !== undefined && !(o.vel >= 0.5 && o.vel <= 3), 'necesita vel de 0.5 a 3')];
     case 'rayo': return [
-      ...si(!o.canal && !o.apagado && z.h >= z.w, 'necesita apagado o canal: si no, nunca se puede cruzar'),
-      ...si(soportesDe(n, z).includes(null), 'tiene una punta en el aire: tiene que llegar al suelo, al techo o a una pared')];
+      ...si(o.cada !== undefined && !(Number.isInteger(o.cada) && o.cada >= 1 && !!n.reglas?.escudos), 'necesita cada entero, desde 1, y la regla escudos'),
+      ...si(o.desde !== undefined && !['izq', 'der'].includes(o.desde), 'necesita desde: izq o der'),
+      ...si(!o.canal && !o.apagado && z.h >= z.w && !n.reglas?.escudos, 'necesita apagado o canal: si no, nunca se puede cruzar'),
+      ...si((o.cada ? columnas.filter((x) => (x - z.x) % o.cada! === 0).map((x) => ({ ...z, x, w: 1 })) : [z]).some((q) => soportesDe(n, q).includes(null)), 'tiene una punta en el aire: tiene que llegar al suelo, al techo o a una pared')];
     case 'tamano': return si(!TAMANOS[o.a], 'tiene un tamaño desconocido');
     case 'semilla': return si(!(Number.isInteger(o.dueno) && o.dueno >= 1 && o.dueno <= 8), 'necesita dueno, de 1 a 8');
+    case 'cronometro': return si(!(Number.isInteger(o.dueno) && o.dueno >= 1 && o.dueno <= 8) || !n.reglas?.cronometros || z.h !== 1, 'necesita dueno, de 1 a 8, una sola fila y la regla cronometros');
+    case 'medida': return si(!['mas', 'menos'].includes(o.a) || z.h !== 1, 'necesita a: mas o menos, y una sola fila');
     case 'giro': return si(o.a !== 'arriba' && o.a !== 'abajo', 'necesita a: arriba o abajo');
     case 'rampa':
       rampas.push(z);
@@ -169,6 +174,9 @@ function numerosDe(regla: string, v: any): unknown[] {
     case 'turnos': return [v.segundos];
     case 'oleada': return [v.cada, v.vel, v.hueco ?? 1];
     case 'encastre': return [v?.cada, v?.meta ?? 1];
+    // Puede no haber de un lado, pero alguno tiene que haber.
+    case 'escudos': return [v?.frente, v?.arriba].every((x) => Number.isInteger(x) && x >= 0) ? [v.frente + v.arriba] : [0];
+    case 'cronometros': return [v?.desde, v?.margen];
     case 'campana': return [];
     case 'niebla': return [v === 'persigue' ? 1 : v];
     default: return SI_O_NO.includes(regla) ? [] : [v];
@@ -181,6 +189,12 @@ function revisarReglas({ n, e }: Revision): void {
     if (r === 'campana' && !Object.values(n.objetos).some((o) => activa(o) && 'canal' in o && o.canal === v)) e.push('nada levanta la campana');
     const numeros = numerosDe(r, v);
     if (!REGLAS.includes(r) || numeros.some((x) => !((x as number) > 0))) e.push(`regla inválida: ${r}`);
+  }
+  const { naves, cronometros } = n.reglas ?? {}, no = ['vuelo', 'cuerda', 'compartido', 'girar', 'gravedad'].filter((r) => r in (n.reglas ?? {}));
+  if (naves && (no.length || Object.values(n.objetos).some((o) => o.tipo === 'vehiculo'))) e.push(`las naves no se combinan con ${no.join(', ') || 'vehículo'}`);
+  if (cronometros) {
+    const duenos = Object.values(n.objetos).flatMap((o) => (o.tipo === 'cronometro' ? [o.dueno] : []));
+    if ([1, 2, 3, 4, 5, 6, 7, 8].some((d) => duenos.filter((q) => q === d).length !== 1)) e.push('va un cronómetro para cada uno, del 1 al 8');
   }
 }
 

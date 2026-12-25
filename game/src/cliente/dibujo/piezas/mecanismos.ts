@@ -10,6 +10,19 @@ export const pintarCompuerta: Pintor = (g, w, h) => {
 /** La tapa del botón: mide 4 menos que la zona y, sin nadie, `TAPA` de alto. Se dibuja más baja cuanto más apretado. */
 export const TAPA = 6;
 export const pintarTapa = (activo: boolean): Pintor => (g, w, h) => bloque(g, 0, 0, w, h + 1, activo ? ['#4cb87a', '#7fdb95', '#318a5d'] : ['#ff8a5c', '#ffb08f', '#d4653c']);
+/** La tapa del botón de un cronómetro: del color de su dueño. */
+export const pintarTapaDe = (color: number): Pintor => (g, w, h) => bloque(g, 0, 0, w, h + 1, tonos(COLORES[color]));
+/** Botón que agranda (`+`) o achica (`-`) de a poco: ancho y con el signo adentro. Los mismos colores que los marcos de tamaño. */
+export const pintarMedida = (s: number): Pintor => (g, w, h) => {
+  bloque(g, 0, 0, w, h, s > 0 ? ['#ff9f43', '#ffc58a', '#d4702c'] : ['#5cb8ff', '#a9dcff', '#3a86c9'], 3);
+  const x = Math.floor(w / 2);
+  r(g, '#ffffff', x - 4, 4, 8, 2); if (s > 0) r(g, '#ffffff', x - 1, 1, 2, 8);
+};
+/** El marco donde va una cuenta. */
+export const pintarVisor = (borde: string): Pintor => (g, w, h) => {
+  r(g, borde, 1, 0, w - 2, h); r(g, borde, 0, 1, w, h - 2);
+  r(g, '#1b1730', 1, 1, w - 2, h - 2);
+};
 /** Alto de la tapa según cuántos de los que pide lo pisan: con la mitad, baja la mitad. */
 export const altoDeTapa = (hay: number, pide: number, activo: boolean): number => TAPA - (TAPA - 2) * (activo ? 1 : Math.min(1, hay / pide));
 /** La base. Mide 2 más que la zona y 8 de alto. */

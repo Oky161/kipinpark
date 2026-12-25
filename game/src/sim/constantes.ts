@@ -89,6 +89,8 @@ export const PATINA = 0.04;
 export const CUESTA = { vel: 1.2, pierde: 0.036, gana: 0.013 };
 /** Alto del hueco entre columnas al empezar, en casillas. */
 export const HUECO = 4.5;
+/** Botones que cambian de a poco el alto de quien los pisa: hasta dónde, y cada cuántos pasos suman o sacan un píxel. */
+export const MEDIDAS = { min: 5, max: 48, cada: 5 };
 /** Lo que mide cada tamaño de personaje. */
 export const TAMANOS = { chico: { w: 7, h: 8 }, normal: { w: ANCHO, h: ALTO }, grande: { w: 20, h: 24 } };
 /** Cintas: píxeles por paso y hacia dónde. La lenta, la normal y la rápida, que va a lo que se camina: en contra no se avanza. */

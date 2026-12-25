@@ -1,6 +1,6 @@
 // La lámpara: quién la lleva y cómo cambia de manos.
 import { ALTO, PASE, SOLIDOS, T, VIDRIO } from '../constantes';
-import { solapeX, toca } from '../geometria';
+import { cx, solapeX, toca } from '../geometria';
 import { cuerpos, moviles } from './choques';
 import { posado } from './dibujo';
 import { activo } from './mecanismos';
@@ -65,5 +65,5 @@ export function perderFarol(w: Mundo, j: Jugador): void {
 /** Va sobre la cabeza de quien la tiene. */
 export function llevarFarol(w: Mundo): void {
   const j = w.jugadores.find((q) => q.id === w.farol.de);
-  if (j) { w.farol.x = j.x + 1; w.farol.y = j.s > 0 ? j.y - 13 + posado(w, j).baja : j.y + j.h + 1; }
+  if (j) { w.farol.x = w.medidas.length ? Math.round(cx(j)) - 5 : j.x + 1; w.farol.y = j.s > 0 ? j.y - 13 + posado(w, j).baja : j.y + j.h + 1; }
 }

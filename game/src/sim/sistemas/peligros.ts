@@ -1,10 +1,11 @@
 // Bichos, tiros, rayos, fantasmas y obstáculos de la oleada: cómo se mueven y qué mata a quien lo toca.
 import { ANCHO_VISTA, FANTASMA, HUECO, LENTO, NIEBLA_ESPERA, T } from '../constantes';
-import { cx, cy, filo, toca } from '../geometria';
+import { cx, cy, toca } from '../geometria';
 import { cosas, paredEn, sigue } from './choques';
 import { cinta } from './cintas';
 import { sinRayo } from './cuerpo';
 import { correrDibujo } from './dibujo';
+import { quema } from './escudos';
 import { activo } from './mecanismos';
 import { moverPelotas } from './pelotas';
 import type { Mundo } from '../mundo';
@@ -25,7 +26,7 @@ export function peligros(w: Mundo): void {
 }
 
 /** Lo que mata a jugadores y vehículo, sin contar bichos, rocas ni jefes. Entre dos fases, nada. */
-export const mortales = (w: Mundo): Caja[] => (w.jefe?.pausa ? [] : [...w.espinas, ...w.tiros, ...w.prohibidos, ...w.fantasmas, ...w.rayos.filter((r) => r.e === 2).map(filo)]);
+export const mortales = (w: Mundo): Caja[] => (w.jefe?.pausa ? [] : [...w.espinas, ...w.tiros, ...w.prohibidos, ...w.fantasmas, ...w.rayos.filter((r) => r.e === 2).map((r) => quema(w, r)), ...w.rojas]);
 
 /** Van y vienen: dan la vuelta en paredes y bordes. */
 function moverBichos(w: Mundo, objetos: Movil[]): void {

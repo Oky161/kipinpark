@@ -4,6 +4,7 @@ import { cambia, enFase, Foto, Nivel, T, talloDe } from '../../sim/mundo';
 import { escuchar } from '../sonido/oido';
 import { sonar } from '../sonido/sonidos';
 import { Camara } from './camara';
+import { cronometros, medidas } from './cuentas';
 import { Cortina } from './cortina';
 import { Cuadro, Quien } from './cuadro';
 import { Bajas } from './bajas';
@@ -205,6 +206,8 @@ export class Escena extends Phaser.Scene {
     semillas(c);
     compuertas(c);
     botones(c, this.suaves);
+    medidas(c, this.suaves);
+    cronometros(c, this.suaves);
     prohibidos(c, this.prohibidos, this.suaves);
     cajas(c);
     ascensores(c);

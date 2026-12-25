@@ -18,6 +18,7 @@ export function fraccion(w: Mundo, m: Movil, vistos: Movil[] = []): Fino {
   if (m.tipo === 'ascensor' || m.tipo === 'plataforma') return c;
   // Contra algo que lo frena no se adelanta: si no, temblaría contra la pared o la caja.
   const propia = m.tipo === 'jugador' && m.restoX && libre(w, m, Math.sign(m.restoX), 0) ? m.restoX : 0;
+  if (w.reglas.naves) return { x: c.x + propia, y: c.y };
   const lleva = moviles(w)
     .filter((o) => o !== m && !vistos.includes(o) && (m.s > 0 ? o.y === m.y + m.h : o.y + o.h === m.y) && solapeX(o, m) > 0)
     .sort((a, b) => solapeX(b, m) - solapeX(a, m))[0];

@@ -2,7 +2,7 @@
 
 Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `modo` (solo sin fin y duelos, que no llevan `L` ni `G`; con la regla `encastre` tampoco va `P`: el mapa es solo suelo, de 24 de ancho y 11 a 15 de alto), `reglas` (opcional, ver `mecanicas.md`), `mapa` (filas de igual largo; cada letra es una casilla de 16 px) y `objetos`.
 
-- `#` suelo, `.` aire, `P` inicio (dejar 7 casillas libres a la derecha), `L` farol, `G` base del portal, `^` espinas, `S` resorte, `~` piso frágil, `>` y `<` cintas (`›` y `‹` lentas, `»` y `«` rápidas), `%` bicho, `*` semilla, `!` punto de control (pide la regla `reaparecer`; varios apilados son uno solo, alto, para que no se pueda saltar), `$` gomoso, `&` erizo, `?` fantasma, `)` escudo, `(` pelota, `@` reloj, `_` botón prohibido, `-` piso que se traspasa desde abajo, `=` media casilla maciza, con hueco abajo para los chicos.
+- `#` suelo, `.` aire, `P` inicio (dejar 7 casillas libres a la derecha), `L` farol, `G` base del portal, `^` espinas, `S` resorte, `~` piso frágil, `>` y `<` cintas (`›` y `‹` lentas, `»` y `«` rápidas), `%` bicho, `*` semilla, `!` punto de control (pide la regla `reaparecer`; varios apilados son uno solo, alto, para que no se pueda saltar), `$` gomoso, `&` erizo, `?` fantasma, `)` escudo, `(` pelota, `@` reloj, `_` botón prohibido, `-` piso que se traspasa desde abajo, `=` media casilla maciza, con hueco abajo para los chicos, `+` pared roja, que hace perder a quien la toca.
 - Cualquier otra letra se define en `objetos` y ocupa un rectángulo completo. Una letra por objeto. La excepción es `gravedad`: alcanza con marcar las esquinas, vale para todo el rectángulo que las encierra y adentro puede haber otras cosas; dos zonas no se pueden encimar.
 - Una `rampa` ocupa un rectángulo tan ancho como alto (empinada) o del doble de ancho (suave), con suelo en toda su base.
 - Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad), `"cuarto"`, `"otros"` (todos menos uno), `"todos-2"` (con 2 no hay botón), `"sobran"` (los que no entran en la escalera de una lámpara con `crece`) o `"todos+1"` (para un ascensor que pide a todos y una caja); se ajustan a los jugadores presentes.
@@ -77,7 +77,7 @@ Al diseñar:
 - Un botón de `mantener` no va en el camino hacia lo que activa: lo aprietan sin querer los que pasan. Salvo que ese sea el accidente buscado, como en "Sostener en el aire".
 - Un botón de `mantener` pegado a su compuerta deja pasar a uno solo: la toca antes de soltarlo, y no se cierra encima de nadie. Dejar dos casillas en el medio.
 - No terminar la línea de tiro de un cañón donde el grupo hace fila.
-- Si caer deja a alguien encerrado, poner un pozo sin fondo con `reaparecer` o una salida. Con `"reaparecer": "piso"` no hacen falta banderines: cada uno vuelve al último suelo firme que pisó. En "Clásicos", todo nivel con vacío la lleva, y lo revisa una prueba.
+- Si caer deja a alguien encerrado, poner un pozo sin fondo con `reaparecer` o una salida. Con `"reaparecer": "piso"` no hacen falta banderines: cada uno vuelve al último suelo firme que pisó. En "Clásicos", todo nivel con vacío la lleva, salvo los de naves, y lo revisa una prueba.
 - Con `relojes`, poner suficientes `@` para 8: cada uno sirve a uno solo.
 - Donde cae un impulsor, dejar lugar: si cae sobre alguien, queda parado encima.
 - Hay pocas habilidades de cada una: si todos tienen que pasar por donde hace falta, dejar cómo devolverla o que quien la tiene abra el paso para los demás.
