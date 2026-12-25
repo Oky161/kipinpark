@@ -1,7 +1,8 @@
 // "Clásicos", mundo 2: lo que se le pide a sus niveles.
 import assert from 'assert';
-import { Mundo } from '../../../game/src/sim/mundo';
-import { enOrden, prueba } from '../../marco';
+import { IZQ, Mundo, SALTAR, T } from '../../../game/src/sim/mundo';
+import { nada } from '../../bots';
+import { correr, enOrden, prueba } from '../../marco';
 import { MUNDO_2 } from '../../personas-clasicos/mundo-2';
 import { deciden } from './comun';
 
@@ -20,4 +21,22 @@ deciden(MUNDO_2, (id, como) => {
     intentos: corre || primero ? 5 : 1,
     revisa: id === 'clasico-2-1' ? (luz) => assert((luz === 1) === (como === 'hace de escalón'), `la lámpara la agarró ${luz}`) : undefined,
   };
+});
+prueba('en "2-3", de a dos, la soga alcanza la lámpara solo si uno se tira desde arriba del otro', () => {
+  const nivel = enOrden().find((x) => x.id === 'clasico-2-3')!;
+  const llega = (arriba: boolean) => {
+    for (let x = 4 * T; x < 5 * T; x += 4) for (const como of [IZQ, IZQ | SALTAR]) {
+      const m = new Mundo(nivel, [1, 2]), [q, j] = m.jugadores, piso = 4 * T;
+      Object.assign(q, { x, y: piso - q.h }); Object.assign(j, arriba ? { x, y: piso - 2 * j.h } : { x: x + q.w + 1, y: piso - j.h });
+      correr(m, 5, nada);
+      for (let t = 0; t < 300; t++) {
+        // Pasa por encima, si está atrás, y se tira pegado al filo.
+        correr(m, 1, (_m, k) => (k !== j ? 0 : j.x > 3 * T ? (arriba ? como : como | (t % 60 < 30 ? SALTAR : 0)) : 0));
+        if (m.farol.de === j.id) return true;
+      }
+    }
+    return false;
+  };
+  assert(llega(true), 'desde arriba del otro, sí');
+  assert(!llega(false), 'desde el piso, no');
 });

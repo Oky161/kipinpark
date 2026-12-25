@@ -88,7 +88,7 @@ const colgados: Hace = (m, j, r) => {
     if (j.piso && j.x > x + 8 && !lleva(m, j)) return pasar(m, j, x);
     // Quedó arriba de otro que espera: se baja, si no nadie puede saltarlos.
     const sigue = enSoga(m, j, fila, p, 0);
-    return j.piso && encimaDeAlguien(m, j) ? sigue : sigue && andar(m, j, x, 3);
+    return j.piso && encimaDeAlguien(m, j) ? IZQ : sigue && andar(m, j, x, 3);
   }
   const quien = fila[sostiene], bajo = (q?: Jugador) => !!q && !paso(q) && (!q.piso || pies(q) > piso);
   if (p > sostiene) {

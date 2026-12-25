@@ -379,3 +379,43 @@ prueba('con "siempre", quien toca púas vuelve sin reiniciar el nivel', () => {
   correr(m, 70, nada);
   assert(!q.muerto && m.fase === 'jugando');
 });
+prueba('con la regla mece, saltar con gente colgada cuesta más cuantos más cuelgan', () => {
+  const alto = (cuelgan: number) => {
+    const m = new Mundo(mini(['P.................LG', ...Array(5).fill('....................'), '....------------....', ...Array(16).fill('....................')], {} as never, { cuerda: 3.5, mece: true } as never), [1, 2, 3, 4]), js = m.jugadores;
+    js.forEach((j, i) => Object.assign(j, i < cuelgan ? { x: 8 * T, y: 6 * T + (cuelgan - i) * 3.4 * T, piso: false } : { x: 8 * T + (i - cuelgan) * 20, y: 6 * T - j.h }));
+    correr(m, 200, nada);
+    const j = js[cuelgan], y = j.y;
+    let min = y;
+    for (let t = 0; t < 60; t++) { correr(m, 1, (_m, k) => (k === j ? SALTAR : 0)); min = Math.min(min, j.y); }
+    return y - min;
+  };
+  const [cero, uno, dos] = [0, 1, 2].map(alto);
+  assert(cero > uno + 3 && uno > dos, `${cero}, ${uno}, ${dos}`);
+});
+prueba('con puesto, cada inicio es el lugar de uno de la fila, y los demás salen de P', () => {
+  const n = mini(['............LG', '.a..........b.', '..............', 'P.............', '##############'], { a: { tipo: 'inicio', puesto: 2 }, b: { tipo: 'inicio', puesto: 3 } } as never);
+  assert.deepStrictEqual(validar(n), []);
+  const [p, q, r, s] = new Mundo(n, [1, 2, 3, 4]).jugadores;
+  assert.deepStrictEqual([q.x, r.x], [T + 2, 12 * T + 2]);
+  assert(q.y < 2 * T && r.y < 2 * T && p.y > 3 * T && s.y === p.y);
+  assert(validar({ ...n, objetos: { ...n.objetos, a: { tipo: 'inicio', puesto: 9 } } } as never).length > 0);
+});
+prueba('en las colecciones el grupo se separa hasta el borde de la pantalla; en la campaña, un poco menos', () => {
+  const lejos = (coleccion?: string) => {
+    const m = new Mundo({ ...mini(['P' + '.'.repeat(60) + 'LG', '#'.repeat(63)]), coleccion } as never, [1, 2]), [j, q] = m.jugadores;
+    correr(m, 600, (_m, k) => (k === q ? DER : 0));
+    return q.x + q.w - j.x;
+  };
+  assert(lejos('clasicos') > lejos() && lejos('clasicos') <= 384, `${lejos('clasicos')} y ${lejos()}`);
+});
+prueba('en las colecciones, quien vuelve del cielo cae derecho hasta hacer pie', () => {
+  const mapa = ['..............LG', '................', '................', '................', 'P...............', '####..##########'];
+  const m = new Mundo({ ...mini(mapa, {} as never, { reaparecer: 'piso' } as never), coleccion: 'clasicos' } as never, [1, 2]), j = m.jugadores[1];
+  Object.assign(j, { x: 4 * T + 8, y: 5 * T, piso: false });
+  for (let t = 0; t < 400 && !j.baja; t++) correr(m, 1, nada);
+  assert(j.baja, 'vuelve');
+  const x = j.x;
+  while (j.baja && m.tick < 2000) { correr(m, 1, (_m, k) => (k === j ? DER : 0)); if (!j.piso) assert.strictEqual(j.x, x, 'se movió en el aire'); }
+  correr(m, 20, (_m, k) => (k === j ? DER : 0));
+  assert(j.x > x, 'en el piso ya camina');
+});

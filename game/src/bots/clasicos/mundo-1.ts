@@ -7,7 +7,7 @@ import { alFinal, andar, Bloque, Boton, busca, cadena, cerca, CORRE, encimaDe, e
 // ---------- 1-1: el puente, el ascensor y la lámpara al costado ----------
 const primero: Hace = (m, j, r) => {
   const a = m.ascensores[0], b = m.botones[0], alto = 6 * T;
-  const u = m.puentes[0], van = vivos(m), borde = 34 * T, paso = (q: Jugador) => q.x > 42 * T - 12 || (q.x + q.w > u.x + u.w - u.largo && pies(q) >= 11 * T - 2);
+  const u = m.puentes[0], van = vivos(m), borde = 34 * T, paso = (q: Jugador) => q.x > 44 * T - 12 || (q.x + q.w > u.x + u.w - u.largo && pies(q) >= 11 * T - 2);
   if (u.largo < u.w) {
     if (paso(j)) return !b.activo ? pasar(m, j, b.x + 8) : 0;
     // El primer pozo, de a uno: en el aire se chocarían.
@@ -19,7 +19,7 @@ const primero: Hace = (m, j, r) => {
     if (j.x < 28 * T || (!j.piso && pies(j) > 10 * T && !salta.has(j))) return j.piso && j.x > 27 * T - 40 && van.some((q) => q !== j && q.x > j.x && q.x < 28 * T) ? DER | pulso(m, SALTAR) : pasar(m, j, 29 * T);
     if (b.activo) return j.piso ? 0 : salta.has(j) ? DER : 0;
     // Antes de armarla, que estén todos en la loma.
-    return escalera(m, j, r, borde - 4, 10 * T, 1, van.length, van.filter((q) => q.x > 27 * T), 9);
+    return escalera(m, j, r, borde - 2, 10 * T, 1, van.length, van.filter((q) => q.x > 27 * T), 10, true);
   }
   if (busca.has(j)) { if (pies(j) > alto + 12 || !van.some((q) => pies(q) > alto + 12)) busca.delete(j); else return hacia(j, a.x + 30); }
   const fila = a.x - 20;

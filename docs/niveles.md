@@ -58,7 +58,7 @@ Pozos que se cruzan de un salto entero desde una cinta que llega hasta el borde,
 
 Con cañones, la `vel` sube de a poco según el lugar del nivel: 1.35 en los primeros, 1.5 a 1.75 en el medio y hasta 2.25 al final. Al subirla, los tiros quedan más separados: revisar `cada`, y que se vean venir desde donde se camina.
 
-El ancho de un `boton` sale de cuántos lo pisan: dos casillas y, desde tres, una por cada uno y otra de aire. En el mapa se dibuja lo más que puede ocupar y empieza por la izquierda; `"lado": "der"` lo pega a la derecha y `"lado": "todo"` usa lo dibujado entero. Dos vecinos de distinto canal quedan separados por media casilla; en una fila de tres o más, por un cuarto, y todos miden lo mismo.
+El ancho de un `boton` sale de cuántos lo pisan: dos casillas y, desde tres, una por cada uno y otra de aire. En el mapa se dibuja lo más que puede ocupar y empieza por la izquierda; `"lado": "der"` lo pega a la derecha `"lado": "todo"` usa lo dibujado entero y `"lado": "centro"` lo deja de 8 píxeles, en el medio, para que lo pise uno solo. Dos vecinos de distinto canal quedan separados por media casilla; en una fila de tres o más, por un cuarto, y todos miden lo mismo.
 
 Un `puente` que se arma con alguien en el medio aparece por casillas: falta la que está ocupada, hasta que se corre. Con `extiende` no aparece entero: sale de a poco (`docs/mecanicas.md`).
 
