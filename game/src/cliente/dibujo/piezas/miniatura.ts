@@ -8,7 +8,7 @@ import { pintarCampana } from './campana';
 import { pintarCelda, pintarTablero } from './encastrar';
 import { ARBOL, FONDO, HOJA, pintarArbol, pintarBandera, pintarHoja, pintarLomas, pintarRampa, pintarTerreno } from './fondo';
 import { TONO_GRAVEDAD, flechasGravedad, pintarGiro, pintarGravedad, pintarImpulsor, pintarVentilador } from './gravedad';
-import { pintarAscensor, pintarBase, pintarCajon, pintarCinta, pintarCompuerta, pintarHongo, pintarLosa, pintarMarco, PUNTO,
+import { pintarAscensor, pintarBase, pintarMedida, pintarTapaDe, pintarVisor, pintarCajon, pintarCinta, pintarCompuerta, pintarHongo, pintarLosa, pintarMarco, PUNTO,
   pintarPasable, pintarPiso, pintarPlataforma, pintarPuente, pintarTapa, TAPA } from './mecanismos';
 import { pintarBicho, pintarCanon, pintarEmisor, pintarProhibido, zigzag } from './peligros';
 import { pintarMuro, pintarOjo, pintarRodador } from './jefe';
@@ -137,7 +137,9 @@ export function pintarMiniatura(g: G, entero: Nivel, w: number, h: number): void
   for (const q of f.relojes) suelto('reloj', q.x, q.y);
   for (const q of f.fantasmas) suelto('fantasma', q.x, q.y);
   for (const q of f.pelotas) suelto('pelota', q.x, q.y);
-  for (const q of f.escudos) suelto('escudo', q.x, q.y);
+  for (const q of f.escudos) if (!q.de) suelto('escudo', q.x, q.y);
+  for (const q of f.cronometros?.lista ?? []) { en(pintarTapaDe(q.de - 1), q.x + 2, q.y - 2, q.w - 4, TAPA); en(pintarBase(false, false), q.x - 1, q.y - 4, q.w + 2, 8); en(pintarVisor('#8496b5'), q.x + q.w / 2 - 19, q.y - 65, 38, 15); }
+  for (const q of f.medidas ?? []) en(pintarMedida(q.s), q.x, q.y - 5, q.w, 9);
   if (!f.farol.oculto) suelto('farol', f.farol.x, f.farol.y);
   if (f.farol.campana) pintarCampana((x, y, w, h, color, alfa) => { g.globalAlpha = alfa; g.fillStyle = `#${color.toString(16).padStart(6, '0')}`; g.fillRect(f.farol.x + 5 + x, f.farol.y + 13 + y, w, h); g.globalAlpha = 1; });
   g.restore();

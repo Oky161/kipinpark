@@ -2,6 +2,8 @@
 import { PARTES, PISO_AUSENTE, PISO_AVISO, T } from './constantes';
 import { cx } from './geometria';
 import { Fino, fraccion, posado, quieta } from './sistemas/dibujo';
+import { enJuego } from './sistemas/choques';
+import { alcanceDe } from './sistemas/escudos';
 import { campana } from './sistemas/farol';
 import { quedan } from './sistemas/mecanismos';
 import { leToca, oculto, resta } from './sistemas/reglas';
@@ -53,9 +55,14 @@ export function sacarFoto(m: Mundo): Foto {
     poderes: m.poderes.map(({ x, y, da, de }) => ({ x, y, da, de })),
     grietas: m.grietas.map(({ x, y }) => ({ x, y })),
     vehiculo: v && fotoVehiculo(m, v, carro!, enCarro),
-    rayos: m.rayos.map(({ x, y, w, h, e }) => ({ x, y, w, h, e })),
+    rayos: m.rayos.map((r) => {
+      const { x, y, w, h, e, desde } = r, alcance = alcanceDe(m, r);
+      return { x, y, w, h, e, ...(alcance < Math.max(w, h) ? { alcance, desde: desde ?? 'der' } : {}) };
+    }),
     tamanos: m.tamanos.map(({ x, y, w, h, a }) => ({ x, y, w, h, a })),
-    escudos: m.escudos.map(({ x, y, de }) => ({ x, y, de })),
+    escudos: m.escudos.filter((e) => !e.propio || enJuego(m.jugadores.find((j) => j.id === e.de)!)).map(({ x, y, de, arriba }) => ({ x, y, de, ...(arriba ? { arriba } : {}) })),
+    ...(m.cronometros.length ? { cronometros: { lista: m.cronometros.map(({ x, y, w, de, t, frenado }) => ({ x, y, w, de, t, frenado })), estado: m.acertaron ? 2 : m.tachado ? 1 : 0 } } : {}),
+    ...(m.medidas.length ? { medidas: m.medidas.map(({ x, y, w, s }) => ({ x, y, w, s })) } : {}),
     pelotas: m.pelotas.map(({ x, y, de, toques }) => ({ x, y, de, toques })),
     dianas: m.dianas.map(({ x, y, w, h, activo, faltan }) => ({ x, y, w, h, activo, faltan })),
     ladrillos: m.ladrillos.map(({ x, y, golpes }) => ({ x, y, golpes })),

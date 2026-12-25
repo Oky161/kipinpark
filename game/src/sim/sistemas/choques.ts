@@ -37,8 +37,8 @@ const tocaVidrio = ({ x, y, w, h }: Caja, c: Caja): boolean => toca(c, { x, y, w
 
 /** `firme`: sin contar las rampas resbalosas, que no alcanzan para hacer pie. */
 export function paredEn(w: Mundo, c: Caja, firme = false): boolean {
-  // Volando, el borde de arriba es techo: si no, se pasa por encima de todo.
-  if (c.x < 0 || c.x + c.w > w.ancho || (w.reglas.vuelo && c.y < 0)) return true;
+  // Volando, el borde de arriba es techo: si no, se pasa por encima de todo. En nave, el de abajo también.
+  if (c.x < 0 || c.x + c.w > w.ancho || ((w.reglas.vuelo || w.reglas.naves) && c.y < 0) || (w.reglas.naves && c.y + c.h > w.alto)) return true;
   for (let f = Math.floor(c.y / T); f <= Math.floor((c.y + c.h - 1) / T); f++)
     for (let k = Math.floor(c.x / T); k <= Math.floor((c.x + c.w - 1) / T); k++)
       if (solido(w, f, k)) return true;
@@ -93,6 +93,7 @@ export function libre(w: Mundo, m: Movil, dx: number, dy: number, sin: Movil[] =
   const c = { x: m.x + dx, y: m.y + dy, w: m.w, h: m.h };
   // Las cajas chocan con el vehículo; los jugadores se suben.
   if (m.tipo === 'bloque' && w.vehiculo && !w.vehiculo.muerto && toca(c, w.vehiculo)) return false;
+  if (m.tipo === 'bloque' && w.rojas.some((r) => toca(c, r))) return false;
   // El jefe parado tampoco las deja pasar.
   if (m.tipo === 'bloque' && w.jefe && !w.jefe.vencido && !w.jefe.viaje && toca(c, w.jefe)) return false;
   return !ocupado(w, c, sin);

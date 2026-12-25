@@ -6,6 +6,8 @@ import type { Caja, Jugador, Movil } from '../tipos';
 
 /** Móviles apoyados en `m`; si alguien pisa dos cosas, cuenta la que más lo sostiene. */
 export function encima(w: Mundo, m: Movil, lado = 's' in m ? m.s : 1): Movil[] {
+  // Volando, nadie se apoya en nadie.
+  if (w.reglas.naves) return [];
   // Un derecho y uno al revés no se sostienen.
   if ('s' in m && m.s !== lado) return [];
   const todos = moviles(w), cara = (c: Caja) => (lado > 0 ? c.y : c.y + c.h);

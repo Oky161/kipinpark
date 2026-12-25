@@ -2,7 +2,7 @@
 import assert from 'assert';
 import { abierto } from '../../../game/src/cliente/progreso';
 import { delMismoGrupo } from '../../../game/src/sim/nivel';
-import { DER, IZQ, Mundo, SALTAR, T } from '../../../game/src/sim/mundo';
+import { BAJAR, DER, IZQ, Mundo, SALTAR, T } from '../../../game/src/sim/mundo';
 import { nada } from '../../bots';
 import { mini } from '../../escenas';
 import { correr, enOrden, prueba, validar } from '../../marco';
@@ -256,7 +256,8 @@ prueba('quien cae al vacío vuelve a caer del cielo en el último suelo firme qu
 });
 prueba('todo nivel de "Clásicos" con vacío deja volver a quien cae', () => {
   for (const n of enOrden().filter((o) => o.id.startsWith('clasico-'))) {
-    if (n.mapa[n.mapa.length - 1].includes('.')) assert.strictEqual(n.reglas?.reaparecer, 'piso', n.id);
+    // En nave no se cae nadie: el borde de abajo frena.
+    if (n.mapa[n.mapa.length - 1].includes('.') && !n.reglas?.naves) assert.strictEqual(n.reglas?.reaparecer, 'piso', n.id);
   }
 });
 prueba('la velocidad propia de una plataforma y de un ascensor va pareja', () => {
@@ -267,4 +268,77 @@ prueba('la velocidad propia de una plataforma y de un ascensor va pareja', () =>
   const antes = a.y;
   correr(m, 20, nada);
   assert(Math.abs(a.y - antes - 10) <= 1, `bajó ${a.y - antes} en 20 pasos`);
+});
+prueba('en nave se vuela para los cuatro lados, nada cae y los bordes frenan', () => {
+  const n = mini(['.........LG', '...........', '...........', '....P......', '...........', '...........'], {}, { naves: true });
+  assert.deepStrictEqual(validar(n), []);
+  const m = new Mundo(n, [1, 2]), [j, q] = m.jugadores, y = j.y;
+  correr(m, 60, nada);
+  assert.strictEqual(j.y, y, 'quieta, no cae');
+  correr(m, 300, (_m, _j, i) => (i ? BAJAR : SALTAR));
+  assert.strictEqual(j.y, 0, 'frena arriba');
+  assert.strictEqual(q.y + q.h, m.alto, 'y abajo');
+  assert.strictEqual(m.fase, 'jugando');
+  const x = q.x;
+  correr(m, 20, (_m, _j, i) => (i ? DER : 0));
+  assert.strictEqual(q.x, x + 20);
+});
+prueba('en nave, tocar una pared roja hace empezar de nuevo a todos', () => {
+  const m = new Mundo(mini(['..........LG', '......+.....', 'P.....+.....', '......+.....', '............'], {}, { naves: true }), [1, 2]);
+  correr(m, 200, (_m, _j, i) => (i ? DER : 0));
+  assert.notStrictEqual(m.fase, 'jugando');
+});
+prueba('el escudo de frente tapa el rayo acostado, y el de arriba, los que bajan', () => {
+  const largo = ['#................#', '#................#', '#P............L.G#'];
+  const jugar = (mapa: string[], objetos: object, escudos: { frente: number; arriba: number }) => {
+    const n = mini([...mapa, '##################'], objetos as never, { escudos });
+    assert.deepStrictEqual(validar(n), []);
+    // El último de la fila va adelante y lleva el primer escudo.
+    const m = new Mundo(n, [1, 2]);
+    correr(m, 120, (_m, _j, i) => (i ? DER : 0));
+    return m.fase;
+  };
+  const baja = largo.map((f, i) => (i < 3 ? f.slice(0, 6) + 'tttt' + f.slice(10) : f)), t = { t: { tipo: 'rayo', cada: 1 } };
+  assert.strictEqual(jugar(baja, t, { frente: 0, arriba: 1 }), 'jugando', 'el de arriba tapa los que bajan');
+  assert.notStrictEqual(jugar(baja, t, { frente: 1, arriba: 0 }), 'jugando', 'el de frente, no');
+  const acostado = [...largo.slice(0, 3), '#####rrrrrr#######'], r = { r: { tipo: 'rayo' } };
+  assert.strictEqual(jugar(acostado, r, { frente: 1, arriba: 0 }), 'jugando', 'el de frente tapa el acostado');
+  assert.notStrictEqual(jugar(acostado, r, { frente: 0, arriba: 1 }), 'jugando', 'el de arriba, no');
+});
+prueba('los cronómetros: cada uno frena el suyo, la suma tiene que entrar y si no vuelven a empezar', () => {
+  const objetos = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((d) => [String(d), { tipo: 'cronometro', dueno: d }]));
+  const n = mini(['..............LG', '................', '................', 'P..12345678.....', '################'], objetos as never, { cronometros: { desde: 10, margen: 0.8 } });
+  assert.deepStrictEqual(validar(n), []);
+  const m = new Mundo(n, [1, 2]), [a, b] = m.jugadores, [ca, cb] = m.cronometros;
+  assert.strictEqual(m.cronometros.length, 2, 'uno por cada uno que juega');
+  const pisar = (j: typeof a, c: typeof ca) => { j.x = c.x + 2; j.y = c.y + c.h - j.h; };
+  a.x = 13 * T; b.x = 12 * T;
+  correr(m, 60, nada);
+  pisar(a, cb); correr(m, 2, nada);
+  assert(!cb.frenado, 'el de otro no se frena');
+  pisar(a, ca); pisar(b, cb); correr(m, 2, nada);
+  assert(m.tachado > 0 && !m.acertaron, 'frenados muy temprano, no entra');
+  assert.strictEqual(m.fase, 'jugando', 'nadie pierde');
+  a.x = 13 * T; b.x = 12 * T;
+  correr(m, 100, nada);
+  assert(!m.tachado && ca.t > 9 * 60 && !ca.frenado, 'vuelven a empezar');
+  while (ca.t > 20) correr(m, 1, nada);
+  pisar(a, ca); pisar(b, cb); correr(m, 2, nada);
+  assert(m.acertaron, `quedaron ${ca.t} y ${cb.t}`);
+});
+prueba('los botones de tamaño estiran de a poco a quien los pisa, con quien lleve encima', () => {
+  const n = mini(['..............LG', '................', '................', '................', '................', 'P....a...b......', '################'], { a: { tipo: 'medida', a: 'mas' }, b: { tipo: 'medida', a: 'menos' } } as never);
+  assert.deepStrictEqual(validar(n), []);
+  const m = new Mundo(n, [1, 2]), [a, b] = m.jugadores, piso = a.y + a.h;
+  a.x = 5 * T + 2; b.x = a.x; b.y = a.y - b.h;
+  correr(m, 50, nada);
+  assert(a.h > 14 && a.h < 30, `de a poco: ${a.h}`);
+  correr(m, 400, nada);
+  assert(a.h > 3 * T - 1 && a.w > 2 * T, `hasta ${a.h}`);
+  assert.strictEqual(a.y + a.h, piso, 'crece para arriba');
+  assert.strictEqual(b.y + b.h, a.y, 'levanta al que lleva');
+  assert.strictEqual(b.h, 14, 'que no cambia');
+  b.x = 9 * T + 2; b.y = piso - b.h;
+  correr(m, 400, nada);
+  assert(b.h < T / 2 && b.y + b.h === piso, `hasta ${b.h}`);
 });

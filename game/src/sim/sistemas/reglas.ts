@@ -27,7 +27,7 @@ export function leToca(w: Mundo, j: Jugador): boolean {
 }
 
 /** ¿La lámpara sigue escondida? */
-export const oculto = (w: Mundo): boolean => !!w.reglas.sinLampara || (!!w.reglas.escondido && w.semillas.length > 0);
+export const oculto = (w: Mundo): boolean => !!w.reglas.sinLampara || (!!w.reglas.escondido && w.semillas.length > 0) || (w.cronometros.length > 0 && !w.acertaron);
 
 /** Segundos que quedan, con lo que sumaron los relojes. */
 export const resta = (w: Mundo): number => (w.reglas.tiempo ?? 0) + w.extra - w.tick / 60;

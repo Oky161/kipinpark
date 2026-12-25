@@ -1,0 +1,32 @@
+{
+  "nombre": "Sobre la hora",
+  "pista": "Cada uno frena su reloj pisando el botón de su color. Entre todos, la suma tiene que entrar en el margen.",
+  "reglas": {"pesa": true, "camara": "sala", "cronometros": {"desde": 10, "margen": 0.8}, "con": {"3": {"cronometros": {"desde": 10, "margen": 1.27}}, "4": {"cronometros": {"desde": 10, "margen": 1.75}}, "5": {"cronometros": {"desde": 10, "margen": 2.22}}, "6": {"cronometros": {"desde": 10, "margen": 2.69}}, "7": {"cronometros": {"desde": 10, "margen": 3.16}}, "8": {"cronometros": {"desde": 10, "margen": 3.64}}}},
+  "mapa": [
+    "########################",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#.....7..5..6..8.......#",
+    "#....mmmmmmmmmmmmm.....#",
+    "#...e..................#",
+    "#..e................L..#",
+    "#.e....................#",
+    "#eP...3..1..2..4....G..#",
+    "########################"
+  ],
+  "objetos": {
+    "m": {"tipo": "simbolo", "es": ".", "con": {"5": {"es": "#"}}},
+    "e": {"tipo": "simbolo", "es": ".", "con": {"5": {"es": "-"}}},
+    "1": {"tipo": "cronometro", "dueno": 1},
+    "2": {"tipo": "cronometro", "dueno": 2},
+    "3": {"tipo": "cronometro", "dueno": 3},
+    "4": {"tipo": "cronometro", "dueno": 4},
+    "5": {"tipo": "cronometro", "dueno": 5},
+    "6": {"tipo": "cronometro", "dueno": 6},
+    "7": {"tipo": "cronometro", "dueno": 7},
+    "8": {"tipo": "cronometro", "dueno": 8}
+  }
+}

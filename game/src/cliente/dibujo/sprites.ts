@@ -128,11 +128,13 @@ const NUMEROS: Record<string, string[]> = {
   7: ['####', '...#', '...#', '..#.', '..#.', '.#..', '.#..'],
   8: ['.##.', '#..#', '#..#', '.##.', '#..#', '#..#', '.##.'],
   9: ['.##.', '#..#', '#..#', '.###', '...#', '...#', '.##.'],
+  ',': ['....', '....', '....', '....', '....', '.#..', '#...'],
+  '<': ['....', '..#.', '.#..', '#...', '.#..', '..#.', '....'],
   '?': ['.##.', '#..#', '...#', '..#.', '.#..', '....', '.#..'],
 };
 /** Lo que ocupa cada cifra, con su borde. */
 export const CIFRA = 7;
-export const COLOR_NUMERO = { blanco: '#ffffff', ocre: '#ffd76a', rojo: '#ff8fa6' };
+export const COLOR_NUMERO = { blanco: '#ffffff', ocre: '#ffd76a', rojo: '#ff8fa6', azul: '#7cc6ff' };
 export type ColorNumero = keyof typeof COLOR_NUMERO;
 /** Flechas y destello: lo que hace cada tecla. Van dentro de una tecla dibujada. */
 export const SIGNOS: Record<string, string[]> = {

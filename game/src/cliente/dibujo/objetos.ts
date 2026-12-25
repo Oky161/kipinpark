@@ -91,6 +91,11 @@ export function escudos({ a, f, mezcla, im, ahora }: Cuadro): void {
     if (!j) { im.figura('escudo', e.x + 1, e.y - 2 + Math.round(Math.sin(ahora / 260))); continue; }
     if (j.dentro || j.muerto || j.en) continue;
     const p = a.js.find((q) => q.id === j.id) ?? j;
+    if (e.arriba) {
+      // El mismo escudo, acostado sobre la cabeza.
+      im.figura('escudo', mezcla(p.x, j.x) + j.w / 2, mezcla(p.y, j.y) + (j.s > 0 ? -2 : j.h + 2)).setOrigin(0.5).setAngle(j.s > 0 ? -90 : 90).setDepth(3);
+      continue;
+    }
     im.figura('escudo', mezcla(p.x, j.x) + (j.dir > 0 ? j.w - 1 : -4), mezcla(p.y, j.y) - (j.s > 0 ? 2 : 0), j.dir < 0).setFlipY(j.s < 0).setDepth(3);
   }
 }

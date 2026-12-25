@@ -38,11 +38,19 @@ export function rayos({ f, g, im, ahora, nivel }: Cuadro): void {
       g.fillStyle(0x414e6b);
       if (ac === costado) g.fillRect((costado ? r.x + d : x + w / 2) - 2, y, 4, h); else g.fillRect(x, (costado ? r.y + d : y + h / 2) - 2, w, 4);
     });
+    // Lo que sigue prendido, desde la punta de la que sale: los parados bajan del techo y los acostados salen de la derecha, salvo que digan otra cosa.
+    const corta = q.alcance !== undefined && q.alcance < (ac ? q.w : q.h), sale = ac && q.desde !== 'izq';
+    const desde = corta && sale ? largo - q.alcance! : 0, hasta = corta && !sale ? largo - (ac ? q.w : q.h) + q.alcance! : largo;
     // Un tramo del rayo, a `i` de la punta y corrido `d` del medio.
     const tramo = (i: number, d: number, l: number, ancho: number) =>
       (ac ? g.fillRect(r.x + i, medio + d - ancho / 2, l, ancho) : g.fillRect(medio + d - ancho / 2, r.y + i, ancho, l));
     if (r.e === 1 && Math.floor(ahora / 60) % 2) { g.fillStyle(0xff4d6d, 0.7); for (let i = 6; i < largo - 6; i += 6) tramo(i, 0, 3, 1); }
-    if (r.e === 2) { g.fillStyle(0xff4d6d); zigzag(largo - 10, Math.floor(ahora / 60) * 2, (i, d) => tramo(i + 5, d, 2, 3)); }
+    if (r.e === 2) { g.fillStyle(0xff4d6d); zigzag(largo - 10, Math.floor(ahora / 60) * 2, (i, d) => { if (i + 5 >= desde && i + 7 <= hasta) tramo(i + 5, d, 2, 3); }); }
+    // Donde lo corta un escudo, saltan chispas.
+    if (r.e === 2 && corta) for (let i = 0; i < 3; i++) {
+      const t = (ahora / 260 + i / 3) % 1, lado = i - 1;
+      g.fillStyle(0xffd76a, 1 - t); tramo((sale ? desde + 1 : hasta - 3) + (sale ? 1 : -1) * t * 5, lado * (2 + t * 6), 2, 2);
+    }
   }
 }
 

@@ -3,6 +3,7 @@ import { CAIDA_MAX, DISPARO, GOLPE, GRAVEDAD, T, TAMANOS } from '../constantes';
 import { cx, toca } from '../geometria';
 import { alAlcance, brotar, broteDe } from './brote';
 import { afuera, apoya, cosas, ocupado, paredEn } from './choques';
+import { puesto } from './escudos';
 import { fuerza } from './gravedad';
 import type { Mundo } from '../mundo';
 import type { Caja, Jugador, Tamano } from '../tipos';
@@ -11,7 +12,7 @@ import type { Caja, Jugador, Tamano } from '../tipos';
 export function soltarCosa(w: Mundo, j: Jugador): void {
   const p = w.poderes.find((q) => q.de === j.id);
   if (p) { Object.assign(p, { x: Math.round(cx(j)) - 5, y: j.s > 0 ? j.y + j.h - 10 : j.y, de: 0, dejo: j.id, vy: 0 }); return; }
-  const e = w.escudos.find((q) => q.de === j.id);
+  const e = w.escudos.find((q) => q.de === j.id && !q.propio);
   if (e) Object.assign(e, { x: Math.round(cx(j)) - 4, y: j.s > 0 ? j.y + j.h - 14 : j.y, w: 8, h: 14, de: 0, dejo: j.id, vy: 0, suelto: true });
 }
 
@@ -63,7 +64,7 @@ export function llevarEscudos(w: Mundo): void {
   for (const x of w.escudos) {
     const j = w.jugadores.find((q) => q.id === x.de);
     if (!j) { if (x.suelto) { if (asentar(w, x)) x.suelto = false; alLado(w, x); } continue; }
-    Object.assign(x, { x: j.dir > 0 ? j.x + j.w : j.x - 4, y: j.s > 0 ? j.y - 2 : j.y, w: 4, h: j.h + 2 });
+    Object.assign(x, puesto(j, x));
   }
 }
 

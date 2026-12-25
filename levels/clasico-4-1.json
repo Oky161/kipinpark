@@ -1,0 +1,23 @@
+{
+  "nombre": "Lluvia de rayos",
+  "pista": "Un escudo cubre de frente y otro cubre la cabeza. Quien no lleva escudo cruza debajo.",
+  "reglas": {"pesa": true, "escudos": {"frente": 1, "arriba": 1}, "con": {"4": {"escudos": {"frente": 1, "arriba": 2}}, "7": {"escudos": {"frente": 1, "arriba": 3}}}},
+  "mapa": [
+    "#####################################################",
+    "#..............................ttttttttttttttt......#",
+    "#..............................ttttttttttttttt......#",
+    "#..............................ttttttttttttttt......#",
+    "#..............................ttttttttttttttt..L...#",
+    "#..............................ttttttttttttttt......#",
+    "#..............................ttttttttttttttt......#",
+    "#..P...........................ttttttttttttttt....G.#",
+    "############rrrrrrr##################################",
+    "#####################################################",
+    "#####################################################",
+    "#####################################################"
+  ],
+  "objetos": {
+    "r": {"tipo": "rayo"},
+    "t": {"tipo": "rayo", "cada": 1}
+  }
+}

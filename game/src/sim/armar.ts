@@ -2,6 +2,7 @@
 import { jefeDe } from './fases';
 import { ALTO, ANCHO, ARCO, GRAVEDAD, PARED, T, TIRO, TIRO_AFLOJA } from './constantes';
 import { Encastre, LADO } from './encastre';
+import { ponerEscudos } from './sistemas/escudos';
 import { ponerVidrio } from './sistemas/farol';
 import { nacer } from './sistemas/jefe';
 import { cuelga, escalar, medioDeLampara, repartirTeclas, zonasDe } from './nivel';
@@ -29,6 +30,7 @@ export function armar(w: Mundo, ids: number[], azar: number): void {
   if (reglas.duelo) ids.forEach((id) => w.marcador.set(id, reglas.duelo === 'reloj' ? -1 : 0));
   w.total = reglas.duelo ? 0 : w.semillas.length;
   ponerJugadores(w, ids);
+  if (reglas.escudos) ponerEscudos(w);
   if (reglas.encastre) {
     // Una fila menos de las que entran: arriba va el cartel.
     w.encastre = new Encastre(ids, Math.floor((w.alto - T) / LADO) - 1, reglas.encastre.cada, () => w.sorteo());
@@ -77,6 +79,11 @@ function ponerSimbolo(w: Mundo, c: string, f: number, k: number): void {
   } else if (c === '@') w.relojes.push({ x: x + 3, y: y + 3, w: 10, h: 10 });
   else if (c === '_') w.prohibidos.push({ x: x + 1, y: techo() ? y : y + 12, w: T - 2, h: 4 });
   else if (c === '-') w.pasables.push({ x, y, w: T, h: 6 });
+  else if (c === '+') {
+    // Una sola por fila seguida: son muchas y se miran en cada paso.
+    const sigue = w.rojas.find((r) => r.y === y && r.x + r.w === x);
+    if (sigue) sigue.w += T; else w.rojas.push({ x, y, w: T, h: T });
+  }
   else if (c === '=') w.medios.push({ x, y, w: T, h: T / 2 });
 }
 
@@ -193,7 +200,14 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
       w.vehiculo = { ...z, x0: z.x, y0: z.y, vx: 0, vy: 0, restoX: 0, restoY: 0, coyote: 0, buffer: 0,
         previo: false, quieto: 0, posta: -1, muerto: 0, partes: [0, 0, 0] };
       break;
-    case 'rayo': w.rayos.push({ ...z, prendido: segundos(o.prendido ?? 1), apagado: segundos(o.apagado ?? 0), canal: o.canal ?? '', e: 0 }); break;
+    case 'rayo': {
+      const r = { prendido: segundos(o.prendido ?? 1), apagado: segundos(o.apagado ?? 0), canal: o.canal ?? '', e: 0, ...(o.desde ? { desde: o.desde } : {}) };
+      if (o.cada) for (let x = z.x; x < z.x + z.w; x += o.cada * T) w.rayos.push({ ...z, x, w: T, ...r });
+      else w.rayos.push({ ...z, ...r });
+      break;
+    }
+    case 'cronometro': if (o.dueno <= n) w.cronometros.push({ x: z.x, y: z.y + z.h - 4, w: z.w, h: 4, de: ids[o.dueno - 1], t: segundos(w.reglas.cronometros?.desde ?? 10), frenado: false, pisa: false }); break;
+    case 'medida': w.medidas.push({ x: z.x, y: z.y + z.h - 4, w: z.w, h: 4, s: o.a === 'mas' ? 1 : -1 }); break;
     case 'tamano': w.tamanos.push({ ...z, a: o.a }); break;
     case 'jefe': w.jefe = nacer(o, z, w.desde.fase, n); break;
     case 'diana': w.dianas.push({ ...z, canal: o.canal, activo: false, faltan: escalar(o.pide ?? 1, n) }); break;

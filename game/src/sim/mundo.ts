@@ -18,14 +18,16 @@ import { orientar } from './sistemas/gravedad';
 import { llevarEscudos, moverPoderes } from './sistemas/habilidades';
 import { llevarFarol, moverVidrio, pasarFarol } from './sistemas/farol';
 import { empezarFase } from './sistemas/cambio-fase';
+import { cronometrar } from './sistemas/cronometros';
 import { contarPisadas, moverJefe } from './sistemas/jefe';
 import { mecanismos } from './sistemas/mecanismos';
+import { medir } from './sistemas/medidas';
 import { peligros } from './sistemas/peligros';
 import { encastrar, niebla, prohibidoApretado, repartir, senal, terminar } from './sistemas/reglas';
 import { revivir } from './sistemas/reaparecer';
 import { manejar } from './sistemas/vehiculo';
 import type {
-  Ascensor, Bicho, Bloque, Boton, Brote, Caja, Canon, Compuerta, Da, Diana, Escudo, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Nivel, Pelota, Piso,
+  Ascensor, Bicho, Bloque, Boton, Brote, Caja, Canon, Compuerta, Cronometro, Da, Diana, Escudo, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Nivel, Pelota, Piso,
   Plataforma, Poder, Puente, Rampa, Rayo, Reglas, Roca, Tamano, Tiro, Vehiculo, Vidrio, Viento, Zona,
 } from './tipos';
 
@@ -84,6 +86,8 @@ export class Mundo {
   fantasmas: Fantasma[] = [];
   rayos: Rayo[] = [];
   rocas: Roca[] = [];
+  /** Paredes rojas: matan a quien las toca y frenan a las cajas. */
+  rojas: Caja[] = [];
   jefe: Jefe | null = null;
   /** Paso en el que sale el próximo obstáculo de la oleada. */
   lanzadas = 0;
@@ -112,6 +116,14 @@ export class Mundo {
   /** Bloques que solo rompe quien tiene la habilidad. */
   grietas: Caja[] = [];
   tamanos: (Caja & { a: Tamano })[] = [];
+  /** Botones que agrandan (1) o achican (-1) de a poco. */
+  medidas: (Caja & { s: number })[] = [];
+
+  // Cronómetros: pasos que falta mostrar la ronda que salió mal, cuántas salieron mal y si ya acertaron.
+  cronometros: Cronometro[] = [];
+  tachado = 0;
+  rondas = 0;
+  acertaron = false;
 
   // Pelotas.
   pelotas: Pelota[] = [];
@@ -232,6 +244,8 @@ export class Mundo {
     avanzarCamara(this);
     aflojar(this);
     mecanismos(this);
+    cronometrar(this);
+    medir(this);
     moverVidrio(this);
     arrastrar(this);
     orientar(this);
