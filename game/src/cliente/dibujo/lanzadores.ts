@@ -10,7 +10,7 @@ const DURA = 420;
 const SALE = 3;
 interface Resorte { x: number; y: number; techo: boolean }
 
-export const resortesDe = (nivel: Nivel): Resorte[] => nivel.mapa.flatMap((fila, f) => [...fila].flatMap((c, k) => (c === 'S' ? [{ x: k * T, y: f * T, techo: cuelga(nivel, f, k) }] : [])));
+export const resortesDe = (nivel: Nivel): Resorte[] => nivel.mapa.flatMap((fila, f) => [...fila].flatMap((c, k) => (c === 'S' || nivel.objetos[c]?.tipo === 'resorte' ? [{ x: k * T, y: f * T, techo: cuelga(nivel, f, k) }] : [])));
 
 /** Alto de la pieza a `k` del movimiento, de 0 a 1: se aplasta, se pasa de largo y vuelve temblando. */
 export const estira = (k: number): number => (k <= 0 || k >= 1 ? 1 : k < 0.12 ? 1 - 0.5 * (k / 0.12) : 1 + 0.75 * Math.exp(-4.5 * (k - 0.12)) * Math.sin((k - 0.05) * 17));

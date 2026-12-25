@@ -1,6 +1,6 @@
 // Las cajas: quién las empuja, con cuánta fuerza, y quién hace pie contra ellas.
 import { DER, IZQ } from '../teclas';
-import { ANCHO, RESORTE, T } from '../constantes';
+import { ANCHO, T } from '../constantes';
 import { peso, toca } from '../geometria';
 import { bulto, libre } from './choques';
 import { cinta } from './cintas';
@@ -75,9 +75,10 @@ function avanzar(w: Mundo, b: Bloque, s: number): boolean {
 
 /** Con la regla `lanzaCajas`, el resorte la tira para arriba y sigue para el lado al que la empujaban. Devuelve si la lanzó. */
 function lanzar(w: Mundo, b: Bloque): boolean {
-  if (!w.reglas.lanzaCajas || b.vy * b.s < 0 || !w.resortes.some((r) => r.s === b.s && toca(b, r))) return false;
+  const resorte = w.reglas.lanzaCajas && b.vy * b.s >= 0 && w.resortes.find((r) => r.s === b.s && toca(b, r));
+  if (!resorte) return false;
   b.lanzada ||= 1;
-  Object.assign(b, { vy: -RESORTE * b.s, restoY: 0, resto: 0, cae: true, envion: b.lanzada * VUELA });
+  Object.assign(b, { vy: -resorte.vy * b.s, restoY: 0, resto: 0, cae: true, envion: b.lanzada * VUELA });
   return true;
 }
 /** A cuánto avanza una caja lanzada, en píxeles por paso. */

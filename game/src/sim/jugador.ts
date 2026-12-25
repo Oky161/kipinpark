@@ -1,6 +1,6 @@
 // El paso de cada jugador: caminar, saltar, caer, juntar cosas, morir e interactuar.
 import {
-  ALETEO, ALTO, BUFFER, COMBA, CORTE, COYOTE, DISPARO, PATINA, REBOTE, REBOTE_ALTO, RELOJ_SUMA, RESBALA, RESORTE, SALTO, SALTO_ALTO, SALTO_CUESTA, VEL,
+  ALETEO, ALTO, BUFFER, COMBA, CORTE, COYOTE, DISPARO, PATINA, REBOTE, REBOTE_ALTO, RELOJ_SUMA, RESBALA, SALTO, SALTO_ALTO, SALTO_CUESTA, VEL,
 } from './constantes';
 import { cx, toca } from './geometria';
 import { viene } from './sistemas/brote';
@@ -298,7 +298,8 @@ function juntar(w: Mundo, j: Jugador, nuevo: number): void {
 
 /** Resortes e impulsores. */
 function despegar(w: Mundo, j: Jugador): void {
-  if (j.vy * j.s >= 0 && w.resortes.some((r) => r.s === j.s && toca(j, r))) { j.vy = -RESORTE * j.s; j.restoY = 0; j.coyote = 0; j.envion = 0; j.inercia = 0; j.salto = 0; }
+  const resorte = j.vy * j.s >= 0 && w.resortes.find((r) => r.s === j.s && toca(j, r));
+  if (resorte) { j.vy = -resorte.vy * j.s; j.restoY = 0; j.coyote = 0; j.envion = 0; j.inercia = 0; j.salto = 0; }
   const lanza = j.vy * j.s >= 0 ? w.impulsores.find((q) => q.s === j.s && toca(j, q) && cx(j) >= q.x && cx(j) <= q.x + q.w) : undefined;
   if (lanza) Object.assign(j, { vy: -lanza.vy * j.s, envion: lanza.vx, inercia: 0, dir: Math.sign(lanza.vx),
     restoX: 0, restoY: 0, coyote: 0, buffer: 0, tiro: 0, salto: 0 });

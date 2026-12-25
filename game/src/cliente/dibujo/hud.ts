@@ -90,7 +90,9 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, n: Nivel, yo: number, q
     grupos.push([icono('reloj', 11), numero(f.resta < 0 ? '??' : String(f.resta), f.resta >= 0 && f.resta <= 5 ? 'rojo' : 'blanco')]);
     dice.push(`tiempo ${f.resta}`);
   }
-  if (f.total) {
+  // En las colecciones alcanza con el portón, que muestra cuántas faltan.
+  if (f.total && n.coleccion) dice.push(`${juntadas} de ${f.total} semillas`);
+  else if (f.total) {
     grupos.push(f.total <= 10
       ? Array.from({ length: f.total }, (_, i) =>
         (i >= juntadas && faltan0[i - juntadas] >= 0 ? propia(faltan0[i - juntadas]) : icono(i < juntadas ? 'semilla' : 'semilla-falta', 8, 5)))

@@ -115,6 +115,17 @@ export const pintarHueco = (lleno: boolean, borde = MADERA[2]): Pintor => (g, w)
   r(g, lleno ? '#ff9f43' : borde, 1, 0, w - 2, w); r(g, lleno ? '#ff9f43' : borde, 0, 1, w, w - 2);
   if (lleno) { r(g, '#ffd76a', 1, 1, 1, w - 3); r(g, '#3d8f56', w >> 1, 0, 1, 1); } else r(g, '#4b3437', 1, 1, w - 2, w - 2);
 };
+/** El portón cuando son muchas: un vidrio con su curva que se llena de abajo hacia arriba. `llena`, los píxeles ya llenos de `RELLENO`. */
+export const RELLENO = 22;
+export const pintarRelleno = (llena: number): Pintor => (g) => {
+  for (let x = 2; x < 18; x++) {
+    const y = 10 - Math.round(8 * Math.sqrt(1 - ((9.5 - x) / 9.2) ** 2)), tope = Math.max(y, 24 - llena);
+    r(g, '#2c2233', x, y, 1, 24 - y);
+    if (tope < 24) { r(g, '#ff9f43', x, tope, 1, 24 - tope); r(g, '#ffd76a', x, tope); }
+  }
+};
+/** El fondo claro de la semilla que va en la copa: quieta y en su cartel, no se confunde con una por juntar. */
+export const pintarCartelSemilla: Pintor = (g) => { r(g, '#fff3d6', 2, 0, 10, 14); r(g, '#fff3d6', 0, 2, 14, 10); };
 /** Dónde va el hueco `i` de `n`, desde el medio del portón y desde su borde de arriba, y cuánto mide. Con más de 25 no entran. */
 export const MAX_HUECOS = 25;
 export function hueco(i: number, n: number): { x: number; y: number; w: number } {
