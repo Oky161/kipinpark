@@ -126,10 +126,10 @@ export class Personajes {
       if (nave && !j.muerto && !j.dentro) navegar(c, j, x, y);
       if (c.nivel.reglas?.mece) this.inclinar(c, j, s);
       this.cruzar(c, j, s);
-      this.nombrar(c, j, x, y, gente.get(j.id), lejos);
+      this.nombrar(c, j, x, y, gente.get(f.relevo?.de ?? j.id), lejos);
       this.contar(c, j, x, y);
-      // Los saltos que quedan, arriba de la cabeza o de la lámpara.
-      if (f.relevo && !j.dentro && !j.muerto) c.im.numero(x + j.w / 2, y - (f.farol.de === j.id && !f.abierto ? 24 : 10), f.relevo.quedan, f.relevo.quedan ? 'ocre' : 'rojo', 1);
+      // Los saltos que quedan, arriba del nombre.
+      if (f.relevo && !j.dentro && !j.muerto) c.im.numero(x + j.w / 2, y - 18, f.relevo.quedan, f.relevo.quedan ? 'ocre' : 'rojo', 1);
     });
     this.caidas.forEach((q, id) => {
       caer(c, q, color(id), cuerpo(id));
@@ -237,7 +237,7 @@ export class Personajes {
     this.aviso.setTexture(clave).setScale(1.5 * LETRA / FINO * Math.min(1.6, lejos)).setPosition(x, y).setVisible(true);
   }
 
-  /** Nombre chico sobre cada uno, menos los bots; se corre si lleva a alguien guardado y se esconde si tiene a alguien parado encima. */
+  /** Nombre chico sobre cada uno, menos los bots, y en el que pasa de mano en mano, el de quien lo tiene; se corre si lleva a alguien guardado y se esconde si tiene a alguien parado encima. */
   private nombrar({ f, im, nivel, yo }: Cuadro, j: JugadorFoto, x: number, y: number, quien: Quien | undefined, lejos: number): void {
     const { textures } = this.escena;
     let t = this.nombres.get(j.id);
@@ -245,7 +245,7 @@ export class Personajes {
     const tapado = f.js.some((q) => q !== j && !q.dentro && !q.muerto && !q.en && q.s === j.s
       && Math.abs(j.s > 0 ? q.y + q.h - j.y : j.y + j.h - q.y) < 3 && q.x < j.x + j.w && j.x < q.x + q.w);
     const guarda = f.js.some((q) => q.en === j.id);
-    t.setVisible(!j.dentro && !j.muerto && !j.en && !!quien && !quien.bot && !nivel.reglas?.compartido && (!j.auto || j.id === yo));
+    t.setVisible(!j.dentro && !j.muerto && !j.en && !!quien && (!!f.relevo || (!quien.bot && !nivel.reglas?.compartido)) && (!j.auto || j.id === yo));
     t.setData('va', false);
     if (!t.visible || !quien) return;
     // En fila, los nombres se alternan en dos alturas para no taparse.

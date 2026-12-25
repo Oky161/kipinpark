@@ -1,4 +1,5 @@
 // "Clásicos", mundo 5: la solución de cada nivel. Hay un solo personaje, así que acá no se reparten papeles.
+import { GRAVEDAD } from '../../sim/constantes';
 import type { Jugador, Mundo } from '../../sim/mundo';
 import { alPortal, hacia, pulso } from '../andar';
 import { DER, IZQ, SALTAR, T } from '../equipo';
@@ -10,22 +11,46 @@ const alto = (base: number, h: number) => (base + 1 - h) * T;
 const celda = (m: Mundo, x: number, y: number) => m.nivel.mapa[Math.floor(y / T)]?.[Math.floor(x / T)] ?? '.';
 const firme = (c: string) => '#='.includes(c);
 /** ¿Queda poco piso para ese lado? Salta recién del borde, para que el salto alcance. */
-const borde = (m: Mundo, j: Jugador, s: number) => !firme(celda(m, s > 0 ? j.x + 5 : j.x + j.w - 5, pies(j) + 2));
+const borde = (m: Mundo, j: Jugador, s: number) => [s > 0 ? j.x + 5 : j.x + j.w - 5, s > 0 ? j.x + j.w - 1 : j.x].every((x) => !firme(celda(m, x, pies(j) + 2))) && !baja(m, j, s);
+/** Un escalón para abajo se baja caminando. */
+const baja = (m: Mundo, j: Jugador, s: number) => {
+  const x = s > 0 ? j.x + j.w : j.x, y = pies(j) + 2;
+  return [x, x + 18 * s].every((k) => celda(m, k, y) === '.' && firme(celda(m, k, y + T)));
+};
 /** Un escalón adelante. */
 const pared = (m: Mundo, j: Jugador, s: number) => firme(celda(m, s > 0 ? j.x + j.w + 3 : j.x - 4, pies(j) - 2));
 
+/** ¿Hace pie si sigue en el aire para ese lado (o derecho, con 0)? Mira el mapa y las plataformas como están ahora. */
+function pisa(m: Mundo, j: Jugador, s: number): boolean {
+  let x = j.x, y = pies(j), vy = j.vy;
+  for (let i = 0; i < 90; i++) {
+    const va = x + s, lado = s > 0 ? va + j.w - 1 : va;
+    if (![y - 1, y - j.h + 1].some((k) => firme(celda(m, lado, k)))) x = va;
+    const antes = y; y += vy += GRAVEDAD;
+    if ([x, x + j.w - 1].some((k) => celda(m, k, y) === '^')) return false;
+    const cruza = (tope: number) => antes <= tope + 1 && y >= tope;
+    if (vy > 0 && ([x, x + j.w - 1].some((k) => firme(celda(m, k, y)) && cruza(Math.floor(y / T) * T)) || m.plataformas.some((p) => x + j.w > p.x && x < p.x + p.w && cruza(p.y)))) return true;
+  }
+  return false;
+}
+/** Quienes ya tuvieron al bicho a tiro. */
+const listos = new WeakSet<Jugador>();
 /** Camina para ese lado y salta en los bordes y en los escalones. Al bicho le cae encima. */
 function corre(m: Mundo, j: Jugador, s: number): number {
   const medio = j.x + j.w / 2, c = m.bichos.filter((b) => Math.abs(b.y + b.h - pies(j)) < 2.5 * T && Math.abs(b.x + b.w / 2 - medio) < 5 * T).sort((p, q) => Math.abs(p.x - j.x) - Math.abs(q.x - j.x))[0];
   if (c) {
     const d = c.x + c.w / 2 - medio, a = Math.abs(d), arriba = pies(j) < c.y + c.h - 4;
     if (!j.piso) return hacia(j, c.x + c.w / 2 - j.w / 2, 2);
+    // Corre hasta tenerlo a tiro. Si le toca saltar a otro, lo espera quieto y no lo sigue de a pasitos: arranca de nuevo cuando se alejó.
+    if (a <= 36) listos.add(j); else if (a > 60) listos.delete(j);
     // Desde un escalón se le tira encima cuando pasa cerca.
-    if (arriba) return a < 34 ? lado(d) | pulso(m, SALTAR) : borde(m, j, s) ? 0 : lado(s);
-    return a > 36 ? (pared(m, j, s) ? lado(s) | pulso(m, SALTAR) : a > 48 ? lado(s) : 0) : a < 16 ? lado(-d) | pulso(m, SALTAR) : lado(d) | pulso(m, SALTAR);
+    if (arriba) return a < 34 ? lado(d) | pulso(m, SALTAR) : listos.has(j) || borde(m, j, s) ? 0 : lado(s);
+    return a > 36 ? (pared(m, j, s) ? lado(s) | pulso(m, SALTAR) : listos.has(j) ? 0 : lado(s)) : a < 16 ? lado(-d) | pulso(m, SALTAR) : lado(d) | pulso(m, SALTAR);
   }
   // Cae en un cubo angosto y se pasaría: frena arriba.
   if (!j.piso && j.vy > 0 && [10, 26].some((k) => firme(celda(m, medio, pies(j) + k)) && !firme(celda(m, medio + 6 * s, pies(j) + k)))) return 0;
+  // Si alguien saltó antes de tiempo y no se llega, cae donde está.
+  if (!j.piso && !pisa(m, j, s) && pisa(m, j, 0)) return 0;
   return lado(s) | (j.piso && (borde(m, j, s) || pared(m, j, s)) ? pulso(m, SALTAR) : 0);
 }
 /** Parado en el portal abierto, entra; si no, se acomoda. */
@@ -39,22 +64,20 @@ const primero: Hace = (m, j) => {
 };
 
 // ---------- 5-3: plataformas, el tubo y el camino para abajo ----------
-/** Saltó de la segunda plataforma y va para el cubo de atrás. */
-const vuelve = new WeakSet<Mundo>();
 const tercero: Hace = (m, j) => {
   const h = (n: number) => alto(12, n), y = pies(j), [q, u] = [...m.plataformas].sort((p, o) => p.x - o.x), enc = (p: { x: number; w: number; y: number }) => j.piso && Math.abs(y - p.y) < 3 && j.x + j.w > p.x && j.x < p.x + p.w;
   if (m.farol.de < 0) {
     // La primera plataforma: se sube cuando está a mano y se baja cuando llegó a la altura de la bandeja.
     if (enc(q)) return q.y > h(3.2) || q.y < h(4.6) ? hacia(j, q.x + q.w - 10) : DER | (j.x + 5 > q.x + q.w ? pulso(m, SALTAR) : 0);
     if (j.piso && y === h(2) && j.x > 11.5 * T && j.x < 14 * T) return j.x < 12 * T + 9 ? DER : q.y >= h(3) && q.y <= h(1.5) && (q.y > h(2.6) || !q.ida) ? DER | pulso(m, SALTAR) : 0;
-    // El tubo: se cruza recién se apaga el rayo.
-    if (j.piso && y === h(6) && j.x > 33.5 * T && j.x < 35.5 * T) return j.x < 34 * T + 9 ? DER : apagado(m) > 0 && apagado(m) < 45 ? DER | pulso(m, SALTAR) : 0;
-    // Se cayó a la segunda plataforma: sube con ella y vuelve al cubo.
-    if (enc(u)) vuelve.add(m);
-    if (enc(u)) return u.y > h(5.8) ? hacia(j, u.x + 10) : IZQ | pulso(m, SALTAR);
-    if (j.piso) vuelve.delete(m); else if (vuelve.has(m)) return IZQ;
+    // El tubo: se cruza con el rayo apagado, si alcanza el tiempo. Si una persona ya está saliendo del borde, salta igual.
+    if (j.piso && y === h(6) && j.x > 33.5 * T && j.x < 35.5 * T) return cruza(m) && j.x > 34 * T + 3 || (j.andando && j.dir > 0 && j.x > 34 * T + 12) ? DER | pulso(m, SALTAR) : j.x < 34 * T + 9 ? DER : 0;
+    // De la repisa se deja caer a la segunda plataforma, cuando está abajo, y arriba de todo salta a los bloques.
+    if (enc(u)) return u.y > h(6.4) ? hacia(j, u.x + 10) : DER | pulso(m, SALTAR);
+    if (j.piso && y === h(6) && j.x > 40 * T) return j.x < 44 * T - 8 || u.y > h(2.4) ? DER : 0;
+    if (!j.piso && y > h(6) && j.x > 44 * T - 2 && j.x < 48 * T) return hacia(j, u.x + 10);
     if (j.x < 50 * T) return corre(m, j, 1);
-    if (y <= h(7)) return DER;
+    if (y <= h(7) && j.x < 55 * T) return DER;
     // Sale del último piso y vuelve por abajo.
     return y < h(4) ? IZQ : hacia(j, m.farol.x) | pulso(m, SALTAR);
   }
@@ -62,6 +85,8 @@ const tercero: Hace = (m, j) => {
   if (y <= h(4)) return IZQ;
   return j.piso ? entra(m, j) : hacia(j, m.portal.x + 2);
 };
+/** ¿Alcanza lo que queda apagado para pasar? */
+const cruza = (m: Mundo) => apagado(m) > 0 && apagado(m) < 70;
 /** Pasos que lleva apagado el rayo del tubo, o 0 si está prendido. */
 const desde = new WeakMap<Mundo['rayos'][number], number>();
 function apagado(m: Mundo): number {

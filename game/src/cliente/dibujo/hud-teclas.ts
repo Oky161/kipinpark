@@ -15,11 +15,8 @@ export interface Tecla { signo: string; duenos: Dueno[]; estado: number; mia: bo
 
 /** `quien`: el color de cada jugador y si es un bot. */
 export function teclasDe(f: Foto, yo: number, quien: (id: number) => { color: number; bot: boolean }): Tecla[] {
-  // Si pasa de mano en mano, en vez de las teclas va la ronda, con quien lo tiene encendido.
-  if (f.relevo) {
-    const duenos = f.mandos.map((m) => ({ id: m.id, ...quien(m.id), ya: m.id === f.relevo!.de })), mia = f.relevo.de === yo;
-    return [{ signo: 'saltar', duenos, estado: mia ? 2 : 0, mia }];
-  }
+  // Si pasa de mano en mano, no hay teclas repartidas: a quién le toca se ve en el personaje.
+  if (f.relevo) return [];
   return ACCIONES.flatMap(({ id: signo, bit }) => {
     const duenos = f.mandos.filter((m) => m.b & bit).map((m) => ({ id: m.id, ...quien(m.id), ya: (m.ya & bit) > 0 }));
     // En el carro hace falta la mitad de los que manejan esa parte; en el personaje compartido, todos los que la tienen.
