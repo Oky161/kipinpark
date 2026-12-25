@@ -369,7 +369,7 @@ Tomadas el 2026-12-23 sobre el diseño de niveles, porque los que hay resultan l
 - Al perder, la cámara se queda donde estaba, para que se vea quién murió.
 - Con un personaje compartido, Bajar no se reparte: ningún nivel así tiene pisos finos.
 - Escaleras que crecen (1.12.1): 2 casillas con 2 o 3 jugadores, 3 con 4 a 6 y 4 con 7 u 8, lo más alto que se alcanza con n - 1 de escalera. Es el dato `crece` del nivel. Si los demás también tienen que pasar, quien sube les abre. La miniatura muestra la altura de 2. "Por turnos" quedó sin crecer: los bots no lo resolvían.
-- El borde de la cámara deja 22,5 casillas de punta a punta, frena solo a quien queda en la punta y afloja a los 5 segundos si la otra no se acerca. Un salto con envión siempre termina. Avisa con un brillo ámbar.
+- El borde de la cámara deja 22,5 casillas de punta a punta, frena solo a quien queda en la punta y afloja a los 5 segundos si la otra no se acerca. Un salto con envión siempre termina. Avisaba con un brillo ámbar; se sacó el 2026-12-25.
 - Se sigue alejando en 23 niveles, con `"camara": "grupo"`. No puede llegar a un tercio de la campaña: lo cuida una prueba.
 - Contra la cinta rápida no se avanza. El envión se pierde con suelo, pared o compañero; el impulsor, el resorte y el vuelo mandan sobre él, y cajas, bichos y pelotas no lo tienen.
 - Los tiros van hasta 15 % más lentos con 8 jugadores, y su velocidad nunca baja a lo largo de la campaña. A oscuras brillan.
@@ -486,3 +486,38 @@ Del 2026-12-24. Son pistas para todo el juego, no solo para el nivel donde se vi
 - Los bots no se quedan quietos si no hace falta.
 - 5-9: gravedad normal, porque la baja no cambiaba nada.
 - Teclas de fábrica: A, D, W para saltar, E para Acción y S para bajar. Quien ya cambió las suyas las conserva.
+
+### "Clásicos": los niveles de PICO PARK
+
+Del 2026-12-25.
+
+- Selector de colección a la derecha de los mundos: TukiPark, "Clásicos" y "Clásicos 2". Los dos últimos nombres reemplazan a la marca ajena.
+- Todos sus niveles están abiertos. Por ahora, sin medallas ni logros.
+- Lo que falta se ve apagado, con una valla de obra y "Próximamente". Un mundo se publica aunque los demás no estén.
+- Con uno menos, acá manda el parecido con el original. La regla de TukiPark sigue igual en el resto.
+- Los bots los juegan desde el primer mundo, sobre todo para poder probarlos.
+- La referencia principal es de dos jugadores. Lo que se copió y lo que se supuso está en `docs/clasicos.md`; el usuario los juega, dice qué cree que cambia y se compara.
+- En 2-2 y 2-4, el piso que se desarma no vuelve. En los demás niveles sigue volviendo.
+- En 2-4, el resorte también lanza cajas. Queda como pieza para niveles propios.
+- En 2-3, la soga cambia según cuántos juegan: larga con 2 y más corta con más.
+- Después de probar el mundo 2: quien cuelga de la soga se balancea y se mueve parejo, no a tirones ni duro. Por ahora, solo en 2-1 y 2-3.
+- Con la soga tirante, tirar para el costado también va parejo, y nadie queda trabado en la esquina de un bloque ni de otro personaje.
+- La soga es elástica: al tirarse alguien se estira, sube y baja hasta estabilizarse. Si se tiran más de los que sostienen, los arrastran y caen todos. Con la misma cantidad, aguantan (supuesto).
+- La soga se dibuja delante del portal.
+- El piso que cae y no vuelve tiene otro dibujo que el que vuelve: piedra gris partida en vez de madera.
+- El borde de la pantalla frena sin brillo amarillo, en todos los niveles.
+- En 2-4, el portal va separado del ascensor.
+- En 1-1, el primer pozo es un poco más grande y no cambia con la cantidad. El segundo se pasa con una escalera entre todos, crece con los jugadores, y el botón extiende la plataforma de a poco.
+- Quedan los dos puentes, el que aparece y el que se extiende: en los niveles propios se puede usar cualquiera.
+- Qué cambia con más jugadores sale de un video de seis: está en `docs/escalado.md`, para no volver a verlo.
+- Orden: mundo 1, el usuario lo prueba, rehacer "Primeros pasos" con lo aprendido, y después los demás mundos.
+- "Mitad y mitad" le gustó: lo que "ve bien" es ese nivel, no la versión entera.
+- En "Clásicos" no se salta con una persona ni con una caja en la cabeza, y arriba de otro que camina se va más rápido, pero no el doble. Si pasan a los demás niveles se ve al revisar los originales.
+- En 2-4 las cajas cuentan en el ascensor: con 2 jugadores, dos lugares son para ellas, y cambia según cuántos juegan.
+- Los bots se adaptan a la persona: si ella sube, el bot baja, y al revés. Si alguien se adelanta y no se puede seguir, no arman la torre.
+- Tirar de varios con la soga la estira, y cada salto devuelve un poco para atrás.
+- Quien cae al vacío vuelve a caer del cielo en la última plataforma desde donde saltó, y nadie más pierde. Se resuelve por código, sin puntos de control: el juego recuerda el último suelo firme de cada uno.
+- En 1-4, la pared que va y viene es más rápida y los ascensores, más lentos.
+- En 2-2, los cubos como en el original: tres con 2 jugadores y uno solo, el de la lámpara, desde 3.
+- El motor es el mismo para "Clásicos", "Clásicos 2" y los originales. Primero se replica todo "Clásicos" y gran parte de "Clásicos 2"; recién ahí se revisan los originales, en mecánicas, bots y diseño. Hasta entonces no se tocan, y lo que haya que llevarles se anota en `ROADMAP.md`.
+- La 1.14.2 se publica con los dos primeros mundos de "Clásicos". Sigue el mundo 3.

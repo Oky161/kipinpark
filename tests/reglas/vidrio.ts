@@ -48,6 +48,9 @@ prueba('el botón mide lo justo para los que pide, y dos vecinos distintos queda
   };
   assert.deepStrictEqual([ancho(2), ancho(3), ancho(8)], [[0, 2], [0, 4], [0, 9]]);
   assert.deepStrictEqual([ancho(2, 'der'), ancho(2, 'todo')], [[7, 2], [0, 9]]);
+  // En una fila, los del medio miden lo mismo que los de las puntas.
+  const fila = new Mundo(mini(['..........LG', 'P...abcd....', '############'], Object.fromEntries([...'abcd'].map((c) => [c, boton(c, 1)])) as any), [1]).botones;
+  assert.strictEqual(new Set(fila.map((q) => q.w)).size, 1);
 });
 prueba('la cámara no muestra más que tres filas de tierra', () => {
   const n = mini(['P...LG', '######', ...Array(9).fill('######')]);

@@ -6,6 +6,8 @@ Un archivo `levels/NN-nombre.json` con `nombre`, `pista` (se lee en la sala), `m
 - Cualquier otra letra se define en `objetos` y ocupa un rectángulo completo. Una letra por objeto. La excepción es `gravedad`: alcanza con marcar las esquinas, vale para todo el rectángulo que las encierra y adentro puede haber otras cosas; dos zonas no se pueden encimar.
 - Una `rampa` ocupa un rectángulo tan ancho como alto (empinada) o del doble de ancho (suave), con suelo en toda su base.
 - Cantidades: un número, `"mitad"`, `"todos"`, `"doble"`, `"resto"` (los que quedan sacando la mitad), `"cuarto"`, `"otros"` (todos menos uno), `"todos-2"` (con 2 no hay botón), `"sobran"` (los que no entran en la escalera de una lámpara con `crece`) o `"todos+1"` (para un ascensor que pide a todos y una caja); se ajustan a los jugadores presentes.
+- Un `simbolo` puede correr con `con` el inicio (`P`), la lámpara (`L`) o el portal (`G`) según cuántos juegan. Las `reglas` también aceptan `con`, para que una cambie con la cantidad.
+- En `levels/orden.json`, un mundo con `coleccion` (`clasicos` o `clasicos-2`) aparece en esa colección del selector. Va siempre como piloto: abierto, sin medallas ni logros. Qué se supuso en cada uno: `docs/clasicos.md`.
 - Un `puente` ocupa una sola fila. Para una pared que aparece con un botón, `compuerta` con `alReves`.
 
 Lo que se pasa haciendo escalera va en `crece`, al lado de `mapa`, y el mapa lo dibuja para 2 jugadores (dos casillas de alto); con más, sube solo:
@@ -55,9 +57,9 @@ Pozos que se cruzan de un salto entero desde una cinta que llega hasta el borde,
 
 Con cañones, la `vel` sube de a poco según el lugar del nivel: 1.35 en los primeros, 1.5 a 1.75 en el medio y hasta 2.25 al final. Al subirla, los tiros quedan más separados: revisar `cada`, y que se vean venir desde donde se camina.
 
-El ancho de un `boton` sale de cuántos lo pisan: dos casillas y, desde tres, una por cada uno y otra de aire. En el mapa se dibuja lo más que puede ocupar y empieza por la izquierda; `"lado": "der"` lo pega a la derecha y `"lado": "todo"` usa lo dibujado entero. Dos vecinos de distinto canal quedan separados por media casilla.
+El ancho de un `boton` sale de cuántos lo pisan: dos casillas y, desde tres, una por cada uno y otra de aire. En el mapa se dibuja lo más que puede ocupar y empieza por la izquierda; `"lado": "der"` lo pega a la derecha y `"lado": "todo"` usa lo dibujado entero. Dos vecinos de distinto canal quedan separados por media casilla; en una fila de tres o más, por un cuarto, y todos miden lo mismo.
 
-Un `puente` que se arma con alguien en el medio aparece por casillas: falta la que está ocupada, hasta que se corre.
+Un `puente` que se arma con alguien en el medio aparece por casillas: falta la que está ocupada, hasta que se corre. Con `extiende` no aparece entero: sale de a poco (`docs/mecanicas.md`).
 
 Los `!` van solo en niveles de 90 casillas o más de recorrido, y nunca antes del primer obstáculo ni después del último: lo revisa una prueba.
 
@@ -75,7 +77,7 @@ Al diseñar:
 - Un botón de `mantener` no va en el camino hacia lo que activa: lo aprietan sin querer los que pasan. Salvo que ese sea el accidente buscado, como en "Sostener en el aire".
 - Un botón de `mantener` pegado a su compuerta deja pasar a uno solo: la toca antes de soltarlo, y no se cierra encima de nadie. Dejar dos casillas en el medio.
 - No terminar la línea de tiro de un cañón donde el grupo hace fila.
-- Si caer deja a alguien encerrado, poner un pozo sin fondo con `reaparecer` o una salida.
+- Si caer deja a alguien encerrado, poner un pozo sin fondo con `reaparecer` o una salida. Con `"reaparecer": "piso"` no hacen falta banderines: cada uno vuelve al último suelo firme que pisó. En "Clásicos", todo nivel con vacío la lleva, y lo revisa una prueba.
 - Con `relojes`, poner suficientes `@` para 8: cada uno sirve a uno solo.
 - Donde cae un impulsor, dejar lugar: si cae sobre alguien, queda parado encima.
 - Hay pocas habilidades de cada una: si todos tienen que pasar por donde hace falta, dejar cómo devolverla o que quien la tiene abra el paso para los demás.

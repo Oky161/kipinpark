@@ -56,12 +56,17 @@ export class Personajes {
   private aviso: Imagen | null = null;
   private parpadeos = new Parpadeos();
 
-  constructor(private escena: Phaser.Scene) {}
+  /** Cuánto está inclinado cada uno por colgar de la soga, en grados. */
+  private inclinados = new Map<number, number>();
+  /** Delante de las piezas y detrás de los tukis. */
+  private soga: Phaser.GameObjects.Graphics;
+
+  constructor(private escena: Phaser.Scene) { this.soga = escena.add.graphics().setDepth(1.9); }
 
   limpiar(): void {
     for (const m of [this.tukis, this.nombres]) { m.forEach((i) => i.destroy()); m.clear(); }
     this.caidas.clear(); this.llegadas.clear(); this.pisadas.clear(); this.lugares.clear();
-    this.entran.clear(); this.vuelven.clear(); this.brillos.clear(); this.medidas.clear(); this.cruces.clear();
+    this.entran.clear(); this.vuelven.clear(); this.brillos.clear(); this.medidas.clear(); this.cruces.clear(); this.inclinados.clear();
     this.perdida = 0;
     this.parpadeos.limpiar();
     this.aviso?.destroy(); this.aviso = null;
@@ -79,6 +84,7 @@ export class Personajes {
   /** `lejos`: cuánto más ancho que lo normal ve la cámara. */
   dibujar(c: Cuadro, gente: ReadonlyMap<number, Quien>, lejos: number, postas: ReturnType<typeof postasDe>): void {
     const { a, f, mezcla, ahora, color, cuerpo } = c;
+    this.soga.clear();
     if (c.nivel.reglas?.cuerda) this.atar(c, c.nivel.reglas.cuerda * T);
     const vienen = brotes(c);
     this.aviso?.setVisible(false);
@@ -116,6 +122,7 @@ export class Personajes {
       }
       if (j.resbala && j.piso && !j.muerto && !j.dentro) escarcha(c, j, x, y);
       if (!v) vestir(c, j, x, y);
+      if (c.nivel.reglas?.mece) this.inclinar(c, j, s);
       this.cruzar(c, j, s);
       this.nombrar(c, j, x, y, gente.get(j.id), lejos);
       this.contar(c, j, x, y);
@@ -126,6 +133,19 @@ export class Personajes {
       if (j) brotar(c, j, ahora - q.t, postas);
     });
     this.brillos.forEach((b, id) => { if (!brillar(c, b, color(id))) this.brillos.delete(id); });
+  }
+
+  /** Quien cuelga se inclina para donde tira la soga, salvo que tenga una pared de ese lado. */
+  private inclinar(c: Cuadro, j: JugadorFoto, s: Imagen): void {
+    const { js } = c.f, i = js.indexOf(j), largo = c.nivel.reglas!.cuerda! * T;
+    const de = j.piso || j.muerto || j.dentro ? undefined : [js[i - 1], js[i + 1]].find((q) => q && !q.muerto && !q.dentro && q.y < j.y - 6 && Math.hypot(q.x - j.x, q.y - j.y) > largo - 3);
+    const lado = de ? Math.sign(de.x - j.x) : 0, junto = Math.floor((lado > 0 ? j.x + j.w + 1 : j.x - 2) / T);
+    const va = de && esAire(c, Math.floor((j.y + 7) / T), junto) ? Math.max(-28, Math.min(28, Math.atan2(de.x - j.x, j.y - de.y) * 180 / Math.PI)) : 0;
+    const antes = this.inclinados.get(j.id) ?? 0, giro = antes + (va - antes) * 0.15;
+    this.inclinados.set(j.id, Math.abs(giro) < 0.3 ? 0 : giro);
+    if (Math.abs(giro) < 0.3 || j.muerto || j.dentro) return;
+    const { x, y } = s.getCenter();
+    s.setOrigin(0.5).setPosition(x, y).setAngle(giro);
   }
 
   /** Entrar a la puerta y salir: lo mismo, al revés. */
@@ -256,12 +276,12 @@ export class Personajes {
   }
 
   /** La cuerda une a cada uno con el que sigue. */
-  private atar({ a, f, mezcla, g }: Cuadro, largo: number): void {
+  private atar({ a, f, mezcla }: Cuadro, largo: number): void {
     const puntas = f.js.map((j) => {
       const p = a.js.find((q) => q.id === j.id) ?? j;
       return { fuera: j.dentro || j.muerto, x: mezcla(p.x, j.x) + ANCHO / 2, y: mezcla(p.y, j.y) + 9 };
     });
-    puntas.slice(1).forEach((q, i) => { if (!q.fuera && !puntas[i].fuera) cuerda(g, puntas[i], q, largo); });
+    puntas.slice(1).forEach((q, i) => { if (!q.fuera && !puntas[i].fuera) cuerda(this.soga, puntas[i], q, largo); });
   }
 }
 

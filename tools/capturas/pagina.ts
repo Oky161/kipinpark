@@ -7,6 +7,7 @@ import { Mundo, SALTAR } from 'juego:game/src/sim/mundo';
 import { encastrador } from 'juego:tests/encastrador';
 import { planes } from 'juego:tests/planes/indice';
 
+declare const __CON__: number;
 const PASO = 1000 / 60;
 const { prueba } = window as any;
 const escena: any = new Escena(), caja = document.getElementById('lienzo')!, hud = document.createElement('canvas');
@@ -94,7 +95,7 @@ function* pasar(nivel: any, armar: (intento: number) => Jugada | null, yo: numbe
 }
 
 const casos = niveles.flatMap((n: any, i: number) => [
-  { nombre: `${n.id}-bots`, n, i, armar: (v: number) => conBots(n, [5, 3, 8, 2][i % 4], v), yo: 1 + (i % 2), cada: 170, veces: 9 },
+  { nombre: `${n.id}-bots`, n, i, armar: (v: number) => conBots(n, __CON__ || [5, 3, 8, 2][i % 4], v), yo: 1 + (i % 2), cada: 170, veces: 9 },
   { nombre: `${n.id}-azar`, n, i, armar: (v: number) => alAzar(n, 8, v), yo: 3, cada: 73, veces: 6 }]);
 
 Object.assign(window, {

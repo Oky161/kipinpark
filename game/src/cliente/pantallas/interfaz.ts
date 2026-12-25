@@ -162,6 +162,7 @@ const CRUZ = ['x...x', '.x.x.', '..x..', '.x.x.', 'x...x'];
 const MAS = ['..bbbb..', '..bxxb..', 'bbbxxbbb', 'bxxxxxxb', 'bxxxxxxb', 'bbbxxbbb', '..bxxb..', '..bbbb..'];
 const CALAVERA = ['.xxxxx.', 'xxxxxxx', 'x..x..x', 'x..x..x', 'xxx.xxx', '.xxxxx.', '.x.x.x.'];
 const CANDADO = ['.oooo.', '.o..o.', '.o..o.', 'oooooo', 'oooooo', 'oooooo', 'oooooo'];
+const VALLA = ['oxxoxxoxxo', 'xxoxxoxxox', 'xoxxoxxoxx', '.p......p.', 'oxxoxxoxxo', 'xxoxxoxxox', 'xoxxoxxoxx', '.p......p.', '.p......p.'];
 const FLECHA = ['xxxxxxx', '.xxxxx.', '..xxx..', '...x...'];
 // Cada medalla tiene su forma: disco, rombo y estrella. Así se distinguen también sin el color.
 const MEDALLAS = [
@@ -193,5 +194,7 @@ export const lienzoSenal = (n: number) => icono(['......x', '......x', '...x..x'
   Object.fromEntries([...'xyz'].map((q, i) => [q, i < n ? ['#ff8fa6', '#ffd76a', '#7ddb8f'][n - 1] : '#4a7078'])), 2);
 /** Cuántas veces murió alguien. */
 export const lienzoCalavera = (k = 2, color = '#5d827f') => icono(CALAVERA, { x: color }, k);
+/** Una valla de obra: lo que todavía no está hecho. */
+export const lienzoObra = () => icono(VALLA, { o: '#ffb45c', x: '#f4fbf7', p: '#5d827f' });
 export const lienzoCandado = () => icono(CANDADO, { o: '#a9c4be' });
 export const lienzoFlecha = (color: string) => icono(FLECHA, { x: color });

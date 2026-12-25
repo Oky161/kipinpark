@@ -3,7 +3,7 @@
 // node tools/capturas.js --guardar=carpeta --contra=otra    captura y compara con otra carpeta ya guardada
 // node tools/capturas.js --medir [--en=copia]               ms por cuadro de dibujo; con --perfil, las funciones que más pesan
 // node tools/capturas.js --f3 [--en=copia]                  lo que marca F3 en la partida de verdad, con un host y siete invitados
-// Opciones: --solo=texto, --tamano=1280x720 (si falta, también 1920x1080), --sin-menus, --sin-niveles
+// Opciones: --solo=texto, --con=6 (cuántos juegan; si falta, varía según el nivel), --tamano=1280x720 (si falta, también 1920x1080), --sin-menus, --sin-niveles
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -40,7 +40,7 @@ async function armarPagina() {
       : { contents: JSON.stringify(require(path.join(en, 'game/niveles')).leerNiveles(path.join(en, 'levels'))), loader: 'json' }));
   } };
   const { outputFiles } = await esbuild.build({ entryPoints: [path.join(__dirname, 'capturas/pagina.ts')], bundle: true, write: false, target: 'es2020', plugins: [juego],
-    define: { __VERSION__: '"x"', __PUBLICA__: '"x"' }, keepNames: hay('perfil'), logLevel: 'warning' });
+    define: { __VERSION__: '"x"', __PUBLICA__: '"x"', __CON__: String(Number(opcion('con', 0))) }, keepNames: hay('perfil'), logLevel: 'warning' });
   return outputFiles[0].text;
 }
 

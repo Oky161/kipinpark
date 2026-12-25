@@ -15,9 +15,15 @@ type Pieza =
   /** `alReves`: está abierta y se cierra cuando el botón está activo. */
   | { tipo: 'compuerta'; canal: string; alReves?: boolean }
   | { tipo: 'bloque'; empuje: Cantidad; dueno?: number; entera?: boolean }
-  | { tipo: 'ascensor'; carga: Cantidad; sube: number; traba?: boolean }
-  | { tipo: 'puente'; canal: string }
-  | { tipo: 'plataforma'; dx?: number; dy?: number; canal?: string }
+  | { tipo: 'ascensor'; carga: Cantidad; sube: number; traba?: boolean;
+    /** Al revés: con la carga baja esas casillas y se queda; sube cuando falta alguien, aunque sea por un salto. */ baja?: boolean;
+    /** Las cajas son parte de la carga: el número va entero aunque jueguen menos, y lo que falta se completa con cajas. */ cajas?: boolean;
+    /** Píxeles por paso, hasta 1. Sin esto sube a 1. */ vel?: number }
+  /** `extiende`: en vez de aparecer entero sale de a poco hacia ese lado, y `falta`, las casillas que no llega a cubrir hasta que lo activan; si no se pone, todas. */
+  | { tipo: 'puente'; canal: string; extiende?: 'izq' | 'der'; falta?: number }
+  /** `pared`: ocupa todo el alto de su zona, fina, y empuja de costado a quien encuentra. */
+  | { tipo: 'plataforma'; dx?: number; dy?: number; canal?: string; pared?: boolean;
+    /** Píxeles por paso, hasta 1. Sin esto, un tercio. */ vel?: number }
   | { tipo: 'canon'; dir: 'izq' | 'der'; cada: number; canal?: string;
     /** Píxeles por paso de sus tiros con 2 jugadores; con más afloja un poco. */
     vel?: number }
@@ -109,8 +115,8 @@ export interface Reglas {
   niebla?: number | 'persigue';
   /** Un solo personaje; cada jugador maneja algunas teclas. */
   compartido?: boolean;
-  /** Quien cae al vacío vuelve a caer del cielo en su último punto de control. Lo demás siempre reinicia el nivel. */
-  reaparecer?: boolean;
+  /** Quien cae al vacío vuelve a caer del cielo en su último punto de control; con `piso`, en el último suelo firme que pisó, sin poner puntos de control. Lo demás siempre reinicia el nivel. */
+  reaparecer?: boolean | 'piso';
   /**
    * Sin esta regla, el tamaño es fijo y el grupo va junto: frena en el borde a quien se aleja del resto.
    * `grupo`: no frena a nadie y se aleja para que entren todos. `propia`: cada uno se sigue a sí mismo.
@@ -128,6 +134,18 @@ export interface Reglas {
   escondido?: boolean;
   /** La lámpara está bajo una campana de vidrio: solo se agarra mientras ese canal está activo. */
   campana?: string;
+  /** Una caja empuja a la que tiene adelante, si la fuerza alcanza para las dos por separado. */
+  enFila?: boolean;
+  /** El piso frágil se cae una sola vez: no vuelve. */
+  sinVuelta?: boolean;
+  /** Los resortes también lanzan cajas, para el lado al que venían empujadas. */
+  lanzaCajas?: boolean;
+  /** Con `cuerda`: quien cuelga tiene peso: se balancea, y lo suben o arrastran parejo. */
+  mece?: boolean;
+  /** Lo que se lleva encima pesa: con una caja en la cabeza tampoco se salta, y quien camina arriba de otro que camina le suma solo la mitad de su paso. */
+  pesa?: boolean;
+  /** Lo que cambia según cuántos juegan, como en los objetos: `{"3": {"cuerda": 4}}`. */
+  con?: Record<string, Record<string, unknown>>;
   /** Cada toque de saltar da un aleteo, también en el aire. */
   vuelo?: boolean;
   /** Obstáculos que cruzan la pantalla cada vez más rápido. */
@@ -160,6 +178,8 @@ export interface Nivel {
   mundo?: string;
   /** A prueba: siempre abierto, y no cuenta para la campaña, los logros ni las medallas. Lo pone `niveles.js`, del mundo de `orden.json`. */
   piloto?: boolean;
+  /** La colección del selector, si no es la de TukiPark. Va siempre con `piloto`: tampoco cuenta para la campaña. */
+  coleccion?: string;
   /** De `levels/tiempos.json`; lo pone `niveles.js`. La simulación no lo usa. */
   tiempos?: Tiempos;
 }
@@ -190,8 +210,18 @@ export interface Jugador extends Cuerpo {
   tipo: 'jugador'; id: number; vy: number; restoX: number; restoY: number;
   dir: number; piso: boolean; coyote: number; buffer: number; previo: number;
   andando: boolean; dentro: boolean; cuelga: boolean;
+  /** Con la regla `mece`, el último paso en que la soga lo subió contra una pared, y su envión para el costado. */
+  izado?: number;
+  mece?: number;
+  /** Cuánto está estirada la soga que lo une con el anterior de la fila, y a qué velocidad: rebota hasta quedar en su largo. */
+  estirada?: number;
+  /** A qué velocidad va mientras tira de alguien que no cede. */
+  tira?: number;
+  rebota?: number;
   /** Pasos que faltan para reaparecer; 0 si está en juego. */
   muerto: number;
+  /** Con `reaparecer: "piso"`, la casilla de arriba del último suelo firme que pisó. */
+  firme?: { x: number; y: number };
   /** Último punto de control que tocó; -1 es el inicio. */
   posta: number;
   /** `hielo`: el paso anterior estaba en una rampa resbalosa sin hacer pie. `patina`: con cuánto envión sube por ella. */
@@ -235,10 +265,16 @@ export interface Bloque extends Cuerpo { tipo: 'bloque'; lado: number; de: numbe
   resto: number;
   /** A cuánto venía empujada, en píxeles por paso y con signo: en el aire sigue así hasta que apoya. `cae`: ya dejó el borde. */
   envion: number; cae: boolean;
+  /** Lo lanzó un resorte: para dónde sigue cuando sale del pozo. */
+  lanzada?: number;
   /** Quiénes la empujan; quien vale por dos va dos veces. */
   empujan: number[] }
 export interface Ascensor extends Caja {
   tipo: 'ascensor'; base: number; tope: number; pide: number; hay: number; traba: boolean; trabado: boolean;
+  /** El que baja con la carga y sube sin ella. */
+  baja: boolean;
+  /** Lo que lleva avanzado del próximo píxel, con signo. */
+  vel?: number; resto?: number;
 }
 export interface Boton extends Caja {
   techo: boolean; canal: string; pide: number; hay: number; fijo: boolean; activo: boolean; dura: number; queda: number;
@@ -250,8 +286,9 @@ export interface Vidrio extends Caja { base: number; canal: string }
 /** `alReves`: está abierta y se cierra con el botón. */
 export interface Compuerta extends Caja { canal: string; abierta: boolean; alReves: boolean }
 /** `huecos`: con el puente puesto, las casillas (desde la izquierda) que todavía no aparecieron porque hay alguien ahí. */
-export interface Puente extends Caja { canal: string; firme: boolean; huecos: number[] }
-export interface Plataforma extends Caja { tipo: 'plataforma'; eje: 'x' | 'y'; desde: number; hasta: number; canal: string; ida: boolean; pausa: number }
+/** `sale`: hacia dónde se extiende, o 0 si aparece entero. `largo`: los píxeles que ya salieron, y `asoma`, los que se ven siempre. */
+export interface Puente extends Caja { canal: string; firme: boolean; huecos: number[]; sale: number; largo: number; asoma: number }
+export interface Plataforma extends Caja { tipo: 'plataforma'; eje: 'x' | 'y'; desde: number; hasta: number; canal: string; ida: boolean; pausa: number; pared: boolean; vel?: number; resto?: number }
 export interface Canon extends Caja { dir: number; cada: number; vel: number; canal: string; apagado: boolean }
 /** `vel`: píxeles por paso. */
 /** `suelto`: alguien lo dejó, y cae; el que nadie tocó espera en su lugar. */
@@ -336,6 +373,8 @@ export type Fase = 'jugando' | 'derrota' | 'victoria' | 'fin';
 export interface Foto {
   tick: number; fase: Fase; abierto: boolean;
   js: { id: number; x: number; y: number; dir: number; piso: boolean; andando: boolean; dentro: boolean; muerto: boolean; posta: number;
+    /** Dónde va a volver, mientras espera, si no es en un punto de control. */
+    vuelve?: { x: number; y: number };
     w: number; h: number; en: number; activo: boolean;
     /** Vuela por un impulsor. */
     lanzado: boolean;
@@ -361,6 +400,7 @@ export interface Foto {
   /** `e`: 0 firme, 1 por romperse, de 2 a 3 roto y volviendo. */
   pisos: { x: number; y: number; e: number }[];
   puentes: { x: number; y: number; w: number; h: number; firme: boolean; queda: number;
+    /** Solo el que se extiende: hacia dónde y cuánto salió. */ sale?: number; largo?: number;
     /** Las casillas que faltan porque hay alguien en su lugar; `null` si está entero. */
     huecos: number[] | null }[];
   plataformas: { x: number; y: number; w: number; h: number }[];

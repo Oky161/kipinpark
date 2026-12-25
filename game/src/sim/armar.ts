@@ -1,12 +1,12 @@
 // Pone en el mundo lo que dice el mapa del nivel.
 import { jefeDe } from './fases';
-import { ALTO, ANCHO, ARCO, GRAVEDAD, T, TIRO, TIRO_AFLOJA } from './constantes';
+import { ALTO, ANCHO, ARCO, GRAVEDAD, PARED, T, TIRO, TIRO_AFLOJA } from './constantes';
 import { Encastre, LADO } from './encastre';
 import { ponerVidrio } from './sistemas/farol';
 import { nacer } from './sistemas/jefe';
 import { cuelga, escalar, medioDeLampara, repartirTeclas, zonasDe } from './nivel';
 import type { Mundo } from './mundo';
-import type { Caja, Objeto } from './tipos';
+import type { Boton, Caja, Objeto } from './tipos';
 
 export function armar(w: Mundo, ids: number[], azar: number): void {
   const { nivel, reglas } = w, carro = Object.values(nivel.objetos).some((o) => o.tipo === 'vehiculo');
@@ -88,8 +88,14 @@ export const anchoDeBoton = (pide: number): number => (pide > 2 ? pide + 1 : 2) 
 /** Aire entre dos botones vecinos que mueven cosas distintas: se ve que son dos, y pisar uno solo no cuesta. */
 const AIRE = 8;
 function separarBotones(w: Mundo): void {
-  for (const a of w.botones) for (const b of w.botones) if (a.canal !== b.canal && a.y === b.y && a.x + a.w === b.x) {
-    a.w -= AIRE / 2; b.x += AIRE / 2; b.w -= AIRE / 2;
+  const pegados = (a: Boton, b: Boton) => a.canal !== b.canal && a.y === b.y && a.x + a.w === b.x;
+  const izq = new Set(w.botones.filter((b) => w.botones.some((a) => pegados(a, b)))), der = new Set(w.botones.filter((a) => w.botones.some((b) => pegados(a, b))));
+  // En una fila de tres o más, los del medio perderían de los dos lados y quedarían más chicos: ahí todos pierden lo mismo.
+  const fila = new Set(w.botones.filter((b) => izq.has(b) && der.has(b)));
+  for (const b of w.botones) if (!fila.has(b) && w.botones.some((o) => fila.has(o) && (pegados(b, o) || pegados(o, b)))) fila.add(b);
+  for (const b of w.botones) {
+    const i = fila.has(b) ? AIRE / 4 : izq.has(b) ? AIRE / 2 : 0, d = fila.has(b) ? AIRE / 4 : der.has(b) ? AIRE / 2 : 0;
+    b.x += i; b.w -= i + d;
   }
 }
 
@@ -127,14 +133,18 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
       break;
     }
     case 'ascensor':
-      w.ascensores.push({ ...z, h: 8, tipo: 'ascensor', base: z.y, tope: z.y - o.sube * T,
-        pide: escalar(o.carga, n), hay: 0, traba: !!o.traba, trabado: false });
+      w.ascensores.push({ ...z, h: 8, tipo: 'ascensor', base: z.y, tope: z.y + (o.baja ? 1 : -1) * o.sube * T, baja: !!o.baja,
+        pide: o.cajas && typeof o.carga === 'number' ? o.carga : escalar(o.carga, n), hay: 0, traba: !!o.traba, trabado: false, vel: o.vel });
       break;
-    case 'puente': w.puentes.push({ ...z, h: 8, canal: o.canal, firme: false, huecos: [] }); break;
+    case 'puente': {
+      const sale = o.extiende ? (o.extiende === 'der' ? 1 : -1) : 0, asoma = sale && o.falta ? Math.max(0, z.w - Math.round(o.falta * T)) : 0;
+      w.puentes.push({ ...z, h: 8, canal: o.canal, firme: asoma > 0, huecos: [], sale, largo: asoma, asoma });
+      break;
+    }
     case 'plataforma': {
       const eje = o.dx ? 'x' : 'y';
-      w.plataformas.push({ ...z, h: 8, tipo: 'plataforma', eje, desde: z[eje], hasta: z[eje] + (o.dx || o.dy || 0) * T,
-        canal: o.canal ?? '', ida: true, pausa: 0 });
+      w.plataformas.push({ ...z, ...(o.pared ? { w: PARED } : { h: 8 }), pared: !!o.pared, tipo: 'plataforma', eje, desde: z[eje], hasta: z[eje] + (o.dx || o.dy || 0) * T,
+        canal: o.canal ?? '', ida: true, pausa: 0, vel: o.vel });
       break;
     }
     case 'canon': w.canones.push({ ...z, dir: o.dir === 'izq' ? -1 : 1, cada: segundos(o.cada), vel: velocidadTiro(n, o.vel), canal: o.canal ?? '', apagado: false }); break;

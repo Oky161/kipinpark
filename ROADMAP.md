@@ -2,9 +2,23 @@
 
 Al 2026-12-24, con la 1.14.0 publicada. Las decisiones están en `docs/decisiones.md`, el detalle de cada mecánica en `docs/mecanicas.md` y el estado de cada nivel en `docs/revision-niveles.md`.
 
-**El camino:** probar y pulir la 1.14 → recrear los niveles de PICO PARK → 1.15, comunicación → 1.16, personalización → 1.17, editor de niveles.
+**El camino:** replicar "Clásicos" entero y gran parte de "Clásicos 2" (van los mundos 1 y 2; sigue el 3) → revisar los niveles originales con lo aprendido → 1.15, comunicación → 1.16, personalización → 1.17, editor de niveles.
 
 En lo que sigue, **Pedido** es lo que definió el usuario; **Propuesta**, una idea de Claude sin aprobar; **A definir**, lo que hay que preguntar antes de construir.
+
+## Para llevar a los niveles originales
+
+El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; esto es lo que hay que revisar en ellos después, junto con sus bots, tiempos y diseño. Cada mecánica nueva de "Clásicos" se suma acá.
+
+| Qué | Cómo está hoy |
+|---|---|
+| Volver al último suelo firme al caer al vacío | `"reaparecer": "piso"`, solo en "Clásicos". Los originales usan banderines o reinician |
+| No saltar con una caja en la cabeza, y una vez y media arriba de otro que camina | Regla `pesa` |
+| Soga con peso, que rebota y arrastra | Regla `mece`. "Atados" y los demás usan la de antes |
+| Ascensor que cuenta cajas, que baja con la carga, y velocidad propia de ascensores y plataformas | `cajas`, `baja` y `vel` |
+| Piso que no vuelve, de piedra, y resorte que lanza cajas | Reglas `sinVuelta` y `lanzaCajas` |
+| Cajas que se empujan en fila y puente que se extiende | Regla `enFila` y `extiende` |
+| Bots que miran qué hace la persona y no se traban si se adelanta | Solo en `bots/clasicos.ts` |
 
 ## Dónde estamos
 
@@ -70,24 +84,17 @@ Qué conviene mirar:
 **De dónde se parte**
 - Son 48 niveles, en 12 mundos de 4. Hay una plancha de capturas de cada uno en `referencia-local/` y su resumen en `docs/referencia-coop.md`.
 - Casi todos tienen piezas parecidas en TukiPark. Tres piden una mecánica nueva: 4-3 (sumar cronómetros), 9-2 (laberinto que se inclina) y 10-2 (ascensores según la forma de cada uno).
-- Los videos son de dos jugadores: qué cambia con 3 a 8 hay que deducirlo.
+- Los videos son de dos jugadores. Qué cambia con más está en `docs/escalado.md`, sacado de un video de seis: cubre los mundos 1 a 4 y 6. El 5 y del 7 al 12 hay que deducirlos.
 - Se copia el diseño del nivel. Código, arte, música y textos siguen siendo propios.
 
-**Propuesta: el orden**
-1. El selector, con las colecciones que faltan a la vista.
-2. Un mundo completo, para probar el parecido con el usuario antes de seguir.
-3. Los demás mundos que salen con piezas de hoy.
-4. Las tres mecánicas nuevas y sus niveles.
+**Hecho, sin publicar:** el selector de colección, "Próximamente" y los mundos 1 y 2, con bots. El 1 está corregido después de la primera prueba del usuario; el 2 todavía no lo jugó nadie. Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `docs/clasicos.md`.
 
-**Propuesta: "todavía no existe".** El candado ya significa "se abre al ganar el anterior". Mejor otro dibujo, como un cartel de obra, apagado y con el texto "Próximamente".
-
-**A definir**
-- Si un mundo a medio hacer se publica con sus niveles faltantes como no disponibles, o se espera a tenerlo entero.
-- Si los niveles se abren de a uno o están todos abiertos.
-- Si llevan medallas y logros. Lo decidido hasta hoy es que no cuentan para la campaña.
-- Qué manda si el diseño literal deja ganar con uno menos: el parecido o la regla de TukiPark.
-- Si los bots de la sala los tienen que saber jugar desde el principio.
-- Con qué nombre se muestran las colecciones: el juego es público y PICO PARK es una marca ajena.
+**Lo que sigue**
+1. El usuario vuelve a probar el mundo 1 y prueba el 2, con lo que cambia según cuántos juegan.
+2. Revisar las paredes con `crece` de la campaña: `altoDeEscalera` supone una torre ancha, y una escalera corrida, cada uno asomado sobre el de abajo, llega más alto con la misma gente.
+3. Rehacer "Primeros pasos" con lo aprendido: niveles largos, con todos haciendo falta en el medio.
+4. Los demás mundos que salen con piezas de hoy.
+5. Las tres mecánicas nuevas y sus niveles.
 
 ## 1.15: comunicación
 

@@ -150,6 +150,11 @@ body[data-pantalla=juego] #modo { opacity: .7; }
 #niveles [aria-pressed=true] { border-width: 12px 6px 6px; }
 #niveles .mini { display: block; width: 100%; height: calc(var(--fila) - 42px); object-fit: cover; object-position: bottom; image-rendering: auto; }
 #niveles .cerrado { display: flex; align-items: center; justify-content: center; height: calc(var(--fila) - 42px); background: var(--cielo); }
+#niveles .falta { font-size: 18px; }
+#sala #lado { width: 216px; }
+#colecciones { display: grid; gap: 6px; margin-top: 6px; }
+#colecciones small { display: block; font-size: 18px; line-height: 18px; color: var(--suave); }
+#colecciones [aria-pressed=true] small { color: inherit; }
 #niveles .sin-robot { width: 24px; opacity: .3; filter: grayscale(1); }
 #niveles button:disabled { opacity: 1; color: var(--suave); cursor: not-allowed; }
 #niveles .tilde { position: absolute; right: 3px; bottom: 3px; }

@@ -27,10 +27,15 @@ export function conCuantos(nivel: Nivel, n: number): Nivel {
     // Con jefe, los símbolos se resuelven en cada fase.
     if (p.tipo === 'simbolo' && !jefeDe(nivel)) es.set(letra, p.es); else objetos[letra] = p;
   }
-  return { ...nivel, objetos, mapa: nivel.mapa.map((f) => [...f].map((c) => es.get(c) ?? c).join('')) };
+  const mapa = nivel.mapa.map((f) => [...f].map((c) => es.get(c) ?? c).join(''));
+  // La pieza que pone un símbolo solo con otra cantidad no está en este mapa.
+  for (const o of Object.values(nivel.objetos)) if (o.tipo === 'simbolo') for (const c of [o.es, ...Object.values(o.con ?? {}).map((q) => (q as { es?: string }).es)]) if (c && objetos[c] && !mapa.some((f) => f.includes(c))) delete objetos[c];
+  if (!nivel.reglas?.con) return { ...nivel, objetos, mapa };
+  const { con, ...reglas } = nivel.reglas;
+  return { ...nivel, objetos, mapa, reglas: Object.entries(con).filter(([k]) => Number(k) <= n).reduce((q, [, v]) => ({ ...q, ...v }), reglas) };
 }
 /** ¿Tiene piezas que cambian con la cantidad de jugadores? */
-export const cambia = (nivel: Nivel): boolean => Object.values(nivel.objetos).some((o) => o.con);
+export const cambia = (nivel: Nivel): boolean => !!nivel.reglas?.con || Object.values(nivel.objetos).some((o) => o.con);
 
 /** En las columnas de cada tramo que crece, repite su fila tantas veces como haga falta: lo de arriba sube junto. El mapa dibuja el alto para 2. */
 export function crecer(nivel: Nivel, n: number): Nivel {

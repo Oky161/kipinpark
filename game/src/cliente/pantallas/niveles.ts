@@ -1,4 +1,4 @@
-// Selector de niveles de la sala: un mundo por vez, con miniaturas. Lo usa el host.
+// Selector de niveles de la sala: una colección, y de ella un mundo por vez, con miniaturas. Lo usa el host.
 import { pintarMiniatura } from '../dibujo/piezas/miniatura';
 import { sabenJugar } from '../../bots/cerebro';
 import { lienzoTuki } from '../dibujo/sprites';
@@ -8,7 +8,7 @@ import type { Marca } from '../logros/datos';
 import { guardado } from '../logros/guardado';
 import { justo, NOMBRES } from '../logros/medallas';
 import { $ } from './comun';
-import { lienzoCandado, lienzoMedalla, lienzoPractica, lienzoTilde } from './interfaz';
+import { lienzoCandado, lienzoMedalla, lienzoObra, lienzoPractica, lienzoTilde } from './interfaz';
 
 /** El marcado; -1 si en el mundo que se ve no hay ninguno para jugar. */
 let elegido = 0;
@@ -19,11 +19,25 @@ let antes = -1;
 const juegan = () => (conBots() ? sabenJugar : undefined);
 const yaHechos = () => hechos(losNiveles(), juegan());
 
-const mundos = () => [...new Set(losNiveles().map((n) => n.mundo!))];
+/** Las colecciones. De las que se van armando se dice cuántos mundos van a tener y cuántos niveles cada uno: lo que falta se ve como "Próximamente". */
+const COLECCIONES: { id?: string; nombre: string; mundos?: number; porMundo?: number }[] = [
+  { nombre: 'TukiPark' },
+  { id: 'clasicos', nombre: 'Clásicos', mundos: 12, porMundo: 4 },
+  { id: 'clasicos-2', nombre: 'Clásicos 2', mundos: 15, porMundo: 4 },
+];
+/** La colección y el mundo que se están viendo. */
+let coleccion = COLECCIONES[0], visto = 0;
+
+/** Los mundos de una colección, también los que todavía no tienen niveles. */
+function mundos(c = coleccion): string[] {
+  const hay = [...new Set(losNiveles().filter((n) => n.coleccion === c.id).map((n) => n.mundo!))];
+  return [...hay, ...Array.from({ length: Math.max(0, (c.mundos ?? 0) - hay.length) }, (_, k) => `Mundo ${hay.length + k + 1}`)];
+}
+const coleccionDe = (i: number) => COLECCIONES.find((c) => c.id === losNiveles()[i].coleccion) ?? COLECCIONES[0];
 /** El mundo y el número dentro del suyo: "2-4". */
 function numero(i: number): string {
-  const niveles = losNiveles(), { mundo } = niveles[i];
-  return `${mundos().indexOf(mundo!) + 1}-${niveles.slice(0, i + 1).filter((n) => n.mundo === mundo).length}`;
+  const niveles = losNiveles(), { mundo, coleccion: id } = niveles[i];
+  return `${mundos(coleccionDe(i)).indexOf(mundo!) + 1}-${niveles.slice(0, i + 1).filter((n) => n.mundo === mundo && n.coleccion === id).length}`;
 }
 export function rotulo(i: number): string {
   const n = losNiveles()[i];
@@ -58,12 +72,14 @@ function mini(i: number): HTMLCanvasElement {
 /** Muestra un mundo; si el nivel elegido no es de ahí, pasa al que toca jugar. Sin bots siempre hay uno: el primero está abierto. */
 function verMundo(m: number): void {
   const niveles = losNiveles(), g = yaHechos(), practica = practicas(), saben = juegan(), nombres = mundos(), { marcas } = guardado();
-  const suyos = niveles.flatMap((n, i) => (n.mundo === nombres[m] ? [i] : [])), libres = suyos.filter((i) => abierto(niveles, i, g, saben));
+  const suyos = niveles.flatMap((n, i) => (n.mundo === nombres[m] && n.coleccion === coleccion.id ? [i] : [])), libres = suyos.filter((i) => abierto(niveles, i, g, saben));
   // El que los bots no saben jugar sigue marcado: sumar uno no cambia lo que eligió el host.
   if (!suyos.includes(elegido) || (!saben && !libres.includes(elegido))) elegido = libres.find((i) => !g.has(niveles[i].id)) ?? libres[0] ?? -1;
-  const campaña = !niveles[suyos[0]].modo;
+  const campaña = !niveles[suyos[0]]?.modo, faltan = Math.max(0, (coleccion.porMundo ?? 0) - suyos.length);
+  visto = m;
+  pintarColecciones();
   $('mundo').textContent = nombres[m];
-  $('cuenta').textContent = saben ? `Con bots se ${suyos.filter((i) => saben(niveles[i].id)).length === 1 ? 'juega' : 'juegan'} ${suyos.filter((i) => saben(niveles[i].id)).length} de ${suyos.length}` : campaña ? `${suyos.filter((i) => g.has(niveles[i].id)).length} de ${suyos.length}` : 'Aparte de la campaña';
+  $('cuenta').textContent = !suyos.length ? 'Próximamente' : saben ? `Con bots se ${suyos.filter((i) => saben(niveles[i].id)).length === 1 ? 'juega' : 'juegan'} ${suyos.filter((i) => saben(niveles[i].id)).length} de ${suyos.length}` : campaña && !coleccion.id ? `${suyos.filter((i) => g.has(niveles[i].id)).length} de ${suyos.length}` : 'Aparte de la campaña';
   // Un círculo por mundo, lleno el que se está viendo.
   $('puntos').setAttribute('aria-label', `Mundo ${m + 1} de ${nombres.length}`);
   $('puntos').replaceChildren(...nombres.map((_, k) => {
@@ -93,16 +109,38 @@ function verMundo(m: number): void {
     else if (practica.has(niveles[i].id)) { const c = lienzoPractica(); c.classList.add('medalla'); b.append(c); }
     b.onclick = () => { elegido = i; verMundo(m); };
     return b;
-  }));
-  $('elegido').textContent = elegido < 0 ? 'Sin niveles con bots' : rotulo(elegido);
-  $('pista').textContent = elegido < 0 ? 'Los bots todavía no saben jugar este mundo. Prueben otro o saquen a los bots.'
+  }), ...Array.from({ length: faltan }, (_, k) => porHacer(`${m + 1}-${suyos.length + k + 1}`)));
+  $('elegido').textContent = !suyos.length ? 'Próximamente' : elegido < 0 ? 'Sin niveles con bots' : rotulo(elegido);
+  $('pista').textContent = !suyos.length ? 'Este mundo todavía no está hecho.' : elegido < 0 ? 'Los bots todavía no saben jugar este mundo. Prueben otro o saquen a los bots.'
     : libres.includes(elegido) ? niveles[elegido].pista : 'Los bots todavía no saben jugar este nivel. Elegí otro o sacalos.';
   sePuede = libres.includes(elegido);
   pintarEmpezar();
   marcarNivel(elegido);
 }
 
-function elegir(i: number): void { elegido = i; verMundo(mundos().indexOf(losNiveles()[i].mundo!)); }
+/** Un nivel que todavía no existe: no se abre jugando, así que no lleva candado. */
+function porHacer(cual: string): HTMLButtonElement {
+  const b = document.createElement('button'), c = document.createElement('span'), texto = document.createElement('span');
+  b.type = 'button'; b.disabled = true; b.title = 'Próximamente';
+  b.setAttribute('aria-label', `${cual}, próximamente`);
+  c.className = 'cerrado'; c.append(lienzoObra());
+  texto.textContent = 'Próximamente'; texto.className = 'falta';
+  b.append(c, texto);
+  return b;
+}
+function pintarColecciones(): void {
+  $('colecciones').replaceChildren(...COLECCIONES.map((c) => {
+    const b = document.createElement('button'), cuantos = document.createElement('small'), hay = losNiveles().some((n) => n.coleccion === c.id);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(c === coleccion));
+    cuantos.textContent = hay ? `${mundos(c).length} mundos` : 'Próximamente';
+    b.append(c.nombre, cuantos);
+    b.onclick = () => { if (c !== coleccion) { coleccion = c; verMundo(0); } };
+    return b;
+  }));
+}
+
+function elegir(i: number): void { elegido = i; coleccion = coleccionDe(i); verMundo(mundos().indexOf(losNiveles()[i].mundo!)); }
 export const elegirSiguiente = () => elegir(siguiente(losNiveles(), yaHechos(), 0, juegan()));
 /** Al volver a la sala queda marcado el nivel del que se salió, ganado o no. */
 export const elegirElDeAntes = elegir;
@@ -111,6 +149,8 @@ let habia = false;
 export function revisarNiveles(): void {
   if (!losNiveles().length || conBots() === habia) return;
   habia = conBots();
+  // Mirando un mundo sin hacer, se queda ahí.
+  if (coleccion.id && elegido < 0) { verMundo(visto); return; }
   const libre = (i: number) => i >= 0 && abierto(losNiveles(), i, yaHechos(), juegan());
   if (habia) { antes = elegido; if (elegido >= 0) elegir(elegido); else elegirSiguiente(); return; }
   // Si mientras tanto jugaron y ganaron, se queda en lo que sigue.

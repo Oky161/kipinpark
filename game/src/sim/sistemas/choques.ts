@@ -24,6 +24,7 @@ const tapa = (j: Jefe, c: Caja): boolean => { const q = cuerpo(j); return !!q &&
 
 /** ¿Toca alguna de las casillas del puente que ya aparecieron? */
 function sobrePuente(p: Puente, c: Caja): boolean {
+  if (p.sale) return toca(c, { x: p.sale > 0 ? p.x : p.x + p.w - p.largo, y: p.y, w: p.largo, h: p.h });
   if (!toca(c, p)) return false;
   if (!p.huecos.length) return true;
   for (let k = Math.max(0, Math.floor((c.x - p.x) / T)); k * T < Math.min(p.w, c.x + c.w - p.x); k++) if (!p.huecos.includes(k)) return true;

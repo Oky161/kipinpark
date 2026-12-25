@@ -4,6 +4,7 @@ import type { Conexion, Eventos, Transporte } from '../red/conexion';
 import { Host, Paquete } from '../red/host';
 import { Persona, Sala, hayBots } from '../red/sala';
 import { sabenJugar } from '../bots/cerebro';
+import { delMismoGrupo } from '../sim/nivel';
 import { sonar } from './sonido/sonidos';
 
 /** Lo que las pantallas hacen con cada novedad. Las conecta `main.ts`. */
@@ -52,7 +53,7 @@ export const jugando = (): Nivel | undefined => niveles[nivelActual];
 /** ¿Hay algún bot en la sala? */
 export const conBots = (): boolean => hayBots(sala);
 /** Si después del que se juega no queda otro de campaña; con bots, otro que sepan jugar. */
-export const esElUltimo = () => !niveles.some((n, i) => i > nivelActual && !n.modo && !n.piloto === !niveles[nivelActual]?.piloto && (!conBots() || sabenJugar(n.id)));
+export const esElUltimo = () => !niveles.some((n, i) => i > nivelActual && !n.modo && delMismoGrupo(n, niveles[nivelActual]) && (!conBots() || sabenJugar(n.id)));
 
 // ---------- Conectarse ----------
 

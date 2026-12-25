@@ -1,7 +1,7 @@
 // Las cajas: quién las empuja, con cuánta fuerza, y quién hace pie contra ellas.
 import { DER, IZQ } from '../teclas';
-import { ANCHO, T } from '../constantes';
-import { peso } from '../geometria';
+import { ANCHO, RESORTE, T } from '../constantes';
+import { peso, toca } from '../geometria';
 import { bulto, libre } from './choques';
 import { cinta } from './cintas';
 import { correrDibujo } from './dibujo';
@@ -24,7 +24,11 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
     // Con margen: al avanzar en fila quedan huecos de un píxel o dos, y ahí no tienen que resbalarse.
     if (w.rampas.some((q) => q.resbala)) for (const s of [1, -1])
       for (const j of contacto(w, b, s, 4)) if (w.teclas(j) & (s > 0 ? DER : IZQ)) firmes.add(j);
-    if (b.cae && b.envion) { seguirDeLargo(w, b); caer(w, b); if (!libre(w, b, 0, b.s)) Object.assign(b, { cae: false, envion: 0, resto: 0 }); continue; }
+    if (b.cae && b.envion) {
+      seguirDeLargo(w, b); caer(w, b);
+      if (!lanzar(w, b) && !libre(w, b, 0, b.s)) Object.assign(b, { cae: false, envion: 0, resto: 0, lanzada: 0 });
+      continue;
+    }
     // Según lo que pesa, hay pasos en los que todavía no junta un píxel. Lo juntado se guarda: saliendo de una cinta el contacto se corta a cada rato.
     const alcanza = b.hay >= b.pide;
     if (alcanza) b.resto += ritmo(w, b);
@@ -35,25 +39,51 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
       const [atras, frente] = s > 0 ? [der, izq] : [izq, der];
       if (a && c) for (const j of [...frente].reverse()) moverX(w, j, s);
       // Quien está quieto entre la caja y los que empujan se mueve con ellos.
-      if (moverX(w, b, s)) atras.forEach((j, i) => {
+      if (avanzar(w, b, s)) atras.forEach((j, i) => {
         if (!(w.teclas(j) & tecla) && quienes(w, b, atras.slice(i + 1), tecla).length) moverX(w, j, s);
       });
     } else if (cae && avanza === alcanza) moverX(w, b, cae); // baja sola si nadie la frena con el cuerpo
     // Entre píxel y píxel se dibuja avanzando parejo, con los que la empujan.
     if (alcanza && b.resto && libre(w, b, b.lado, 0)) for (const m of [b, ...(b.lado > 0 ? der : izq).filter((j) => w.teclas(j) & (b.lado > 0 ? DER : IZQ))]) correrDibujo(w, m, b.lado * b.resto);
     // Al dejar el borde se lleva el envión. Recién cuando bajó un píxel: así en un hueco justo entra derecha.
-    if (!libre(w, b, 0, b.s)) b.envion = alcanza ? b.lado * ritmo(w, b) : 0;
+    if (!libre(w, b, 0, b.s)) { b.envion = alcanza ? b.lado * ritmo(w, b) : 0; if (b.envion) b.lanzada = b.lado; }
     const antes = b.y;
     caer(w, b);
     b.cae = b.y !== antes && libre(w, b, 0, b.s);
+    lanzar(w, b);
   }
   return firmes;
 }
 
-/** En el aire avanza a lo que la empujaban. Si choca con algo, sigue cayendo derecha. */
+/** Con la regla `enFila`, primero corre a las cajas que tiene adelante: cada una pide lo suyo, y alcanza con la misma gente. */
+function avanzar(w: Mundo, b: Bloque, s: number): boolean {
+  if (w.reglas.enFila) {
+    const c = { x: b.x + s, y: b.y, w: b.w, h: b.h };
+    for (const q of w.bloques) if (q !== b && toca(q, c)) {
+      // Ya está sobre un pozo: primero cae.
+      if (w.reglas.lanzaCajas && libre(w, q, 0, q.s)) return false;
+      if (w.reglas.lanzaCajas) q.lanzada = s;
+      Object.assign(q, { hay: b.hay, lado: b.lado, empujan: b.empujan });
+      if (q.pide > b.hay || (q.de && q.de !== b.de) || !avanzar(w, q, s)) return false;
+    }
+  }
+  return moverX(w, b, s);
+}
+
+/** Con la regla `lanzaCajas`, el resorte la tira para arriba y sigue para el lado al que la empujaban. Devuelve si la lanzó. */
+function lanzar(w: Mundo, b: Bloque): boolean {
+  if (!w.reglas.lanzaCajas || b.vy * b.s < 0 || !w.resortes.some((r) => r.s === b.s && toca(b, r))) return false;
+  b.lanzada ||= 1;
+  Object.assign(b, { vy: -RESORTE * b.s, restoY: 0, resto: 0, cae: true, envion: b.lanzada * VUELA });
+  return true;
+}
+/** A cuánto avanza una caja lanzada, en píxeles por paso. */
+const VUELA = 0.6;
+
+/** En el aire avanza a lo que la empujaban. Si choca con algo, sigue cayendo derecha; recién lanzada, la pared del pozo no la frena. */
 function seguirDeLargo(w: Mundo, b: Bloque): void {
   b.resto += Math.abs(b.envion);
-  if (b.resto >= 1) { b.resto--; if (!moverX(w, b, Math.sign(b.envion))) b.envion = b.resto = 0; }
+  if (b.resto >= 1) { b.resto--; if (!moverX(w, b, Math.sign(b.envion))) { b.resto = 0; if (!b.lanzada || b.vy * b.s >= 0) b.envion = 0; } }
   if (b.envion && libre(w, b, Math.sign(b.envion), 0)) correrDibujo(w, b, Math.sign(b.envion) * b.resto);
 }
 

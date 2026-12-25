@@ -1,5 +1,6 @@
 // Los bots de la sala: qué niveles saben jugar y qué aprieta cada uno. Corre en el navegador del host. Pura: sin red, reloj ni pantalla.
 import { mitades } from './mitades';
+import { CLASICOS, clasico, esClasico } from './clasicos';
 import { Vida } from './vida';
 import { paredesAltas } from './altas';
 import { botasYGuantes, cajaLista, casco, conAlas, hastaElCasco, hastaLasAlas, montacargas as montacargasSolo, unPar } from './cosas';
@@ -119,6 +120,7 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '123-al-mismo-paso': comun({ antes: alMismoPaso }),
   '131-el-de-la-cabina': comun({ antes: cabina, entre: (m) => [0, m.jugadores.some((q) => enTecho(q) || q.x > 11 * T) ? Infinity : 10 * T - 13] }),
   '29-poca-energia': guardar,
+  ...Object.fromEntries(Object.keys(CLASICOS).map((id) => [id, clasico(id)])),
   '198-mitad-y-mitad': comun({ antes: mitades([
     { atras: enCanal('a', 0), adelante: enCanal('a', 1), de: 18, a: 19 },
     { atras: enCanal('c', 0), adelante: enCanal('c', 1), de: 42, a: 49 },
@@ -229,12 +231,12 @@ export class Cerebro {
       if (typeof juega === 'object') { salen.set(id, compartido(m, id, e, juega.hace) | sube(id)); continue; }
       const j = m.jugadores.find((q) => q.id === id);
       if (!j) continue;
-      let pide = j.dentro || j.muerto ? 0 : e.enElAire(m, j, e.bajando(m, j) ?? salida(m, j) ?? campana(m, j, e, CAMPANAS[this.nivel]) ?? juega(m, j, e));
+      let pide = j.dentro || j.muerto ? 0 : esClasico(this.nivel) ? juega(m, j, e) : e.enElAire(m, j, e.bajando(m, j) ?? salida(m, j) ?? campana(m, j, e, CAMPANAS[this.nivel]) ?? juega(m, j, e));
       if (m.farol.de === id && CON_FILA.has(this.nivel) && this.hayFila(m, j, pide)) pide = 0;
       // Lleva un rato parado mientras otros hacen fuerza para salir: va a sumarse.
       const parado = pide === 0 && j.piso ? (this.parado.get(id) ?? 0) + 1 : 0;
       this.parado.set(id, Math.min(parado, 91));
-      if (parado > 90) { const x = sumarse(m, j); if (x !== null) pide = cuida(m, j, e.sobre(m, j) ? e.despejar(m, j) : e.pasar(m, j, x)); }
+      if (parado > 90 && !esClasico(this.nivel)) { const x = sumarse(m, j); if (x !== null) pide = cuida(m, j, e.sobre(m, j) ? e.despejar(m, j) : e.pasar(m, j, x)); }
       pide = this.vida.gesto(m, j, e, this.vida.calmar(m, j, e, pide));
       if (j.piso && !(pide & (DER | IZQ))) e.paro(j);
       salen.set(id, pide | sube(id));

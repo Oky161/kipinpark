@@ -7,7 +7,7 @@ import { viene } from './sistemas/brote';
 import { enCuadro, juntos } from './sistemas/camara';
 import { impulso } from './sistemas/cintas';
 import { afuera, apoya, libre, ocupado } from './sistemas/choques';
-import { cuerdaDeja } from './sistemas/cuerda';
+import { agarrarse, cuerdaDeja, donde, forcejear, mecer, ritmo, sostenido, tensar } from './sistemas/cuerda';
 import { alcanzaFarol } from './sistemas/farol';
 import { caer } from './sistemas/gravedad';
 import { accionar, agrandar, golpear, soltarCosa } from './sistemas/habilidades';
@@ -15,7 +15,7 @@ import { hiere, pisarJefe } from './sistemas/jefe';
 import { encima, moverX, pasarACaja, pila, subir } from './sistemas/movimiento';
 import { mortales } from './sistemas/peligros';
 import { resbalon } from './sistemas/rampas';
-import { desandar, morir } from './sistemas/reaparecer';
+import { desandar, morir, pisarFirme } from './sistemas/reaparecer';
 import { resta } from './sistemas/reglas';
 import { bajar } from './sistemas/vehiculo';
 import { ACCION, BAJAR, DER, IZQ, SALTAR } from './teclas';
@@ -30,10 +30,11 @@ export function moverJugadores(w: Mundo, firmes: Set<Jugador>): boolean {
   // Primero los de adelante, para que una fila avance sin abrir huecos.
   const orden = (j: Jugador) => { const e = w.teclas(j); return e & DER ? -j.x : e & IZQ ? j.x : 0; };
   const activos = w.presentes().sort((a, b) => b.s - a.s || (b.y - a.y) * a.s || orden(a) - orden(b) || a.id - b.id);
-  const montan = montados(w);
+  const montan = montados(w), antes = w.reglas.mece ? donde(w) : null;
   if (w.reglas.relojes) for (const j of w.jugadores) if (!j.dentro) j.queda--;
   for (const j of w.jugadores) if (j.dentro || j.en || j.auto > 0) salir(w, j, tocadas(w, j));
   for (const j of activos) if (!j.en && j.auto <= 0 && !mover(w, j, firmes.has(j), montan.get(j))) return false;
+  if (antes) tensar(w, antes);
   return true;
 }
 
@@ -78,12 +79,14 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   if (j.golpe) j.golpe--;
   if (monta) seguir(w, j, monta.sobre);
   const cae = resbalar(w, j, firme);
-  caminar(w, j, cae !== 0 || !!monta);
+  if (sostenido(w, j)) agarrarse(w, j); else caminar(w, j, cae !== 0 || !!monta);
+  mecer(w, j);
   apoyarse(w, j, cae !== 0 || firme);
   const cruza = (nuevo & BAJAR) > 0 && soltarse(w, j);
   j.buffer = nuevo & SALTAR ? BUFFER : Math.max(0, j.buffer - 1);
   const cargado = encima(w, j).some((m) => m.tipo === 'jugador');
-  if (j.buffer && (j.coyote || w.reglas.vuelo) && (!cargado || w.reglas.vuelo || alas)) {
+  const pesado = cargado || (!!w.reglas.pesa && encima(w, j).some((m) => m.tipo === 'bloque'));
+  if (j.buffer && (j.coyote || w.reglas.vuelo) && (!pesado || w.reglas.vuelo || alas)) {
     // Rebotar justo al caer también rompe el piso.
     if (j.vy * j.s > 1.3) golpear(w, j, 0, j.s);
     saltar(w, j, monta?.envion ?? 0);
@@ -106,6 +109,7 @@ function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   if (vacio || [...mortales(w), ...w.rocas, ...w.bichos.filter((b) => b !== pisado)].some((p) => toca(j, p)) || (w.jefe && hiere(w.jefe, j))) return morir(w, j, vacio);
   const posta = w.postas.findIndex((p) => toca(j, p));
   if (posta >= 0) { j.posta = posta; j.tocadas |= 1 << posta; } else if (j.piso && w.reglas.reaparecer) desandar(w, j);
+  if (w.reglas.reaparecer === 'piso') pisarFirme(w, j);
   if (alcanzaFarol(w, j)) w.farol.de = j.id;
   if (entrar(w, j, nuevo)) return true;
   if (nuevo & BAJAR && !cruza) soltarCosa(w, j);
@@ -149,9 +153,12 @@ function caminar(w: Mundo, j: Jugador, llevado: boolean): void {
   j.andando = s !== 0;
   // Recién apoyado ya no: ahí manda lo que pisa.
   if (j.inercia && !llevado && !j.cuelga && (j.vy * j.s < 0 || libre(w, j, 0, j.s))) { derivar(w, j, s); return; }
+  if (s || j.tira !== undefined) {
+    if (s) j.dir = s;
+    if (forcejear(w, j, s)) return;
+  }
   if (s) {
-    j.dir = s;
-    j.restoX += s * VEL;
+    j.restoX += s * VEL * ritmo(w, j, s) * paso(w, j, s);
     for (; Math.abs(j.restoX) >= 1; j.restoX -= s) {
       if (Math.sign(j.restoX) !== s || !enCuadro(w, j, s) || !juntos(w, j, s) || !cuerdaDeja(w, j, s, 0) || !(moverX(w, j, s) || pasarACaja(w, j, s))) { golpear(w, j, s, 0); j.restoX = 0; break; }
     }
@@ -164,7 +171,15 @@ function caminar(w: Mundo, j: Jugador, llevado: boolean): void {
       if (!cuerdaDeja(w, j, d, 0)) { j.restoX = 0; break; }
       if (!enCuadro(w, j, d) || !moverX(w, j, d)) { j.restoX = 0; j.envion = 0; break; }
     }
-  } else j.restoX = 0;
+  // Con soga, quien se para queda donde se lo ve: volver al píxel entero sería un tirón.
+  } else if (!w.reglas.mece) j.restoX = 0;
+}
+
+/** Arriba de uno que camina para el mismo lado, solo la mitad: al empujarse contra él, que pesa lo mismo, el impulso se reparte entre los dos.
+ * Si el de abajo está quieto lo sostiene el piso, y el paso es entero. */
+function paso(w: Mundo, j: Jugador, s: number): number {
+  if (!w.reglas.pesa || !j.piso) return 1;
+  return w.presentes().some((q) => q !== j && q.andando && q.dir === s && libre(w, q, s, 0) && encima(w, q).includes(j)) ? 0.5 : 1;
 }
 
 /** En el aire, a lo que camina se le suma lo que trae de la cinta. Una pared o un compañero se lo sacan. */

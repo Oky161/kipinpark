@@ -10,8 +10,8 @@ import type { Caja, Nivel, Objeto } from './tipos';
 /** Símbolos con significado propio: no se pueden usar como letra de un objeto. */
 const FIJOS = `${SOLIDOS}.PLG^S~*%!$&?)(@_=-`;
 const REGLAS = ['cuerda', 'tiempo', 'relojes', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia',
-  'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar', 'campana'];
-const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar'];
+  'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar', 'campana', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa'];
+const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa'];
 const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto', 'otros', 'sobran', 'todos-2', 'todos+1'];
 /** Lo más ancho que se ve bien entero, en casillas. */
 const SALA = 50;
@@ -44,9 +44,10 @@ export function validar(n: Nivel): string[] {
 /** Lo que cambia con la cantidad de jugadores: desde 3, que el mapa dibuja el de 2. */
 function revisarCon(n: Nivel): string[] {
   const esMapa = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
-  return Object.entries(n.objetos).flatMap(([letra, o]) => (o.con === undefined
-    || (esMapa(o.con) && Object.entries(o.con).every(([k, v]) => /^[3-8]$/.test(k) && esMapa(v))) ? [] : [`${letra} necesita con: desde cuántos jugadores, de 3 a 8, y qué cambia`]))
-    .concat(Object.entries(n.objetos).flatMap(([letra, o]) => (o.tipo === 'simbolo' && !jefeDe(n) && ![...SOLIDOS, ...'.^S~*%$&?)(@_=-!'].includes(o.es) && !(o.es !== letra && n.objetos[o.es] && n.objetos[o.es].tipo !== 'simbolo') ? [`${letra} necesita es, con un símbolo del mapa o la letra de otra pieza`] : [])));
+  const bien = (con: unknown) => con === undefined || (esMapa(con) && Object.entries(con as object).every(([k, v]) => /^[3-8]$/.test(k) && esMapa(v)));
+  return (bien(n.reglas?.con) ? [] : ['las reglas necesitan con: desde cuántos jugadores, de 3 a 8, y qué cambia'])
+    .concat(Object.entries(n.objetos).flatMap(([letra, o]) => (bien(o.con) ? [] : [`${letra} necesita con: desde cuántos jugadores, de 3 a 8, y qué cambia`])))
+    .concat(Object.entries(n.objetos).flatMap(([letra, o]) => (o.tipo === 'simbolo' && !jefeDe(n) && ![...SOLIDOS, ...'.^S~*%$&?)(@_=-!PLG'].includes(o.es) && !(o.es !== letra && n.objetos[o.es] && n.objetos[o.es].tipo !== 'simbolo') ? [`${letra} necesita es, con un símbolo del mapa o la letra de otra pieza`] : [])));
 }
 
 function validarEntero(n: Nivel): string[] {
@@ -78,6 +79,7 @@ function revisar(n: Nivel): string[] {
   const r: Revision = { n, e: [], texto: n.mapa.join(''), objetos, de: (t) => objetos.filter((o) => o.tipo === t), zonas: [], invertidas: [], rampas: [] };
   for (const revisar of [revisarMapa, revisarObjetos, revisarReglas, revisarCamara, revisarHabilidades, revisarVehiculo, revisarGravedad,
     revisarSemillas, revisarPelotas, revisarEncastre]) revisar(r);
+  if (n.reglas?.reaparecer === 'piso' && (r.texto.includes('!') || r.de('vehiculo').length)) r.e.push('reaparecer en el último piso no lleva puntos de control ni vehículo');
   if (r.texto.includes('!') && !n.reglas?.reaparecer) r.e.push('hay puntos de control pero falta la regla reaparecer');
   return r.e;
 }
@@ -126,8 +128,9 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
   const si = (mal: boolean, que: string) => (mal ? [que] : []);
   switch (o.tipo) {
     // Miden siempre media casilla de alto: parados no hacen de pared.
-    case 'puente': return si(z.h !== 1, 'tiene que ir en una sola fila');
-    case 'plataforma': return si(!o.dx === !o.dy, 'necesita dx o dy, uno solo');
+    case 'puente': return [...si(z.h !== 1, 'tiene que ir en una sola fila'), ...si(o.falta !== undefined && (!o.extiende || !(o.falta > 0 && o.falta <= z.w)), 'necesita extiende, y falta mayor que 0 y no más que su ancho')];
+    case 'ascensor': return si(o.vel !== undefined && !(o.vel > 0 && o.vel <= 1), 'necesita vel mayor que 0 y hasta 1');
+    case 'plataforma': return [...si(!o.dx === !o.dy, 'necesita dx o dy, uno solo'), ...si(!!o.pared && (!o.dx || z.w !== 1), 'con pared va de costado y en una sola columna'), ...si(o.vel !== undefined && !(o.vel > 0 && o.vel <= 1), 'necesita vel mayor que 0 y hasta 1')];
     case 'canon': return [...si(area !== 1 || !(o.cada > 0), 'tiene que ocupar una casilla y tener cada > 0'),
       ...si(o.vel !== undefined && !(o.vel >= 0.5 && o.vel <= 3), 'necesita vel de 0.5 a 3')];
     case 'rayo': return [

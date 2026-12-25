@@ -1,6 +1,7 @@
 // El nivel en chiquito, para elegirlo en la sala.
 import { CINTAS, Mundo, Nivel, T, acostado, cuelga, jefeDe, rampasDe } from '../../../sim/mundo';
 import { LADO } from '../../../sim/encastre';
+import { conCuantos } from '../../../sim/fases';
 import { SUELTOS, hex, pintarEn, tinte } from '../sprites';
 import { G, Pintor, r } from './comun';
 import { pintarCampana } from './campana';
@@ -18,8 +19,12 @@ import { RUEDAS, pintarCarro } from './vehiculo';
 let fondoMini: HTMLCanvasElement | null = null;
 
 /** Una parte del nivel, quieta, para elegirlo en la sala. */
-export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
-  const { mapa } = n, cols = Math.ceil(w / T), f0 = mapa.length * T - h;
+export function pintarMiniatura(g: G, entero: Nivel, w: number, h: number): void {
+  // En las colecciones, como queda con dos: si no, las letras que cambian según cuántos juegan cuentan como piezas.
+  const n = entero.coleccion ? conCuantos(entero, 2) : entero;
+  const { mapa } = n, cols = Math.ceil(w / T);
+  // Desde abajo; si ahí hay solo tierra, un par de casillas por debajo de la última pieza.
+  const ultima = mapa.reduce((t, f, y) => (/[^.#]/.test(f) ? y : t), 0), abajo = Math.min(mapa.length * T - h, ultima * T < mapa.length * T - h + T ? (ultima + 3) * T - h : Infinity);
   // El tramo con más piezas distintas y, a igualdad, el que las tiene más al medio.
   let mejor = 0, puntos = -99;
   for (let c = 0; c + cols <= mapa[0].length; c++) {
@@ -31,6 +36,12 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
   if (n.reglas?.encastre) mejor = (mapa[0].length - w / T) / 2;
   // El Tragón está contra un borde, lejos de sus piezas, y sin él no se entiende.
   if (jefeDe(n)?.aspecto === 'tragon') mejor = 0;
+  // Si no se ve ni la mitad de las piezas de ese tramo, se sube hasta donde se ven más. El selector muestra los dos tercios de abajo.
+  const ve = (y0: number) => new Set(mapa.flatMap((f, y) => (y * T >= y0 + h * 0.32 && (y + 1) * T <= y0 + h ? [...f.slice(mejor, mejor + cols)].filter((q) => !'.#'.includes(q)) : []))).size;
+  let f0 = abajo;
+  if (n.coleccion && ve(abajo) * 2 <= new Set(mapa.flatMap((f) => [...f.slice(mejor, mejor + cols)].filter((q) => !'.#'.includes(q)))).size) {
+    for (let y = abajo - T; y >= 0; y -= T) if (ve(y) > ve(f0)) f0 = y;
+  }
   if (!fondoMini) {
     fondoMini = document.createElement('canvas');
     fondoMini.width = FONDO.w; fondoMini.height = FONDO.h;
@@ -83,12 +94,17 @@ export function pintarMiniatura(g: G, n: Nivel, w: number, h: number): void {
     g.restore();
   }
   for (const q of f.tamanos) en(pintarMarco(q.a), q.x, q.y, q.w, q.h);
-  for (const q of f.puentes) en(pintarPuente(true), q.x, q.y, q.w, q.h);
+  for (const q of f.puentes) {
+    if (!q.sale) { en(pintarPuente(true), q.x, q.y, q.w, q.h); continue; }
+    const largo = q.largo ?? 0;
+    if (largo < q.w) en(pintarPuente(false), q.sale > 0 ? q.x + largo : q.x, q.y, q.w - largo, q.h);
+    if (largo) en(pintarPlataforma, q.sale > 0 ? q.x : q.x + q.w - largo, q.y, largo, q.h);
+  }
   for (const q of f.plataformas) en(pintarPlataforma, q.x, q.y, q.w, q.h);
   for (const q of f.ascensores) en(pintarAscensor(q.traba, false), q.x, q.y, q.w, q.h);
   for (const q of f.compuertas) en(pintarCompuerta, q.x, q.y, q.w, q.h);
   for (const q of f.bloques) en(pintarCajon(q.de ? q.de - 1 : -1, !q.de && q.pide > 1), q.x, q.y, q.w, q.h);
-  for (const q of f.pisos) en(pintarPiso(false), q.x, q.y, T, 6);
+  for (const q of f.pisos) en(pintarPiso(false, !n.reglas?.sinVuelta), q.x, q.y, T, 6);
   for (const q of f.canones) en(pintarCanon(false), q.x, q.y, T, T, q.dir < 0);
   for (const q of f.botones) {
     en(pintarTapa(false), q.x + 2, q.techo ? q.y : q.y - 2, q.w - 4, TAPA, false, q.techo);

@@ -19,7 +19,7 @@ const ESPERA = 350, BROTA = 600, BRILLO = 420;
 export function brotar(c: Cuadro, j: JugadorFoto, hace: number, postas: ReturnType<typeof postasDe>): void {
   const { f, detras, frente, nivel } = c, t = Math.min(1, (hace - ESPERA) / BROTA);
   if (t <= 0 || f.fase !== 'jugando' || f.camara >= 0 || f.vehiculo || nivel.reglas?.duelo) return;
-  const fila = nivel.mapa.findIndex((q) => q.includes('P')), p = postas[j.posta] ?? { x: Math.max(0, nivel.mapa[fila]?.indexOf('P')) * T, y: fila * T };
+  const fila = nivel.mapa.findIndex((q) => q.includes('P')), p = j.vuelve ?? postas[j.posta] ?? { x: Math.max(0, nivel.mapa[fila]?.indexOf('P')) * T, y: fila * T };
   const x = p.x + T / 2, pie = p.y + T, col = p.x / T;
   let alto = pie / T - 1;
   while (alto > 0 && pie / T - alto < 11 && esAire(c, alto - 1, col)) alto--;

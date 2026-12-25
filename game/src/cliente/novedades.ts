@@ -5,6 +5,23 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.14.2', cambios: [
+    ['nuevo', 'Colección "Clásicos": niveles inspirados en un clásico del género, hechos con las piezas de acá. Arranca con ocho, los del "Mundo 1" y el "Mundo 2", todos abiertos, sin medallas ni logros por ahora. Los bots los juegan.'],
+    ['ui', 'En la sala, a la derecha de los mundos, se elige la colección. Lo que todavía no está hecho dice "Próximamente".'],
+    ['nuevo', 'Tres piezas nuevas: un ascensor que baja con todos y sube cuando saltan, una pared que va y viene empujando, y cajas que se empujan en fila.'],
+    ['nuevo', 'Puente que se extiende: sale de a poco hasta el otro lado mientras alguien pisa el botón. Está en "La lámpara de paso".'],
+    ['nuevo', 'En "Mundo 2": una soga elástica y con peso (si se tiran más de los que sostienen, caen todos), una torre que cruza sin frenar un piso que se cae y no vuelve, y un resorte que tira cajas.'],
+    ['nuevo', 'En "Clásicos" cambian pozos, escalones, cajas, botones y el largo de la soga según cuántos juegan.'],
+    ['nuevo', 'En "Clásicos" no se salta con alguien o con una caja en la cabeza, y arriba de otro que camina se va a una vez y media.'],
+    ['nuevo', 'En "Clásicos", quien cae al vacío vuelve a caer del cielo en el último piso firme que pisó. Los demás siguen jugando.'],
+    ['nuevo', 'Ascensores que cuentan cajas: los lugares que son para ellas se ven como un marco de madera.'],
+    ['nuevo', 'Los bots miran qué hacés: en "Colgados de la soga" y "Sin frenar", si vas arriba ellos van abajo, y al revés. En "Todo a cuestas" arman la torre donde estés parado.'],
+    ['cambio', 'El piso que cae y no vuelve ahora es de piedra gris. El de madera sigue volviendo.'],
+    ['ui', 'El borde de la pantalla frena sin el brillo amarillo.'],
+    ['fix', 'La soga se dibuja delante del portal.'],
+    ['fix', 'El tallo de la lámpara sale siempre de la cabeza, también inclinado.'],
+    ['fix', 'Los botones en fila miden todos lo mismo.'],
+  ] },
   { v: '1.14.1', cambios: [
     ['cambio', 'Ahora se salta con W en vez de Espacio. Si ya habías cambiado tus teclas, quedan como estaban. Se cambia en Configuración.'],
     ['nuevo', 'Nivel "Mitad y mitad", en "Pilotos": largo, con varias mecánicas simples y todos haciendo falta en el medio, no en un botón al final. Es a prueba, y los bots la juegan.'],

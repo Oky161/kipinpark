@@ -41,6 +41,12 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
     bajaba.set(j.id, fuera || j.piso ? 0 : Math.max(bajaba.get(j.id) ?? 0, vy));
     if (sube && !fuera && j.w === p.w) s.add(j.lanzado ? 'impulso' : vuelo ? 'aleteo' : p.piso && vy > -4.6 ? (j.w > ANCHO ? 'salto-grave' : j.w < ANCHO ? 'salto-agudo' : 'salto') : 'rebote');
   }
+  // Una caja que sale despedida de golpe: la lanzó un resorte. Las que tira un jefe ya suenan con él.
+  if (!b.jefe) b.bloques.forEach((q, i) => {
+    const p = a.bloques[i], vy = p ? q.y - p.y : 0;
+    if (vy < -4.6 && !subia.has(-1 - i)) s.add('rebote');
+    if (vy < -1.5) subia.add(-1 - i); else if (vy > -0.5) subia.delete(-1 - i);
+  });
   if (cada(8) && b.js.some((j) => j.resbala && visible(j.x))) s.add('resbala');
   if (b.brotes?.some((q) => !a.brotes?.some((p) => p.de === q.de))) s.add('brota');
   if (b.farol.de !== a.farol.de && b.farol.de > 0) s.add(a.farol.de > 0 ? 'pase' : 'lampara');

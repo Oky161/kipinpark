@@ -41,13 +41,22 @@ export const pintarPuente = (firme: boolean): Pintor => (g, w, h) => {
 
 export const pintarPlataforma: Pintor = (g, w, h) => bloque(g, 0, 0, w, h, ['#ffd76a', '#ffe9a8', '#d99a36'], 3);
 
-export const pintarPiso = (aviso: boolean): Pintor => (g, w, h) => {
+/** `vuelve`: el de madera, que se arma de nuevo. El que se cae una sola vez es de piedra, ya partida y con las puntas comidas. */
+export const pintarPiso = (aviso: boolean, vuelve = true): Pintor => (g, w, h) => {
+  if (!vuelve) {
+    const [medio, claro, sombra] = aviso ? ['#ff9f43', '#ffc58a', '#d4702c'] : ['#8d9bb0', '#b9c4d3', '#64718a'];
+    r(g, medio, 0, 0, w - 1, h - 2); r(g, claro, 0, 0, w - 1, 1);
+    // Abajo, tres puntas de distinto largo; la grieta la parte en dos.
+    r(g, sombra, 1, h - 2, 5, 1); r(g, sombra, 2, h - 1, 2, 1); r(g, sombra, 9, h - 2, 5, 1); r(g, sombra, 11, h - 1, 2, 1);
+    r(g, sombra, 7, 0, 1, 2); r(g, sombra, 6, 2, 1, 1); r(g, sombra, 7, 3, 1, 1);
+    return;
+  }
   bloque(g, 0, 0, w - 1, h, aviso ? ['#ff9f43', '#ffc58a', '#d4702c'] : ['#dfc091', '#f0dab4', '#b8926a']);
   r(g, aviso ? '#d4702c' : '#b8926a', 7, 1, 1, 3);
 };
 
 /** El piso roto, en tres pedazos de 5 de ancho. */
-export const pintarTrozo = (i: number): Pintor => (g) => { g.save(); g.translate(-5 * i, 0); pintarPiso(false)(g, 16, 6); g.restore(); };
+export const pintarTrozo = (i: number, vuelve = true): Pintor => (g) => { g.save(); g.translate(-5 * i, 0); pintarPiso(false, vuelve)(g, 16, 6); g.restore(); };
 /** Dónde está el pedazo `i` cuando pasó `t` (de 0 a 1) de lo que tarda en volver: primero caen; al final suben y encajan. `null`: no se ve. */
 export function trozo(i: number, t: number): { x: number; y: number; giro: number; alfa: number } | null {
   const cae = t / 0.24, lado = i - 1;

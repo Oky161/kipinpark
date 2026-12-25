@@ -14,7 +14,7 @@ function pieza(m: Mundo): Pieza {
   if (p) return p;
   // Está entre la lámpara y el portal: una para cada lado.
   const s = m.farol.x < m.portal.x ? 1 : -1, entre = (q: Caja) => (q.x - m.farol.x) * s > 0 && (m.portal.x - q.x) * s > 0;
-  const caja = m.bloques.find((q) => q.pide >= m.jugadores.length && !q.de && entre(q) && firme(m, q.x + 2, q.y - 2) && firme(m, q.x + q.w - 2, q.y - 2)) ?? null;
+  const caja = m.bloques.find((q) => q.pide >= m.jugadores.length && !q.de && q.h < 5 * T && entre(q) && firme(m, q.x + 2, q.y - 2) && firme(m, q.x + q.w - 2, q.y - 2)) ?? null;
   const hoyo = (a: Ascensor) => firme(m, a.x - 2, a.base - 2) && firme(m, a.x + a.w + 2, a.base - 2);
   const ascensor = m.ascensores.find((q) => q.pide >= m.jugadores.length && entre(q) && hoyo(q)) ?? null;
   // Hacia atrás desde la pieza, hasta lo primero que no sea caminar.

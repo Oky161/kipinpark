@@ -5,6 +5,7 @@ import { Fino, fraccion, posado, quieta } from './sistemas/dibujo';
 import { campana } from './sistemas/farol';
 import { quedan } from './sistemas/mecanismos';
 import { leToca, oculto, resta } from './sistemas/reglas';
+import { firmeDe } from './sistemas/reaparecer';
 import { fotoJefe } from './sistemas/jefe';
 import { pisaCarro } from './sistemas/vehiculo';
 import type { Mundo } from './mundo';
@@ -38,7 +39,7 @@ export function sacarFoto(m: Mundo): Foto {
       ({ x, y, w, pide, hay, activo, fijo, techo, queda: Math.ceil(queda / 60) })),
     compuertas: m.compuertas.map(({ x, y, w, h, abierta, canal }) => ({ x, y, w, h, abierta, queda: quedan(m, canal, PARTES) })),
     pisos: m.pisos.map(({ x, y, t }) => ({ x, y, e: t === 0 ? 0 : t < PISO_AVISO ? 1 : 2 + Math.min(1, (t - PISO_AVISO) / PISO_AUSENTE) })),
-    puentes: m.puentes.map(({ x, y, w, h, firme, canal, huecos }) => ({ x, y, w, h, firme, queda: quedan(m, canal, PARTES), huecos: huecos.length ? [...huecos] : null })),
+    puentes: m.puentes.map(({ x, y, w, h, firme, canal, huecos, sale, largo }) => ({ x, y, w, h, firme, queda: quedan(m, canal, PARTES), huecos: huecos.length ? [...huecos] : null, ...(sale ? { sale, largo } : {}) })),
     plataformas: m.plataformas.map((p) => ({ x: p.x + corre(p).x, y: p.y + corre(p).y, w: p.w, h: p.h })),
     canones: m.canones.map(({ x, y, dir, apagado }) => ({ x, y, dir, apagado })),
     tiros: m.tiros.map(({ id, x, y }) => ({ id, x, y })),
@@ -83,7 +84,7 @@ function fotoJugador(m: Mundo, j: Jugador, fino: Fino, carro: Posado | null): Fo
     : s > 0 && !dentro && !j.muerto ? posado(m, j).baja : 0;
   return {
     id, x: x + fino.x, y: (piso ? y + fino.y : y + Math.round(j.restoY * 100) / 100) + hundido, s, resbala, dir, piso, andando, dentro,
-    muerto: j.muerto > 0 || (j.auto > 0 && m.vehiculo!.muerto > 0), posta, w, h, en, activo: leToca(m, j), lanzado: j.envion !== 0,
+    muerto: j.muerto > 0 || (j.auto > 0 && m.vehiculo!.muerto > 0), posta, ...(j.muerto > 0 && m.reglas.reaparecer === 'piso' ? { vuelve: firmeDe(m, j) } : {}), w, h, en, activo: leToca(m, j), lanzado: j.envion !== 0,
     auto: j.auto > 0, planea, queda: m.reglas.relojes ? Math.max(0, Math.ceil(j.queda / 60)) : -1,
   };
 }

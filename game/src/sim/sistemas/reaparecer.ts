@@ -10,7 +10,8 @@ import type { Caja, Jugador } from '../tipos';
 /** Caer al vacío deja volver si el nivel lo permite; cualquier otra muerte lo reinicia. Devuelve si la partida sigue. */
 export function morir(w: Mundo, j: Jugador, vacio: boolean): boolean {
   soltarA(w, j);
-  perderFarol(w, j);
+  // Con `piso` vuelve con la lámpara: si no, se podría perder donde ya nadie llega.
+  if (!(vacio && w.reglas.reaparecer === 'piso')) perderFarol(w, j);
   // Entre dos fases del jefe no se pierde: vuelve con los demás.
   if (w.jefe?.pausa) { j.muerto = REAPARECE; return true; }
   if (w.reglas.duelo === 'ultimo') { j.muerto = Infinity; return true; }
@@ -32,10 +33,29 @@ export function desandar(w: Mundo, j: Jugador): void {
   if (cerca) j.posta = cerca.i; else if (tramoDe(w, w.inicio.x) === t) j.posta = -1;
 }
 
+/** Anota el suelo firme que pisa, solo casillas del mapa: ni pisos que se caen, ni puentes, ni ascensores, ni cabezas. */
+export function pisarFirme(w: Mundo, j: Jugador): void {
+  if (!j.piso || j.s < 0) return;
+  const f = Math.floor((j.y + j.h) / T);
+  if (f * T !== j.y + j.h) return;
+  const col = [cx(j), j.x, j.x + j.w - 1].map((x) => Math.floor(x / T)).find((k) => solido(w, f, k) && !solido(w, f - 1, k));
+  if (col !== undefined) j.firme = { x: col * T, y: (f - 1) * T };
+}
+
+/** Dónde vuelve con `piso`. Atado, cerca de quien tiene al lado: si no, la soga lo frenaría en el aire. */
+export function firmeDe(w: Mundo, j: Jugador): { x: number; y: number } {
+  const suyo = j.firme ?? w.inicio;
+  if (!w.reglas.cuerda) return suyo;
+  const i = w.jugadores.indexOf(j), lejos = (p: { x: number; y: number }) => Math.hypot(p.x - suyo.x, p.y - suyo.y) > (w.reglas.cuerda! - 1) * T;
+  const otro = [w.jugadores[i - 1], w.jugadores[i + 1]].find((q) => q && !q.muerto && !q.dentro && q.firme && lejos(q.firme));
+  return otro?.firme ?? suyo;
+}
+
 /** Su punto de control; con la cámara que avanza, el primer lugar con piso dentro del cuadro. */
 function lugarDeVuelta(w: Mundo, j: Jugador): { x: number; y: number } {
   const c = w.camara();
   if (c < 0) {
+    if (w.reglas.reaparecer === 'piso') return firmeDe(w, j);
     const p = w.postas[j.posta];
     return p ? { x: p.x, y: p.y + p.h - T } : w.inicio;
   }
@@ -45,9 +65,9 @@ function lugarDeVuelta(w: Mundo, j: Jugador): { x: number; y: number } {
 }
 
 /** Lo sube hasta 9 casillas, o hasta donde haya techo. */
-export function alCielo(w: Mundo, c: Caja): void {
+export function alCielo(w: Mundo, c: Caja, alto = 9): void {
   const suelo = c.y, arriba = () => ({ ...c, y: c.y - 1 });
-  while (suelo - c.y < 9 * T && !paredEn(w, arriba()) && !w.pasables.some((q) => toca(arriba(), q))) c.y--;
+  while (suelo - c.y < alto * T && !paredEn(w, arriba()) && !w.pasables.some((q) => toca(arriba(), q))) c.y--;
 }
 
 /** Vuelve cayendo del cielo sobre su punto de control. */
@@ -56,9 +76,11 @@ export function revivir(w: Mundo): void {
     if (!j.muerto || --j.muerto) continue;
     const p = lugarDeVuelta(w, j);
     const c = { x: p.x + 2, y: p.y + T - ALTO, w: ANCHO, h: ALTO };
-    alCielo(w, c);
+    // Atado no cae de más alto que lo que da la soga.
+    alCielo(w, c, w.reglas.reaparecer === 'piso' && w.reglas.cuerda ? w.reglas.cuerda - 1 : 9);
     if (ocupado(w, c, [j])) { j.muerto = 1; continue; }
     Object.assign(j, { ...c, vy: 0, restoX: 0, restoY: 0, buffer: 0, coyote: 0, piso: false, cuelga: false, tiro: 0, envion: 0, inercia: 0,
       resbala: false, hielo: false, patina: 0, salto: 0, s: 1, vuelta: w.volteado });
+    if (w.reglas.mece) Object.assign(j, { mece: 0, izado: undefined, tira: undefined, rebota: undefined, estirada: undefined });
   }
 }

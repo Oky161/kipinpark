@@ -10,6 +10,8 @@ export const GRAVEDAD = 0.165;
 export const SALTO = 2.95;
 /** Bichos y plataformas: cada cuántos pasos avanzan un píxel. */
 export const LENTO = 3;
+/** Lo ancho de una pared que va y viene. */
+export const PARED = 6;
 /** Lo mismo para un ascensor que baja: a un tercio de lo que sube. Más rápido, con ocho no llegan a bajarse todos. */
 export const BAJA = 3;
 /** Salto corto: al soltar la tecla subiendo, desde qué parte de la velocidad inicial se corta y cuánta queda.

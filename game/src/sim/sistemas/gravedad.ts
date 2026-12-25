@@ -27,16 +27,18 @@ export function orientar(w: Mundo): void {
 }
 
 export function caer(w: Mundo, m: Jugador | Bloque): void {
+  // Mientras lo están subiendo con la cuerda, no se resbala entre un tirón y otro.
+  if (m.tipo === 'jugador' && m.izado && w.tick - m.izado < 4 && m.vy >= -1) { m.vy = 0; return; }
   const j = m.tipo === 'jugador' ? m : null, tope = j?.planea ? PLANEO : CAIDA_MAX;
   m.vy = m.s * Math.min(m.s * m.vy + GRAVEDAD * (w.reglas.gravedad ?? 1) * Math.abs(fuerza(w, m)), tope);
   m.restoY += m.vy;
   let pasos = Math.trunc(m.restoY);
   // Mientras no junta un píxel entero, quien cuelga sigue colgado.
-  if (j && pasos) j.cuelga = false;
+  if (j && pasos && !w.reglas.mece) j.cuelga = false;
   m.restoY -= pasos;
   for (; pasos !== 0; pasos -= Math.sign(pasos)) {
     const d = Math.sign(pasos), cae = d === m.s;
-    if (j && w.reglas.cuerda && !w.reglas.vuelo && libre(w, j, 0, d) && !hamaca(w, j, d)) {
+    if (j && w.reglas.cuerda && !w.reglas.vuelo && !w.reglas.mece && libre(w, j, 0, d) && !hamaca(w, j, d)) {
       j.cuelga = pasos > 0; j.vy = 0; j.restoY = 0;
       return;
     }

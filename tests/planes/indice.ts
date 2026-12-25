@@ -16,6 +16,7 @@ import elUltimoTramo from './el-ultimo-tramo';
 import jefesFinales from './jefes-finales';
 import paraPensar from './para-pensar';
 import pilotos from './pilotos';
+import clasicos from './clasicos';
 
 export const planes = { ...primerosPasos, ...caminos, ...peligros, ...enEquipo, ...poderes, ...pelotasYPiezas,
-  ...aSaltos, ...cadaUnoLoSuyo, ...patasParaArriba, ...sinAyuda, ...bajoPresion, ...mezclas, ...jefes, ...elUltimoTramo, ...jefesFinales, ...pilotos, ...paraPensar };
+  ...aSaltos, ...cadaUnoLoSuyo, ...patasParaArriba, ...sinAyuda, ...bajoPresion, ...mezclas, ...jefes, ...elUltimoTramo, ...jefesFinales, ...pilotos, ...clasicos, ...paraPensar };

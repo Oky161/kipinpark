@@ -21,6 +21,8 @@ export function escalar(c: Cantidad, n: number): number {
   return Math.min(c, n);
 }
 
+/** ¿Van uno después del otro? La campaña, los pilotos y cada colección son grupos aparte. */
+export const delMismoGrupo = (a: Nivel, b?: Nivel): boolean => !!b && !a.piloto === !b.piloto && a.coleccion === b.coleccion;
 /** ¿La tecla Acción hace algo en este nivel? */
 export const usaAccion = (r?: Reglas): boolean => !!r?.mano || !!r?.girar;
 

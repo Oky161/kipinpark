@@ -3,7 +3,7 @@
 import { ALTO } from '../../sim/mundo';
 import type { Caja } from '../../sim/mundo';
 import type { Cuadro } from './cuadro';
-import { MARCAS, pintarMarca, Talla } from './sprites';
+import { MARCAS, pintarMarca, pintarMarcaCaja, Talla } from './sprites';
 
 /** De qué está hecho lo que lleva los ojos adentro: el hueco es más oscuro que la pieza. */
 type Material = 'madera' | 'ascensor' | 'aire';
@@ -22,13 +22,20 @@ export function acomodar(n: number, w: number, h: number): { talla: Talla; cols:
   return { talla: 'punto', cols, filas: Math.ceil(n / cols) };
 }
 
+/** En vez de una persona, una caja: puesta, o el hueco de una que hace falta sí o sí porque no alcanza la gente. */
+const CAJA = -1, FALTA_CAJA = -2;
+
 function marca({ im, color, cuerpo }: Cuadro, talla: Talla, quien: number | undefined, material: Material) {
+  if (quien === CAJA || quien === FALTA_CAJA) {
+    const { w, h } = MARCAS[talla], puesta = quien === CAJA;
+    return im.lienzo(`marca-caja-${talla}-${puesta || material}`, w, h, (g) => pintarMarcaCaja(g, talla, puesta, material));
+  }
   const tono = quien ? color(quien) : -1, bot = !!quien && cuerpo(quien).startsWith('robot'), { w, h } = MARCAS[talla];
   return im.lienzo(`marca-${talla}-${tono}-${tono < 0 ? material : bot}`, w, h, (g) => pintarMarca(g, talla, tono, bot, material));
 }
 
 /** Adentro de una pieza que apoya el medio de su base en `x`, `y`, inclinada `giro`: `pide` marcas en su cara de `w` por `h`. */
-export function adentro(c: Cuadro, x: number, y: number, w: number, h: number, pide: number, quienes: number[], material: Material, giro = 0, terminar?: (q: ReturnType<Cuadro['im']['figura']>) => void): void {
+export function adentro(c: Cuadro, x: number, y: number, w: number, h: number, pide: number, quienes: (number | undefined)[], material: Material, giro = 0, terminar?: (q: ReturnType<Cuadro['im']['figura']>) => void): void {
   const { talla, cols, filas } = acomodar(pide, w - 3, h - 2), m = MARCAS[talla];
   const cos = Math.cos(giro), sen = Math.sin(giro);
   for (let k = 0; k < pide; k++) {
@@ -40,7 +47,7 @@ export function adentro(c: Cuadro, x: number, y: number, w: number, h: number, p
 }
 
 /** Flotando: `y` es de dónde salen, hacia arriba o, con `baja`, hacia abajo. */
-export function flotando(c: Cuadro, x: number, y: number, pide: number, quienes: number[] = [], baja = false): void {
+export function flotando(c: Cuadro, x: number, y: number, pide: number, quienes: (number | undefined)[] = [], baja = false): void {
   const { w, h } = MARCAS.carita, filas = Math.ceil(pide / (pide > 2 * POR_FILA ? 2 * POR_FILA : POR_FILA)), cols = Math.ceil(pide / filas);
   for (let k = 0; k < pide; k++) {
     const fila = Math.floor(k / cols), hay = Math.min(cols, pide - fila * cols);
@@ -54,7 +61,18 @@ export function cara(c: Cuadro, id: number, x: number, y: number, cumplio: boole
 }
 
 /** Quiénes están parados sobre `base`, también unos arriba de otros. El grande va dos veces: pesa por dos. `s`: -1 si cuelgan de un techo; `hundido`: cuánto adentro de ella pisan, como en un botón. */
-export function parados({ f }: Cuadro, base: Caja, s = 1, hundido = 0): number[] {
+export const parados = (c: Cuadro, base: Caja, s = 1, hundido = 0): number[] => sobreBase(c, base, s, hundido).ids;
+
+/** Con qué se llena cada lugar de los `pide`: las personas desde la izquierda y las cajas desde la derecha, donde están los lugares que la gente no alcanza a llenar. */
+export function llenan(c: Cuadro, base: Caja, pide: number, s = 1, hundido = 0): (number | undefined)[] {
+  const { ids, cajas } = sobreBase(c, base, s, hundido), lugares: (number | undefined)[] = Array(pide).fill(undefined);
+  for (let k = c.f.js.length; k < pide; k++) lugares[k] = FALTA_CAJA;
+  for (let k = 0; k < cajas && k < pide; k++) lugares[pide - 1 - k] = CAJA;
+  ids.slice(0, pide - Math.min(cajas, pide)).forEach((id, k) => { lugares[k] = id; });
+  return lugares;
+}
+
+function sobreBase({ f }: Cuadro, base: Caja, s: number, hundido: number): { ids: number[]; cajas: number } {
   const js = f.js.filter((j) => !j.dentro && !j.muerto && !j.en && !j.auto && j.s === s), cosas: Caja[] = [base], van = new Set<Caja>(), ids: number[] = [];
   const todos: Caja[] = [...js, ...f.bloques];
   for (let i = 0; i < cosas.length; i++) {
@@ -63,7 +81,7 @@ export function parados({ f }: Cuadro, base: Caja, s = 1, hundido = 0): number[]
   }
   // De izquierda a derecha, como se los ve.
   for (const j of js.filter((q) => van.has(q)).sort((p, q) => p.x - q.x || p.id - q.id)) ids.push(...(j.h > ALTO ? [j.id, j.id] : [j.id]));
-  return ids;
+  return { ids, cajas: f.bloques.filter((b) => van.has(b)).length };
 }
 
 export const OCRE = 0xffd76a, ROJO = 0xff4d6d, VERDE = 0x63c98a, RIEL = 0x7f9fa0;

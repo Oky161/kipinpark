@@ -223,6 +223,13 @@ export const pintarMarca = (g: CanvasRenderingContext2D, talla: Talla, color: nu
   else pintarEn(g, bot ? filas.robot : filas.tuki, 0, 0, bot ? metal(color) : tinte(color));
 };
 
+/** Lo mismo para una caja: un marco de madera vacío, que se llena cuando la ponen. */
+export const pintarMarcaCaja = (g: CanvasRenderingContext2D, talla: Talla, puesta: boolean, material: string): void => {
+  const { w, h } = MARCAS[talla], lado = Math.min(w, h), y = h - lado;
+  g.fillStyle = '#855d45'; g.fillRect(0, y, w, lado);
+  g.fillStyle = puesta ? '#d9a066' : HUECO[material][0]; g.fillRect(1, y + 1, w - 2, lado - 2);
+};
+
 /** El mismo color, oscurecido para leerse sobre fondo claro. */
 export const colorTexto = (i: number) => mezclar(hex(COLORES[i % COLORES.length]), '#21484c', [0.25, 0.45, 0.4, 0.15, 0.4, 0.25, 0.45, 0][i % 8]);
 

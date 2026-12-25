@@ -3,7 +3,7 @@ import { CINTAS, cuelga, jefeDe, Nivel, PARTES, T } from '../../sim/mundo';
 import { pintarLengua } from './piezas/jefes-finales';
 import { Cuadro, hastaElCielo } from './cuadro';
 import { pintarProhibido } from './piezas/peligros';
-import { adentro, barra, flotando, parados, Suaves } from './marcas';
+import { adentro, barra, flotando, llenan, Suaves } from './marcas';
 import { altoDeTapa, pintarAscensor, pintarBase, pintarCajon, pintarCinta, pintarCompuerta, pintarMarco, pintarPiso,
   pintarPlataforma, pintarPuente, pintarTapa, pintarTrozo, PUNTO, TAPA, trozo } from './piezas/mecanismos';
 
@@ -43,6 +43,13 @@ export function puentes(c: Cuadro): void {
   for (const p of f.puentes) {
     // Quieta en el medio del puente, se vea o no.
     if (p.queda) barra(c, p.x + p.w / 2, p.y - 34, p.queda / PARTES);
+    // El que se extiende: lo que ya salió, y punteado lo que falta.
+    if (p.sale) {
+      const largo = p.largo ?? 0, x = p.sale > 0 ? p.x : p.x + p.w - largo;
+      if (largo < p.w) im.pieza('puente-false', p.w - largo, p.h, () => pintarPuente(false), p.sale > 0 ? p.x + largo : p.x, p.y).setAlpha(0.55);
+      if (largo) im.pieza('puente-sale', largo, p.h, () => pintarPlataforma, x, p.y);
+      continue;
+    }
     // Las casillas que esperan a que se corra alguien siguen punteadas.
     for (let k = 0, fin = 0, n = p.w / T; k < n; k = fin) {
       const falta = (q: number) => !p.firme || !!p.huecos?.includes(q);
@@ -61,6 +68,7 @@ export function plataformas({ a, f, mezcla, im, nivel }: Cuadro): void {
       if (!q.vencido || q.va < 1) im.pieza('lengua', Math.round(hasta - desde), p.h, () => pintarLengua, desde, p.y, izq);
       return;
     }
+    if (p.h > T) { im.pieza('pared-movil', p.w, p.h, () => pintarPlataforma, mezcla(a.plataformas[i].x, p.x), p.y); return; }
     im.pieza('plataforma', p.w, p.h, () => pintarPlataforma, mezcla(a.plataformas[i].x, p.x), mezcla(a.plataformas[i].y, p.y));
   });
 }
@@ -91,7 +99,7 @@ export function botones(c: Cuadro, suaves: Suaves): void {
     im.pieza(`tapa-${b.activo}`, b.w - 4, TAPA, () => pintarTapa(b.activo), b.x + 2, pie).setOrigin(0, b.techo ? 0 : 1).setScale(1, alto / TAPA).setFlipY(b.techo);
     im.pieza(`base-${b.activo}-${b.fijo}`, b.w + 2, 8, () => pintarBase(b.activo, b.fijo), b.x - 1, b.techo ? b.y : b.y - 4).setFlipY(b.techo);
     if (b.activo) return;
-    if (b.pide > 1) flotando(c, b.x + b.w / 2, b.techo ? b.y + 28 : b.y - 25, b.pide, b.hay ? parados(c, { x: b.x, y: b.y, w: b.w, h: 4 }, b.techo ? -1 : 1, 4) : [], b.techo);
+    if (b.pide > 1) flotando(c, b.x + b.w / 2, b.techo ? b.y + 28 : b.y - 25, b.pide, llenan(c, { x: b.x, y: b.y, w: b.w, h: 4 }, b.pide, b.techo ? -1 : 1, 4), b.techo);
   });
 }
 
@@ -123,20 +131,21 @@ export function ascensores(c: Cuadro): void {
     const y = mezcla(a.ascensores[i].y, b.y);
     im.pieza(`ascensor-${b.traba}-${b.trabado}`, b.w, b.h, () => pintarAscensor(b.traba, b.trabado), b.x, y);
     // Con trabas a los costados, los ojos van entre las dos.
-    if (!b.trabado && b.pide > 1) adentro(c, b.x + b.w / 2, y + b.h, b.w - (b.traba ? 16 : 0), b.h, b.pide, b.hay ? parados(c, b) : [], 'ascensor');
+    if (!b.trabado && b.pide > 1) adentro(c, b.x + b.w / 2, y + b.h, b.w - (b.traba ? 16 : 0), b.h, b.pide, llenan(c, b, b.pide), 'ascensor');
   });
 }
 
-export function pisos({ f, im, ahora }: Cuadro): void {
+export function pisos({ f, im, ahora, nivel }: Cuadro): void {
+  const vuelve = !nivel.reglas?.sinVuelta, tipo = vuelve ? '' : 'piedra-';
   for (const p of f.pisos) {
     if (p.e >= 2) { // se cae a pedazos y, al volver, los pedazos se juntan
       for (let i = 0; i < 3; i++) {
         const q = trozo(i, p.e - 2);
-        if (q) im.pieza(`trozo-${i}`, 5, 6, () => pintarTrozo(i), p.x + i * 5 + 2.5 + q.x, p.y + 3 + q.y).setOrigin(0.5).setAngle(q.giro).setAlpha(q.alfa);
+        if (q) im.pieza(`trozo-${tipo}${i}`, 5, 6, () => pintarTrozo(i, vuelve), p.x + i * 5 + 2.5 + q.x, p.y + 3 + q.y).setOrigin(0.5).setAngle(q.giro).setAlpha(q.alfa);
       }
       continue;
     }
     const tiembla = p.e === 1 ? Math.floor(ahora / 40) % 2 : 0;
-    im.pieza(`piso-${p.e === 1}`, T, 6, () => pintarPiso(p.e === 1), p.x + tiembla, p.y);
+    im.pieza(`piso-${tipo}${p.e === 1}`, T, 6, () => pintarPiso(p.e === 1, vuelve), p.x + tiembla, p.y);
   }
 }

@@ -35,7 +35,9 @@ export class Lanzadores {
       return !!p && !j.muerto && !j.dentro && p.x < x + w && x < p.x + p.w && Math.abs((j.s > 0 ? p.y + p.h : p.y) - y) < 14 && solo(j, p);
     });
     resortes.forEach(({ x, y, techo }, i) => {
-      const pie = techo ? y : y + T, k = this.va(`r${i}`, ahora, sale(x, pie, T, (j, p) => (p.y - j.y) * j.s / pasos > SALE));
+      const pie = techo ? y : y + T, k = this.va(`r${i}`, ahora, sale(x, pie, T, (j, p) => (p.y - j.y) * j.s / pasos > SALE)
+        // Con la regla `lanzaCajas`, también una caja.
+        || f.bloques.some((b, n) => { const p = a.bloques[n]; return !!p && p.x < x + T && x < p.x + p.w && Math.abs(p.y + p.h - pie) < 14 && (p.y - b.y) / pasos > SALE; }));
       im.pieza('hongo', T, 10, () => pintarHongo, x + T / 2, pie).setOrigin(0.5, techo ? 0 : 1).setFlipY(techo).setScale(quieto ? 1 : Math.max(0.6, 2 - estira(k)), quieto ? 1 : estira(k)).setDepth(-0.5);
       chispas(g, x + T / 2, techo ? pie + 10 : pie - 10, k, techo ? 1 : -1, 0);
     });

@@ -51,7 +51,9 @@ export class Farol {
     const hacia = j.dir * (f.escudos.some((e) => e.de === j.id) ? -1 : 1);
     this.lado = nueva ? hacia : Math.max(-1, Math.min(1, this.lado + hacia * dt * 2 / VUELTA));
     const k = j.en ? 0.6 : j.w / ANCHO, tam = Math.max(0.75, Math.min(1.35, k)), { lado } = this;
-    const cx = s.x + s.displayWidth / 2, cabeza = j.s > 0 ? s.y + 3 * s.scaleY : s.y + s.displayHeight - 3 * s.scaleY;
+    // Colgado de la soga va inclinado: la cabeza se corre con él.
+    const medio0 = s.getCenter(), alto0 = s.displayHeight / 2 - 3 * s.scaleY;
+    const cx = medio0.x + Math.sin(s.rotation) * alto0 * j.s, cabeza = medio0.y - Math.cos(s.rotation) * alto0 * j.s;
     const px = cx + lado * (6 * k + 6 * tam);
     const arriba = cabeza - (j.s > 0 ? 2 : 8);
     const tapa = f.js.some((q) => q !== j && !q.dentro && !q.muerto && !q.en && q.x < px + 4 && px - 4 < q.x + q.w && q.y < arriba + 10 && arriba < q.y + q.h);
@@ -73,7 +75,7 @@ export class Farol {
     // Se la pasaron: chispas detrás y un anillo del color de quien la recibe.
     if (t < 1) {
       const tono = TONOS[color(j.id)];
-      g.lineStyle(2, tono, 0.9 * (1 - t)).strokeCircle(cx, s.y + s.displayHeight / 2, 8 + 16 * t);
+      g.lineStyle(2, tono, 0.9 * (1 - t)).strokeCircle(medio0.x, medio0.y, 8 + 16 * t);
       for (let i = 1; i <= 5; i++) {
         const q = Math.max(0, t - i * 0.07), v = 1 - (1 - q) * (1 - q), lado = 3.5 - i * 0.5;
         g.fillStyle(i % 2 ? 0xffd76a : tono, 1 - t).fillRect(this.viene.x + (px - this.viene.x) * v - lado / 2,
