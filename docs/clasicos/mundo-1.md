@@ -11,7 +11,3 @@
 - En 1-4, la pared va a 42 píxeles por segundo (antes 20) y los ascensores a 36 (antes 60).
 
 - Con 4, lo que cambia en 1-1 y 1-3 está medido en el video de cuatro jugadores.
-
-## Para publicar
-- Changelog: en "1-1", para llegar al botón hace falta la escalera de todos. En "1-3", dos cajas ya no pisan tres botones.
-- Decisión (2026-12-25): en 1-1 la distancia se mide con la escalera corrida, con unos 8 píxeles de margen para que una persona pueda hacerlo. Con 5 o más, una escalera de uno menos corrida a la perfección todavía podría llegar.

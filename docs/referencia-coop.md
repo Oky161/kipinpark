@@ -42,7 +42,7 @@ Las capturas están en `referencia-local/`, solo en la PC del proyecto: una plan
 | 7-3 | Un fantasma los persigue: avanza si no lo miran, así que uno mira para atrás y otro para adelante | Repartirse las miradas | `fantasma` |
 | 7-4 | Barra que se gasta al moverse; se llevan a caballito para ahorrar | Recurso de todos | `energia` |
 | 8-1, 8-3 | Piezas que caen: cada uno tiene la suya y completan filas juntos | Cada uno tiene su pieza | `encastre` |
-| 8-2, 8-4 | Ladrillos de color: la pelota se devuelve con la cabeza; con más jugadores hay más pelotas | Varias pelotas a la vez | `pelota`, ladrillos |
+| 8-2, 8-4 | Ladrillos de color: la pelota se devuelve con la cabeza; con 2 y con 4 hay cuatro pelotas | Varias pelotas a la vez | `pelota`, ladrillos |
 | 9-1 | Peloteo contra una pared: no puede tocar el piso | Turnarse los golpes | `pelota` |
 | 9-2 | Un laberinto de rampas que se inclina según dónde se paran los de abajo; la bolita va a la meta | Los dos lados de la balanza | balanza; es idea nueva |
 | 9-3 | Abrirse paso entre ladrillos de color; cada pelota rompe el suyo | Color propio | `pelota`, ladrillos con `dueno` |

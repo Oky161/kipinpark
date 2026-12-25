@@ -7,6 +7,7 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 - No asumir: si falta una decisión, revisar `docs/decisiones.md`; si no está, preguntar con opciones y recomendación.
 - Eso vale para decisiones del juego (mecánicas, arte, textos, niveles, controles). Los detalles técnicos menores se resuelven sin frenar y se cuentan al final; se pregunta antes si algo puede borrar trabajo o publicarse.
 - Registrar cada decisión del usuario en `docs/decisiones.md`.
+- El roadmap vivo es uno solo: `ROADMAP.md` de la carpeta principal, también desde una copia de trabajo. El usuario lo ve y lo edita en un panel (`/roadmap`). Al empezar, terminar o descubrir algo que cambie el plan, se actualiza ahí con Edit, sin preguntar. Lo marcado "Cerrado" no se cambia, solo se le agregan líneas. El formato está explicado al principio del archivo.
 - Estilo minimalista en menús y sprites: silueta clara, hasta tres tonos por pieza, sin texturas ni contornos.
 - Versión 1.x.y en `game/package.json` y `package-lock.json`: x sube con contenido nuevo, y con arreglos o cambios chicos. Se sube una sola vez, al hacer el commit que se publica, y es la que sigue a la última publicada (`git log origin/main`): sin saltear números. Mientras se trabaja no se toca.
 - El commit que se publica empieza con `Versión 1.x.y: ` y un resumen corto: es el título que muestra GitHub en cada deploy.
@@ -39,7 +40,7 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 - `tests/` (`pruebas.ts` es la entrada): `reglas/`, mecánicas y red; `planes/`, los bots de cada nivel, un archivo por mundo; `campana.ts`, lo que se le pide a cada nivel; `bots.ts` y `escenas.ts`, ayudas; `personas.ts`, `personas-poderes.ts` y `personas-saltos.ts`, personas simuladas para probar los bots de la sala. Lo de "Clásicos" va un archivo por mundo, en `personas-clasicos/` y `reglas/clasicos/`.
 - `tests/huellas.json`: resumen de cada paso de cada nivel. Si una huella cambia sin querer, se rompió algo. Solo se rehace la de un nivel que cambia a propósito: se borra su entrada y `npm test -- --anotar` agrega las que faltan.
 - Comandos, desde `game/`: `npm start` (puerto 8080), `npm test`, `npm run check`. `npm test -- 44-botas` corre lo que tenga ese texto; `--parte=1/4`, una de cuatro partes, para correrlas a la vez.
-- `npm run todo`, desde `game/`: tipos y todas las pruebas en partes a la vez, mostrando solo las fallas. Es lo que se corre antes de dar algo por terminado; con un texto, solo esas pruebas.
+- `npm run todo`, desde `game/`: tipos y todas las pruebas en partes a la vez, repartidas según lo que tardó cada una la última vez, mostrando solo las fallas. Es lo que se corre antes de dar algo por terminado; con un texto, solo esas pruebas.
 - `node tools/tiempos.js`, desde la raíz: corre los bots y escribe `levels/tiempos.json`, de donde salen las medallas.
 - `node tools/medir.js`, desde la raíz: milisegundos por paso y por foto de cada nivel.
 - `node tools/ver.js "Caminos"`, desde la raíz: los mapas de un mundo en poco lugar. `node tools/probar.js 125 2,8`: corre los bots de un nivel y dice en qué etapa se traban.

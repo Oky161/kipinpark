@@ -22,7 +22,3 @@ Se vieron 2 y 6 jugadores, y 4 en 2-4; lo demás es nuestro.
 - En 2-4, las cajas las tira de a una cuando la persona ya está del otro lado, sin pedirle un lugar exacto: ella se acomoda según cómo vienen.
 - En 2-2 y 2-4, si el piso ya se cayó y quedó atrás alguien, la lámpara o una caja, los bots esperan un segundo y se tiran, para que empiece de nuevo.
 - En 2-4, los bots arman la torre donde se paró la persona. Si pasó primero, la caja la recibe ella. Si la torre no avanza en 6 segundos, se bajan y empiezan otra vez.
-
-## Para publicar
-- Changelog: la soga guarda el envión al pasar el borde y con carga se salta menos. En "2-3", de a dos o tres, hay que tirarse desde la cabeza de otro, y el bot ya no se va antes. En "2-4", el bot tira las cajas de a una y el ascensor muestra lugares iguales.
-- Decisión (2026-12-25): los personajes tienen la cabeza más cuadrada en todo el juego, para que se vea dónde termina cada uno.

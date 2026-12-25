@@ -1,70 +1,16 @@
 # Roadmap
 
-Al 2026-12-24, con la 1.14.0 publicada. Las decisiones están en `docs/decisiones.md`, el detalle de cada mecánica en `docs/mecanicas.md` y el estado de cada nivel en `docs/revision-niveles.md`.
+Se ve y se edita desde el panel "Roadmap" de la app (`/roadmap`), que es un espejo de este archivo. Las decisiones están en `docs/decisiones.md`, el detalle de cada mecánica en `docs/mecanicas.md` y el estado de cada nivel en `docs/revision-niveles.md`.
 
-**El camino:** replicar "Clásicos" entero y gran parte de "Clásicos 2" (van los mundos 1 y 2; sigue el 3) → revisar los niveles originales con lo aprendido → 1.15, comunicación → 1.16, personalización → 1.17, editor de niveles.
+Cada etapa lleva debajo del título su estado (En curso, Sigue, Más adelante, Referencia o Cerrado) y un resumen de una línea. Lo cerrado no se cambia: solo se le agregan líneas.
 
 En lo que sigue, **Pedido** es lo que definió el usuario; **Propuesta**, una idea de Claude sin aprobar; **A definir**, lo que hay que preguntar antes de construir.
 
-## Para llevar a los niveles originales
-
-El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; esto es lo que hay que revisar en ellos después, junto con sus bots, tiempos y diseño. Cada mecánica nueva de "Clásicos" se suma acá.
-
-| Qué | Cómo está hoy |
-|---|---|
-| Volver al último suelo firme al caer al vacío | `"reaparecer": "piso"`, solo en "Clásicos". Los originales usan banderines o reinician |
-| No saltar con una caja en la cabeza, y una vez y media arriba de otro que camina | Regla `pesa` |
-| Soga con peso, que rebota y arrastra | Regla `mece`. "Atados" y los demás usan la de antes |
-| Ascensor que cuenta cajas, que baja con la carga, y velocidad propia de ascensores y plataformas | `cajas`, `baja` y `vel` |
-| Piso que no vuelve, de piedra, y resorte que lanza cajas | Reglas `sinVuelta` y `lanzaCajas` |
-| Cajas que se empujan en fila y puente que se extiende | Regla `enFila` y `extiende` |
-| Bots que miran qué hace la persona y no se traban si se adelanta | Solo en `bots/clasicos/` |
-
-## Dónde estamos
-
-| | |
-|---|---|
-| Campaña | 124 niveles en 14 mundos, con 4 jefes; el primero de cada mundo está abierto y los demás se abren de a uno |
-| Aparte | 4 modos sin fin, 5 duelos y 3 niveles piloto |
-| Premios | 41 logros y medallas de bronce, plata y oro por tiempo, guardados en cada navegador |
-| Jugadores | 2 a 8, online, directo entre navegadores y sin servidor propio |
-| Bots en la sala | Saben 95 de los 124 niveles; con ellos se puede jugar solo |
-| Cooperación | Con uno menos no se gana, en ningún nivel de la campaña |
-| Pruebas | 727, todas bien. Los bots de prueba completan la campaña con 2, 3, 5 y 8 |
-| Publicación | Automática con cada push a `main`, si pasan las pruebas |
-
-### Lo que está fuerte
-- La simulación está separada del dibujo y de la red: se prueba entera sin abrir el navegador.
-- Los niveles son datos y se validan al compilar: sumar uno no toca el código.
-- La red manda solo lo que cambia y valida todo lo que llega.
-- La campaña se rehízo para que haya algo que pensar antes de moverse, y se revisó que haga falta cada jugador.
-
-### Lo que está flojo
-- **Falta jugarlo con gente.** Dificultad, medallas y metas de logros salen de bots, que dicen si un nivel se puede pasar, no si divierte.
-- **Bots incompletos.** Faltan "Sin ayuda", siete de "Pelotas y piezas" y algunos sueltos.
-- **Pocos niveles cambian con la cantidad.** Se hizo hasta "Peligros"; falta mirar los mundos que siguen.
-- **El progreso vive en un navegador.** Si se borran los datos o se cambia de PC, se pierde. Con cosméticos va a doler más.
-- **Los cortes cuestan caro.** Al que se le corta tiene que entrar de nuevo; si se va el host, se cierra la sala.
-- **Dependencia de PeerJS.** Presenta a los jugadores y, si dos redes no se ven, queda su relevo público, sin garantías.
-
-## Lo hecho
-
-| Versión | Fecha | Qué sumó |
-|---|---|---|
-| Primeras y 1.1 | 21/12 | Juego cooperativo online, conexión directa, modo túnel, sin fin, duelos, menús y mundos con niveles bloqueados |
-| 1.3 a 1.5 | 22/12 | Ladrillos, varias pelotas, "Territorio", "Volar atados", "Encastrar", nombre TukiPark, sonidos y configuración |
-| 1.6 y 1.7 | 22/12 | Cuatro mundos más, canal rápido de red, changelog y refactorización en archivos chicos |
-| 1.8 y 1.9 | 22/12 | Tecla Acción, "El Rodador", "El Muro" y 35 niveles nuevos |
-| 1.10 | 22/12 | "Mezclas", "El último tramo", "Doble Cara", "El Tragón", logros y medallas por tiempo |
-| 1.11 | 22 y 23/12 | Bots en la sala, medalla "Práctica", expulsar, agarre con brote y teclas repartidas a la vista |
-| 1.12 | 23/12 | Salto y velocidad nuevos, Saltar e Interactuar en una tecla, escaleras que crecen, cámara que mantiene junto al grupo, cajas con peso y explicaciones dibujadas |
-| 1.13 | 24/12 | Campaña rehecha con 39 niveles nuevos, mundos "Cajas y botones" y "Pilotos", bots en 95 niveles y niveles que cambian según cuántos juegan |
-| 1.14.0 | 24/12 | Con uno menos no se gana, vidrio de la lámpara, salir juntos, "Que nadie salte", jefes más difíciles y niveles rehechos |
-
 ## 1.14: probar, pulir y recrear PICO PARK
 
-### Primero: subversiones con lo que salga de probar
+> **En curso** · Replicar "Clásicos" entero y gran parte de "Clásicos 2", y arreglar lo que salga de probar.
 
+### Primero: subversiones con lo que salga de probar
 El usuario prueba la 1.14.0 y pasa sus observaciones; de ahí salen las 1.14.y. No se empieza lo siguiente hasta arreglarlas.
 
 Qué conviene mirar:
@@ -84,19 +30,45 @@ Qué conviene mirar:
 **De dónde se parte**
 - Son 48 niveles, en 12 mundos de 4. Hay una plancha de capturas de cada uno en `referencia-local/` y su resumen en `docs/referencia-coop.md`.
 - Casi todos tienen piezas parecidas en TukiPark. Tres piden una mecánica nueva: 4-3 (sumar cronómetros), 9-2 (laberinto que se inclina) y 10-2 (ascensores según la forma de cada uno).
-- Los videos son de dos jugadores. Qué cambia con más está en `docs/escalado.md`, sacado de un video de seis: cubre los mundos 1 a 4 y 6. El 5 y del 7 al 12 hay que deducirlos.
+- Los videos por nivel son de dos jugadores. Qué cambia con más está en `docs/escalado.md`, sacado de uno de cuatro (mundos 1 a 4, 6 a 9, 11 y 12) y uno de seis (1 a 4 y 6). El 5 hay que deducirlo; el 10 es solo para dos.
 - Se copia el diseño del nivel. Código, arte, música y textos siguen siendo propios.
 
-**Hecho, sin publicar:** el selector de colección, "Próximamente" y los mundos 1 y 2, con bots. El 1 está corregido después de la primera prueba del usuario; el 2 todavía no lo jugó nadie. Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `docs/clasicos/`.
+Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `docs/clasicos/`.
 
-**Lo que sigue**
-1. El usuario vuelve a probar el mundo 1 y prueba el 2, con lo que cambia según cuántos juegan.
-2. Revisar las paredes con `crece` de la campaña: `altoDeEscalera` supone una torre ancha, y una escalera corrida, cada uno asomado sobre el de abajo, llega más alto con la misma gente.
-3. Rehacer "Primeros pasos" con lo aprendido: niveles largos, con todos haciendo falta en el medio.
-4. Los demás mundos que salen con piezas de hoy.
-5. Las tres mecánicas nuevas y sus niveles.
+**Tareas**
+
+- [x] Selector de colección, "Próximamente" y mundos 1 y 2, con bots (1.14.2)
+- [ ] Que el usuario pruebe de nuevo los mundos 1 a 5, ya corregidos, con lo que cambia según cuántos juegan
+- [x] Mundo 3 de "Clásicos", corregido con la primera ronda de observaciones (1.14.3)
+- [x] Mundo 4 de "Clásicos", corregido con la primera ronda de observaciones (1.14.3)
+- [x] Mundo 5 de "Clásicos", corregido con la primera ronda de observaciones (1.14.3)
+- [x] Con 4 jugadores, 1-1, 1-3, 2-4, 3-1, 3-4, 4-1 y 4-3 ajustados al video de cuatro (`docs/escalado.md`) (1.14.3)
+- [ ] Mundos 6 a 12 de "Clásicos"
+- [ ] Las tres mecánicas nuevas y sus niveles: 4-3 (hecha, falta probarla), 9-2 y 10-2
+- [ ] Gran parte de "Clásicos 2"
+
+## Para llevar a los niveles originales
+
+> **Sigue** · Al terminar "Clásicos": revisar los originales con lo aprendido, junto con sus bots, tiempos y diseño.
+
+El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; esto es lo que hay que revisar en ellos después, junto con sus bots, tiempos y diseño. Cada mecánica nueva de "Clásicos" se suma acá.
+
+| Qué | Cómo está hoy |
+|---|---|
+| Volver al último suelo firme al caer al vacío | `"reaparecer": "piso"`, solo en "Clásicos". Los originales usan banderines o reinician |
+| No saltar con una caja en la cabeza, y una vez y media arriba de otro que camina | Regla `pesa` |
+| Soga con peso, que rebota y arrastra | Regla `mece`. "Atados" y los demás usan la de antes |
+| Ascensor que cuenta cajas, que baja con la carga, y velocidad propia de ascensores y plataformas | `cajas`, `baja` y `vel` |
+| Piso que no vuelve, de piedra, y resorte que lanza cajas | Reglas `sinVuelta` y `lanzaCajas` |
+| Cajas que se empujan en fila y puente que se extiende | Regla `enFila` y `extiende` |
+| Bots que miran qué hace la persona y no se traban si se adelanta | Solo en `bots/clasicos/` |
+
+- [ ] Revisar las paredes con `crece` de la campaña: `altoDeEscalera` supone una torre ancha, y una escalera corrida, cada uno asomado sobre el de abajo, llega más alto con la misma gente
+- [ ] Rehacer "Primeros pasos" con lo aprendido: niveles largos, con todos haciendo falta en el medio
 
 ## 1.15: comunicación
+
+> **Más adelante** · Mouse propio, señalar con un clic y rueda de gestos y textos.
 
 **Pedido**
 
@@ -123,6 +95,8 @@ Qué conviene mirar:
 - Si los gestos llevan sonido y si los bots responden.
 
 ## 1.16: personalización
+
+> **Más adelante** · Logros individuales que dan lentes, gorros y tipos de piel.
 
 **Pedido**
 - Bastantes logros nuevos, sobre todo individuales. Ejemplo del usuario: entregar la lámpara uno mismo 100 veces.
@@ -187,6 +161,8 @@ Qué conviene mirar:
 
 ## 1.17: editor de niveles
 
+> **Más adelante** · Que los jugadores armen niveles desde el navegador. Sin analizar todavía.
+
 **Pedido:** un editor para que los jugadores hagan niveles desde el navegador. Solo está anotado: se analiza bien más adelante.
 
 **A definir**
@@ -199,6 +175,8 @@ Qué conviene mirar:
 **A favor:** los niveles ya son datos y tienen revisión automática (`validar.ts`).
 
 ## Después: rutas posibles
+
+> **Más adelante** · Ideas de Claude sin aprobar: PICO PARK 2, conexión firme, mundos nuevos, fiesta y más.
 
 **Propuesta**, suponiendo terminado todo lo de arriba. Nada de esto está decidido; el orden es el recomendado.
 
@@ -214,7 +192,59 @@ Qué conviene mirar:
 
 En paralelo, sin versión propia: bots en los niveles que faltan y más mundos que cambien según cuántos juegan.
 
+## Dónde estamos
+
+> **Referencia** · Números del juego, lo que está fuerte y lo que está flojo.
+
+Números al 2026-12-24, con la 1.14.0.
+
+| | |
+|---|---|
+| Campaña | 124 niveles en 14 mundos, con 4 jefes; el primero de cada mundo está abierto y los demás se abren de a uno |
+| Aparte | 4 modos sin fin, 5 duelos y 3 niveles piloto |
+| Premios | 41 logros y medallas de bronce, plata y oro por tiempo, guardados en cada navegador |
+| Jugadores | 2 a 8, online, directo entre navegadores y sin servidor propio |
+| Bots en la sala | Saben 95 de los 124 niveles; con ellos se puede jugar solo |
+| Cooperación | Con uno menos no se gana, en ningún nivel de la campaña |
+| Pruebas | 727, todas bien. Los bots de prueba completan la campaña con 2, 3, 5 y 8 |
+| Publicación | Automática con cada push a `main`, si pasan las pruebas |
+
+### Lo que está fuerte
+- La simulación está separada del dibujo y de la red: se prueba entera sin abrir el navegador.
+- Los niveles son datos y se validan al compilar: sumar uno no toca el código.
+- La red manda solo lo que cambia y valida todo lo que llega.
+- La campaña se rehízo para que haya algo que pensar antes de moverse, y se revisó que haga falta cada jugador.
+
+### Lo que está flojo
+- **Falta jugarlo con gente.** Dificultad, medallas y metas de logros salen de bots, que dicen si un nivel se puede pasar, no si divierte.
+- **Bots incompletos.** Faltan "Sin ayuda", siete de "Pelotas y piezas" y algunos sueltos.
+- **Pocos niveles cambian con la cantidad.** Se hizo hasta "Peligros"; falta mirar los mundos que siguen.
+- **El progreso vive en un navegador.** Si se borran los datos o se cambia de PC, se pierde. Con cosméticos va a doler más.
+- **Los cortes cuestan caro.** Al que se le corta tiene que entrar de nuevo; si se va el host, se cierra la sala.
+- **Dependencia de PeerJS.** Presenta a los jugadores y, si dos redes no se ven, queda su relevo público, sin garantías.
+
+## Lo hecho
+
+> **Cerrado** · Qué sumó cada versión.
+
+| Versión | Fecha | Qué sumó |
+|---|---|---|
+| Primeras y 1.1 | 21/12 | Juego cooperativo online, conexión directa, modo túnel, sin fin, duelos, menús y mundos con niveles bloqueados |
+| 1.3 a 1.5 | 22/12 | Ladrillos, varias pelotas, "Territorio", "Volar atados", "Encastrar", nombre TukiPark, sonidos y configuración |
+| 1.6 y 1.7 | 22/12 | Cuatro mundos más, canal rápido de red, changelog y refactorización en archivos chicos |
+| 1.8 y 1.9 | 22/12 | Tecla Acción, "El Rodador", "El Muro" y 35 niveles nuevos |
+| 1.10 | 22/12 | "Mezclas", "El último tramo", "Doble Cara", "El Tragón", logros y medallas por tiempo |
+| 1.11 | 22 y 23/12 | Bots en la sala, medalla "Práctica", expulsar, agarre con brote y teclas repartidas a la vista |
+| 1.12 | 23/12 | Salto y velocidad nuevos, Saltar e Interactuar en una tecla, escaleras que crecen, cámara que mantiene junto al grupo, cajas con peso y explicaciones dibujadas |
+| 1.13 | 24/12 | Campaña rehecha con 39 niveles nuevos, mundos "Cajas y botones" y "Pilotos", bots en 95 niveles y niveles que cambian según cuántos juegan |
+| 1.14.0 | 24/12 | Con uno menos no se gana, vidrio de la lámpara, salir juntos, "Que nadie salte", jefes más difíciles y niveles rehechos |
+| 1.14.1 | 25/12 | Vidrio sólido, botones a medida, bots con más vida, "Mitad y mitad" y salto con W |
+| 1.14.2 | 25/12 | Colección "Clásicos" con sus dos primeros mundos, soga elástica, caer al vacío sin perder y bots que se adaptan |
+| 1.14.3 | 25/12 | Mundos 3, 4 y 5 de "Clásicos", correcciones de los cinco, siete niveles ajustados para cuatro y personajes de cabeza más cuadrada |
+
 ## Lo que hoy está descartado
+
+> **Cerrado** · Para retomar algo hay que cambiar la decisión.
 
 Para retomar algo de esto hay que cambiar la decisión.
 

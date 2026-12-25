@@ -1,6 +1,6 @@
 # "Clásicos": lo común
 
-La referencia son videos de dos jugadores y uno de seis; la comparación de los dos está en `docs/escalado.md`. Con 2 y con 6 se sigue lo que se vio. Entre medio, y con 7 y 8, la cuenta es nuestra. Los nombres, las pistas y el arte son propios.
+La referencia son videos de dos jugadores, uno de cuatro y uno de seis; la comparación está en `docs/escalado.md`. Con 2 y con 6 se sigue lo que se vio. El de cuatro llegó después de los mundos 1 a 5: dónde no coincide está anotado ahí. Con 3, 5, 7 y 8 la cuenta es nuestra. Los nombres, las pistas y el arte son propios.
 
 Cada mundo tiene su archivo, `mundo-N.md`: cómo se resuelve cada nivel, qué cambia según cuántos juegan y qué se supuso. Cómo se hace uno: `como-hacer-un-mundo.md`.
 

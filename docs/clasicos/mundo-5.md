@@ -35,13 +35,3 @@ No había referencia de seis jugadores: todo lo que pasa desde 3 es nuestro.
 
 ## Para los niveles originales
 - `relevo`, `reaparecer: "siempre"` y `reaparecer: "posta"` sirven en cualquier nivel. `relevo` es la regla del mundo 7.
-
-## Para publicar
-- Huellas: además de las 24 del mundo, cambian 44 "roto" de otros niveles y la de `validar` con los carteles, solo porque un mensaje de `validar` enumera los carteles y se sumó `relevo`. Si otro mundo también suma un cartel, se rehacen después de juntar.
-- `tests/reglas/niveles.ts`: los niveles de "Clásicos" pueden llevar banderín aunque midan menos de 90, porque el original los tiene.
-- 5-1 no lleva cartel: `compartido` ya se explica en la campaña, y cada cosa se explica una sola vez.
-- Huellas y tiempos por rehacer tras las correcciones: `clasico-5-1` (cambian los bots) y `clasico-5-3` (cambian mapa y bots). Las de 5-2 y 5-4 no cambian.
-- Changelog de las correcciones: "Clásicos", mundo 5: morir sin banderín reinicia el nivel; al volver del cielo se cae derecho; en "Te toca" y "Diez saltos" el personaje lleva el nombre de quien lo maneja y ya no hay teclas arriba; en "Diez saltos" las púas del techo apuntan para abajo; en "Con paciencia" cambian el final y la salida; los bots caminan más fluido y saltan el rayo.
-- Changelog: "Clásicos": "Mundo 5", con cuatro niveles de un solo personaje para todos. Regla nueva: el personaje pasa de mano en mano con cada salto, y arriba de la cabeza se ve cuántos quedan.
-- Decisiones: las dos de "Decidido por el usuario".
-- Roadmap: "Mundo 5" hecho.

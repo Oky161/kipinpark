@@ -5,6 +5,23 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.14.3', cambios: [
+    ['nuevo', '"Mundo 3" de "Clásicos": cuatro niveles contra reloj, con botones amarillos que suman segundos y cubos que van y vienen solos.'],
+    ['nuevo', '"Mundo 4" de "Clásicos": escudos contra una lluvia de rayos, naves que empujan una caja en el aire, relojes para frenar a tiempo entre todos y botones que te achican y te agrandan.'],
+    ['nuevo', '"Mundo 5" de "Clásicos": un solo personaje para todos. En dos niveles se reparten las teclas; en los otros dos cambia de dueño con cada salto, y arriba de la cabeza se ve cuántos quedan.'],
+    ['nuevo', 'Los bots juegan los doce niveles nuevos.'],
+    ['ui', 'Los personajes tienen la cabeza más cuadrada, en todo el juego: se ve bien dónde termina cada uno cuando se paran encima de otro.'],
+    ['cambio', 'En "La lámpara de paso", para llegar al botón hace falta la escalera de todos.'],
+    ['cambio', 'En "La vuelta al anillo", con 2 o 3 hay que tirarse desde la cabeza de otro para llegar.'],
+    ['cambio', 'Con 4 jugadores cambian "La lámpara de paso", "Con la caja en la cabeza" y "Todo a cuestas": pozos, cajas y botones van a medida.'],
+    ['cambio', 'En "Clásicos", tocar pinchos o un bicho sin banderín reinicia el nivel para todos, y la muerte la suma quien los tocó.'],
+    ['cambio', 'En "Clásicos", quien vuelve del cielo cae derecho: se mueve recién al hacer pie.'],
+    ['cambio', 'Con gente colgando de la soga se salta menos.'],
+    ['ui', 'El ascensor de "Todo a cuestas" muestra lugares iguales: valen para personas y para cajas.'],
+    ['fix', 'La soga ya no pierde el envión al pasar el borde.'],
+    ['fix', 'En "Con la caja en la cabeza", dos cajas ya no pisan tres botones.'],
+    ['fix', 'En "Todo a cuestas", el bot tira las cajas de a una sin esperar que te pares justo. En "La vuelta al anillo" ya no se va antes de que estén todos.'],
+  ] },
   { v: '1.14.2', cambios: [
     ['nuevo', 'Colección "Clásicos": niveles inspirados en un clásico del género, hechos con las piezas de acá. Arranca con ocho, los del "Mundo 1" y el "Mundo 2", todos abiertos, sin medallas ni logros por ahora. Los bots los juegan.'],
     ['ui', 'En la sala, a la derecha de los mundos, se elige la colección. Lo que todavía no está hecho dice "Próximamente".'],

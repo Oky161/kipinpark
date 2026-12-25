@@ -509,7 +509,7 @@ Del 2026-12-25.
 - En 2-4, el portal va separado del ascensor.
 - En 1-1, el primer pozo es un poco más grande y no cambia con la cantidad. El segundo se pasa con una escalera entre todos, crece con los jugadores, y el botón extiende la plataforma de a poco.
 - Quedan los dos puentes, el que aparece y el que se extiende: en los niveles propios se puede usar cualquiera.
-- Qué cambia con más jugadores sale de un video de seis: está en `docs/escalado.md`, para no volver a verlo.
+- Qué cambia con más jugadores sale de un video de seis y de otro de cuatro, que el usuario pasó después: está en `docs/escalado.md`, para no volver a verlos.
 - Orden: mundo 1, el usuario lo prueba, rehacer "Primeros pasos" con lo aprendido, y después los demás mundos.
 - "Mitad y mitad" le gustó: lo que "ve bien" es ese nivel, no la versión entera.
 - En "Clásicos" no se salta con una persona ni con una caja en la cabeza, y arriba de otro que camina se va más rápido, pero no el doble. Si pasan a los demás niveles se ve al revisar los originales.
@@ -521,7 +521,36 @@ Del 2026-12-25.
 - En 2-2, los cubos como en el original: tres con 2 jugadores y uno solo, el de la lámpara, desde 3.
 - El motor es el mismo para "Clásicos", "Clásicos 2" y los originales. Primero se replica todo "Clásicos" y gran parte de "Clásicos 2"; recién ahí se revisan los originales, en mecánicas, bots y diseño. Hasta entonces no se tocan, y lo que haya que llevarles se anota en `ROADMAP.md`.
 - La 1.14.2 se publica con los dos primeros mundos de "Clásicos". Sigue el mundo 3.
+- La 1.14.3 se publica con los mundos 3, 4 y 5, las correcciones de los cinco y siete niveles ajustados al video de cuatro. Va antes de que el usuario los vuelva a probar: lo pidió así.
+
+### "Clásicos": mundos 3, 4 y 5 y primera ronda de correcciones
+
+Del 2026-12-25. Lo que se supuso está en `docs/clasicos/mundo-N.md`.
+
+- Los personajes tienen la cabeza más cuadrada en todo el juego, para que se vea dónde termina cada uno.
+- Con 4 jugadores, 1-1, 1-3, 2-4, 3-1, 3-4, 4-1 y 4-3 siguen el video de cuatro. Las dos diferencias que quedan están en `docs/escalado.md`.
+- Morir sin banderín, por púas o un bicho, reinicia el nivel para todos, y la muerte suma solo a quien los tocó. Si el personaje es de todos, suma a todos.
+- Quien vuelve cayendo del cielo no se mueve de costado hasta hacer pie.
+- 1-1: la distancia se mide con la escalera corrida, con unos 8 píxeles de margen para que una persona pueda hacerlo. Con 5 o más, una escalera de uno menos corrida a la perfección todavía podría llegar.
+- 2-3: con 2 o 3 hay que tirarse desde la cabeza de otro. Dejarse caer o saltar desde el piso no alcanza.
+- 2-4: el ascensor muestra lugares iguales, sin separar los de personas y los de cajas.
+- El botón que suma tiempo es una sola pieza y los segundos son un dato de cada nivel. Todos miden lo mismo, uno por casilla.
+- 3-1: la cámara no muestra todo el nivel y se arranca repartidos a los dos lados del centro. El cartel de arriba no cuenta las semillas: alcanza con el portal, que con más de 25 se llena de abajo hacia arriba.
+- 3-2: cada uno arranca en un lugar distinto, con un botón propio al lado. La fuerza de un hongo se puede elegir en cada nivel.
+- 3-3: va sin lámpara. Los dos cubos del medio están un segundo sí y uno no.
+- 4-1: en vez de paraguas, un escudo acostado sobre la cabeza.
+- 4-2: la pantalla no sigue a nadie, pasan las paredes, y al llegar a la puerta todo frena. Sin piso. Tocar lo rojo reinicia para todos. La caja, una vez empujada, cae y desaparece.
+- 4-3: cada uno frena su cuenta, con la suma a la vista, y sale a la izquierda de su botón. En rojo solo quien falló o no llegó; todos, si apretaron todos y no entra la suma. Al fallar vuelven de un salto. Los bots afinan con cada ronda.
+- 4-4: los cambiadores de tamaño son botones "−" y "+", de un solo jugador cada uno, y se usan los dos a la vez.
+- 5-1 y 5-3: una tecla de varios anda solo si la aprietan todos.
+- 5-2 y 5-4: el personaje pasa al siguiente en cada salto; en el piso se recarga y sigue quien lo tenía. No va nada en el cartel de arriba: no se comparte el salto, cambia el dueño.
 
 ### Publicación
 
 - Las pruebas corren en GitHub repartidas en 8 partes a la vez, porque en fila ya tardaban diez minutos. Son las mismas, y si falla una no se publica.
+
+### Roadmap (2026-12-25)
+
+- Hay un panel con el roadmap al lado de cada chat de TukiPark, que vuelve con `/roadmap`. Es un espejo de `ROADMAP.md`: en la vista general van solo resúmenes, y cada etapa se abre en otra vista para editarla.
+- Cada chat recibe solo lo que está en curso y lo que sigue.
+- Los chats pueden cambiar todo lo que no esté cerrado.

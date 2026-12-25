@@ -24,7 +24,8 @@ Ya están creados y anotados en sus índices, que no se tocan.
 ## Qué se toca
 - Lo propio: `levels/clasico-N-*.json`, los archivos del mundo N y su línea en `levels/orden.json`.
 - El motor, solo si hace falta, y con una regla u opción nueva: no cambia la huella de ningún otro nivel. Una mecánica nueva va en su propio archivo de `sistemas/` y se documenta en `docs/mecanicas.md`.
-- No se tocan hasta publicar: la versión, `novedades.ts`, `docs/decisiones.md` y `ROADMAP.md`. Lo que iría ahí se junta en "Para publicar", al final de `docs/clasicos/mundo-N.md`.
+- No se tocan hasta publicar: la versión, `novedades.ts` y `docs/decisiones.md`. Lo que iría ahí se junta en "Para publicar", al final de `docs/clasicos/mundo-N.md`.
+- El roadmap se actualiza mientras se trabaja, y siempre en el `ROADMAP.md` de la carpeta principal, nunca en el de la copia.
 - Tiempos y huellas se generan para probar, pero al publicar se rehacen.
 - Un error en algo común se avisa antes de arreglarlo: puede haber otro chat en lo mismo.
 
@@ -50,8 +51,8 @@ Ya están creados y anotados en sus índices, que no se tocan.
 ## Publicar
 Solo cuando el usuario lo pide en ese chat, y un mundo por vez.
 1. `git fetch`. Juntar la rama en un solo commit y ponerla sobre `origin/main`. En `tiempos.json` y `huellas.json` se toma la versión de main y se agregan de nuevo las entradas del mundo.
-2. La versión es la que sigue a la de `origin/main`. Se sube en `package.json` y `package-lock.json`, y "Para publicar" pasa al changelog, las decisiones y el roadmap.
+2. La versión es la que sigue a la de `origin/main`. Se sube en `package.json` y `package-lock.json`, y "Para publicar" pasa al changelog y las decisiones. El `ROADMAP.md` de la carpeta principal se copia tal cual, con el mundo marcado como hecho.
 3. `npm run check` y la suite completa otra vez, ya sobre lo último de main.
 4. Un solo commit, `Versión 1.14.y: "Clásicos", mundo N: resumen`, y `git push origin HEAD:main`.
 5. Si el push se rechaza, otro mundo salió antes: volver al paso 1, con el número siguiente. Nunca forzar.
-6. Confirmar que el deploy salió bien. En la carpeta principal, `git pull --ff-only` solo si está limpia.
+6. Confirmar que el deploy salió bien. En la carpeta principal, `git pull --ff-only` solo si lo único sin commit es `ROADMAP.md`: antes se guarda con `git stash push ROADMAP.md` y después vuelve con `git stash pop`.

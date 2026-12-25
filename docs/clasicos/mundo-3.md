@@ -28,10 +28,3 @@ Se vieron 2 y 6 jugadores, y 4 en 3-1 y 3-4; lo demás es nuestro.
 Lo que convendría llevarles cuando se revisen.
 - El botón que suma puede reemplazar al reloj de 15 s: es una sola pieza y los segundos se eligen en cada nivel.
 - El puente que se turna solo, donde hoy hace falta un botón con tiempo.
-
-## Para publicar
-Se pasa a su lugar al publicar, y esta sección se borra.
-- Changelog: Mundo 3 de "Clásicos", con cuatro niveles contra reloj. Botones amarillos que suman segundos. Cubos que van y vienen solos. Con muchas naranjas, el portal se llena de color a medida que las juntan.
-- Decisiones: el botón que suma tiempo es un solo componente y los segundos son un dato de cada nivel. Los dos cubos del medio de "Todo rebota" están un segundo sí y uno no. Sin preguntar, por parecido con la referencia: "Todo rebota" va sin lámpara y en "Contra el reloj" cada uno arranca en un lugar distinto, con un botón propio al lado.
-- Decisiones, por las correcciones del 2026-12-25: en "Dos pisos de semillas" la cámara no muestra todo el nivel y se arranca repartidos a los dos lados del centro. En "Clásicos" el cartel de arriba no cuenta las semillas: alcanza con el portal, que con más de 25 se llena de abajo hacia arriba. Todos los botones que suman miden lo mismo, uno por casilla. La fuerza de un hongo se puede elegir en cada nivel.
-- Roadmap: mundo 3 de "Clásicos" hecho.

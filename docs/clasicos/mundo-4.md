@@ -27,18 +27,3 @@ Se vieron 2 y 6 jugadores, y 4 en 4-1 y 4-3; lo demás es nuestro.
 Lo que convendría llevarles cuando se revisen.
 - Los botones de tamaño que van de a poco: dejan elegir la altura justa, y un grande hace de escalón.
 - Escudos puestos desde el arranque, con uno para cada lado del que viene el peligro.
-
-## Para publicar
-Se pasa a su lugar al publicar, y esta sección se borra.
-- Changelog: "Clásicos" suma el "Mundo 4": escudos contra una lluvia de rayos, naves, relojes para frenar a tiempo y botones que te achican y te agrandan.
-- Decisiones (2026-12-25):
-  - 4-1: en vez de paraguas, un escudo acostado sobre la cabeza. Con 6, uno de frente y dos de arriba; el resto se escala desde ahí.
-  - 4-2: tocar las paredes rojas mata y reinicia el nivel para todos.
-  - 4-3: cada uno frena su cuenta, con la suma a la vista y sin perder si falla. Los bots afinan con cada ronda.
-  - 4-4: los botones "−" y "+" cambian a quien los pisa.
-- Correcciones (2026-12-25). Changelog: en "Vuelo en fila" el nivel avanza solo, las naves salen en el aire y la caja cae al vacío; en "Sobre la hora" cada uno sale al lado de su botón y se marca solo a quien falló; en "A medida" los botones se hunden, son de a uno, y el cambio de tamaño se ve parejo.
-- Decisiones de las correcciones:
-  - 4-2: la pantalla no sigue a nadie, pasan las paredes; las naves se mueven dentro de la pantalla y al llegar a la puerta todo frena. Sin piso en ningún lado. La caja, una vez empujada, cae y desaparece.
-  - 4-3: cada uno sale a la izquierda de su botón. En rojo solo quien falló o no llegó; todos, si apretaron todos y no entra la suma. Al fallar vuelven de un salto a su lugar.
-  - 4-4: los cambiadores de tamaño son botones con su color y su signo, de un solo jugador cada uno, y los dos se usan a la vez.
-- Roadmap: "Mundo 4" de "Clásicos", hecho. Las naves y los escudos sirven para el 12, y los tamaños para el 10.
