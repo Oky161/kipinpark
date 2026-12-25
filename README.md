@@ -7,7 +7,7 @@ Juego cooperativo original de puzzles y plataformas, de 2 a 8 jugadores.
 | Acción | Tecla |
 |---|---|
 | Moverse | A y D |
-| Saltar, más alto si se mantiene | Espacio |
+| Saltar, más alto si se mantiene | W |
 | Acción: atraer y lanzar a un compañero o dar vuelta la gravedad | E |
 | Entrar y salir del portal | Espacio |
 | Bajar de un piso fino, soltar una habilidad, soltarse y bajar del vehículo | S |

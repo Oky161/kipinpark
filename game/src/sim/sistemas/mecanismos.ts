@@ -1,5 +1,5 @@
 // Botones y lo que activan: paredes, puentes, plataformas y ascensores. También los pisos frágiles.
-import { BAJA, LENTO, PISO_AUSENTE, PISO_AVISO } from '../constantes';
+import { BAJA, LENTO, PISO_AUSENTE, PISO_AVISO, T } from '../constantes';
 import { peso, solapeX, toca } from '../geometria';
 import { cuerpos, libre, moviles } from './choques';
 import { prende } from './cuerpo';
@@ -16,9 +16,11 @@ export function mecanismos(w: Mundo): void {
     else if (d.abierta && !cuerpos(w).some((m) => toca(m, d))) d.abierta = false;
   }
   for (const p of w.puentes) {
-    // No aparece encima de nadie.
-    if (!activo(w, p.canal)) p.firme = false;
-    else if (!p.firme && !ocupa(w, p)) p.firme = true;
+    // Donde hay alguien, esa casilla espera a que se vaya; las demás aparecen igual.
+    const estorban = (ks: number[]) => ks.filter((k) => ocupa(w, { x: p.x + k * T, y: p.y, w: T, h: p.h }));
+    if (!activo(w, p.canal)) { p.firme = false; p.huecos = []; }
+    else if (!p.firme) { p.firme = true; p.huecos = estorban([...Array(p.w / T).keys()]); }
+    else if (p.huecos.length) p.huecos = estorban(p.huecos);
   }
   for (const p of w.plataformas) viajar(w, p);
   for (const a of w.ascensores) cargar(w, a);

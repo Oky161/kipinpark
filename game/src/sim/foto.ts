@@ -24,6 +24,7 @@ export function sacarFoto(m: Mundo): Foto {
   return {
     tick: m.tick, fase: m.fase, abierto: m.abierto,
     farol: { ...m.farol, x: m.farol.x + luz.x, y: m.farol.y + luz.y, oculto: oculto(m), campana: campana(m) },
+    vidrio: m.vidrio && !oculto(m) ? { x: m.vidrio.x + m.vidrio.w / 2, y: m.vidrio.y + m.vidrio.h } : null,
     js: m.jugadores.map((j, i) => fotoJugador(m, j, finos[i], carro)),
     bloques: m.bloques.map((b) => {
       const { x, y, w, h, pide, hay, de, empujan } = b, { baja, inclina } = posado(m, b), f = fraccion(m, b);
@@ -37,7 +38,7 @@ export function sacarFoto(m: Mundo): Foto {
       ({ x, y, w, pide, hay, activo, fijo, techo, queda: Math.ceil(queda / 60) })),
     compuertas: m.compuertas.map(({ x, y, w, h, abierta, canal }) => ({ x, y, w, h, abierta, queda: quedan(m, canal, PARTES) })),
     pisos: m.pisos.map(({ x, y, t }) => ({ x, y, e: t === 0 ? 0 : t < PISO_AVISO ? 1 : 2 + Math.min(1, (t - PISO_AVISO) / PISO_AUSENTE) })),
-    puentes: m.puentes.map(({ x, y, w, h, firme, canal }) => ({ x, y, w, h, firme, queda: quedan(m, canal, PARTES) })),
+    puentes: m.puentes.map(({ x, y, w, h, firme, canal, huecos }) => ({ x, y, w, h, firme, queda: quedan(m, canal, PARTES), huecos: huecos.length ? [...huecos] : null })),
     plataformas: m.plataformas.map((p) => ({ x: p.x + corre(p).x, y: p.y + corre(p).y, w: p.w, h: p.h })),
     canones: m.canones.map(({ x, y, dir, apagado }) => ({ x, y, dir, apagado })),
     tiros: m.tiros.map(({ id, x, y }) => ({ id, x, y })),

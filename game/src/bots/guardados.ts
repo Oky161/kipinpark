@@ -52,6 +52,8 @@ export const guardados: Tramo = (m, j, e: Equipo) => {
     if (j === uno) return lleva1(dos);
     if (j === dos) return j.piso && e.sobre(m, j) ? e.despejar(m, j) : 0;
   }
+  // Sobre el piso fino no lo alcanzan: baja.
+  if (j.piso && pies(j) < 10 * T && !e.ocupados.has(j.id)) return e.sobre(m, j) ? e.despejar(m, j) : pulso(m, BAJAR);
   // En fila antes de lo que achica, a mano de quien ya cruzó.
   return e.seguir(m, j, 0, ESPERA, ESPERA);
 };

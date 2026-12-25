@@ -3,7 +3,7 @@ import type { Jugador, Mundo } from '../sim/mundo';
 import { ANCHO_VISTA } from '../sim/constantes';
 import { pulso } from './andar';
 import { pies, Propio } from './comun';
-import { enCordada } from './cuerda';
+import { enCordada, enTira } from './cuerda';
 import { DER, IZQ, SALTAR, T, vivo } from './equipo';
 
 type Tramo = NonNullable<Propio['antes']>;
@@ -23,13 +23,13 @@ export const colgando = (m: Mundo, suelo: number): Jugador | undefined => {
   return m.jugadores.find((q) => vivo(q) && (cayeron.has(q) || (!q.piso && pies(q) > suelo + 4 && m.puentes.every((p) => p.firme))));
 };
 /** Tiran de un solo lado: del de adelante, si ya hizo pie; si no, del de atrás. Los del otro lado aflojan. */
-export const tirar = (m: Mundo, j: Jugador, cae: Jugador): number => {
-  const q = m.jugadores[m.jugadores.indexOf(cae) - 1], adelante = !!q && vivo(q) && q.piso && q.x > cae.x;
+export const tirar = (m: Mundo, j: Jugador, cae: Jugador, esBot: (q: Jugador) => boolean): number => {
+  const [q] = enTira(m, cae, esBot), adelante = !!q && vivo(q) && q.piso && q.x > cae.x;
   return adelante ? (camino(m, j.x + j.w + 3) ? DER : 0) : camino(m, j.x - 3) ? IZQ : 0;
 };
 /** La plataforma espera poco: cuando la persona está en la orilla se aprietan, y cuando sube, suben todos juntos. `null` si no es el momento. */
-export const aBordo = (m: Mundo, j: Jugador, sube: Jugador): number | null => {
-  const [p] = m.plataformas, orilla = Math.floor(p.x / T), i = m.jugadores.indexOf(j), va = (x: number, margen: number) => (Math.abs(j.x - x) <= margen ? 0 : j.x < x ? DER : IZQ);
+export const aBordo = (m: Mundo, j: Jugador, sube: Jugador, esBot: (q: Jugador) => boolean): number | null => {
+  const [p] = m.plataformas, orilla = Math.floor(p.x / T), i = (() => { let k = 0; for (let [q] = enTira(m, j, esBot); q && k < 8; [q] = enTira(m, q, esBot)) k++; return k; })(), va = (x: number, margen: number) => (Math.abs(j.x - x) <= margen ? 0 : j.x < x ? DER : IZQ);
   const punta = p.x + p.w, arriba = sube.x + sube.w > p.x && sube.x < punta && pies(sube) <= p.y;
   if (!j.piso || pies(j) > p.y || j.x > punta) return null;
   // Ella ya bajó del otro lado: bajan todos juntos, antes de que vuelva.
@@ -42,7 +42,7 @@ export const aBordo = (m: Mundo, j: Jugador, sube: Jugador): number | null => {
 };
 
 export const empujados: Tramo = (m, j, e) => {
-  const suelo = (Math.floor(m.inicio.y / T) + 1) * T, i = m.jugadores.indexOf(j), guia: Jugador | undefined = m.jugadores[i - 1], atras: Jugador | undefined = m.jugadores[i + 1];
+  const suelo = (Math.floor(m.inicio.y / T) + 1) * T, esBot = (q: Jugador) => e.esBot(q), [guia, atras] = enTira(m, j, esBot);
   if (colgando(m, suelo) === j) return 0;
   // Quedó abajo: con el puente puesto, se descuelga del lado por el que lo pueden subir.
   if (j.piso && pies(j) > suelo + 4) return m.puentes.every((p) => p.firme) ? IZQ : 0;
@@ -51,10 +51,10 @@ export const empujados: Tramo = (m, j, e) => {
   if (!j.piso) return pies(j) <= suelo + 4 && [0, j.w].some((d) => !camino(m, j.x + d)) && j.vy > -9 && falta > 0 ? DER : sigue(m, j, e);
   // Suben entre todos, caminando para el otro lado y sin saltar: quien salta no sostiene a nadie.
   const cae = colgando(m, suelo);
-  if (cae) return tirar(m, j, cae);
+  if (cae) return tirar(m, j, cae, esBot);
   // Uno se está cayendo: todavía no se sabe para qué lado tirar.
   if (m.jugadores.some((q) => vivo(q) && !q.piso && q.vy > 0 && pies(q) > suelo - 3 && !camino(m, q.x) && !camino(m, q.x + q.w))) return 0;
-  const [persona] = e.gente(m).sort((p, q) => q.x - p.x), bordo = persona && aBordo(m, j, persona);
+  const [persona] = e.gente(m).sort((p, q) => q.x - p.x), bordo = persona && aBordo(m, j, persona, esBot);
   if (bordo !== null) return bordo;
   // Quedó adelante de la persona, tapándole la salida: vuelve atrás por arriba.
   if (persona && j.x > persona.x + 8 && persona.x > 33 * T && falta < 0 && guia.piso && pies(guia) <= suelo && !e.sobre(m, j)) return e.pasar(m, j, guia.x - 2 * T);

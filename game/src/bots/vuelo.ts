@@ -11,7 +11,7 @@ type Evita = [number, number, number][];
 const mapas = new WeakMap<Mundo, Map<number, number[]>>();
 /** A cuántas casillas está cada una de `x, y`. Los puentes cuentan como pared; las compuertas no: se espera ahí. */
 function pasos(m: Mundo, x: number, y: number, evita: Evita): number[] {
-  const { mapa } = m.nivel, ancho = mapa[0].length, meta = y * ancho + x, suyos = mapas.get(m) ?? new Map<number, number[]>();
+  const { mapa } = m.nivel, ancho = mapa[0].length, v = m.vidrio, cerrado = !!v && v.y === v.base && (x + 1) * T <= v.x || !!v && v.y === v.base && x * T >= v.x + v.w, meta = (y * ancho + x) * 2 + +cerrado, suyos = mapas.get(m) ?? new Map<number, number[]>();
   mapas.set(m, suyos);
   const listo = suyos.get(meta);
   if (listo) return listo;
@@ -20,8 +20,10 @@ function pasos(m: Mundo, x: number, y: number, evita: Evita): number[] {
   for (const p of m.puentes) for (let a = p.x; a < p.x + p.w; a += T) tapa(a / T, Math.floor(p.y / T));
   for (const c of m.canones) tapa(Math.floor(c.x / T), Math.floor(c.y / T));
   for (const [a, b, f] of evita) for (let k = a; k <= b; k++) tapa(k, f);
+  // Cerrado, el vidrio es una pared, salvo para quien va justo ahí.
+  if (cerrado) for (let a = Math.floor(v!.x / T); a * T < v!.x + v!.w; a++) for (let b = Math.floor(v!.y / T); b * T < v!.y + v!.h; b++) tapa(a, b);
   const d = libre.flatMap((fila) => fila.map(() => Infinity)), cola = [[x, y]];
-  d[meta] = 0;
+  d[y * ancho + x] = 0;
   for (const [a, b] of cola) for (const [p, q] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) if (libre[q]?.[p] && d[q * ancho + p] === Infinity) {
     d[q * ancho + p] = d[b * ancho + a] + 1;
     cola.push([p, q]);
@@ -39,6 +41,8 @@ export const volar = (m: Mundo, j: Jugador, x: number, y: number, evita: Evita =
     if (en(p, q) < Infinity) { a = p; b = q; }
   }
   for (let i = 0; i < 2; i++) for (const [p, q] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) if (en(p, q) < en(a, b)) { a = p; b = q; break; }
+  // Parado en el techo del vidrio: despega.
+  if (j.piso && m.vidrio && pies(j) === m.vidrio.y) return hacia(j, x * T, 2) | pulso(m, SALTAR);
   const cruce = m.tick % 128 < 64 && !evita.some(([p, q]) => j.x > (p - 1) * T && j.x < (q + 1) * T) && m.jugadores.find((q) => q !== j && !q.dentro && Math.abs(q.x - j.x) < 16 && Math.abs(q.y - j.y) < 14);
   const s = hacia(j, a * T + 2, 2);
   // En el piso, con otro adelante: aletea para pasarlo.
@@ -64,7 +68,13 @@ export const llevarCaja = (m: Mundo, j: Jugador): number => {
   return j.piso && j.x > b.x && pies(j) === 10 * T ? (!firme ? IZQ : 0) : volar(m, j, Math.max(24, Math.floor(b.x / T) + 2), 9);
 };
 export const alPortalBajo = (m: Mundo, j: Jugador): number => alFinal(m, j, TIROS);
-export const aLaLampara = (m: Mundo, j: Jugador): number => volar(m, j, Math.floor(m.farol.x / T), Math.floor(m.farol.y / T));
+/** A la lámpara; si la tapa el vidrio, por el costado: arriba tiene techo. */
+export const aLaLampara = (m: Mundo, j: Jugador, evita: Evita = []): number => {
+  const v = m.vidrio, c = Math.floor(m.farol.x / T), f = Math.floor(m.farol.y / T);
+  if (v && m.farol.de < 0 && pies(j) < v.y + v.h + 12 && Math.abs(j.x + j.w / 2 - v.x - v.w / 2) < 3 * T && !(Math.abs(j.x + j.w / 2 - v.x - v.w / 2) < 14 && j.y > v.y))
+    return volar(m, j, c + (j.x > m.farol.x ? 2 : -2), f, evita);
+  return volar(m, j, c, f, evita);
+};
 
 export const cajaNoSube: Tramo = (m, j, e: Equipo) => {
   const b = m.botones.find((q) => q.canal === 'a')!, gente = e.gente(m), suyos = e.suyos(m);
@@ -79,7 +89,8 @@ export const cajaNoSube: Tramo = (m, j, e: Equipo) => {
   if (!sube && (pisan.some((q) => e.quieto(q) > 15) || e.tareas.has('caja')) && e.toma('caja', j, suyos)) return llevarCaja(m, j);
   if (!cajaArriba(m)) return quieto();
   const resto = suyos.filter((q) => q.id !== e.tareas.get('caja')), k = turno(j, resto, b.x + b.w);
-  if ((sube || pisan.length) && k < b.pide - pisan.length) return pisa(j, b) && j.piso && !e.sobre(m, j) ? 0 : porAbajo(m, j, e.lugarLibre(m, b.x + b.w - 14, k, 15));
+  // Con lugar justo, el primero va hasta el fondo.
+  if ((sube || pisan.length) && k < b.pide - pisan.length) return pisa(j, b) && j.piso && !e.sobre(m, j) && (b.activo || resto.length < 2 || pisan.length) ? 0 : porAbajo(m, j, e.lugarLibre(m, b.x + b.w - 14, k, 15));
   return quieto();
 };
 

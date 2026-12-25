@@ -89,7 +89,7 @@ const sostiene = (m: Mundo, j: Jugador, e: Equipo): number => {
   if (en(j)) return 0;
   const libres = e.suyos(m).filter((v) => v.s > 0 && !m.poder(v) && !paso(v) && !en(v) && v.id !== e.tareas.get('patea')).sort((p, q) => Math.abs(p.x - b.x - 24) - Math.abs(q.x - b.x - 24) || p.id - q.id);
   const k = libres.indexOf(j), pisan = m.jugadores.filter(en).length;
-  if (k < b.pide - pisan) return pasar(m, j, e.lugarLibre(m, BOTON + 41, k, 13));
+  if (k < b.pide - pisan) return pasar(m, j, e.lugarLibre(m, BOTON + Math.min(41, b.w - 8), k, 13));
   return j.piso && e.sobre(m, j) ? e.despejar(m, j) : 0;
 };
 const resto = comun();

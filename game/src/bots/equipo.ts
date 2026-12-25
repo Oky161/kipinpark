@@ -168,10 +168,11 @@ export class Equipo {
   }
   /** La persona que camina hacia él, pegada o con otros en el medio. */
   empuja(m: Mundo, j: Jugador): Jugador | undefined {
-    const fila = m.jugadores.filter((q) => vivo(q) && Math.abs(q.y - j.y) < 10);
+    // Por los pies: puede ser de otro tamaño.
+    const fila = m.jugadores.filter((q) => vivo(q) && Math.abs(q.y + q.h - j.y - j.h) < 10);
     for (const s of [1, -1]) for (let q: Jugador | undefined = j; q;) {
       const de: Jugador = q;
-      q = fila.filter((p) => (de.x - p.x) * s > 0 && (de.x - p.x) * s < 17).sort((a, b) => Math.abs(a.x - de.x) - Math.abs(b.x - de.x))[0];
+      q = fila.filter((p) => (de.x - p.x) * s > 0 && (s > 0 ? de.x - p.x - p.w : p.x - de.x - de.w) < 5).sort((a, b) => Math.abs(a.x - de.x) - Math.abs(b.x - de.x))[0];
       if (q && !this.esBot(q) && this.teclas(q.id) & (s > 0 ? DER : IZQ)) return q;
     }
     return undefined;
@@ -205,7 +206,7 @@ export class Equipo {
     for (let d = 0; d <= 40 / Math.min(1, m.reglas.gravedad ?? 1); d += 8) if (!this.suelo(m, x + d)) return this.suelo(m, x - AIRE);
     return false;
   }
-  private hayPiso(m: Mundo, j: Jugador, s: 1 | -1): boolean {
+  hayPiso(m: Mundo, j: Jugador, s: 1 | -1): boolean {
     const c = Math.floor((s > 0 ? j.x + j.w + 4 : j.x - 5) / T);
     return m.nivel.mapa.some((f, y) => y * T >= j.y + j.h - 1 && f[c] === '#');
   }
@@ -264,10 +265,16 @@ export class Equipo {
   }
   /** Se quedó quieto: ya no va para ningún lado, y nadie lo tiene que esperar. */
   paro(j: Jugador): void { this.iba.delete(j.id); }
+  /** Pasos seguidos que lleva tratando de bajarse de alguien. */
+  private montado = new Map<number, { visto: number; n: number }>();
   /** Se baja del compañero que pisa, por donde haya lugar en el piso más cerca. */
   despejar(m: Mundo, j: Jugador): number {
     const q = this.sobre(m, j);
     if (!q) return 0;
+    // Hace rato que está arriba de uno que no puede saltar un pozo porque lo tiene encima: lo cruza él primero.
+    const t = this.montado.get(j.id), n = t && m.tick - t.visto < 150 ? t.n + m.tick - t.visto : 0, s0 = m.portal.x > j.x ? 1 : -1;
+    this.montado.set(j.id, { visto: m.tick, n });
+    if (n > 120 && !this.suelo(m, q.x + s0 * 16) && [2, 3, 4, 5].some((k) => this.suelo(m, q.x + s0 * k * T))) return (s0 > 0 ? DER : IZQ) | pulso(m, SALTAR);
     const va = (s: number) => (s > 0 ? DER : IZQ) | (this.choca(m, j, s) ? pulso(m, SALTAR) : 0);
     const era = this.baja.get(j.id);
     if (era && m.tick - era.desde <= BAJA) return va(era.s);
@@ -322,10 +329,21 @@ export class Equipo {
   }
 
   /** Con el portal a mano: quien lleva la lámpara la acerca cuando ya hay una persona ahí, y con el portal abierto, entra. */
+  /** Lo más cerca que llegó la lámpara, y desde cuándo no se acerca más, la lleve quien la lleve. */
+  private trae?: { lejos: number; desde: number; visto: number };
   final(m: Mundo, j: Jugador): number | null {
     const x = m.portal.x + 2, llego = this.gente(m).some((q) => Math.abs(q.x - x) < 5 * T);
     if (m.abierto) return Math.abs(j.x - x) < 8 && j.piso ? quedaAbajo(m) ? 0 : alPortal(m, j) : this.pasar(m, j, x);
-    return m.farol.de === j.id && llego ? this.pasar(m, j, x) : null;
+    if (m.farol.de !== j.id || !llego) return null;
+    return this.llevar(m, j, x);
+  }
+  /** Lleva la lámpara hasta `x`. */
+  llevar(m: Mundo, j: Jugador, x: number): number {
+    // Los que están en el medio no lo dejan pasar por arriba: camina derecho y se la pasa a ellos.
+    const lejos = Math.abs(j.x - x);
+    if (!this.trae || m.tick - this.trae.visto > 60 || lejos < this.trae.lejos - 4) this.trae = { lejos, desde: m.tick, visto: m.tick };
+    this.trae.visto = m.tick;
+    return m.tick - this.trae.desde > 150 && j.piso && !this.sobre(m, j) ? (x > j.x ? DER : IZQ) : this.pasar(m, j, x);
   }
 }
 

@@ -1,9 +1,9 @@
 // Qué ocupa lugar y qué choca con qué.
-import { PISO_AVISO, SOLIDOS, T } from '../constantes';
+import { PISO_AVISO, SOLIDOS, T, VIDRIO } from '../constantes';
 import { entra, solapeX, toca } from '../geometria';
 import { cuerpo } from './cuerpo';
 import type { Mundo } from '../mundo';
-import type { Caja, Jefe, Jugador, Movil } from '../tipos';
+import type { Caja, Jefe, Jugador, Movil, Puente } from '../tipos';
 
 /** Ni en el portal, ni guardado por otro, ni en el vehículo, ni esperando reaparecer. */
 export const enJuego = (j: Jugador): boolean => !j.dentro && !j.muerto && !j.en && j.auto <= 0;
@@ -19,7 +19,20 @@ export function solido(w: Mundo, f: number, k: number): boolean {
   return !!c && SOLIDOS.includes(c);
 }
 
+const BORDE = VIDRIO.borde;
 const tapa = (j: Jefe, c: Caja): boolean => { const q = cuerpo(j); return !!q && toca(c, q); };
+
+/** ¿Toca alguna de las casillas del puente que ya aparecieron? */
+function sobrePuente(p: Puente, c: Caja): boolean {
+  if (!toca(c, p)) return false;
+  if (!p.huecos.length) return true;
+  for (let k = Math.max(0, Math.floor((c.x - p.x) / T)); k * T < Math.min(p.w, c.x + c.w - p.x); k++) if (!p.huecos.includes(k)) return true;
+  return false;
+}
+
+/** El vidrio de la lámpara es hueco y le falta el piso: dos paredes finas y un techo. */
+const tocaVidrio = ({ x, y, w, h }: Caja, c: Caja): boolean => toca(c, { x, y, w, h })
+  && (c.y < y + BORDE || c.x < x + BORDE || c.x + c.w > x + w - BORDE);
 
 /** `firme`: sin contar las rampas resbalosas, que no alcanzan para hacer pie. */
 export function paredEn(w: Mundo, c: Caja, firme = false): boolean {
@@ -32,7 +45,8 @@ export function paredEn(w: Mundo, c: Caja, firme = false): boolean {
     || w.medios.some((m) => toca(c, m))
     || w.ladrillos.some((l) => toca(c, l))
     || w.grietas.some((l) => toca(c, l))
-    || w.puentes.some((p) => p.firme && toca(c, p))
+    || w.puentes.some((p) => p.firme && sobrePuente(p, c))
+    || (w.vidrio !== null && tocaVidrio(w.vidrio, c))
     || w.canones.some((k) => toca(c, k))
     || w.pisos.some((p) => p.t < PISO_AVISO && toca(c, p))
     || w.rampas.some((r) => !(firme && r.resbala) && entra(c, r))

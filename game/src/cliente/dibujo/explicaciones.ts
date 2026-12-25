@@ -152,7 +152,7 @@ const rayo = (e: Escena, x: number, estado: number) => {
 };
 
 /** Las que muestran un pozo: sin la línea del piso. */
-export const SIN_PISO: readonly Muestra[] = ['puente', 'banderin', 'cuerda', 'piso-fragil'];
+export const SIN_PISO: readonly Muestra[] = ['puente', 'puente-tiempo', 'banderin', 'cuerda', 'piso-fragil'];
 export const MECANICAS: Record<Muestra, Pintor> = {
   hombro: (e) => {
     const t = e.t % 3000, a = entre(t, 300, 750), b = entre(t, 1000, 1500), alto = 26;
@@ -186,6 +186,15 @@ export const MECANICAS: Record<Muestra, Pintor> = {
     e.tuki(-28 + 44 * sube2, sube2 < 1 ? 8 * sube2 : 8 + y, anda(sube2) ? camina(t) : 'quieto', { otro: true });
   },
   puente: (e) => {
+    // Está mientras el otro no se mueva del botón.
+    const t = e.t % 3800, pisa = t > 500 && t < 3300, va = entre(t, 1000, 2500);
+    suelo(e, -34, -8, 22, 8); suelo(e, 18, -8, 16, 8);
+    e.pieza(`puente-${pisa}`, 30, 5, () => M.pintarPuente(pisa), 3, -5);
+    boton(e, -24, pisa);
+    e.tuki(-24, pisa ? 2 : 0, 'quieto', { otro: true });
+    e.tuki(-12 + 38 * va, 0, anda(va) ? camina(t) : 'quieto');
+  },
+  'puente-tiempo': (e) => {
     const t = e.t % 3800, pisa = t > 500 && t < 1100, queda = t < 500 ? 0 : 1 - entre(t, 1100, 3300), va = entre(t, 1300, 2700);
     suelo(e, -34, -8, 22, 8); suelo(e, 18, -8, 16, 8);
     e.pieza(`puente-${queda > 0}`, 30, 5, () => M.pintarPuente(queda > 0), 3, -5);

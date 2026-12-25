@@ -153,8 +153,8 @@ export const pase = (desde: number, hasta: number): Tramo => (m, j, e) => {
   if (d.activo || !p) return null;
   // Se quedó quieta al lado del botón: es para ella, aunque se mueva un poco para acomodarse.
   const ahi = gente.filter((q) => Math.abs(q.x - b.x - 8) < 2.5 * T && Math.abs(q.x - p.x) > 2.2 * T);
-  if (ahi.some((q) => e.quieto(q) > 15)) e.tareas.set('quiso', m.tick);
-  const sostiene = ahi.length > 0 && m.tick - (e.tareas.get('quiso') ?? -999) < 200, lleva = p.toques > 0 && p.x > b.x + b.w;
+  if (ahi.some((q) => e.quieto(q) > 15) || gente.some((q) => pisa(q, b) && e.quieto(q) > 30)) e.tareas.set('quiso', m.tick);
+  const sostiene = (ahi.length > 0 || gente.some((q) => pisa(q, b))) && m.tick - (e.tareas.get('quiso') ?? -999) < 200, lleva = p.toques > 0 && p.x > b.x + b.w;
   // Se les fue para atrás: los que quedaron adelante le hacen lugar, que si no la dejan apretada en el medio.
   const delante = e.suyos(m).filter((q) => q.x > p.x - 4 && q.x < b.x).sort((a, c) => c.x - a.x || a.id - c.id);
   if (!sostiene && !lleva && p.x < p.x0 - 24) return j.x > hasta * T ? 0 : j.piso && e.sobre(m, j) ? e.despejar(m, j) : delante.includes(j) ? e.pasar(m, j, b.x - 24 - delante.indexOf(j) * 14) : e.seguir(m, j, 0, Math.max(4, p.x - 40), Math.max(4, p.x - 40));

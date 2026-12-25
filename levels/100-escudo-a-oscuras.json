@@ -23,7 +23,7 @@
     "F": {"tipo":"compuerta","canal":"u"},
     "w": {"tipo":"boton","canal":"w","requiere":1,"modo":"fijo"},
     "I": {"tipo":"compuerta","canal":"w"},
-    "c": {"tipo":"boton","canal":"c","requiere":"todos","modo":"fijo"},
+    "c": {"tipo":"boton","canal":"c","requiere":"todos","modo":"fijo","lado":"der"},
     "m": {"tipo":"canon","dir":"izq","cada":1.5,"vel":2.05,"canal":"c"},
     "J": {"tipo":"compuerta","canal":"c"}
   }

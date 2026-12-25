@@ -48,7 +48,7 @@ prueba('los pilotos están siempre abiertos y no cuentan para la campaña', () =
 });
 prueba('las teclas guardadas de antes se conservan y Acción toma una libre', () => {
   const viejas = { izquierda: 'ArrowLeft', derecha: 'ArrowRight', saltar: 'ArrowUp' };
-  assert.deepStrictEqual(asignar({}), { izquierda: 'KeyA', derecha: 'KeyD', saltar: 'Space', accion: 'KeyE', bajar: 'KeyS' });
+  assert.deepStrictEqual(asignar({}), { izquierda: 'KeyA', derecha: 'KeyD', saltar: 'KeyW', accion: 'KeyE', bajar: 'KeyS' });
   assert.deepStrictEqual(asignar(viejas), { ...viejas, accion: 'KeyE', bajar: 'KeyS' });
   assert.deepStrictEqual(asignar({ ...viejas, saltar: 'KeyE' }), { ...viejas, saltar: 'KeyE', accion: 'KeyQ', bajar: 'KeyS' });
   assert.deepStrictEqual(asignar({ ...viejas, saltar: 'KeyE', izquierda: 'KeyQ' }), { ...viejas, saltar: 'KeyE', izquierda: 'KeyQ', accion: 'KeyF', bajar: 'KeyS' });
@@ -76,6 +76,7 @@ const SE_VE: Partial<Record<Muestra, (n: any, piezas: any[]) => boolean>> = {
   bicho: (n) => /%/.test(n.mapa.join('')), semillas: (n) => /\*/.test(n.mapa.join('')),
   boton: (_n, p) => p.some((o) => o.tipo === 'boton'), caja: (_n, p) => p.some((o) => o.tipo === 'bloque'),
   ascensor: (_n, p) => p.some((o) => o.tipo === 'ascensor'), puente: (_n, p) => p.some((o) => o.tipo === 'puente'),
+  'puente-tiempo': (_n, p) => p.some((o) => o.tipo === 'puente' && p.some((b) => b.tipo === 'boton' && b.modo === 'tiempo' && b.canal === o.canal)), banderin: (n) => /!/.test(n.mapa.join('')),
   plataforma: (_n, p) => p.some((o) => o.tipo === 'plataforma'), viento: (_n, p) => p.some((o) => o.tipo === 'viento'),
   tamanos: (_n, p) => p.some((o) => o.tipo === 'tamano'), impulsor: (_n, p) => p.some((o) => o.tipo === 'impulsor'),
   'caja-color': (_n, p) => p.some((o) => o.tipo === 'bloque' && o.dueno), carro: (_n, p) => p.some((o) => o.tipo === 'vehiculo'),
@@ -92,6 +93,26 @@ prueba('cada mecánica se explica con un dibujo en el primer nivel que la usa', 
     if (!n || !muestra(n, q)) faltan.push(`${q}: ${n?.id}`);
   }
   assert.deepStrictEqual(faltan, []);
+});
+prueba('ningún cartel enseña algo que su nivel no usa', () => {
+  const sobran = enOrden().flatMap((n) => Object.values(n.objetos ?? {}).filter((o: any) => o.tipo === 'cartel' && o.muestra && SE_VE[o.muestra as Muestra]?.(n, Object.values(n.objetos)) === false).map((o: any) => `${n.id}: ${o.muestra}`));
+  assert.deepStrictEqual(sobran, []);
+});
+/** Más corto que esto, volver a empezar no cuesta nada. */
+const LARGO = 90;
+prueba('los banderines están solo en niveles largos, y ni antes del primer obstáculo ni después del último', () => {
+  const mal: string[] = [];
+  for (const n of enOrden().filter((q) => !q.modo && q.mapa.some((f) => f.includes('!')))) {
+    const ancho = n.mapa[0].length, alto = n.mapa.length, liso = (a: number, b: number) => {
+      // Todo piso parejo, sin nada en el medio.
+      for (let c = a; c < b; c++) if (!n.mapa.some((f, y) => y + 1 < alto && n.mapa[y + 1][c] === '#' && '.!PLG'.includes(f[c])) || n.mapa.some((f) => /[\^%?~<>_A-Za-z]/.test(f[c].replace(/[PLG]/, '')))) return false;
+      return true;
+    };
+    // En uno de varios pisos se recorre más que el ancho.
+    if (ancho * (alto > 20 ? 2 : 1) < LARGO) mal.push(`${n.id}: mide ${ancho}`);
+    n.mapa.forEach((f) => [...f].forEach((c, k) => { if (c === '!' && (liso(0, k) || liso(k, ancho))) mal.push(`${n.id}: no hace falta el de la columna ${k}`); }));
+  }
+  assert.deepStrictEqual(mal, []);
 });
 /** Lo que enseña un cartel: con la misma tecla, agarrar no es lo mismo que darse vuelta. */
 const ensena = ({ objetos, mapa, reglas: r }: Nivel, o: any): string[] => {

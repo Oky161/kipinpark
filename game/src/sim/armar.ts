@@ -2,6 +2,7 @@
 import { jefeDe } from './fases';
 import { ALTO, ANCHO, ARCO, GRAVEDAD, T, TIRO, TIRO_AFLOJA } from './constantes';
 import { Encastre, LADO } from './encastre';
+import { ponerVidrio } from './sistemas/farol';
 import { nacer } from './sistemas/jefe';
 import { cuelga, escalar, medioDeLampara, repartirTeclas, zonasDe } from './nivel';
 import type { Mundo } from './mundo';
@@ -18,8 +19,10 @@ export function armar(w: Mundo, ids: number[], azar: number): void {
   w.postas.sort((a, b) => a.x - b.x);
   zonasDe(nivel).forEach((z, letra) => ponerObjeto(w, nivel.objetos[letra], z, letra, ids));
   w.pelotas.sort((a, b) => a.x - b.x);
+  separarBotones(w);
   // El del vidrio, al final: los demás se cuentan por su lugar en el mapa.
   if (reglas.campana) w.botones.sort((a, b) => +(a.canal === reglas.campana) - +(b.canal === reglas.campana));
+  if (reglas.campana) ponerVidrio(w);
   if (reglas.pelotas) w.pelotas.length = Math.min(w.pelotas.length, escalar(reglas.pelotas, ids.length));
   w.lugares = w.semillas;
   if (reglas.duelo === 'semillas') w.semillas = [w.lugares[Math.floor(w.sorteo() * w.lugares.length)]];
@@ -79,6 +82,21 @@ export const velocidadTiro = (n: number, vel = TIRO): number => vel * (1 - TIRO_
 /** Ancho de una caja según cuántos la mueven: una casilla para uno, y crece de a poco hasta dos con ocho. */
 export const anchoDeCaja = (pide: number): number => (pide > 1 ? Math.min(2 * T, T + 2 * pide) : T);
 
+/** Ancho de un botón según cuántos lo pisan: dos casillas y, desde tres, una por cada uno y otra de aire. El mapa marca dónde empieza y lo más que puede ocupar; si abre la puerta que tiene pegada, se arrima a ella. */
+export const anchoDeBoton = (pide: number): number => (pide > 2 ? pide + 1 : 2) * T;
+
+/** Aire entre dos botones vecinos que mueven cosas distintas: se ve que son dos, y pisar uno solo no cuesta. */
+const AIRE = 8;
+function separarBotones(w: Mundo): void {
+  for (const a of w.botones) for (const b of w.botones) if (a.canal !== b.canal && a.y === b.y && a.x + a.w === b.x) {
+    a.w -= AIRE / 2; b.x += AIRE / 2; b.w -= AIRE / 2;
+  }
+}
+
+const junto = (w: Mundo, canal: string, z: Caja): boolean => [...zonasDe(w.nivel)].some(([letra, q]) => {
+  const o = w.nivel.objetos[letra], lejos = q.x - z.x - z.w;
+  return o.tipo === 'compuerta' && o.canal === canal && lejos === 0;
+});
 const segundos = (s: number) => Math.round(s * 60);
 /** Esquina de cada casilla de la zona, por filas. */
 function casillas(z: Caja): { x: number; y: number }[] {
@@ -98,8 +116,8 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
     case 'boton': {
       // Con la cantidad justa para la escalera no sobra nadie: el botón no está, y la campana tampoco.
       if (!escalar(o.requiere, n)) break;
-      w.botones.push({ x: z.x, y: techo ? z.y : z.y + z.h - 4, w: z.w, h: 4, techo, canal: o.canal,
-        pide: escalar(o.requiere, n), hay: 0, lleno: false, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0 });
+      const pide = escalar(o.requiere, n), ancho = o.lado === 'todo' ? z.w : Math.min(z.w, anchoDeBoton(pide));
+      w.botones.push({ x: z.x + (o.lado === 'der' || junto(w, o.canal, z) ? z.w - ancho : 0), y: techo ? z.y : z.y + z.h - 4, w: ancho, h: 4, techo, canal: o.canal, pide, hay: 0, lleno: false, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0 });
       break;
     }
     case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: !!o.alReves, alReves: !!o.alReves }); break;
@@ -112,7 +130,7 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
       w.ascensores.push({ ...z, h: 8, tipo: 'ascensor', base: z.y, tope: z.y - o.sube * T,
         pide: escalar(o.carga, n), hay: 0, traba: !!o.traba, trabado: false });
       break;
-    case 'puente': w.puentes.push({ ...z, h: 8, canal: o.canal, firme: false }); break;
+    case 'puente': w.puentes.push({ ...z, h: 8, canal: o.canal, firme: false, huecos: [] }); break;
     case 'plataforma': {
       const eje = o.dx ? 'x' : 'y';
       w.plataformas.push({ ...z, h: 8, tipo: 'plataforma', eje, desde: z[eje], hasta: z[eje] + (o.dx || o.dy || 0) * T,

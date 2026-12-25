@@ -44,7 +44,7 @@ export const paredesAltas: Tramo = (m, j, e: Equipo) => {
     // Se quedó contra la pared: sube uno. Se quedó un poco antes: uno le hace de escalón.
     if (abajo.some((q) => enEscalon(q) && e.quieto(q) > 8) || e.tareas.has('sube') && base && gente.includes(base)) {
       if (e.toma('sube', j, [...suyos].sort((p, q) => q.x - p.x))) return j.x < 26 * T ? va(m, j, e, 29 * T) : base ? porElEscalon(m, j, base) : 0;
-    } else if (abajo.some((q) => q.x < ESCALON - 4 && e.quieto(q) > 20) || e.tareas.has('escalon')) {
+    } else if (abajo.some((q) => q.x < ESCALON - 4 && q.piso && e.quieto(q) > 4) || gente.some((q) => e.quieto(q) > 120) || e.tareas.has('escalon')) {
       if (e.toma('escalon', j, [...suyos].sort((p, q) => q.x - p.x))) return e.sobre(m, j) && j.piso && Math.abs(j.x - ESCALON) > 20 ? e.despejar(m, j) : Math.abs(j.x - ESCALON) < 2 ? 0 : pasar(m, j, ESCALON);
     }
     // Los demás no bajan, que en el pozo estorban.

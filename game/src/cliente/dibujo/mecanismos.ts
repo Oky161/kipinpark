@@ -43,7 +43,12 @@ export function puentes(c: Cuadro): void {
   for (const p of f.puentes) {
     // Quieta en el medio del puente, se vea o no.
     if (p.queda) barra(c, p.x + p.w / 2, p.y - 34, p.queda / PARTES);
-    im.pieza(`puente-${p.firme}`, p.w, p.h, () => pintarPuente(p.firme), p.x, p.y).setAlpha(p.firme ? 1 : 0.55);
+    // Las casillas que esperan a que se corra alguien siguen punteadas.
+    for (let k = 0, fin = 0, n = p.w / T; k < n; k = fin) {
+      const falta = (q: number) => !p.firme || !!p.huecos?.includes(q);
+      for (fin = k + 1; fin < n && falta(fin) === falta(k);) fin++;
+      im.pieza(`puente-${!falta(k)}`, (fin - k) * T, p.h, () => pintarPuente(!falta(k)), p.x + k * T, p.y).setAlpha(falta(k) ? 0.55 : 1);
+    }
   }
 }
 

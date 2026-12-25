@@ -44,7 +44,7 @@ function sueloDe(m: Mundo, e: Equipo, g: Jugador): number {
 /** Lo que pidió cada persona: contra qué muro saltó, y cuándo. */
 interface Pedido { muro: Muro; tick: number }
 const pedidos = new WeakMap<Equipo, Map<number, Pedido>>();
-const abajoDe = (q: Jugador, { x, alto, suelo, hueca }: Muro) => pies(q) > suelo - alto && (hueca ? q.x < x + 6 * T : q.x + q.w <= x + 2) && q.x > x - 9 * T;
+const abajoDe = (q: Jugador, { x, alto, suelo, hueca, varios }: Muro) => pies(q) > suelo - alto && (hueca ? q.x < x + 6 * T : q.x + q.w <= x + 2) && q.x > x - (varios ? 12 : 9) * T;
 
 /** Lo que hace un bot si alguna persona está con un muro; `null` si no le toca. `desde`: de dónde no vuelven los que esperan. */
 export function hombro(m: Mundo, j: Jugador, e: Equipo, desde = 0): number | null {

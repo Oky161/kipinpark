@@ -16,14 +16,14 @@ const devuelve = new WeakSet<Jugador>();
 export const conBotas = (m: Mundo, j: Jugador): number => {
   const queda = m.jugadores.some((q) => q !== j && vivo(q) && !(q.piso && subio(q)));
   if (!devuelve.has(j)) {
-    if (subio(j) && j.piso) { if (queda) devuelve.add(j); return m.compuertas[0].abierta ? pasar(m, j, m.portal.x + 2) : j.x < 23 * T ? DER : 0; }
+    if (subio(j) && j.piso) { if (queda) devuelve.add(j); return m.compuertas[0].abierta ? pasar(m, j, m.portal.x + 2) : j.x < m.botones[0].x + 3 ? DER : 0; }
     return j.piso && j.x < PARED - 20 ? pasar(m, j, PARED - 13) : DER | (j.piso ? pulso(m, SALTAR) : SALTAR);
   }
-  if (j.piso) return pies(j) > ALTO ? (devuelve.delete(j), 0) : IZQ | (j.x > PARED + 4 ? 0 : pulso(m, SALTAR));
+  if (j.piso) return pies(j) > ALTO ? (devuelve.delete(j), 0) : (j.x > PARED + 4 ? pasar(m, j, PARED) : IZQ | pulso(m, SALTAR));
   return j.x < PARED - 19 ? pulso(m, BAJAR) | SALTAR : IZQ | SALTAR;
 };
 /** Acaba de soltarlas en el aire: vuelve a caer arriba. */
-export const vuelveArriba = (m: Mundo, j: Jugador): number | null => (m.poder(j) || !subio(j) || (j.piso && j.x > PARED + T) ? null : DER);
+export const vuelveArriba = (m: Mundo, j: Jugador): number | null => (m.poder(j) || !subio(j) || j.x > PARED + (j.piso ? 1 : 2) * T ? null : DER);
 
 export const unPar: Tramo = (m, j, e: Equipo) => {
   const p = m.poderes[0], suyos = e.suyos(m), gente = e.gente(m), abajo = suyos.filter((q) => !subio(q));
@@ -31,7 +31,7 @@ export const unPar: Tramo = (m, j, e: Equipo) => {
   devuelve.delete(j);
   const cae = vuelveArriba(m, j);
   if (cae !== null) return cae;
-  if (subio(j)) return m.compuertas[0].abierta ? null : va(m, j, e, 25 * T - turno(j, m.jugadores.filter((q) => vivo(q) && subio(q)), 1e6) * 13);
+  if (subio(j)) { const b = m.botones[0]; return m.compuertas[0].abierta ? null : va(m, j, e, huecos(b.x, b.x + b.w - 13, 13, gente.filter((q) => subio(q) && q.piso && e.quieto(q) > 5).map((q) => q.x))[turno(j, suyos.filter((q) => subio(q)), 1e6)] ?? b.x); }
   // La primera en usarlas es una persona. Después, de a uno, dejándolas si ella las va a buscar.
   const toca = !p.de && p.y > 11 * T && gente.some(subio) && !gente.some((q) => !subio(q) && Math.abs(q.x - p.x) < 4 * T);
   if (toca && turno(j, abajo, p.x) === 0) return j.piso && e.sobre(m, j) ? e.despejar(m, j) : pasar(m, j, p.x);

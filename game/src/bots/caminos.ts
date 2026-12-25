@@ -159,9 +159,14 @@ export const deEspaldas = (aca: number, alla: number, piso: [number, number]): T
   const cerca = f.x < (piso[1] + 1.5) * T;
   const frenan = cerca && ((salio && gente.some((q) => !paso(q) && q.x < f.x && q.dir > 0 && e.quieto(q) > 25)) || m.jugadores.some((q) => paso(q) && q.dir < 0 && q.piso && pisa(q, c)));
   // En camino por arriba ya no se frena.
-  if (frenan) e.tareas.set(`cruza${j.id}`, 1); else if (j.piso && j.x < piso[0] * T - T) e.tareas.delete(`cruza${j.id}`);
+  const iba = e.tareas.get(`frenan${j.id}`);
+  if (frenan) { e.tareas.set(`cruza${j.id}`, 1); e.tareas.set(`frenan${j.id}`, m.tick); }
+  // Quien lo frenaba se está acomodando: mientras tanto lo mira él, sin volver para atrás.
+  else if (iba !== undefined && m.tick - iba < 120 && j.piso && j.x < piso[0] * T - T && j.x > b.x + b.w && !e.sobre(m, j)) return j.dir > 0 ? 0 : DER;
+  else if (j.piso && j.x < piso[0] * T - T) e.tareas.delete(`cruza${j.id}`);
   if (frenan || e.tareas.has(`cruza${j.id}`)) return porEncima(m, j, e, piso);
-  const espalda = gente.some((q) => q.dir < 0 && e.quieto(q) > 25 && q.x < piso[0] * T), va1 = gente.some((q) => q.x > f.x || pies(q) < b.y - T / 2 || (salio && q.dir > 0));
+  // También si la persona viene de atrás, para el botón, y este le tapa el paso.
+  const espalda = gente.some((q) => (q.dir < 0 && e.quieto(q) > 25 && q.x < piso[0] * T) || (e.teclas(q.id) & IZQ && q.x > j.x && q.x - j.x < 3 * T)), va1 = gente.some((q) => q.x > f.x || pies(q) < b.y - T / 2 || (salio && q.dir > 0));
   if (!espalda && !salio && !e.tareas.has('espalda')) return e.seguir(m, j, 0, (piso[0] - 1) * T);
   e.tareas.set('espalda', 1);
   // Uno aprieta el botón si no lo hace la persona; los demás, al lado. Todos para el mismo lado que ella.
@@ -188,32 +193,18 @@ const porEncima = (m: Mundo, j: Jugador, e: Equipo, [de, a]: [number, number]): 
 
 /** Un viento que sopla con el botón de abajo, que pide a la mitad, y con dos de arriba que duran poco y están detrás de pisos frágiles. Una mitad sube con el de abajo; después uno de arriba corre de un botón al otro y suben los demás. */
 export const relevoDeAire: Tramo = (m, j, e) => {
-  const a = m.botones.find((q) => q.canal && q.pide >= 1 && !q.dura && !q.fijo && q.y > m.vientos[0].y + m.vientos[0].h - 2 * T)!, [c, d] = m.botones.filter((q) => q !== a).sort((p, q) => p.x - q.x), w = m.vientos[0], techo = c.y + c.h;
+  const a = m.botones.find((q) => q.canal && q.pide >= 1 && !q.dura && !q.fijo && q.y > m.vientos[0].y + m.vientos[0].h - 2 * T)!, c = m.botones.find((q) => q !== a && q.canal === a.canal)!, w = m.vientos[0], techo = c.y + c.h;
   const gente = e.gente(m), suyos = e.suyos(m), vivos = m.jugadores.filter(vivo), arriba = (q: Jugador) => pies(q) <= techo + 1 && q.x >= w.x, enW = (q: Jugador) => q.x + q.w >= w.x + 2 && q.x <= w.x + w.w - 4 && !arriba(q);
-  // Subieron todos y nadie está a mitad de camino: siguen como en cualquier nivel.
-  if (vivos.every((q) => arriba(q) && !!q.piso) && !e.suyos(m).some((q) => q.x > c.x - 11 && q.x < d.x + d.w) && !m.pisos.some((p) => p.t) || vivos.every((q) => q.x > c.x - 4)) e.tareas.set('listo', 1);
-  if (e.tareas.get('vuelve') === j.id && (j.x <= c.x - j.w || j.x >= d.x + d.w)) e.tareas.delete('vuelve');
+  if (vivos.every((q) => arriba(q) && !!q.piso)) e.tareas.set('listo', 1);
   if (vivos.some((q) => q.piso && pies(q) > techo + 6 * T)) e.tareas.delete('listo');
   if (e.tareas.has('listo')) return null;
-  const ida = c.x - j.w - 1, vuelta = d.x + d.w + 2, abajo = vivos.filter((q) => !arriba(q)), listos = abajo.length > 0 && abajo.every((q) => q.piso && enW(q));
   if (arriba(j)) {
     if (!j.piso && j.x < w.x + w.w) return DER;
-    // Corre uno solo, si la persona no está ya en la punta.
-    if (j.x > ida + 1 && j.x < vuelta - 1) {
-      // Con el lugar de llegada ocupado, pega la vuelta.
-      if (j.dir < 0 && vivos.some((q) => q !== j && q.piso && q.x < j.x && j.x - q.x < 16 && Math.abs(q.y - j.y) < 4 && q.x <= ida + 1)) return DER;
-      if (j.dir < 0) e.tareas.set('vuelve', j.id);
-      return j.dir > 0 ? DER : IZQ;
-    }
-    const elige = !gente.some((q) => arriba(q) && q.x > ida - 6), corre = (j.x >= c.x || elige) && e.toma('corre', j, suyos.filter(arriba).sort((p, q) => q.x - p.x));
-    if (corre) {
-      if (j.x < ida - 1) return e.pasar(m, j, ida);
-      // No falta nadie: deja lugar para que crucen.
-      if (!abajo.length && j.x >= vuelta - 1) return va(m, j, e, vuelta + 30);
-      return !listos || m.pisos.some((p) => p.t && p.x > ida && p.x < vuelta) ? 0 : j.x <= ida + 1 ? DER : IZQ;
-    }
-    const fila = suyos.filter((q) => arriba(q) && !(elige && q.id === e.tareas.get('corre'))), x = huecos(w.x + w.w + 2, ida - 13, j.w, gente.filter((q) => arriba(q) && e.quieto(q) > 5).map((q) => q.x))[turno(j, fila, 1e6)] ?? w.x + w.w + 2;
-    return va(m, j, e, x);
+    // Uno sostiene el de arriba para los que faltan; los demás le dejan libre la salida del aire.
+    const sostiene = gente.some((q) => arriba(q) && q.piso && pisa(q, c) && e.quieto(q) > 4);
+    if (!sostiene && e.toma('sostiene', j, suyos.filter(arriba).sort((p, q) => Math.abs(p.x - c.x) - Math.abs(q.x - c.x)))) return j.piso && e.sobre(m, j) ? e.despejar(m, j) : va(m, j, e, c.x + 10);
+    const otros = suyos.filter((q) => arriba(q) && q.id !== e.tareas.get('sostiene'));
+    return va(m, j, e, c.x + c.w + T + (otros.length - 1 - turno(j, otros, 1e6)) * 13);
   }
   if (!j.piso && pies(j) <= techo + 1) return DER;
   // Cuenta también a quien quedó parado sobre otro ahí arriba.
@@ -223,7 +214,7 @@ export const relevoDeAire: Tramo = (m, j, e) => {
   const quedan = suyos.filter((q) => !arriba(q)), sitios = huecos(w.x - 7, w.x + w.w - 13, j.w, gente.filter((q) => enW(q) && e.quieto(q) > 5).map((q) => q.x)), puesto = sitios[turno(j, quedan, 1e6) % (sitios.length || 1)] ?? w.x + 2;
   // Ya subió la mitad: los de abajo se meten en la corriente y esperan que se la prendan.
   const mitad = vivos.filter((q) => arriba(q) && q.piso && q.x > w.x + w.w - 6).length >= Math.max(1, vivos.length - a.pide), soltaron = !gente.some((q) => !arriba(q) && !enW(q));
-  if (mitad && soltaron) e.tareas.set('segunda', 1);
+  if ((mitad && soltaron) || (c.activo && vivos.some((q) => arriba(q) && q.piso && pisa(q, c)))) e.tareas.set('segunda', 1);
   // Alguno se cayó y ya no hay media sala arriba: de nuevo.
   else if (!w.activo && !mitad) e.tareas.delete('segunda');
   if (e.tareas.has('segunda')) return j.piso && e.sobre(m, j) && !w.activo && quedan.length < 4 ? e.despejar(m, j) : enW(j) && w.activo ? hacia(j, puesto) : e.pasar(m, j, puesto);

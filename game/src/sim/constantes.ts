@@ -68,13 +68,15 @@ export const GOLPE = 18;
 export const PODERES = ['salto', 'fuerza', 'romper', 'planear', 'techo'] as const;
 /** Las mecánicas que un `cartel` sabe explicar con un dibujo en el cielo. */
 export const MUESTRAS = [
-  'hombro', 'boton', 'caja', 'resorte', 'ascensor', 'puente', 'espinas', 'piso-fragil', 'caja-boton',
+  'hombro', 'boton', 'caja', 'resorte', 'ascensor', 'puente', 'puente-tiempo', 'espinas', 'piso-fragil', 'caja-boton',
   'banderin', 'rayo', 'semillas', 'bicho', 'cinta', 'plataforma', 'viento', 'tiros',
   'camara', 'turnos', 'gomoso', 'erizo', 'prohibido', 'caja-escudo', 'fantasma', 'escudo', 'caja-color',
   'cuerda', 'energia', 'compartido', 'semaforo', 'liviana', 'zona', 'tamanos', 'pelota',
   'ladrillos', 'semilla-propia', 'relojes', 'impulsor', 'botas', 'guantes', 'casco', 'alas', 'carro',
   'rampa', 'hielo', 'zona-invertida', 'giro', 'iman', 'niebla', 'campana',
 ] as const;
+/** El vidrio de la lámpara: lo que mide, el grosor de sus paredes, cuánto se levanta (pasa alguien grande) y a cuántos píxeles por paso. */
+export const VIDRIO = { w: 22, h: 19, borde: 2, alza: 34, lejos: 72, sube: 2, baja: 1 };
 /** Vehículo: lo que mide, en casillas, y cómo acelera, se deja ir, frena y retrocede. */
 export const CARRO = { w: 3, h: 2, vel: 2, acelera: 0.018, roce: 0.0067, freno: 0.053, atras: 0.53 };
 /** Píxeles por paso que se resbala un jugador. */

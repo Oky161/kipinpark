@@ -132,7 +132,7 @@ const planes: Planes = {
   '176-un-solo-par-de-botas': [
     { bot: (m, j) => {
       const p = m.poderes[0], arriba = (q: Jugador) => q.y + q.h <= 10 * T, abajo = m.jugadores.filter((q) => !(q.piso && arriba(q))), queda = abajo.filter((q) => q !== j).length;
-      if (arriba(j) && j.x > 12 * T && m.poder(j) !== 'salto') return j.x < 16 * T ? DER : pasar(m, j, lugar(19, m.jugadores.indexOf(j)));
+      if (arriba(j) && j.x > 12 * T && m.poder(j) !== 'salto') return j.x < 16 * T ? DER : pasar(m, j, 25 * T + 2 - m.jugadores.indexOf(j) * 13);
       if (m.poder(j) === 'salto') {
         // Todavía abajo: contra la pared y para arriba.
         if (!sale.has(j)) {

@@ -39,7 +39,6 @@ const sube147 = (m: Mundo, j: Jugador, i: number): number => {
 };
 
 /** Nivel 65: dónde espera cada uno arriba, sin pisar lo frágil: en el orden en que están. */
-const enFila65 = (m: Mundo, j: Jugador) => 24 * T + 3 - 13 * m.jugadores.filter((q) => pies(q) <= 6 * T && (q.x > j.x || (q.x === j.x && q.id > j.id))).length;
 /** Nivel 122: van de a cuatro. En la balsa se juntan atrás, saltan cada bloque cuando los toca y, bajo la lámpara, uno la agarra desde los hombros de otro. */
 const enBalsa: Bot = (m, j, i) => {
   const b = m.plataformas[0], n = m.jugadores.length, r = n - 1 - i, k = r % 4, grupo = Math.floor(r / 4), der = b.x + b.w, pies = j.y + j.h;
@@ -101,7 +100,7 @@ const planes: Planes = {
     { bot: (m, j, i) => (!i ? pasar(m, j, 7 * T) : llego(m.plataformas[1], false) ? pasar(m, j, i === m.jugadores.length - 1 ? 34 * T : 23 * T + (i - 1) * 13) : 0),
       hasta: (m) => otros(m).every((j) => j.piso && j.x > 22 * T) },
     { bot: (m, j, i) => (!i ? (pies(j) === 14 * T ? hacia(j, 12 * T) : llego(m.plataformas[0], false) ? pasar(m, j, 12 * T) | (j.x > 8.8 * T && j.x < 10 * T ? pulso(m, SALTAR) : 0) : 0)
-      : i === m.jugadores.length - 1 && m.jugadores[0].x > 11 * T ? hacia(j, 36 * T + 4) : 0), hasta: (m) => llego(m.plataformas[0], true) },
+      : i === m.jugadores.length - 1 && m.jugadores[0].x > 11 * T ? pasar(m, j, 36 * T + 4) : 0), hasta: (m) => llego(m.plataformas[0], true) },
     { bot: (m, j, i) => (!i ? pasar(m, j, 18 * T) : 0), hasta: (m) => m.jugadores[0].x > 17 * T },
     { bot: (m, j, i) => (!i ? (llego(m.plataformas[1], false) ? pasar(m, j, 23 * T) : 0) : i === m.jugadores.length - 1 ? hacia(j, 34 * T) : 0), hasta: (m) => m.jugadores[0].x > 22 * T }, vidrioAlFinal, fin],
   '22-ventiladores': [...ventilador(10, 22, 19), fin],
@@ -116,16 +115,9 @@ const planes: Planes = {
     { bot: (m, j, i) => (m.abierto ? avanzar(m, j, i) : j.id === m.farol.de ? pasar(m, j, m.portal.x + 2) : j.piso && m.jugadores.some((q) => encima(j, q)) ? IZQ : 0), hasta: fin.hasta }],
   // La mitad sube con el botón de abajo; uno pasa por los de arriba, ida y vuelta, y suben los demás.
   '65-relevo-de-aire': [
-    { bot: (m, j, i) => (i < mitad(m) ? hacia(j, lugar(8, i)) : pies(j) > 6 * T ? hacia(j, 14 * T + 2 + (i - mitad(m)) % 3 * 13) : hacia(j, enFila65(m, j))),
-      hasta: (m) => m.jugadores.every((j, i) => i < mitad(m) || j.piso && pies(j) === 6 * T && Math.abs(j.x - enFila65(m, j)) < 2) },
-    { bot: (m, j, i) => {
-      const abajo = m.jugadores.slice(0, mitad(m)).filter((q) => pies(q) > 6 * T);
-      if (enFila65(m, j) === 24 * T + 3 && i >= mitad(m)) return relevo(m, j, 24 * T + 3, 31 * T + 2, abajo.slice(-3).every((q) => q.piso && q.x > 14 * T));
-      if (i >= mitad(m)) return 0;
-      if (pies(j) <= 6 * T) return hacia(j, enFila65(m, j));
-      return hacia(j, 14 * T + 2 + (3 - abajo.length + abajo.indexOf(j)) * 13);
-    }, hasta: (m) => m.jugadores.every((j) => j.piso && pies(j) === 6 * T) },
-    { ...vidrioAlFinal, bot: (m, j, i) => (m.jugadores.some((q) => q.x < 31 * T + 2) ? (j.x > 31 * T ? pasar(m, j, 38 * T - 13 * i) : brincar(m, j)) : vidrioAlFinal.bot(m, j, i)) }, fin],
+    { bot: (m, j, i) => (i < mitad(m) ? hacia(j, lugar(8, i)) : pies(j) > 6 * T ? hacia(j, 14 * T + 2 + (i - mitad(m)) % 3 * 13) : pasar(m, j, i === m.jugadores.length - 1 ? 25 * T + 8 : 28 * T + 2 + (i - mitad(m)) * 13)),
+      hasta: (m) => m.jugadores.every((j, i) => i < mitad(m) || j.piso && pies(j) === 6 * T && j.x > 24 * T) && m.botones.some((b) => b.activo && b.y < 6 * T) },
+    { bot: (m, j, i) => (i >= mitad(m) ? 0 : pies(j) > 6 * T ? hacia(j, 14 * T + 2 + i % 3 * 13) : pasar(m, j, 23 * T - i * 13)), hasta: (m) => m.jugadores.every((j) => j.piso && pies(j) === 6 * T) }, vidrioAlFinal, fin],
   '122-arriba-de-la-balsa': [{ bot: enBalsa, hasta: (m) => m.jugadores.every((j) => !j.muerto && j.piso && j.x >= 30 * T) && m.farol.de >= 0 }, fin],
 };
 export default planes;

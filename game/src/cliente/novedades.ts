@@ -5,6 +5,24 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.14.1', cambios: [
+    ['cambio', 'Ahora se salta con W en vez de Espacio. Si ya habías cambiado tus teclas, quedan como estaban. Se cambia en Configuración.'],
+    ['nuevo', 'Nivel "Mitad y mitad", en "Pilotos": largo, con varias mecánicas simples y todos haciendo falta en el medio, no en un botón al final. Es a prueba, y los bots la juegan.'],
+    ['cambio', 'El vidrio de la lámpara es sólido y hueco por abajo. Ya no desaparece al agarrarla: se queda levantado.'],
+    ['cambio', 'Los botones miden lo justo para la gente que piden, y los que mueven cosas distintas van separados.'],
+    ['cambio', 'Un puente que aparece con alguien en el medio sale igual, menos donde está parado. Esa parte se completa cuando se corre.'],
+    ['cambio', 'Los banderines quedan solo en los niveles largos.'],
+    ['cambio', 'Menos ventiladores de más en "Ventiladores" y "Relevo de aire": el aire sale pegado a la pared. En "Pisos frágiles", una sola fila de pinchos con su piso abajo.'],
+    ['cambio', '"Un tuki por el techo" vuelve a la gravedad de siempre: la baja no cambiaba nada.'],
+    ['cambio', '"Un banderín de cada lado" ahora es "Medio puente cada uno".'],
+    ['cambio', 'Los bots dudan menos, no tiemblan en el lugar y cada tanto te miran o pegan un saltito.'],
+    ['cambio', 'Con cuerda, los bots siguen a la persona esté en la punta que esté.'],
+    ['ui', 'Ganar con bots muestra solo la medalla de bot, sin la que ya tenías.'],
+    ['ui', 'Donde se usa Acción, el cartel muestra la tecla que tenés puesta.'],
+    ['fix', 'El dibujo de "Que nadie salte" muestra un puente sin reloj, que es el que hay.'],
+    ['fix', 'El piso ya no ocupa media pantalla en los niveles altos, como "Bichos".'],
+    ['fix', 'Los bots se quedaban sin mover en "Poca energía", y en "Al mismo paso" si salías adelante.'],
+  ] },
   { v: '1.14.0', cambios: [
     ['nuevo', 'Ahora hacen falta todos, de verdad: si uno se queda quieto en el inicio, ese nivel no se gana. Se revisó la campaña entera, con 2 y con 8.'],
     ['nuevo', 'El vidrio: tapa la lámpara y se levanta mientras los demás sostienen su botón. Cuenta personas, no cajas.'],

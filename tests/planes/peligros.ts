@@ -86,13 +86,15 @@ const planes: Planes = {
       hasta: (m) => ultimo(m).x >= 15 * T && pies(ultimo(m)) === 10 * T },
     { bot: (m, j, i) => (j === ultimo(m) ? frena(m, j) : i === m.jugadores.length - 2 && m.bloques[0].x < 15 * T ? DER : 0), hasta: (m) => pies(m.bloques[0]) === 10 * T },
     { bot: (m, j, i) => (j === ultimo(m) ? frena(m, j) : i === m.jugadores.length - 2 ? porEscalon(m, j) : 0), hasta: (m) => m.puentes[0].firme },
-    { bot: porEscalon, hasta: (m) => m.farol.de >= 0 || m.jugadores.every((j) => j.piso && j.x > 25 * T) }, bajoVidrio, fin],
+    { bot: porEscalon, hasta: (m) => m.farol.de >= 0 || m.jugadores.every((j) => j.piso && j.x > 25 * T) }, vidrioAlFinal, fin],
   // Mirándolo no sale del túnel: le dan la espalda todos, uno lo frena cuando ya salió y pasan por arriba. A ese lo cuidan desde el otro lado.
   '25-no-le-des-la-espalda': [
     { bot: (_m, j, i) => hacia(j, T + 4 + i * 13) || mira(j, IZQ), hasta: (m) => m.fantasmas[0].x < 12 * T },
     { bot: (m, j, i) => (i ? porArriba(m, j) ?? pasar(m, j, 28 * T + 2 + (i - 1) * 13) : mira(j, DER)),
       hasta: (m) => m.jugadores.slice(1).every((j, i) => j.piso && Math.abs(j.x - 28 * T - 2 - i * 13) < 3) },
-    { bot: (m, j, i) => (i ? mira(j, IZQ) : m.fantasmas[0].quieto && m.jugadores[1].dir < 0 ? porArriba(m, j) ?? ir(m, j, 1) : 0), hasta: (m) => m.jugadores[0].x > 26 * T }, fin],
+    { bot: (m, j, i) => (i ? mira(j, IZQ) : m.fantasmas[0].quieto && m.jugadores[1].dir < 0 ? porArriba(m, j) ?? ir(m, j, 1) : 0), hasta: (m) => m.jugadores[0].x > 26 * T },
+    // Mientras busca la lámpara y abre, los que sostienen el vidrio lo siguen mirando.
+    { bot: (m, j, i) => (i ? pasar(m, j, 31 * T + 2 + (i - 1) * 13) || mira(j, IZQ) : pasar(m, j, m.farol.de < 0 ? m.farol.x - 1 : m.portal.x + 2) | (Math.abs(j.x - m.farol.x) < 8 ? pulso(m, SALTAR) : 0)), hasta: (m) => m.abierto }, fin],
   // La caja tapa los tiros de adelante, así que el escudo va atrás: baja primero, y cuando viene un tiro se da vuelta.
   '68-entre-dos-fuegos': [
     { bot: (m, j) => (j !== ultimo(m) ? 0 : pies(j) > 8 * T ? mira(j, IZQ) : j.x < 9 * T + 8 || !m.tiros.some((t) => t.dir > 0 && t.x > 7 * T && t.x < 11 * T) ? DER : 0), hasta: (m) => pies(ultimo(m)) === 10 * T },
@@ -107,7 +109,7 @@ const planes: Planes = {
     { bot: (_m, j, i) => (i && hacia(j, 16 * T - 6, 1)) || mira(j, IZQ), hasta: (m) => m.jugadores.length > 2 || m.fantasmas[1].x <= 25 * T },
     { bot: (m, j, i) => (i ? mira(j, DER) || porElPuente(m, j, 1) | (pies(j) <= 8 * T && Math.abs(j.x - m.fantasmas[1].x + 16) < 8 ? SALTAR : 0) : mira(j, IZQ)), hasta: (m) => m.jugadores.length > 2 || m.jugadores[1].x + 6 > m.fantasmas[1].x + m.fantasmas[1].w / 2 + 2 },
     { bot: (m, j, i) => (i ? mira(j, IZQ) : j.x > 5 * T ? porElPuente(m, j, -1) : 0), hasta: (m) => m.jugadores.length > 2 || m.jugadores[0].x <= 5 * T },
-    { bot: (m, j, i) => (i ? (j.x > 20 * T ? porElPuente(m, j, -1) : pies(j) < 9 * T ? pulso(m, BAJAR) : 0) : m.botones[0].activo ? IZQ : mira(j, DER)), hasta: (m) => m.jugadores.length > 2 || m.farol.de >= 0 },
+    { bot: (m, j, i) => (i ? (j.x > 19 * T ? porElPuente(m, j, -1) : pies(j) < 9 * T ? pulso(m, BAJAR) : 0) : m.botones[0].activo ? IZQ : mira(j, DER)), hasta: (m) => m.jugadores.length > 2 || m.farol.de >= 0 },
     { bot: (m, j, i) => (i ? cuida(m, j, i) : j.x > 9 * T ? porElPuente(m, j, -1) : IZQ), hasta: (m) => m.farol.de >= 0 && (m.jugadores.length < 3 || m.fantasmas[1].x <= 25 * T) },
     { bot: (m, j, i) => (!i ? (m.jugadores.length < 3 && j.x > 7 * T && j.x < 9 * T && m.jugadores[1].x < 30 * T ? 0 : porElPuente(m, j, 1)) : m.jugadores.length > 2 ? cuida(m, j, i) : j.x >= 30 * T && m.jugadores[0].x < 28 * T ? mira(j, IZQ) : porElPuente(m, j, 1)), hasta: (m) => m.jugadores[0].x >= 35 * T },
     { bot: (m, j, i) => (!i && m.jugadores.length > 2 ? mira(j, IZQ) : j.x > 35 * T ? hacia(j, 39 * T) : porElPuente(m, j, 1)), hasta: (m) => todos(m, (j) => j.piso && j.x > 28 * T) }, fin],

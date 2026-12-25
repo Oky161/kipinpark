@@ -155,7 +155,7 @@ export const ladoDe = (m: Mundo, x: number): number => { const c = m.nivel.mapa[
 const enSalto = new WeakMap<Jugador, number>();
 /** Dos subidas, una de cada lado: el botón de un piso pone el escalón que falta enfrente. Aprieta mientras los de enfrente lo necesiten y después sube con el que le ponen ellos. `k`: su lugar entre los de su lado. `null`, arriba de todo. */
 export const subeDeUnLado = (m: Mundo, j: Jugador, s: number, k: number): number | null => {
-  const pie = pies(j), boton = m.botones.find((b) => ladoDe(m, b.x + b.w / 2) === s && Math.abs(b.y + b.h - pie) < 4), pone = boton && m.puentes.find((q) => q.canal === boton.canal);
+  const pie = pies(j), boton = m.botones.find((b) => ladoDe(m, b.x + b.w / 2) === s && (Math.abs(b.y + b.h - pie) < 4 || (b.y + b.h - pie === T && !!j.piso))), pone = boton && m.puentes.find((q) => q.canal === boton.canal);
   if (!j.piso && enSalto.has(j)) return hacia(j, enSalto.get(j)!);
   // En el piso se cruzan: se saltan.
   const camina = (x: number) => { enSalto.delete(j); return Math.abs(x - j.x) > 6 ? pasar(m, j, x) : hacia(j, x); };

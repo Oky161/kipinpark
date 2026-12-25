@@ -95,7 +95,7 @@ prueba('con bots se abren todos los que saben jugar y al sacarlos se cierran', (
   assert.strictEqual(siguiente(lista, new Set(['b', 'd']), 3, saben), 1);
 });
 prueba('con el orden de verdad, los bots llegan a todos los que saben', () => {
-  const lista = enOrden(), g = new Set<string>(), suyos = lista.filter((n) => sabenJugar(n.id));
+  const lista = enOrden(), g = new Set<string>(), suyos = lista.filter((n) => sabenJugar(n.id) && !n.piloto);
   assert.strictEqual(suyos.length, 95);
   for (let i = 0; i < suyos.length; i++) g.add(lista[siguiente(lista, g, 0, sabenJugar)].id);
   assert.deepStrictEqual([...g].sort(), suyos.map((n) => n.id).sort());
@@ -128,7 +128,7 @@ prueba('el host no empieza con bots un nivel que no saben, y al ganar saltea eso
   g.Worker = class { terminate(): void { /* nada */ } }; g.Blob = class { /* nada */ }; g.performance = { now: () => hora };
   URL.createObjectURL = () => ''; URL.revokeObjectURL = () => undefined;
   try {
-    const lista = enOrden(), saben = lista.flatMap((n, i) => (sabenJugar(n.id) ? [i] : [])), jugados: number[] = [];
+    const lista = enOrden(), saben = lista.flatMap((n, i) => (sabenJugar(n.id) && !n.piloto ? [i] : [])), jugados: number[] = [];
     let espera = 0;
     const host: any = new Host(lista, (p) => { if (p.k === 'nivel') jugados.push(p.n); else if (p.k === 'espera') espera++; });
     const ganarlo = () => { host.mundo.fase = 'victoria'; for (let t = 0; t < 400 && host.mundo?.fase === 'victoria'; t++) { hora += 17; host.reloj.onmessage(); } };
@@ -251,6 +251,12 @@ for (const [id, formas] of Object.entries(PERSONAS)) {
       return `(${Math.round(r.pasos / 60)} s)`;
     });
   }
+  // En la sala el orden de la fila se sortea: las personas también salen del otro lado de los bots.
+  for (const [como, persona] of Object.entries(formas)) for (const b of [1, 3]) prueba(`bots en ${id}, ${como}, con la persona adelante: 1 y ${b}`, () => {
+    const r = jugar(nivel, id, persona, 1, b, 1, largo(id), demora, undefined, true);
+    assert(r.gano, `no terminaron en ${largo(id) / 60} s, con ${r.intentos} intentos`);
+    return `(${Math.round(r.pasos / 60)} s)`;
+  });
   // Complemento, no reemplazo: si las personas no hacen nada, los bots no ganan por ellas.
   prueba(`los bots no resuelven solos ${id}`, () => {
     const quieta: Persona = () => 0;

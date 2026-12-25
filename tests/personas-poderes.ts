@@ -144,7 +144,7 @@ const vidrioVolando = (va: boolean): Tramo => (m, j, yo, bots) => {
   const b = m.botones.find((q) => q.canal === m.reglas.campana)!;
   if (m.farol.de >= 0) return null;
   enObra.set(j, m.tick);
-  if (!yo && va) return b.activo ? volar(m, j, Math.floor(m.farol.x / T), Math.floor(m.farol.y / T), PUAS) : volar(m, j, 16, 12, PUAS);
+  if (!yo && va) return b.activo ? aLaLampara(m, j, PUAS) : volar(m, j, 16, 12, PUAS);
   return j.y < 13 * T || j.y > 15 * T || j.x > 13 * T ? volar(m, j, 6, 13, PUAS) : conCampana(va)(m, j, yo, bots);
 };
 const aTientas = (sostiene: boolean): Tramo => (m, j, yo) => {
@@ -162,7 +162,7 @@ const devuelveBotas: Tramo = (m, j, yo) => {
   if (m.compuertas[0].abierta) return null;
   enObra.set(j, m.tick);
   if (m.poder(j)) return conBotas(m, j);
-  if (subio(j)) return vuelveArriba(m, j) ?? pasar(m, j, 22 * T - yo * 14);
+  if (subio(j)) return vuelveArriba(m, j) ?? pasar(m, j, m.botones[0].x + m.botones[0].w - 16 - yo * 14);
   const antes = vivos(m).some((q) => q.id < j.id && !subio(q));
   return !p.de && p.y > 11 * T && !antes ? pasar(m, j, p.x) : pasar(m, j, 9 * T - yo * 16);
 };
@@ -185,7 +185,7 @@ const rompe: Tramo = (m, j, yo) => {
   const pide = yo ? (m.grietas.some((g) => g.y === 10 * T) ? 0 : null) : romperPiso(m, j);
   // Si le ocuparon el lugar, va al que queda en la otra punta.
   if (pide === null && encima(m, j)) cedio.add(j);
-  return pide ?? pasar(m, j, cedio.has(j) ? 24 * T + 2 : 29 * T - yo * 14);
+  return pide ?? pasar(m, j, cedio.has(j) ? 24 * T + 2 : Math.min(29 * T, m.botones.find((b) => b.canal === 'a')!.x + m.botones.find((b) => b.canal === 'a')!.w - 16) - yo * 14);
 };
 /** Lleva las alas y cruza con otro encima, o espera en el borde a que la lleven. Las demás esperan los puentes. */
 const deAlas = (lleva: boolean): Tramo => (m, j, yo) => {
@@ -226,7 +226,7 @@ const mandaCasco = (sube: boolean): Tramo => (m, j, yo) => {
   if (vivos(m).some(enPiso)) return 0;
   if (!cascoArriba(m)) {
     if (c.de === j.id) return Math.abs(j.x - CARGA) < 4 && j.piso ? pulso(m, BAJAR) : pasar(m, j, CARGA);
-    if (c.x < 3 * T && !c.de) return pasar(m, j, 22 * T - yo * 14);
+    if (c.x < 3 * T && !c.de) return pasar(m, j, m.botones[0].x + m.botones[0].w - (encima(m, j) ? 60 : 16) - yo * 14);
     // Las botas se saltan, que si no se las lleva puestas; si las levantó igual, las deja.
     if (yo) return 0;
     if (m.poder(j)) return j.piso ? pulso(m, BAJAR) : 0;

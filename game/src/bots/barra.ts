@@ -21,7 +21,7 @@ const lugar = (m: Mundo, j: Jugador, e: Equipo): number => {
   // Ya entraron todos los que hacen falta: moverse también gasta.
   if (m.botones.some((b) => b.canal === 'vidrio' && b.activo && pisa(j, b)) && !m.jugadores.some((q) => !porAbajo(q) && !cruzoBarra(q) && q.x > CASA)) return 0;
   const quietas = e.gente(m).filter((q) => cruzoBarra(q) && e.quieto(q) > 5).map((q) => q.x);
-  const x = huecos(30 * T, 36 * T, j.w, quietas)[turno(j, e.suyos(m).filter(cruzoBarra), 1e6)] ?? 30 * T;
+  const k = m.botones.find((b) => b.canal === 'vidrio')!, x = huecos(k.x, k.x + k.w, j.w, quietas)[turno(j, e.suyos(m).filter(cruzoBarra), 1e6)] ?? 30 * T;
   // Contra otro no empuja: también gasta.
   const pegado = m.jugadores.some((q) => q !== j && (q.x - j.x) * (x - j.x) > 0 && Math.abs(q.x - j.x) < 14 && Math.abs(q.y - j.y) < 12);
   return Math.abs(j.x - x) < 5 || (pegado && j.x > 30 * T) ? 0 : hacia(j, x);
@@ -62,6 +62,8 @@ export const barra: Juega = (m, j, e) => {
   // Se fue sin él: la espera en el borde.
   if (p.x > CASA + 1) { const x = CASA - 16 - k * 14; return j.x < x - 4 || j.x > CASA - 13 ? hacia(j, x) : 0; }
   const x = huecos(CASA, CASA + p.w - 13, 13, gente.filter((q) => enPlataforma(m, q) && e.quieto(q) > 5).map((q) => q.x))[k] ?? CASA;
+  // Una persona quieta tapa la entrada: por encima.
+  if (x > j.x && gente.some((q) => q.x > j.x && q.x < x && q.x - j.x < 40 && e.quieto(q) > 30)) return e.pasar(m, j, x);
   // Bien apretados: entran siete justos.
   return Math.abs(j.x - x) < 1.5 ? 0 : hacia(j, x);
 };

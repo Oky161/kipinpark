@@ -10,7 +10,8 @@ export type Tamano = keyof typeof TAMANOS;
 export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto' | 'otros' | 'sobran' | 'todos-2' | 'todos+1';
 
 type Pieza =
-  | { tipo: 'boton'; canal: string; requiere: Cantidad; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number }
+  | { tipo: 'boton'; canal: string; requiere: Cantidad; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number;
+    /** Con pocos no ocupa toda su zona: se queda de este lado. Si falta, a la izquierda. `todo`, si es la repisa entera. */ lado?: 'der' | 'todo' }
   /** `alReves`: está abierta y se cierra cuando el botón está activo. */
   | { tipo: 'compuerta'; canal: string; alReves?: boolean }
   | { tipo: 'bloque'; empuje: Cantidad; dueno?: number; entera?: boolean }
@@ -244,9 +245,12 @@ export interface Boton extends Caja {
   /** ¿En el paso anterior ya estaba apretado del todo? */
   lleno: boolean;
 }
+/** `base`: a qué altura está cuando tapa la lámpara. */
+export interface Vidrio extends Caja { base: number; canal: string }
 /** `alReves`: está abierta y se cierra con el botón. */
 export interface Compuerta extends Caja { canal: string; abierta: boolean; alReves: boolean }
-export interface Puente extends Caja { canal: string; firme: boolean }
+/** `huecos`: con el puente puesto, las casillas (desde la izquierda) que todavía no aparecieron porque hay alguien ahí. */
+export interface Puente extends Caja { canal: string; firme: boolean; huecos: number[] }
 export interface Plataforma extends Caja { tipo: 'plataforma'; eje: 'x' | 'y'; desde: number; hasta: number; canal: string; ida: boolean; pausa: number }
 export interface Canon extends Caja { dir: number; cada: number; vel: number; canal: string; apagado: boolean }
 /** `vel`: píxeles por paso. */
@@ -341,8 +345,10 @@ export interface Foto {
     s: number; resbala: boolean;
     /** Segundos de su propio reloj; -1 si el nivel no los usa. */
     queda: number }[];
-  /** `campana`: 1 si el vidrio la tapa, 2 si está levantado; `null` si no hay o ya la agarraron. */
+  /** `campana`: 1 si el vidrio la tapa, 2 si alcanza para pasar por abajo; `null` si no hay. */
   farol: { x: number; y: number; de: number; oculto: boolean; campana: number | null };
+  /** El medio de la base del vidrio; `null` si no hay. */
+  vidrio: { x: number; y: number } | null;
   /** `de`: el único que puede empujarlo; 0 si puede cualquiera. */
   bloques: { x: number; y: number; w: number; h: number; pide: number; hay: number; de: number;
     /** De quién es cada fuerza que la empuja; quien vale por dos va dos veces. */
@@ -354,7 +360,9 @@ export interface Foto {
   compuertas: { x: number; y: number; w: number; h: number; abierta: boolean; queda: number }[];
   /** `e`: 0 firme, 1 por romperse, de 2 a 3 roto y volviendo. */
   pisos: { x: number; y: number; e: number }[];
-  puentes: { x: number; y: number; w: number; h: number; firme: boolean; queda: number }[];
+  puentes: { x: number; y: number; w: number; h: number; firme: boolean; queda: number;
+    /** Las casillas que faltan porque hay alguien en su lugar; `null` si está entero. */
+    huecos: number[] | null }[];
   plataformas: { x: number; y: number; w: number; h: number }[];
   canones: { x: number; y: number; dir: number; apagado: boolean }[];
   tiros: { id: number; x: number; y: number }[];

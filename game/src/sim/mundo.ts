@@ -16,7 +16,7 @@ import { arrastrar } from './sistemas/cintas';
 import { tironear } from './sistemas/cuerda';
 import { orientar } from './sistemas/gravedad';
 import { llevarEscudos, moverPoderes } from './sistemas/habilidades';
-import { llevarFarol, pasarFarol } from './sistemas/farol';
+import { llevarFarol, moverVidrio, pasarFarol } from './sistemas/farol';
 import { empezarFase } from './sistemas/cambio-fase';
 import { contarPisadas, moverJefe } from './sistemas/jefe';
 import { mecanismos } from './sistemas/mecanismos';
@@ -26,7 +26,7 @@ import { revivir } from './sistemas/reaparecer';
 import { manejar } from './sistemas/vehiculo';
 import type {
   Ascensor, Bicho, Bloque, Boton, Brote, Caja, Canon, Compuerta, Da, Diana, Escudo, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Nivel, Pelota, Piso,
-  Plataforma, Poder, Puente, Rampa, Rayo, Reglas, Roca, Tamano, Tiro, Vehiculo, Viento, Zona,
+  Plataforma, Poder, Puente, Rampa, Rayo, Reglas, Roca, Tamano, Tiro, Vehiculo, Vidrio, Viento, Zona,
 } from './tipos';
 
 export { ACCION, BAJAR, DER, IZQ, SALTAR, TECLAS } from './teclas';
@@ -127,6 +127,8 @@ export class Mundo {
   farol = { x: -999, y: -999, de: -1 };
   /** De dónde sale la lámpara, y a dónde vuelve si muere quien la lleva. */
   cuna = { x: -999, y: -999 };
+  /** El vidrio que tapa la lámpara; `null` si no hay. Es macizo por arriba y a los costados, y sigue ahí cuando ya se la llevaron. */
+  vidrio: Vidrio | null = null;
   portal: Caja = { x: -999, y: -999, w: T, h: T };
   abierto = false;
   /** Pares de jugadores que se están tocando. */
@@ -230,6 +232,7 @@ export class Mundo {
     avanzarCamara(this);
     aflojar(this);
     mecanismos(this);
+    moverVidrio(this);
     arrastrar(this);
     orientar(this);
     peligros(this);

@@ -1,14 +1,14 @@
-// "Poca energía": el que va guardado no gasta, así que cruzan de a pares. Si la persona guarda a un bot, los demás la imitan; si espera quieta un buen rato, la lleva uno.
+// "Poca energía": el que va guardado no gasta, así que cruzan de a pares. Los bots se arman de a pares solos, apenas empieza o apenas alguien guarda a otro. Al que le queda la persona como par, la lleva si ella espera o si sale caminando sola.
 import type { Jugador, Mundo } from '../sim/mundo';
 import { hacia, pulso } from './andar';
 import { huecos, pies, pisa } from './comun';
-import { acompana, ACCION, BAJAR, DER, Equipo, IZQ, Juega, vivo } from './equipo';
+import { acompana, ACCION, BAJAR, DER, Equipo, IZQ, Juega, T, vivo } from './equipo';
 
-/** Pasos quieta para entender que espera que la lleven. */
-const ESPERA = 240;
+/** Pasos quieta para entender que espera que la lleven, y los que le dan para que elija antes de armarse de a pares. */
+const ESPERA = 75, ARMAN = 60;
 export const llevado = (m: Mundo, j: Jugador) => m.jugadores.find((q) => q.en === j.id);
 /** Llegó al botón de todos, o ya se apretó: ahí se baja. */
-export const enElBoton = (m: Mundo, q: Jugador) => pisa(q, m.botones[0]) || q.x > m.botones[0].x + m.botones[0].w;
+export const enElBoton = (m: Mundo, q: Jugador) => (q.x + q.w > m.botones[0].x && !!q.piso);
 /** Mira hacia `q` y, cuando está de frente, tira. */
 export const agarra = (m: Mundo, j: Jugador, q: Jugador): number => { const s = q.x > j.x ? 1 : -1; return j.dir !== s ? (s > 0 ? DER : IZQ) : m.brotes.some((b) => b.de === j.id) ? 0 : pulso(m, ACCION); };
 /** El compañero de al lado, a mano y sin otro en el medio. */
@@ -26,14 +26,19 @@ export const guardar: Juega = (m, j, e: Equipo) => {
   const solos = suyos.filter((q) => !llevado(m, q) && !enElBoton(m, q));
   if (!enElBoton(m, j) && !carga) {
     // Alguien lo está por agarrar: se queda.
-    if ((e.mano || m.jugadores.some((q) => q.en)) && solos.length > 1) {
-      const orden = [...solos].sort((p, q) => q.x - p.x || p.id - q.id), k = orden.indexOf(j);
-      if (k % 2 === 0 && orden[k + 1]) { const q = alLado(m, j, [orden[k + 1]]); return q ? agarra(m, j, q) : e.pasar(m, j, orden[k + 1].x + 14); }
-      if (k % 2 === 1) return 0;
+    const pares = e.mano || m.tick > ARMAN || m.jugadores.some((q) => q.en);
+    if (pares && solos.length > 1) {
+      // Cada persona que espera se queda con un bot; se arman entre ellos los que sobran.
+      const orden = [...solos].sort((p, q) => q.x - p.x || p.id - q.id), libres = solos.length - gente.filter((q) => !q.en && !llevado(m, q) && !enElBoton(m, q) && e.quieto(q) > 30).length, k = orden.indexOf(j);
+      if (k + 1 < libres && k % 2 === 0 && orden[k + 1]) { const q = alLado(m, j, [orden[k + 1]]); return q ? agarra(m, j, q) : e.pasar(m, j, orden[k + 1].x + 14); }
+      if (k < libres && k % 2 === 1) return 0;
     }
     // Con todos ya de a pares, el que sobra se lleva a la persona que se quedó atrás.
-    const pares = e.mano || m.jugadores.some((q) => q.en), pide = gente.find((g) => e.quieto(g) > (pares ? 60 : ESPERA) && !enElBoton(m, g) && g.piso && !llevado(m, g) && alLado(m, j, [g]));
+    const pide = gente.find((g) => (e.quieto(g) > (e.mano ? 60 : ESPERA) || (g.x > 7 * T && e.teclas(g.id) & DER)) && !enElBoton(m, g) && g.piso && !llevado(m, g) && alLado(m, j, [g]));
     if (pide && e.toma('lleva', j, suyos.filter((q) => alLado(m, q, [pide])))) return agarra(m, j, pide);
+    // Una persona se quedó atrás, esperando que la lleven: vuelve por ella el que esté más cerca.
+    const sola = gente.sort((p, q) => q.x - p.x).find((q) => !q.en && q.piso && !llevado(m, q) && !enElBoton(m, q) && m.tick > ARMAN && e.quieto(q) > 30 && q.x < 7 * T);
+    if (sola && e.toma(`lleva${sola.id}`, j, solos.filter((q) => ![...e.tareas].some(([k, id]) => id === q.id && k.startsWith('lleva') && k !== `lleva${sola.id}`)).sort((p, q) => p.x - q.x))) return j.piso && e.sobre(m, j) ? e.despejar(m, j) : alLado(m, j, [sola]) ? agarra(m, j, sola) : e.pasar(m, j, sola.x + 16);
     if (!arranco) return 0;
   }
   if (j.piso && e.sobre(m, j)) return e.despejar(m, j);

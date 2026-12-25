@@ -1,6 +1,6 @@
 // "El dueño tiene que crecer": alguien chico entra por el hueco y sostiene la puerta; cada dueño pasa grande por arriba de la pared y empuja lo suyo.
 import type { Jugador, Mundo } from '../sim/mundo';
-import { pasar, pulso } from './andar';
+import { hacia, pasar, pulso } from './andar';
 import { esChico, esGrande } from './chicos';
 import { arrimado, pies, pisa, Propio } from './comun';
 import { DER, Equipo, IZQ, SALTAR, T, vivo } from './equipo';
@@ -8,7 +8,7 @@ import { DER, Equipo, IZQ, SALTAR, T, vivo } from './equipo';
 type Tramo = NonNullable<Propio['antes']>;
 /** Las columnas de lo que achica y lo que agranda, y dónde termina la pared. */
 const ACHICA = 5, AGRANDA = 8, PARED = 14 * T;
-export const adentro = (q: Jugador) => q.x > PARED;
+export const adentro = (q: Jugador) => q.x >= PARED;
 const boton = (m: Mundo, canal: string) => m.botones.find((b) => b.canal === canal)!;
 /** Salta debajo de lo que lo cambia de tamaño. */
 const cambia = (m: Mundo, j: Jugador, c: number): number => (Math.abs(j.x + j.w / 2 - (c + 0.5) * T) < 5 ? pulso(m, SALTAR) : pasar(m, j, (c + 0.5) * T - j.w / 2));
@@ -30,7 +30,7 @@ export const pendientes = (m: Mundo): Jugador[] => ['e', 'f'].flatMap((canal, k)
 
 /** Espera donde no moleste: ni debajo de lo que cambia el tamaño ni arriba de otro. Con `lugar`, ahí. */
 const aUnLado = (m: Mundo, j: Jugador, e: Equipo, lugar?: number): number => {
-  if (!j.piso) return 0;
+  if (!j.piso) return lugar !== undefined ? hacia(j, lugar, 4) : 0;
   if (e.sobre(m, j)) return e.despejar(m, j);
   // Uno grande tapa el camino: no espera a que pasen.
   if (lugar !== undefined) return Math.abs(lugar - j.x) < 5 ? 0 : esGrande(j) ? pasar(m, j, lugar) : e.pasar(m, j, lugar);
@@ -46,8 +46,10 @@ export const elDueno: Tramo = (m, j, e) => {
   if (esChico(j) && j.x > 9 * T && !adentro(j) && e.tareas.get('puerta') !== j.id && !faltan.includes(j)) return gente.some((q) => esChico(q) && q.x > j.x && q.x < b.x + 2 * T) ? IZQ : DER;
   // Entró con una persona atrás: le deja el botón.
   if (adentro(j) && !uno && !e.tareas.has('puerta') && !esGrande(j)) return Math.abs(j.x - 16.4 * T) < 3 ? 0 : pasar(m, j, 16.4 * T);
+  // La primera caja no es de ninguna persona y ninguna arranca: empieza el dueño.
+  if (!uno && gente.every((q) => q.id !== m.bloques[0].de && e.quieto(q) > 90)) e.tareas.set('empieza', 1);
   // Nadie creció ni entró: en fila, sin tapar lo que cambia el tamaño.
-  if (!uno && !gente.some((q) => esGrande(q) || adentro(q)) && !e.tareas.has('puerta')) {
+  if (!uno && !gente.some((q) => esGrande(q) || adentro(q)) && !e.tareas.has('puerta') && !e.tareas.has('empieza')) {
     const k = [...suyos].sort((p, q) => q.x - p.x || p.id - q.id).indexOf(j);
     return aUnLado(m, j, e, e.lugarLibre(m, 3.9 * T, k, 13));
   }
@@ -61,7 +63,8 @@ export const elDueno: Tramo = (m, j, e) => {
   if (adentro(j)) {
     // A alguien grande no se lo pasa de un salto: si la persona viene atrás, camina adelante de ella.
     if (esGrande(j) && (boton(m, 'f').activo || uno) && gente.some((q) => q.x < j.x && j.x - q.x < q.w + 6 && e.teclas(q.id) & DER)) return DER;
-    if (boton(m, 'f').activo) return null;
+    // Con todo abierto, no se queda en el medio si la persona lo viene empujando.
+    if (boton(m, 'f').activo) return j.piso && j.x < 33 * T && (e.empuja(m, j)?.x ?? 1e6) < j.x ? DER : null;
     // Cada uno con su caja; los demás esperan lejos de ella.
     const suya = m.bloques.find((q, k) => q.de === j.id && (k ? uno : !uno));
     if (suya && esGrande(j)) return arrimado(m, j, e, suya, 1);

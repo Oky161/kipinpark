@@ -141,7 +141,7 @@ const conVidrio = (cerca: boolean): Etapa => ({ bot: (m, j) => {
   }
   const k = enVidrio.get(m)!.indexOf(j.id) - 1;
   if (k >= 0) return alVidrio(m, j, Math.min(b.x + 2 + k * 13, m.ancho - 13));
-  return b.activo ? (Math.abs(j.x - m.farol.x) < 8 ? hacia(j, m.farol.x - 1) | pulso(m, SALTAR) : pasar(m, j, m.farol.x - 1)) : pasar(m, j, m.farol.x - 26);
+  return b.activo ? (Math.abs(j.x - m.farol.x) < 8 ? hacia(j, m.farol.x - 1) | pulso(m, SALTAR) : pasar(m, j, m.farol.x - 1)) : pasar(m, j, m.farol.x - 1);
 }, hasta: (m) => m.farol.de >= 0 });
 /** Quien la agarró va derecho al portal y los demás no se mueven. */
 export const llevarla: Etapa = { bot: (m, j) => (j.id === m.farol.de ? pasar(m, j, m.portal.x + 2) : 0), hasta: (m) => m.abierto };

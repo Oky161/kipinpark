@@ -73,7 +73,11 @@ export const atajar = (x: number, fila: number, poste: number, pozo: number): Tr
   if (tope && j.x > (poste - 1.5) * T) return hacia(j, (poste - 1) * T + 2, 0);
   if (arriba(j)) {
     if (!e.gente(m).some(enPoste) && e.toma('poste', j, e.suyos(m).filter(arriba).sort((p, q) => Math.abs(p.x - poste * T) - Math.abs(q.x - poste * T)))) {
-      if (vivos.every((q) => q === j || abajo(q)) && m.jugadores.every((q) => !q.muerto)) return hacia(j, (poste - 1) * T + 2, 0);
+      // Una persona quedó del otro lado del poste y lo empuja para bajar: le hace lugar.
+      const pide = e.empuja(m, j);
+      if (pide && pide.x > j.x) e.tareas.set('cede', m.tick);
+      const cede = m.tick - (e.tareas.get('cede') ?? -999) < 90;
+      if (vivos.every((q) => q === j || abajo(q) || (cede && !e.esBot(q) && q.x > j.x)) && m.jugadores.every((q) => !q.muerto)) return hacia(j, (poste - 1) * T + 2, 0);
       return j.piso || j.x < (poste - 3) * T ? sinBajar(m, j, poste * T) : hacia(j, poste * T);
     }
     // Los demás bajan cuando ya bajó una persona o hay quien ataje.

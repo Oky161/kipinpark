@@ -1,6 +1,7 @@
 // Cartel de arriba, todo con sprites: semáforo, tiempo, semillas, energía, puntaje, vida del jefe y teclas repartidas.
 import { Foto, Nivel, turnoDe } from '../../sim/mundo';
 import { ACCIONES } from '../asignacion';
+import { nombreTecla } from '../teclas';
 import { anchoVida, pintarVida, vidaDe } from './hud-jefe';
 import { ALTO_TECLAS, anchoTecla, pintarTecla, teclasDe } from './hud-teclas';
 import { CIFRA, SUELTOS, pintarEn, pintarMini, pintarNumero, tinte } from './sprites';
@@ -73,7 +74,7 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, n: Nivel, yo: number, q
   // Las que faltan de cada uno van al final, juntas por dueño.
   const faltan0 = f.semillas.map((s) => (s.de ? color(s.de) : -1)).sort((a, b) => a - b), mias = f.semillas.filter((s) => s.de === yo).length;
   const t = n.reglas?.turnos && turnoDe(n.reglas.turnos, f.js.length, f.tick), turno = t && { ...t, k: Math.ceil(t.queda * 24) / 24 };
-  const nueva = [faltan0.join('.'), f.senal, f.resta, f.total, juntadas, k, f.puntos, f.encastre?.faltan, f.jefe?.vidas, turno && [turno.grupo, turno.k], JSON.stringify([teclas, vida])].join();
+  const nueva = [faltan0.join('.'), f.senal, f.resta, f.total, juntadas, k, f.puntos, f.encastre?.faltan, f.jefe?.vidas, turno && [turno.grupo, turno.k], JSON.stringify([teclas, vida, teclas.length && nombreTecla('accion')])].join();
   if (nueva === clave) return;
   clave = nueva;
   if (f.senal !== senalAntes) document.body.dataset.senal = String(senalAntes = f.senal);
@@ -108,7 +109,7 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, n: Nivel, yo: number, q
   if (faltan >= 0) { grupos.push([fila, numero(String(faltan))]); dice.push(`faltan ${faltan} filas`); }
   if (f.puntos) { grupos.push([numero(String(f.puntos), 'ocre')]); dice.push(`${f.puntos} puntos`); }
   if (teclas.length) {
-    grupos.push(teclas.map((t) => ({ w: anchoTecla(t), dibujar: (g, x) => pintarTecla(g, t, x) })));
+    grupos.push(teclas.map((t) => { const nombre = nombreTecla(t.signo); return { w: anchoTecla(t, nombre), dibujar: (g, x) => pintarTecla(g, t, x, nombre) }; }));
     dice.push(`tus teclas: ${teclas.filter((t) => t.mia).map((t) => ACCIONES.find((q) => q.id === t.signo)!.nombre).join(', ')}`);
   }
 

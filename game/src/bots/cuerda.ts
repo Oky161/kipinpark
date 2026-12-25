@@ -10,6 +10,17 @@ type Tramo = NonNullable<Propio['antes']>;
 const PEGADO = 14;
 /** Los que están atados a `j`: el de adelante, del lado de las personas, y el de atrás. */
 const atados = (m: Mundo, j: Jugador): (Jugador | undefined)[] => { const i = m.jugadores.indexOf(j); return [m.jugadores[i - 1], m.jugadores[i + 1]].map((q) => (q && vivo(q) ? q : undefined)); };
+/** Para qué lado de la fila atada está la persona más cerca: -1, 1, o 0 si es la que va adelante. El orden de salida se sortea, así que puede estar en cualquiera de las dos puntas. */
+export const ladoGuia = (m: Mundo, j: Jugador, esBot: (q: Jugador) => boolean): number => {
+  const k = m.jugadores.indexOf(j), son = (si: (q: Jugador) => boolean) => m.jugadores.map((q, i) => (!esBot(q) && si(q) ? i : -1)).filter((i) => i >= 0), afuera = son(vivo), ellas = afuera.length ? afuera : son((q) => q.dentro);
+  if (!esBot(j)) return k === ellas[0] ? 0 : -1;
+  return ellas.length ? Math.sign(ellas.sort((p, q) => Math.abs(p - k) - Math.abs(q - k) || p - q)[0] - k) : -1;
+};
+/** El que tiene adelante, del lado de la persona, y el de atrás. */
+export const enTira = (m: Mundo, j: Jugador, esBot: (q: Jugador) => boolean): (Jugador | undefined)[] => {
+  const k = m.jugadores.indexOf(j), s = ladoGuia(m, j, esBot), q = m.jugadores;
+  return s ? [q[k + s], q[k - s]] : [undefined, [q[k + 1], q[k - 1]].filter((p) => p && vivo(p)).sort((a, b) => a.x - b.x)[0]];
+};
 /** Está en un pozo, colgado o subiendo: mientras sube, por momentos no cuelga. */
 const enElPozo = (m: Mundo, e: Equipo, q: Jugador, suelo: number) => q.cuelga || (!q.piso && q.vy >= 0 && pies(q) > suelo - 3 && !e.suelo(m, q.x));
 
@@ -26,7 +37,7 @@ export const colgados: Tramo = (m, j, e) => {
     if (j === (p === antes ? despues : antes) && lado(p) !== lado(j)) return e.suelo(m, j.x - lado(j) * 4) ? (lado(j) > 0 ? IZQ : DER) : 0;
     const s = lado(p);
     // Quien lo sube, o el que le tapa el camino, si no se tira a otro pozo.
-    if (p === j || ((j.x - p.x) * s > 0 && Math.abs(j.x - p.x) < 5 * T && Math.abs(pies(j) - pies(p)) < T)) return e.suelo(m, j.x + s * 2) ? pasar(m, j, j.x + s * 40) : 0;
+    if (p === j || ((j.x - p.x) * s > 0 && Math.abs(j.x - p.x) < 5 * T && Math.abs(pies(j) - pies(p)) < T)) return !e.suelo(m, j.x + s * 2) ? 0 : e.sobre(m, j) ? pasar(m, j, j.x + s * 40) : s > 0 ? DER : IZQ;
   }
   return null;
 };
@@ -34,7 +45,7 @@ export const colgados: Tramo = (m, j, e) => {
 export const enCordada = (aire: number): Tramo => (m, j, e: Equipo) => {
   const pide = colgados(m, j, e);
   if (pide !== null) return pide;
-  const [guia, sigue] = atados(m, j), clave = `fila${j.id}`;
+  const [guia, sigue] = enTira(m, j, (q) => e.esBot(q)).map((q) => (q && vivo(q) ? q : undefined)), clave = `fila${j.id}`;
   // Donde se juntan todos, o con el portal abierto, cada uno a su lugar.
   if (!guia || (m.abierto && Math.abs(j.x - m.portal.x) < 5 * T)) return null;
   const junta = m.botones.find((b) => !b.activo && b.pide > 1 && (e.gente(m).some((g) => pisa(g, b)) || m.tick - (e.tareas.get('junta') ?? -999) < 120));
@@ -75,9 +86,12 @@ export const alMismoPaso: Tramo = (m, j, e) => {
   const s = fila.indexOf(j) > fila.indexOf(guia) ? 1 : -1;
   let x = guia.x;
   for (let k = fila.indexOf(guia); k !== fila.indexOf(j);) {
+    const previo = x;
     k += s; x += s * 16;
     const p = m.prohibidos.find((q) => x + j.w + 3 > q.x && x < q.x + q.w + 2);
-    if (p) x = s > 0 ? p.x + p.w + 2 : p.x - j.w - 3;
+    // El de adelante ya la pasó y la cuerda no lo deja alejarse más: la salta también, aunque caiga arriba de él.
+    const salto = previo === guia.x && !guia.piso && guia.x + guia.w > (p?.x ?? 1e6) - 8;
+    if (p) x = s > 0 || salto || previo > p.x + p.w + 2 ? p.x + p.w + 2 : p.x - j.w - 3;
   }
   if (!j.piso) return hacia(j, x);
   const calavera = m.prohibidos.some((p) => p.x > j.x && p.x - j.x - j.w < 6);

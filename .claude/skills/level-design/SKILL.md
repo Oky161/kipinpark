@@ -68,14 +68,16 @@ El botón que abre mientras los demás esperan es el recurso más gastado de la 
 
 ## 5. Forma y mundos
 
-El pasillo de izquierda a derecha (inicio, obstáculos, lámpara, portal) no es la forma por defecto: elegirlo pide un motivo. La primera opción es la **sala**: todo en una pantalla y un solo problema. Va con la regla `"camara": "sala"`. Otras:
+El pasillo de izquierda a derecha (inicio, obstáculos, lámpara, portal) no es la forma por defecto: elegirlo pide un motivo. Otra forma es la **sala**: todo en una pantalla y un solo problema. Va con la regla `"camara": "sala"`. Otras:
 
 - **Torre**: se sube juntos. **Pozo**: se baja.
 - **Ida y vuelta**: se pasa dos veces por el mismo lugar, y la segunda pesa más.
 - **Dos lados**: el grupo se parte y cada mitad necesita a la otra.
 - **Anillo**: se sale y se vuelve al inicio por otro lado.
 
-**Una idea por nivel.** Si aparecen tres ideas buenas son tres niveles, no uno con tres salas. Mejor 30 segundos intensos que dos minutos con tres salas parecidas. Apuntar a entre 20 y 60 segundos cuando ya se sabe.
+**Niveles largos con varias mecánicas simples** (decisión del 2026-12-24): mejor uno de tres o cuatro partes que cuatro cortos de una mecánica cada uno. Los siguientes combinan esas mismas mecánicas para ser más difíciles. Cada parte cambia quién hace qué; dos partes iguales sobran. Apuntar a entre 50 y 90 segundos cuando ya se sabe.
+
+**Todos hacen falta en el medio, no al final.** Un botón, una caja o un ascensor "para todos" pegado al portal no cuenta como cooperación.
 
 El ritmo, en ese orden: se entiende sin riesgo, se complica, aparece el giro, un final apretado.
 

@@ -151,7 +151,7 @@ const planes: Planes = {
       return mia ? volarA(m, j, ...casilla(mia)) : volarA(m, j, 14 - (i % 4), 13);
     }, hasta: (m) => !m.semillas.some((q) => q.y > 16 * T && (k ? q.x > 58 * T : q.x < 5 * T)) && Math.abs(m.jugadores[1].x - 31.5 * T) < 18 * T })),
     { bot: (m, j, i) => { const q = m.semillas[(i * 3) % Math.max(1, m.semillas.length)]; return q ? volarA(m, j, ...casilla(q)) : 0; }, hasta: (m) => !m.semillas.length },
-    { bot: (m, j, i) => (m.farol.de === j.id ? volarA(m, j, 12, 13) : !i ? (m.botones.find((q) => q.canal === 'vidrio')!.activo ? volarA(m, j, ...casilla(m.farol)) : volarA(m, j, 16, 11)) : caeEnBoton(m, j, 3 * T + 2 + (i - 1) * 13)), hasta: (m) => m.abierto },
+    { bot: (m, j, i) => (m.farol.de === j.id ? volarA(m, j, 12, 13) : !i ? (m.botones.find((q) => q.canal === 'vidrio')!.activo ? volarA(m, j, j.x > 16 * T || pies(j) > 13 * T + 14 || j.x < 16 * T && j.y >= 13 * T - 4 ? casilla(m.farol)[0] : 17, 13) : volarA(m, j, 17, 13)) : caeEnBoton(m, j, 3 * T + 2 + (i - 1) * 13)), hasta: (m) => m.abierto },
     { bot: (m, j) => (j.dentro ? 0 : Math.abs(j.x - m.portal.x - 2) < 8 && j.y > 12 * T ? alPortal(m, j) : volarA(m, j, 12, 13)), hasta: fin.hasta }],
 };
 export default planes;/** Volando, llega por arriba a su lugar en el botón del vidrio y se deja caer. */

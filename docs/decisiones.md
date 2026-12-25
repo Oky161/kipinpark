@@ -468,3 +468,21 @@ Tomadas el 2026-12-24, sin hacer todavía. Donde contradicen a una de arriba, va
 - Los tipos de piel son acabados, como metálico o mate, y respetan el color de cada uno. No hay colores nuevos.
 - Los gestos y los textos de la rueda se desbloquean; no se compra nada. Cuáles vienen bloqueados se decide con la rueda ya hecha.
 - **1.17, editor de niveles:** los jugadores van a poder hacer niveles desde el navegador. Reemplaza a "sin editor". Está solo anotado: se analiza más adelante.
+
+### Observaciones de la 1.14.0, probada hasta 6-1
+
+Del 2026-12-24. Son pistas para todo el juego, no solo para el nivel donde se vieron.
+
+- **Que hagan falta todos se nota en la resolución**, no en un botón para varios pegado al final. Reemplaza al vidrio con "todos menos uno" y al ascensor o la caja "para todos" como forma por defecto de cumplir la regla de n - 1.
+- **Niveles largos con varias mecánicas simples**, en vez de uno corto por mecánica. Los siguientes combinan esas mecánicas y suben la dificultad. Reemplaza a "una idea por nivel" y a la sala de una pantalla como primera opción.
+- El primer nivel hecho así es "Mitad y mitad", en "Pilotos". Extenderlo a la campaña está sin decidir.
+- Los banderines van solo en niveles largos: ni al principio, ni después del último obstáculo.
+- El vidrio de la lámpara es sólido, hueco por abajo, y no desaparece al agarrarla.
+- El ancho de un botón sale solo de cuántos lo pisan. Dos que mueven cosas distintas van separados.
+- Un cartel enseña solo lo que se usa en ese nivel. Donde va Acción se muestra la tecla puesta.
+- Ventiladores: los que hacen falta y contra una pared, no en el aire. Botones sobre plataformas que caen, tampoco.
+- Pinchos: una sola fila, con piso abajo.
+- Ganar con bots muestra solo la medalla de bot.
+- Los bots no se quedan quietos si no hace falta.
+- 5-9: gravedad normal, porque la baja no cambiaba nada.
+- Teclas de fábrica: A, D, W para saltar, E para Acción y S para bajar. Quien ya cambió las suyas las conserva.

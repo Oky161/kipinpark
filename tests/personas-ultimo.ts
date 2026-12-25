@@ -3,23 +3,46 @@ import { ACCION, BAJAR, DER, IZQ, Jugador, Mundo, SALTAR, T } from '../game/src/
 import type { Hace } from '../game/src/bots/compartido';
 import { hacia, pasar, pulso } from '../game/src/bots/andar';
 import { arriba, aSalvo, botones, camina, leToca, PUERTAS, sitios } from '../game/src/bots/a-ciegas';
+import { lugar } from '../game/src/bots/mitades';
 import { esChico } from '../game/src/bots/chicos';
 import { desdeHombros } from '../game/src/bots/repisa';
 import { cayo, enfrente, llevaA, paso } from '../game/src/bots/guardados';
 import { cruzoBarra, enPlataforma, porAbajo, vueltaPorAbajo } from '../game/src/bots/barra';
 import { aBordo, colgando, seVe, tirar } from '../game/src/bots/empujados';
+import { enTira } from '../game/src/bots/cuerda';
 import { donde, enElBorde, guarda, hayLugar, ISLAS, sueltos } from '../game/src/bots/cadena';
 import { dosCajas } from '../game/src/bots/dos-cajas';
 import { conSalto, cruzo, desdeElBorde, esperanBotas, lasBotas } from '../game/src/bots/turnarse';
 import { contraTragon, Papel } from '../game/src/bots/tragon';
 import * as cab from '../game/src/bots/lanzar-girar';
-import { camino, conCampana, sostienen, empuja, encima, enObra, Persona, PERSONAS, salir, Tramo, vivos } from './personas';
+import { camino, conCampana, obra, porLampara, sostienen, empuja, encima, enObra, Persona, PERSONAS, salir, Tramo, vivos } from './personas';
 
 /** Una acción cada tanto: apretarla seguido corta la anterior. */
 const accion = (m: Mundo) => (m.tick % 40 < 2 ? ACCION : 0);
 
 /** Va hasta ahí y se queda: por unos píxeles no se acomoda. */
 const cerca = (m: Mundo, j: Jugador, x: number, margen = 5) => (j.piso && Math.abs(j.x - x) <= margen ? 0 : pasar(m, j, x));
+
+/** "Mitad y mitad": una sí y una no, sostienen o cruzan. Cuando los del otro lado les abren, siguen. */
+const enBoton = (m: Mundo, j: Jugador, b: { x: number; w: number }) => (j.piso && j.y + j.h === 10 * T && j.x + j.w > b.x + 1 && j.x < b.x + b.w - 1 ? 0 : pasar(m, j, lugar(m, j, b)));
+const porMitades = (cruza: number, conCaja = false): Tramo => (m, j, yo) => {
+  for (const [canal, de, a] of [['a', 18, 19], ['c', 42, 49], ['f', 100, 101]] as const) {
+    if (conCaja !== (canal === 'f')) continue;
+    const [x, y] = m.botones.filter((b) => b.canal === canal).sort((p, q) => p.x - q.x), alla = j.x > a * T;
+    if (vivos(m).every((q) => q.x > a * T) && (!conCaja || y.activo)) continue;
+    if (alla) return conCaja ? (y.activo ? 0 : DER) : enBoton(m, j, y);
+    if (y.activo) return DER | (encima(m, j) ? pulso(m, SALTAR) : pasar(m, j, j.x + 40));
+    if (yo % 2 !== cruza) return enBoton(m, j, x);
+    return x.activo ? pasar(m, j, (a + 2) * T) : pasar(m, j, de * T - 16 - (yo >> 1) * 13);
+  }
+  return null;
+};
+const pared198: Tramo = (m, j, yo, bots) => {
+  if (j.x < 60 * T || vivos(m).every((q) => q.x > 76 * T)) return j.x < 60 * T ? pasar(m, j, 62 * T) : null;
+  const b = m.botones.find((q) => q.canal === 'd')!;
+  if (j.x > 77 * T) return pasar(m, j, b.x + 4 + yo * 13);
+  return b.activo ? pasar(m, j, 80 * T) : obra(76, () => false, { meta: b.x + 4, aparta: 2, cerca: true })(m, j, yo, bots);
+};
 
 /** "Alguien que empuje": guarda a un bot y lo pasa, o muestra que se puede y espera que la pasen a ella. Las demás esperan atrás. */
 const mostro = new WeakSet<Mundo>();
@@ -35,6 +58,8 @@ const porElHueco = (lleva: boolean): Tramo => (m, j, yo, bots) => {
   const [q] = vivos(m).filter((p) => p !== j && bots.has(p.id) && !p.en).sort((a, b) => b.x - a.x);
   if (!q) return 0;
   if (j.piso && encima(m, j)) return pasar(m, j, q.x + 20);
+  // Está a otra altura, sobre el piso fino.
+  if (j.piso && q.piso && j.y < q.y - 8) return pulso(m, BAJAR);
   const s = q.x > j.x ? 1 : -1;
   return enfrente(m, j, s) !== q || Math.abs(q.x - j.x) > 6 * T ? pasar(m, j, q.x - 16 * s) : j.dir !== s ? (s > 0 ? DER : IZQ) : accion(m);
 };
@@ -84,7 +109,8 @@ const aLaRepisaConBotas = (ofrece: boolean): Tramo => (m, j, yo, bots) => {
 const conBarra = (sostiene: boolean): Tramo => (m, j, yo) => {
   if (m.abierto) return null;
   enObra.set(j, m.tick);
-  if (cruzoBarra(j)) return m.farol.de === j.id ? null : cerca(m, j, 35 * T - yo * 13, 6);
+  // Ya cruzaron con la lámpara: el botón no hace falta más.
+  if (cruzoBarra(j)) return m.farol.de >= 0 && vivos(m).every(cruzoBarra) ? null : cerca(m, j, Math.min(35 * T, m.botones.find((b) => b.canal === 'vidrio')!.x + m.botones.find((b) => b.canal === 'vidrio')!.w - 14) - yo * 13, 6);
   if (porAbajo(j)) return vueltaPorAbajo(m, j);
   const p = m.plataformas[0], otros = vivos(m).filter((q) => q !== j && !porAbajo(q));
   if (sostiene && !yo) return otros.every(cruzoBarra) ? DER : cerca(m, j, otros.every((q) => cruzoBarra(q) || enPlataforma(m, q)) ? 1 * T + 2 : 3 * T);
@@ -175,20 +201,20 @@ const aOscuras = (sostiene: boolean): Tramo => (m, j, yo, bots) => {
 };
 
 /** "Atados y empujados": la primera salta al botón del pozo, se deja colgar para que la suban y espera la plataforma. Las demás la siguen de cerca, y suben a quien tengan colgado al lado. */
-const atadas: Tramo = (m, j) => {
+const atadas: Tramo = (m, j, _yo, bots) => {
   enObra.set(j, m.tick);
-  const i = m.jugadores.indexOf(j), SUELO = 8 * T, pies = j.y + j.h, prendido = m.puentes[0].firme, p = m.plataformas[0];
+  const esBot = (q: Jugador) => bots.has(q.id), SUELO = 8 * T, pies = j.y + j.h, prendido = m.puentes[0].firme, p = m.plataformas[0];
   const firme = (x: number) => { const c = Math.floor(x / T); return m.nivel.mapa[8][c] === '#' || (prendido && c >= 26 && c < 32) || (x >= p.x && x < p.x + p.w); };
   const caido = colgando(m, SUELO);
   if (caido === j) return 0;
-  if (caido && j.piso && pies <= SUELO) return tirar(m, j, caido);
+  if (caido && j.piso && pies <= SUELO) return tirar(m, j, caido, esBot);
   if (pies > SUELO + 4) return !j.piso ? (prendido || j.x < 25 * T ? 0 : hacia(j, 26.6 * T)) : prendido ? IZQ : hacia(j, 26.6 * T);
   if (!j.piso) return DER;
-  const [, atras] = [0, m.jugadores[i + 1]], guia = m.jugadores[i - 1];
+  const [guia, atras] = enTira(m, j, esBot);
   // Tira de la cuerda: espera a que el de atrás esté a mano.
   const lejos = atras && !atras.dentro && j.x - atras.x > 44;
   if (guia && !guia.dentro) {
-    const x = guia.x - 15, sube = aBordo(m, j, m.jugadores[0]);
+    const x = guia.x - 15, sube = aBordo(m, j, m.jugadores.find((q) => !esBot(q))!, esBot);
     if (sube !== null) return sube;
     if (guia.y + guia.h > SUELO + 4) return 0;
     if (j.x < x && !firme(j.x + 8)) return guia.piso && guia.x > j.x + 1.5 * T && !lejos && seVe(m, j) && pulso(m, SALTAR) ? DER | SALTAR : 0;
@@ -282,6 +308,7 @@ const porOrillas = (pide: boolean): Tramo => (m, j, yo, bots) => {
 Object.assign(PERSONAS, {
   '109-lanzar-de-cabeza': { 'lanza a los demás': deCabeza(false), 'pide que la lancen': deCabeza(true) },
   '117-el-tragon': { 'se pone el casco': vence(['casco', 'tira']), 'sube a lanzar': vence(['tira', 'casco']) },
+  '198-mitad-y-mitad': { 'sostiene primero': camino(porMitades(0), pared198, porMitades(0, true), porLampara(126)), 'pasa primero': camino(porMitades(1), pared198, porMitades(1, true), porLampara(126)) },
   '114-atados-y-empujados': { 'baja al pozo': camino((m, j, yo, bots) => (m.abierto && j.x > 97 * T ? null : atadas(m, j, yo, bots))) },
   '111-techo-a-ciegas': { 'pasa primero': camino(aOscuras(false)), 'sostiene los botones': camino(aOscuras(true)) },
   '115-lanzados-en-verde': { 'lanza primero': camino(deIslaEnIsla(false)), 'pide que la lancen': camino(deIslaEnIsla(true)) },

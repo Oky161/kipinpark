@@ -74,13 +74,14 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
   const f = p.f;
   if (p.k !== 'foto' || !esObjeto(f) || !num(f.tick) || !['jugando', 'derrota', 'victoria', 'fin'].includes(f.fase)) return null;
   const ok = esObjeto(f.farol) && num(f.farol.x, f.farol.y, f.farol.de, f.farol.campana ?? 0)
+    && (f.vidrio === null || (esObjeto(f.vidrio) && num(f.vidrio.x, f.vidrio.y)))
     && lista(f.js, MAX, (o) => num(o.id, o.x, o.y, o.dir, o.posta, o.w, o.h, o.en, o.queda, o.s))
     && lista(f.bloques, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay, o.de, o.inclina) && Array.isArray(o.empujan) && o.empujan.length <= MAX * 4 && num(...o.empujan))
     && lista(f.ascensores, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay))
     && lista(f.botones, 50, (o) => num(o.x, o.y, o.w, o.pide, o.hay))
     && lista(f.compuertas, 50, (o) => num(o.x, o.y, o.w, o.h, o.queda))
     && lista(f.pisos, 300, (o) => num(o.x, o.y, o.e))
-    && lista(f.puentes, 50, (o) => num(o.x, o.y, o.w, o.h, o.queda))
+    && lista(f.puentes, 50, (o) => num(o.x, o.y, o.w, o.h, o.queda) && (o.huecos === null || (Array.isArray(o.huecos) && o.huecos.length <= 200 && num(...o.huecos))))
     && lista(f.plataformas, 50, (o) => num(o.x, o.y, o.w, o.h))
     && lista(f.canones, 50, (o) => num(o.x, o.y, o.dir))
     && lista(f.tiros, 300, (o) => num(o.id, o.x, o.y))

@@ -1,6 +1,6 @@
 // Decide qué muestra la cámara, según la regla `camara` del nivel.
 import type Phaser from 'phaser';
-import { ALTO, ANCHO, T, vaJunto } from '../../sim/mundo';
+import { ALTO, ANCHO, Nivel, T, vaJunto } from '../../sim/mundo';
 import { Cuadro, VISTA } from './cuadro';
 import { salida } from './jefe';
 
@@ -16,6 +16,16 @@ const MARGEN = { junto: 24, grupo: 7 * T - ANCHO };
 const SOBRA = 24;
 /** El brillo del borde que frena: su color, su ancho en píxeles y en cuántas franjas se apaga. */
 const BRILLO = { color: 0xffc94d, ancho: 20, franjas: 10 };
+
+/** Casillas de tierra que se dejan ver debajo de lo más hondo que hay cerca. */
+const TIERRA = 3;
+/** Hasta dónde vale la pena mirar para abajo entre `x1` y `x2`, en píxeles: más allá es todo tierra. */
+export function hondoDe({ mapa }: Nivel, x1: number, x2: number): number {
+  const a = Math.max(0, Math.floor(x1 / T)), b = Math.min(mapa[0].length - 1, Math.floor(x2 / T));
+  let f = mapa.length - 1;
+  while (f > 0 && /^#*$/.test(mapa[f].slice(a, b + 1))) f--;
+  return (f + 1 + TIERRA) * T;
+}
 
 /** Centro y ancho visible, en píxeles del juego. */
 interface Vista { x: number; y: number; w: number }
@@ -55,7 +65,9 @@ export class Camara {
       // Se aleja lo necesario para que entren todos con margen; nunca por más alto que el nivel.
       const pide = Math.max(VISTA.w, x2 - x1 + ANCHO + (vaJunto(nivel) ? MARGEN.junto : MARGEN.grupo), Math.min(h, y2 - y1 + 5 * T) * VISTA.w / VISTA.h);
       this.ancho = pide > this.ancho || pide === VISTA.w ? pide : Math.min(this.ancho, pide + SOBRA);
-      meta = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: this.ancho };
+      // Sin llenar media pantalla de tierra: si abajo no hay nada, se ve más cielo.
+      const fondo = hondoDe(nivel, x1 - 7 * T, x2 + 7 * T) - this.ancho * VISTA.h / VISTA.w / 2;
+      meta = { x: (x1 + x2) / 2, y: Math.min((y1 + y2) / 2, fondo), w: this.ancho };
     }
     // La sala se ve siempre entera: el problema se piensa antes de moverse.
     if (reglas?.camara === 'sala') meta = { x: w / 2, y: h / 2, w: Math.max(VISTA.w, w, h * VISTA.w / VISTA.h) };

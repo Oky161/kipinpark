@@ -149,7 +149,7 @@ const cabezazo = (b: { c: number; borde: number; compuerta: number; cae: number;
   if (i < n - 1) {
     if (b.s > 0 && !k && !sobre && !bajo) return j.x < b.borde * T - 45 ? pasar(m, j, b.borde * T) : p.espera === 0 && Math.abs(p.vx) < 0.1 ? patear(m, j, p, 1) : 0;
     if (b.s < 0 && !k && bajo && p.x < b.borde * T - 19 * T) return patear(m, j, p, -1);
-    return espera ? (j.x > (b.c + 4) * T ? 0 : j.x > b.c * T - 14 - k * 13 ? IZQ : 0) : pasar(m, j, b.c * T + 41 - k * 13);
+    return espera ? (j.x > (b.c + 4) * T ? 0 : j.x > b.c * T - 14 - k * 13 ? IZQ : 0) : pasar(m, j, b.c * T + Math.min(41, m.botones.find((q) => q.canal === canal)!.w - 8) - k * 13);
   }
   if (j.s > 0) {
     if (b.s < 0 && !sobre && !bajo) return p.x < j.x + 12 && Math.abs(p.vx) < 0.1 ? patear(m, j, p, -1) : 0;
@@ -175,7 +175,7 @@ const cabezazo = (b: { c: number; borde: number; compuerta: number; cae: number;
 /** El del imán pasa la compuerta y se queda en el techo; después cruzan los que sostenían el botón, hasta la columna `x`. */
 const juntosEn = (x: number, c: number): Etapa => ({ bot: (m, j, i) => {
   const [q] = m.poderes, n = m.jugadores.length, ultimo = m.jugadores[n - 1];
-  if (i < n - 1 && ultimo.x < (x - 16) * T) return pasar(m, j, c * T + 41 - (n - 2 - i) * 13);
+  if (i < n - 1 && ultimo.x < (x - 14) * T) return pasar(m, j, c * T + Math.min(41, m.botones.find((b) => b.x === c * T)!.w - 8) - (n - 2 - i) * 13);
   if (i === n - 1 && j.s < 0 && j.x < (x - 14) * T) return porElTecho(m, j, (x - 13) * T);
   if (i < n - 1) return j.x < x * T - (n - 2 - i) * 13 ? pasar(m, j, x * T - (n - 2 - i) * 13) : 0;
   if (q.de === j.id) return 0;
@@ -240,7 +240,7 @@ const planes: Planes = {
     // El último va por arriba con la luz y le abre a los del escudo; ellos le abren la salida.
     { bot: (m, j, i) => {
       const fila = [...m.jugadores].reverse().slice(0, -1), bajan = (x: number) => fila.every((q) => q.x > x * T && q.y > 9 * T);
-      if (!i) return j.x < 20 * T ? (fila.every((q) => q.x > 23 * T) ? ir(m, j, 1) : 0) : j.y + j.h > 7 * T && j.x < 24 * T ? (j.y + j.h === 9 * T ? hacia(j, 20.5 * T) || pulso(m, SALTAR) : !j.piso && j.x > 20 * T && j.x < 21 * T && j.vy > 0 ? 0 : DER | pulso(m, SALTAR)) : j.x > 45 * T ? pasar(m, j, lugar(48, 0)) : galeria(m, j, (bajan(35) ? abierta(m, 'w') ? 47 : 42 : 32) * T + 2);
+      if (!i) return j.x < 20 * T ? (fila.every((q) => q.x > 23 * T) ? ir(m, j, 1) : 0) : j.y + j.h > 7 * T && j.x < 24 * T ? (j.y + j.h === 9 * T ? hacia(j, 20.5 * T) || pulso(m, SALTAR) : !j.piso && j.x > 20 * T && j.x < 21 * T && j.vy > 0 ? 0 : DER | pulso(m, SALTAR)) : j.x > 45 * T ? pasar(m, j, 55 * T - 13 * m.jugadores.length) : galeria(m, j, (bajan(35) ? abierta(m, 'w') ? 47 : 42 : 32) * T + 2);
       const previo = fila[puesto(m, i) - 1];
       if (j.x < 24 * T) return j.x < 18 * T && previo && previo.x < 23 * T ? 0 : j.y + j.h <= 9 * T && j.x > 20 * T ? DER : ir(m, j, 1);
       return trasEscudo(m, j, puesto(m, i), fila, 54.3 * T);
@@ -265,7 +265,7 @@ const planes: Planes = {
     { bot: (_m, j, i) => (j.x < 19 * T && i ? DER : 0), hasta: (m) => m.poder(m.jugadores[m.jugadores.length - 1]) === 'techo' },
     cabezazo({ c: 12, borde: 25, compuerta: 42, cae: 44, diana: 49, s: 1 }, 'x'), juntosEn(56, 12),
     // El del techo se suelta sobre el botón que pide a todos.
-    { bot: (m, j) => (j.s < 0 ? (j.x > 61 * T ? pulso(m, BAJAR) : porElTecho(m, j, 63 * T)) : j.x > 60 * T + 4 + detras(m, j) * 13 ? 0 : ir(m, j, 1)), hasta: (m) => abierta(m, 'todos') },
+    { bot: (m, j) => (j.s < 0 ? (j.x > 61 * T ? pulso(m, BAJAR) : porElTecho(m, j, 63 * T)) : j.x > 67 * T - 14 - (m.jugadores.length - 1 - detras(m, j)) * 13 ? 0 : ir(m, j, 1)), hasta: (m) => abierta(m, 'todos') },
     // Si alguien volvió a pisar el imán, lo suelta antes del portal.
     { bot: (m, j, i) => (j.s < 0 && j.x > 69 * T ? pulso(m, BAJAR) : avanzar(m, j, i)), hasta: fin.hasta }],
   // Se juntan en la primera repisa; un grupo se queda sosteniendo el puente, aunque le toque, hasta que el otro lo deja fijo.

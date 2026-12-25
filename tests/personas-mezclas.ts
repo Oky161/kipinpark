@@ -48,6 +48,8 @@ const duena = (chica: boolean): Tramo => (m, j, yo) => {
   if (adentro(j) && b.activo && pisa(j, b)) visto.set(j, v + 1);
   const miro = v > 200 || !chica || yo > 1 || e1.activo, turno = soy === 0 || (soy === 1 && e1.activo);
   if (chica && !miro && !listo && !(adentro(j) && !esChico(j))) return yo && m.jugadores.some((q) => q !== j && esChico(q)) ? espera(m, j, yo) : porAbajo(m, j, b.x + 4);
+  // El primer dueño ya es grande y espera arriba de la pared: le abre.
+  if (soy === 1 && !e1.activo && !vivos(m).some((q) => q !== j && esChico(q)) && vivos(m).some((q) => q.id === m.bloques[0].de && esGrande(q))) return porAbajo(m, j, b.x + 4);
   if (soy < 2 && !listo && !(adentro(j) && esGrande(j))) return turno ? porArriba(m, j) : espera(m, j, yo);
   if (adentro(j)) {
     // Ya empujó lo suyo: si falta alguien, le sostiene la puerta.
@@ -133,11 +135,13 @@ const alTecho = (iman: boolean): Tramo => (m, j, yo) => {
   }
   // El imán lo lleva la primera; patea la segunda, o la primera si no lo lleva.
   if (iman && !yo && (!q.de || q.de === j.id)) return m.poder(j) || paso(j) ? conIman(m, j) : pasar(m, j, q.x);
+  // Lo levantó al pasar: se hace cargo.
+  if (m.poder(j)) return conIman(m, j);
   const patear = !yo;
   // Hasta que alguien lo tenga, espera al lado de la pelota; el imán lo pasa de un salto.
   if (patear && !q.de && !m.jugadores.some(paso)) return j.x > 20.2 * T ? 0 : j.x > 15.6 * T ? DER | SALTAR : pasar(m, j, 16 * T);
   if (patear && porPatear(m)) return m.jugadores.some((v) => v.id === q.de && v.s < 0) ? patea(m, j) : 0;
-  return pasar(m, j, 12 * T + 41 - yo * 13);
+  return pasar(m, j, 12 * T + Math.min(41, m.botones.find((b) => b.canal === 'x')!.w - 8) - yo * 13);
 };
 
 /** Aprieta lo suyo. Si salta otro, frena en el borde hasta ver el salto; en el aire no se distrae. */

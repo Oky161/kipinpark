@@ -2,6 +2,7 @@
 import { BAJAR, CINTAS, DER, IZQ, Jugador, Mundo, SALTAR, SOLIDOS, T } from '../sim/mundo';
 import type { Caja } from '../sim/tipos';
 import { toca } from '../sim/geometria';
+import { campana } from '../sim/sistemas/farol';
 
 export const pulso = (m: Mundo, tecla: number) => (m.tick % 2 ? tecla : 0);
 /** Quiere seguir para la derecha y está sobre un piso fino que cierra un pozo: se deja caer, con el rayo apagado. Entre qué casillas está el pozo. */
@@ -30,7 +31,7 @@ export const ir = (m: Mundo, j: Jugador, s: 1 | -1): number => {
   let pozo = true;
   for (let y = pies + 2; y < m.alto; y += T) if (celda(adelante - corto, y) !== '.') pozo = false;
   const tiro = m.tiros.some((t) => (t.x - j.x) * -t.dir > 0 && Math.abs(t.x - j.x) < 28 + (t.vel - 1.35) * 8 && t.y < pies && t.y > j.y - 4);
-  const salta = m.bloques.some(choca) || m.ladrillos.some(choca) || m.canones.some(choca) || m.ascensores.some(choca) || firme(frente) || espina || pozo || tiro
+  const salta = m.bloques.some(choca) || m.ladrillos.some(choca) || m.canones.some(choca) || m.ascensores.some(choca) || (campana(m) === 1 && choca(m.vidrio!)) || firme(frente) || espina || pozo || tiro
     || m.prohibidos.some((p) => p.x > j.x === s > 0 && Math.abs(p.x - j.x) < 18 && p.y < pies && p.y > j.y)
     || (m.farol.de < 0 && junta(m.farol)) || m.semillas.some(junta);
   const cargado = m.jugadores.some((q) => !q.dentro && q.y + q.h === j.y && q.x < j.x + j.w && j.x < q.x + q.w);
@@ -42,10 +43,22 @@ export const ir = (m: Mundo, j: Jugador, s: 1 | -1): number => {
 export const hacia = (j: Jugador, x: number, margen = 1) => (j.x < x - margen ? DER : j.x > x + margen ? IZQ : 0);
 /** Lugar de cada uno sobre un botón ancho que empieza en la casilla `c`. */
 export const lugar = (c: number, i: number) => c * T + 2 + i * 13;
+/** El vidrio cerrado no deja pararse debajo de la lámpara: hasta que lo levanten se espera al lado, del lado en que ya está. */
+export const afuera = (m: Mundo, j: Jugador, x: number): number => {
+  const v = m.vidrio;
+  // Está parado en el techo del vidrio, o cayendo arriba: se corre para bajar.
+  if (v && j.y + j.h <= v.y + 4 && j.x + j.w > v.x - 2 && j.x < v.x + v.w + 2 && x + j.w > v.x - 6 && x < v.x + v.w + 6) {
+    const lados = [v.x - j.w - 5, v.x + v.w + 5], tapado = (l: number) => m.jugadores.some((q) => q !== j && !q.dentro && Math.abs(q.x - l) < j.w && Math.abs(q.y - j.y) < 1.5 * T), k = j.x + j.w / 2 < v.x + v.w / 2 ? 0 : 1;
+    return lados[tapado(lados[k]) && !tapado(lados[1 - k]) ? 1 - k : k];
+  }
+  if (!v || campana(m) !== 1 || x + j.w <= v.x || x >= v.x + v.w || Math.abs(j.y + j.h - v.y - v.h) > 2 * T || (!j.piso && j.y + j.h > v.y + v.h + 6)) return x;
+  return j.x + j.w / 2 < v.x + v.w / 2 ? v.x - j.w - 3 : v.x + v.w + 3;
+};
 /** Camina hasta el lugar `x` saltando lo que haya en el medio. */
-export const llegar = (m: Mundo, j: Jugador, x: number) => (j.x < x - 1 ? ir(m, j, 1) : hacia(j, x));
+export const llegar = (m: Mundo, j: Jugador, x: number) => { x = afuera(m, j, x); return j.x < x - 1 ? ir(m, j, 1) : hacia(j, x); };
 /** Va hasta `x` pasando por encima de los compañeros que tenga adelante. */
 export const pasar = (m: Mundo, j: Jugador, x: number): number => {
+  x = afuera(m, j, x);
   if (Math.abs(j.x - x) <= 1) return 0;
   const s = j.x < x ? 1 : -1, sube = porCaja(m, j, s);
   if (sube !== null) return sube;

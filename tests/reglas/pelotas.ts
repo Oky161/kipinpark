@@ -74,10 +74,10 @@ prueba('el puente no aparece encima de una pelota, y la que quedó adentro de al
   Object.assign(p, { x: w.x + 4, y: w.y, vx: 0, vy: 0 });
   m.jugadores[0].x = T;
   correr(m, 1, nada);
-  assert(m.botones[0].activo && !w.firme, 'apareció encima');
-  Object.assign(p, { y: w.y - 40 });
+  assert(m.botones[0].activo && w.huecos.length > 0 && p.y === w.y, 'apareció encima');
+  Object.assign(p, { y: w.y - 40, vx: 0, vy: 0 });
   correr(m, 1, nada);
-  assert(w.firme);
+  assert(w.firme && !w.huecos.length);
   Object.assign(p, { x: w.x + 4, y: w.y + 2, vx: 0, vy: 0 });
   correr(m, 3, nada);
   assert(!enPuente(), 'quedó trabada');

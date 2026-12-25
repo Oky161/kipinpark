@@ -136,6 +136,8 @@ const alPoste = (deBase: boolean): Tramo => (m, j, yo, bots) => {
     if (!yo && (!deBase || !enPoste && !suelo.length)) return vivas.every((q) => q === j || abajo(q)) && !m.jugadores.some((q) => q.muerto) ? hacia(j, 15 * T + 2, 0) : j.piso || j.x < 13 * T ? sinBajar(m, j, 16 * T) : hacia(j, 16 * T);
     // Si subió de casualidad, vuelve a hacer pie.
     if (pie && !yo && suelo.length > 1 && j.x < 11 * T) return hacia(j, 4 * T);
+    // Del otro lado del poste no hay nada: vuelve.
+    if (j.x > 15.5 * T) return hacia(j, 15 * T + 2, 0);
     return j.x < 13 * T ? sinBajar(m, j, 14 * T) : DER;
   }
   if (j.x > 12 * T) return enPoste ? IZQ : 0;

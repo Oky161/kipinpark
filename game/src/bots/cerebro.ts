@@ -1,4 +1,6 @@
 // Los bots de la sala: qué niveles saben jugar y qué aprieta cada uno. Corre en el navegador del host. Pura: sin red, reloj ni pantalla.
+import { mitades } from './mitades';
+import { Vida } from './vida';
 import { paredesAltas } from './altas';
 import { botasYGuantes, cajaLista, casco, conAlas, hastaElCasco, hastaLasAlas, montacargas as montacargasSolo, unPar } from './cosas';
 import { puenteAgrietado } from './puente';
@@ -51,6 +53,8 @@ import { botasYCuerda } from './soga';
 import { escudoYGaleria } from './tunel';
 import { bajoFlecha, cajaColgada, deCabeza, delPrimero, foso, giranJuntos, hacerPie, orillas, porElHueco } from './techo';
 
+/** Los botones de un canal, de izquierda a derecha. */
+const enCanal = (canal: string, k: number) => (m: Mundo) => m.botones.filter((b) => b.canal === canal).sort((a, b) => a.x - b.x)[k];
 const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '01-un-hombro-amigo': escalon,
   '02-empujon': comun(),
@@ -95,7 +99,7 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '146-hasta-la-mitad': comun({ antes: aLaMitad }),
   '25-no-le-des-la-espalda': comun({ antes: deEspaldas(0, 1, [9, 15]) }),
   '63-pisos-que-se-turnan': comun({ antes: dosSubidas }),
-  '65-relevo-de-aire': comun({ antes: relevoDeAire, entre: (m, j, e) => [j.x > 27 * T ? 31 * T + 2 : 0, e.gente(m).some((q) => q.x > 23 * T) ? Infinity : 21 * T] }),
+  '65-relevo-de-aire': comun({ antes: relevoDeAire }),
   '28-mano-larga': mano,
   '53-unos-arriba-otros-abajo': bajoFlecha(14, 20, 'colgada', comun({ antes: primero(cajaColgada(1, 17 * T - 6, 4 * T + 2), (m, j, e) => (m.bloques[0].s < 0 ? orillas(1, 2, 24, 32)(m, j, e) : null)) })),
   '55-todos-de-cabeza': comun({ antes: deCabeza(0, 14, 20) }),
@@ -115,6 +119,10 @@ const JUEGAN: Record<string, Juega | { hace: Hace }> = {
   '123-al-mismo-paso': comun({ antes: alMismoPaso }),
   '131-el-de-la-cabina': comun({ antes: cabina, entre: (m) => [0, m.jugadores.some((q) => enTecho(q) || q.x > 11 * T) ? Infinity : 10 * T - 13] }),
   '29-poca-energia': guardar,
+  '198-mitad-y-mitad': comun({ antes: mitades([
+    { atras: enCanal('a', 0), adelante: enCanal('a', 1), de: 18, a: 19 },
+    { atras: enCanal('c', 0), adelante: enCanal('c', 1), de: 42, a: 49 },
+    { atras: enCanal('f', 0), adelante: enCanal('f', 1), de: 100, a: 101, caja: true }]) }),
   '155-uno-despierto-por-vez': comun({ antes: despierto }),
   '78-aleteo-a-oscuras': comun({ antes: aletea, entre: () => [0, 10 * T] }),
   '129-un-hueco-chiquito': comun({ antes: hueco, entre: (_m, j) => (j.x >= 26 * T ? [27 * T, Infinity] : [0, 6 * T]) }),
@@ -155,7 +163,7 @@ const CAMPANAS: Record<string, Campana> = {
   '125-falta-uno': { desde: 12.2 },
   '129-un-hueco-chiquito': { desde: 26, si: (m) => m.jugadores.every((q) => q.y + q.h <= 9 * T) },
   '161-por-arriba-o-por-abajo': { desde: 19, si: (m) => m.bloques[0].y > 10 * T + 2 },
-  '162-la-caja-no-sube': { si: cajaTapa, busca: aLaLampara, va: porAbajo },
+  '162-la-caja-no-sube': { si: cajaTapa, busca: (m, j) => aLaLampara(m, j), va: porAbajo },
   '160-dos-paredes-altas': { solo: true },
   '53-unos-arriba-otros-abajo': { desde: 31, si: (m) => m.jugadores.every((q) => q.s > 0) },
   '172-dos-relojes-en-el-camino': { cerca: 4, si: (m) => m.jugadores.every((q) => q.y < 8 * T - 1) },
@@ -163,12 +171,12 @@ const CAMPANAS: Record<string, Campana> = {
   '63-pisos-que-se-turnan': { si: (m) => m.jugadores.every((q) => q.y + q.h <= 5 * T + 2) },
   '25-no-le-des-la-espalda': { desde: 26 },
   '65-relevo-de-aire': { desde: 24, si: (m) => m.jugadores.every((q) => q.y < 7 * T) },
-  '78-aleteo-a-oscuras': { si: (m) => !m.semillas.length && m.jugadores.every((q) => q.y < 16 * T || (q.x > 11.5 * T && q.x < 51 * T)), busca: aLaLampara, va: (m, j, x) => (j.y < 13 * T || j.y > 15 * T || Math.abs(j.x - x) > 10 * T ? volar(m, j, 6, 13, PUAS) : hacia(j, x)) },
+  '78-aleteo-a-oscuras': { si: (m) => !m.semillas.length && m.jugadores.every((q) => q.y < 16 * T || (q.x > 11.5 * T && q.x < 51 * T)), busca: (m, j) => aLaLampara(m, j), va: (m, j, x) => (j.y < 13 * T || j.y > 15 * T || (m.vidrio && (j.x - m.vidrio.x) * (x - m.vidrio.x) < 0) || Math.abs(j.x - x) > 10 * T ? volar(m, j, 6, 13, PUAS) : hacia(j, x)) },
   '196-alguien-que-empuje': { solo: true },
   '145-un-banderin-de-cada-lado': { desde: 22 },
-  '146-hasta-la-mitad': { desde: 21.5 },
+  '146-hasta-la-mitad': { desde: 22.1 },
   '106-aterrizar-antes-de-dormir': { desde: 35 },
-  '101-el-dueno-tiene-que-crecer': { desde: 34 },
+  '101-el-dueno-tiene-que-crecer': { desde: 32.3 },
   '40-un-reloj-cada-uno': { desde: 53, solo: true },
   '102-cargar-al-dormido': { desde: 26 },
   '131-el-de-la-cabina': { desde: 32.5 },
@@ -197,6 +205,7 @@ export class Cerebro {
   private equipo: Equipo;
   constructor(private nivel: string, bots: Iterable<number>) { this.equipo = new Equipo(new Set(bots)); }
 
+  private vida = new Vida();
   /** Pasos que esperó quien trae la lámpara. */
   private espera = 0;
   /** Trae la lámpara y adelante hay un pozo con alguien justo del otro lado: chocarían en el aire y se perdería. Espera un poco. */
@@ -226,6 +235,7 @@ export class Cerebro {
       const parado = pide === 0 && j.piso ? (this.parado.get(id) ?? 0) + 1 : 0;
       this.parado.set(id, Math.min(parado, 91));
       if (parado > 90) { const x = sumarse(m, j); if (x !== null) pide = cuida(m, j, e.sobre(m, j) ? e.despejar(m, j) : e.pasar(m, j, x)); }
+      pide = this.vida.gesto(m, j, e, this.vida.calmar(m, j, e, pide));
       if (j.piso && !(pide & (DER | IZQ))) e.paro(j);
       salen.set(id, pide | sube(id));
     }

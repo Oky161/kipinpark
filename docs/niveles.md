@@ -55,6 +55,12 @@ Pozos que se cruzan de un salto entero desde una cinta que llega hasta el borde,
 
 Con cañones, la `vel` sube de a poco según el lugar del nivel: 1.35 en los primeros, 1.5 a 1.75 en el medio y hasta 2.25 al final. Al subirla, los tiros quedan más separados: revisar `cada`, y que se vean venir desde donde se camina.
 
+El ancho de un `boton` sale de cuántos lo pisan: dos casillas y, desde tres, una por cada uno y otra de aire. En el mapa se dibuja lo más que puede ocupar y empieza por la izquierda; `"lado": "der"` lo pega a la derecha y `"lado": "todo"` usa lo dibujado entero. Dos vecinos de distinto canal quedan separados por media casilla.
+
+Un `puente` que se arma con alguien en el medio aparece por casillas: falta la que está ocupada, hasta que se corre.
+
+Los `!` van solo en niveles de 90 casillas o más de recorrido, y nunca antes del primer obstáculo ni después del último: lo revisa una prueba.
+
 Dos trozos separados con la misma letra son un solo objeto, del rectángulo que los encierra: usar letras distintas. Una `pista` que diga segundos hay que revisarla al cambiar los del nivel.
 
 Al diseñar:
@@ -101,11 +107,15 @@ Al diseñar:
 
 Si uno se queda quieto en el inicio, los demás no pueden abrir el portal. Vale para todos los niveles.
 
+**Tiene que salir de la resolución, no de un botón para varios al final.** Lo que mejor anda: mitades que se abren el paso, `"mitad"` de un lado y `"resto"` del otro en el mismo canal. La primera mitad sostiene, la otra pasa y sostiene, y la primera la sigue: con uno menos no alcanza en ninguna cantidad. Ejemplo: "Mitad y mitad". Lo que sigue queda para cuando eso no entra.
+
 - En un pasillo, "salir juntos": una caja en un túnel o un ascensor en un hoyo, entre la lámpara y el portal.
 - En una sala, el vidrio al final del recorrido: `KKKKKKK.L.G`, con el botón en `"otros"` y siete casillas para que entren los ocho.
 - Si la lámpara lleva torre, el botón pide `"sobran"`: los que no entran en ella.
 - El botón nunca va bajo el punto de partida: quien se queda quieto lo pisaría sin querer. Ahí se sube a una repisa de piso fino.
 - Si para llegar a la lámpara hace falta un hombro, `"todos-2"`: con uno menos no alcanzan las manos.
 - Con un personaje para todos no hace falta nada: cada tecla la tienen que apretar todos los que la comparten.
+
+`uno-menos.js` mira pieza por pieza: con mitades avisa que podría alcanzar con uno menos, porque no sabe que hay que sostener y pasar a la vez.
 
 Se revisa con `node tools/uno-menos.js` (qué pieza lo pide, por cantidad) y `node tools/sin-uno.js` (una persona simulada, bots y uno quieto). Que `sin-uno` no lo logre no demuestra que no se pueda.

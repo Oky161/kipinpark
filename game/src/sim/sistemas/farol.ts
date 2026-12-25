@@ -1,17 +1,38 @@
 // La lámpara: quién la lleva y cómo cambia de manos.
-import { PASE } from '../constantes';
-import { toca } from '../geometria';
+import { ALTO, PASE, SOLIDOS, T, VIDRIO } from '../constantes';
+import { solapeX, toca } from '../geometria';
+import { cuerpos, moviles } from './choques';
 import { posado } from './dibujo';
 import { activo } from './mecanismos';
+import { subir } from './movimiento';
 import { oculto } from './reglas';
 import type { Mundo } from '../mundo';
 import type { Caja, Jugador } from '../tipos';
 
-/** El vidrio que tapa la lámpara: 1 cerrado, 2 levantado; `null` si no hay. Sin botón que lo levante, no está. */
-export function campana(w: Mundo): number | null {
-  const canal = w.reglas.campana;
-  if (!canal || w.farol.de >= 0 || w.abierto || ![...w.botones, ...w.dianas].some((b) => b.canal === canal)) return null;
-  return activo(w, canal) ? 2 : 1;
+/** El vidrio que tapa la lámpara: 1 cerrado, 2 levantado como para pasar por abajo; `null` si no hay. */
+export const campana = (w: Mundo): number | null => (w.vidrio && (w.vidrio.base - w.vidrio.y > ALTO ? 2 : 1));
+
+/** Lo pone donde está la lámpara. Sin botón que lo levante, no está. */
+export function ponerVidrio(w: Mundo): void {
+  const canal = w.reglas.campana, y = w.cuna.y + 13 - VIDRIO.h;
+  if (canal && [...w.botones, ...w.dianas].some((b) => b.canal === canal)) w.vidrio = { x: w.cuna.x + 5 - VIDRIO.w / 2, y, w: VIDRIO.w, h: VIDRIO.h, base: y, canal };
+}
+
+/** Sube mientras lo sostienen, con lo que tenga encima, y baja cuando lo sueltan. Con la lámpara afuera queda arriba y no estorba. Nunca encierra ni aplasta a nadie. Mientras la lámpara no aparece, tampoco está. */
+export function moverVidrio(w: Mundo): void {
+  const v = w.vidrio;
+  if (!v || oculto(w)) return;
+  const sube = activo(w, v.canal) || w.farol.de >= 0;
+  for (let i = 0; i < (sube ? VIDRIO.sube : VIDRIO.baja); i++) {
+    if (sube) {
+      const solido = (x: number) => SOLIDOS.includes(w.nivel.mapa[Math.floor((v.y - 1) / T)]?.[Math.floor(x / T)] ?? '#');
+      if (v.base - v.y >= (w.farol.de >= 0 ? VIDRIO.lejos : VIDRIO.alza) || (v.base - v.y >= VIDRIO.alza && (solido(v.x) || solido(v.x + v.w - 1)))) return;
+      const encima = moviles(w).filter((m) => (m.tipo === 'jugador' || m.tipo === 'bloque') && m.y + m.h === v.y && solapeX(m, v) > 0);
+      if (!encima.every((m) => subir(w, m))) return;
+      v.y--;
+    } else if (v.y >= v.base || cuerpos(w).some((m) => toca(m, { ...v, y: v.y + 1 }))) return;
+    else v.y++;
+  }
 }
 
 /** ¿`c` la puede agarrar ahora? */

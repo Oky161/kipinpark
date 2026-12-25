@@ -1,16 +1,16 @@
 {
   "nombre": "Relevo de aire",
-  "pista": "El aire sopla mientras alguien pisa un botón, y un rato más. Los de arriba están sobre pisos que se rompen.",
+  "pista": "El aire sopla mientras alguien pisa un botón, el de abajo o el de arriba.",
   "reglas": {"campana": "vidrio", "camara": "sala"},
   "mapa": [
     "........................................",
     "..............WWW.......................",
     "..............WWW.......................",
     "..............WWW.......................",
-    "..............WWW.....................L.",
-    "..............WWW........cc..dd.KKKKKK.G",
-    "..............WWW########~~##~~#########",
-    "..............WWW########..##..#########",
+    "..............WWW.......................",
+    "..............WWW........cc.KKKKKKK.L..G",
+    "..............WWW#######################",
+    "..............WWW#######################",
     "..............WWW.................######",
     "..............WWW.................######",
     "..............WWW.................######",
@@ -25,8 +25,7 @@
   "objetos": {
     "K": {"tipo":"boton","canal":"vidrio","requiere":"otros","modo":"mantener"},
     "a": {"tipo": "boton", "canal": "a", "requiere": "mitad", "modo": "mantener"},
-    "c": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 2},
-    "d": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "tiempo", "segundos": 2},
+    "c": {"tipo": "boton", "canal": "a", "requiere": 1, "modo": "mantener"},
     "W": {"tipo": "viento", "dir": "arriba", "canal": "a"}
   }
 }

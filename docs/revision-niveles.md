@@ -25,6 +25,10 @@ El criterio es el plan: tiene que haber algo que resolver antes de moverse, y un
 | Mezclas | | El dueño tiene que crecer, Cargar al dormido, Botas y cuerda, Aterrizar antes de dormir | Escudo a oscuras, De espaldas en la cinta y Cabezazo desde el techo (acortados), Un tuki en cuadro, Carro en la luna | |
 | El último tramo | | Barra corta, camino largo, El casco no cruza, Alguien que empuje, Un tuki y dos cajas | Lanzar de cabeza, Techo a ciegas, Atados y empujados (acortado), Lanzados en verde, El Tragón | Pase entre dormidos, Pasar los poderes, El aire es gratis, Cada uno a su puesto |
 
+## 1.14.1: primeras observaciones
+
+Corregido lo señalado hasta 6-1 y lo parecido en el resto: ventiladores, banderines, carteles, anchos de botón, pinchos y lámparas pegadas al portal. **Falta lo de fondo:** 33 niveles piden a todos con el botón del vidrio, y varios más con una caja o un ascensor al final. "Mitad y mitad" muestra cómo sería; si gusta, se rehace mundo por mundo, empezando por "Primeros pasos".
+
 ## 1.14.0: con uno menos no se gana
 
 Con uno quieto en el inicio, la persona simulada y los bots no abrieron el portal en ningún nivel de los que tienen persona simulada (3, 4, 5, 6 y 8 jugadores). En los demás lo pide una pieza del mapa (`node tools/uno-menos.js`).

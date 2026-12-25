@@ -48,6 +48,8 @@ export const aterrizar: Juega = (m, j, e) => {
     if (!m.abierto && (gente.some((q) => q.x < OTRA - 10) || m.farol.de < 0)) return hacia(j, m.portal.x + 18);
     return acompana(m, j, e);
   }
+  // Saltó por arriba de los que duermen, con la lámpara o con el portal abierto: sigue para adelante.
+  if (fijo(m) && j.x > OTRA + T && (m.farol.de === j.id || m.abierto)) return m.portal.x > j.x + 2 ? DER : 0;
   if (fijo(m)) return alFinal(m, j);
   // Qué grupo cruza: el de la primera persona que sigue de largo; si se quedan todas quietas en la repisa, el otro.
   const pasa = gente.find((q) => q.x > 19 * T + 8);

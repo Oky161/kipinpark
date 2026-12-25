@@ -1,6 +1,6 @@
 // Planes de bots del mundo "Pilotos": niveles a prueba.
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../../game/src/sim/mundo';
-import { alVidrio, avanzar, Bot, encima, escalar, fin, hacia, ir, llegar, montar, pasar, Planes, pulso } from '../bots';
+import { alVidrio, avanzar, Bot, encima, escalar, fin, hacia, ir, llegar, lugar, montar, pasar, Planes, pulso, sostener } from '../bots';
 
 const pies = (j: Jugador) => j.y + j.h;
 
@@ -54,14 +54,30 @@ const cruza = (m: Mundo, j: Jugador, s: 1 | -1): number => {
 };
 const cruzando = (j: Jugador) => j.x + j.w > 17 * T - 3 && j.x < 31 * T + 3;
 
+/** Nivel 198: los que se quedan primero; los demás son la otra mitad. */
+const media = (m: Mundo) => Math.ceil(m.jugadores.length / 2);
+const en198 = (m: Mundo, primeros: boolean, si: (j: Jugador, k: number) => boolean) => m.jugadores.every((j, i) => i < media(m) !== primeros || si(j, primeros ? i : i - media(m)));
+
 const planes: Planes = {
+  // Una mitad sostiene, la otra pasa y le devuelve el favor. Después una torre, y una caja que deja la última puerta abierta.
+  '198-mitad-y-mitad': [
+    { bot: (m, j, i) => (i < media(m) ? pasar(m, j, lugar(10, i)) : m.compuertas[0].abierta || j.x > 18 * T ? pasar(m, j, lugar(24, i - media(m))) : pasar(m, j, 17 * T - 14 - (i - media(m)) * 13)),
+      hasta: (m) => en198(m, false, (j, k) => j.piso && Math.abs(j.x - lugar(24, k)) < 3) },
+    { bot: (m, j, i) => (i < media(m) ? DER : 0), hasta: (m) => en198(m, true, (j) => j.x > 19 * T) },
+    { bot: (m, j, i) => (i >= media(m) ? pasar(m, j, lugar(34, i - media(m))) : m.puentes[0].firme || j.x > 42 * T ? pasar(m, j, lugar(53, i)) : pasar(m, j, 41 * T - 12 - i * 13)),
+      hasta: (m) => en198(m, true, (j, k) => j.piso && Math.abs(j.x - lugar(53, k)) < 3) },
+    { bot: (m, j, i) => (i < media(m) ? 0 : pasar(m, j, 50 * T + 8 + (i - media(m)) * 13)), hasta: (m) => m.jugadores.every((j) => j.x > 49.4 * T && j.piso) },
+    escalar(76, (m) => m.compuertas[2].abierta, { meta: 85 * T + 4, lejos: true }),
+    { bot: (m, j) => sostener(m, j, 85 * T + 4), hasta: (m) => m.jugadores.every((j) => j.x > 77 * T) },
+    { bot: (m, j, i) => (i < media(m) ? (m.jugadores.length > 6 || en198(m, false, (q) => q.x > 96 * T) ? pasar(m, j, lugar(92, i)) : pasar(m, j, 88 * T - i * 13)) : m.compuertas[1].abierta || j.x > 100 * T ? DER : pasar(m, j, 99 * T - 14 - (i - media(m)) * 13)), hasta: (m) => m.botones.some((b) => b.fijo && b.activo) },
+    escalar(126, (m) => m.farol.de >= 0, { lejos: true }), fin],
   // Uno sostiene a los demás, que cruzan de a uno; después lo sostienen a él.
   '118-sostener-en-el-aire': [
     { bot: (m, j, i) => {
       const va = m.jugadores.find((q, k) => k && (q.x < 28 * T || !q.piso)) ?? m.jugadores[1];
       if (!i) return m.jugadores.slice(1).every((q) => q.x < 9 * T) && j.x < 8 * T ? pasar(m, j, 164) : hacia(j, volando(va) && !soplar(va, altura(m, va)) ? 164 : 166, 0);
       if (j.x >= 25 * T) return hacia(j, 28 * T + 13 * (m.jugadores.length - 1 - i), 0);
-      if (j !== va) return alVidrio(m, j, 9 * T - i * 13);
+      if (j !== va) return alVidrio(m, j, 3 * T + 2 + (i - 1) * 13);
       return volando(j) ? DER : pasar(m, j, 13 * T);
     }, hasta: (m) => m.jugadores.slice(1).every((j) => j.piso && j.x >= 28 * T) },
     { bot: (m, j, i) => {

@@ -2,6 +2,7 @@
 import type { Foto } from '../../sim/mundo';
 import { DER, IZQ, SALTAR } from '../../sim/teclas';
 import { ACCIONES } from '../asignacion';
+import { lienzoTexto } from './fuente';
 import { colorNombre, mezclar, pintarEn, pintarMini, SIGNOS } from './sprites';
 
 export const ALTO_TECLAS = 32;
@@ -22,10 +23,13 @@ export function teclasDe(f: Foto, yo: number, quien: (id: number) => { color: nu
   });
 }
 
-export const anchoTecla = (t: Tecla): number => Math.max(21, t.duenos.length * 8 + 3);
+/** Acción no tiene un dibujo que se entienda solo: va el nombre de la tecla que eligió cada uno. */
+const letra = (t: Tecla, nombre: string) => (t.signo === 'accion' ? lienzoTexto(nombre, TINTA, 'transparent', 1) : null);
+export const anchoTecla = (t: Tecla, nombre: string): number => Math.max(21, t.duenos.length * 8 + 3, (letra(t, nombre)?.width ?? 0) + 8);
 
-export function pintarTecla(g: CanvasRenderingContext2D, t: Tecla, x: number): void {
-  const w = anchoTecla(t), baja = t.estado ? 2 : 0, [tapa, sombra] = TAPAS[t.estado], y = 5 + baja;
+/** `nombre`: cómo se llama esa tecla en este teclado. */
+export function pintarTecla(g: CanvasRenderingContext2D, t: Tecla, x: number, nombre: string): void {
+  const w = anchoTecla(t, nombre), dice = letra(t, nombre), baja = t.estado ? 2 : 0, [tapa, sombra] = TAPAS[t.estado], y = 5 + baja;
   const r = (c: string, a: number, b: number, an: number, al: number) => { g.fillStyle = c; g.fillRect(x + a, b, an, al); };
   // Una flechita marca las propias.
   if (t.mia) for (let i = 0; i < 4; i++) { r(TINTA, w / 2 - 4.5 + i, i, 9 - i * 2, 1); if (i < 3) r('#ffd76a', w / 2 - 3.5 + i, i, 7 - i * 2, 1); }
@@ -36,7 +40,7 @@ export function pintarTecla(g: CanvasRenderingContext2D, t: Tecla, x: number): v
   r(sombra, 3, y + 3, w - 6, 12 - baja); r(tapa, 3, y + 3, w - 6, 10);
   // Si es de varios, también la tapa se parte: cada uno ve su pedazo.
   if (n > 1 && !t.estado) t.duenos.forEach((d, i) => { const a = Math.max(3, 1 + Math.round(i * tramo)), b = Math.min(w - 3, 1 + Math.round((i + 1) * tramo)); r(mezclar(colorNombre(d.color), '#ffffff', 0.55), a, y + 3, b - a, 10); });
-  pintarEn(g, SIGNOS[t.signo], x + Math.floor((w - 7) / 2), y + 5);
+  if (dice) g.drawImage(dice, x + Math.round((w - dice.width) / 2), y + 3); else pintarEn(g, SIGNOS[t.signo], x + Math.floor((w - 7) / 2), y + 5);
   // Debajo, la carita de cada uno. Mientras alguno aprieta se apagan los que no: así se ve quién la está usando.
   t.duenos.forEach((d, i) => {
     g.globalAlpha = t.duenos.some((q) => q.ya) && !d.ya ? 0.35 : 1;

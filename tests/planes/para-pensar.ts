@@ -51,7 +51,7 @@ const planes: Planes = {
     { bot: (m, j) => (pies(j) <= 9 * T && j.x > 12 * T ? pasar(m, j, 13 * T + m.jugadores.indexOf(j) * 13)
       : j === turno(m, 12 * T, (q) => pies(q) > 9 * T || q.x <= 12 * T) ? ir(m, j, 1) : pasar(m, j, 7 * T - m.jugadores.indexOf(j) * 13)),
       hasta: (m) => todos(m, (j) => j.piso && pies(j) <= 9 * T) },
-    { bot: (m, j, i) => pasar(m, j, 22 * T + i * 13), hasta: (m) => todos(m, (j) => j.piso && j.x > 21 * T) }, bajoVidrio, fin],
+    { bot: (m, j, i) => pasar(m, j, 25 * T + i * 13), hasta: (m) => todos(m, (j) => j.piso && j.x > 24 * T) }, bajoVidrio, fin],
   // Bajan todos menos uno, que tira la caja; con la lámpara, vuelven por ella.
   '126-abajo-esta-la-lampara': [
     { bot: (m, j, i) => {
@@ -85,7 +85,7 @@ const planes: Planes = {
     { bot: (m, j, i) => (j === ultimo(m) ? 0 : enRepisa(j) ? pasar(m, j, 28 * T + 2 + 13 * i) : j === turno(m, 18 * T, (q) => q !== ultimo(m) && !enRepisa(q)) ? porLaCaja(m, j) : pasar(m, j, m.bloques[0].x - 40 - 13 * (m.jugadores.length - 1 - i))),
       hasta: (m) => m.jugadores.slice(0, -1).every((j, i) => j.piso && Math.abs(j.x - 28 * T - 2 - 13 * i) < 5) },
     { bot: (m, j) => (j !== ultimo(m) ? 0 : j.x > 18 * T - 8 ? IZQ : pies(j) <= m.bloques[0].y && j.x < cajaEn(m) ? 0 : hacia(j, m.bloques[0].x + m.bloques[0].w / 2 - 3) | pulso(m, SALTAR)), hasta: (m) => ultimo(m).piso && pies(ultimo(m)) === m.bloques[0].y },
-    { bot: (m, j) => (j !== ultimo(m) ? 0 : enRepisa(j) ? DER : porLaCaja(m, j)), hasta: (m) => ultimo(m).x > 26 * T && enRepisa(ultimo(m)) }, bajoVidrio, fin],
+    { bot: (m, j) => (j !== ultimo(m) ? 0 : enRepisa(j) ? DER : porLaCaja(m, j)), hasta: (m) => ultimo(m).x > 26 * T && enRepisa(ultimo(m)) }, vidrioAlFinal, fin],
   // El del escudo adelante y el del casco atrás, sin saltar arriba del puente.
   '130-puente-agrietado': [
     { bot: (m, j, i) => {
