@@ -73,10 +73,10 @@ export function pintarMiniatura(g: G, entero: Nivel, w: number, h: number): void
   for (const q of rampasDe(n)) en(pintarRampa(q), q.x, q.y, q.w, q.h);
   for (const q of f.giros) en(pintarGiro(q.arriba), q.x, q.y, q.w, q.h);
   mapa.forEach((fila, a) => [...fila].forEach((c, b) => {
-    const x = b * T, y = a * T, techo = (c in CINTAS || '^S_'.includes(c)) && cuelga(n, a, b);
+    const x = b * T, y = a * T, techo = (c in CINTAS || '^S_'.includes(c) || n.objetos[c]?.tipo === 'resorte') && cuelga(n, a, b);
     if (c in CINTAS) { en(pintarCinta, x, techo ? y + T - 7 : y, T, 7, false, techo); for (const k of [0, PUNTO.cada]) r(g, hex(PUNTO.color), x + k, techo ? y + T - 2 - PUNTO.lado : y + 2, PUNTO.lado, PUNTO.lado); }
     else if (c === '^') en((h) => pintarEn(h, SUELTOS.espina, 0, 0), x, techo ? y : y + 8, T, 8, false, techo);
-    else if (c === 'S') en(pintarHongo, x, techo ? y : y + 6, T, 10, false, techo);
+    else if (c === 'S' || n.objetos[c]?.tipo === 'resorte') en(pintarHongo, x, techo ? y : y + 6, T, 10, false, techo);
     else if (c === '_') { en(pintarProhibido(), x, techo ? y : y + 10, T, 6, false, techo); suelto('calavera', x + 3, techo ? y + 8 : y); }
     else if (c === '=') en(pintarLosa, x, y, T, 8);
     else if (c === '-') en(pintarPasable, x, y, T, 8);

@@ -38,28 +38,35 @@ function reparte(m: Mundo, r: Reparto, hay: Semilla[], cuesta: (j: Jugador, s: S
 }
 
 // ---------- 3-1: juntar todo en dos pisos, y las más altas de a dos ----------
-const CENTRO = 18 * T, PISO_ALTO = 5 * T, ALTA = 2 * T;
+const CENTRO = 20 * T, PISO_ALTO = 5 * T, ALTA = 2 * T;
+/** Hasta dónde llega el hueco del medio, desde el centro: ahí se cambia de piso y de lado. */
+const HUECO = 4 * T;
 /** Lados del nivel: por la loma del medio se pasa de uno a otro y de abajo a arriba. */
 const lado = (x: number) => (x < CENTRO ? -1 : 1);
 /** Va al piso de arriba, del lado `s`, subiendo por la loma. */
 function subirA(m: Mundo, j: Jugador, s: number): number {
   const x = medio(j), va = s > 0 ? DER : IZQ;
   if (salta.has(j)) { if (!j.piso) return va; salta.delete(j); }
-  if (pies(j) <= 6 * T && j.piso && lado(x) === s && Math.abs(x - CENTRO) >= 8 && Math.abs(x - CENTRO) < 24) {
+  if (pies(j) <= 6 * T && j.piso && lado(x) === s && Math.abs(x - CENTRO) >= 32 && Math.abs(x - CENTRO) < 42) {
     if (!(m.tick % 2)) return va;
     salta.add(j);
     return va | SALTAR;
   }
-  return camina(m, j, CENTRO - 6 + s * 16);
+  return camina(m, j, CENTRO - 6 + s * 34);
 }
-const arribaEn = (j: Jugador) => pies(j) <= PISO_ALTO + 2 && Math.abs(medio(j) - CENTRO) > 1.8 * T;
+const arribaEn = (j: Jugador) => pies(j) <= PISO_ALTO + 2 && Math.abs(medio(j) - CENTRO) > HUECO - 6;
+/** Arriba, o cayendo por el borde: hasta no estar en la loma sigue para el mismo lado. */
+const porBajar = (j: Jugador) => arribaEn(j) || (!j.piso && pies(j) <= 6 * T - 2 && Math.abs(medio(j) - CENTRO) > HUECO - 20);
+/** Del piso de arriba se baja por el hueco del medio. */
+const alHueco = (m: Mundo, j: Jugador) => camina(m, j, CENTRO - 6 + lado(medio(j)) * (HUECO - 14));
 /** Junta una que está al alcance de un salto. */
 function aSemilla(m: Mundo, j: Jugador, s: Semilla): number {
   const x = medio(j), sx = medio(s), alta = s.y < 5 * T, l = lado(sx);
-  if (alta && !arribaEn(j) && Math.abs(sx - CENTRO) > 1.5 * T) return subirA(m, j, l);
-  if (!alta && (lado(x) !== l || pies(j) <= PISO_ALTO + 2)) return camina(m, j, CENTRO + l * 5 * T - 6);
+  if (alta && !arribaEn(j) && Math.abs(sx - CENTRO) > HUECO - T) return subirA(m, j, l);
+  if (!alta && porBajar(j)) return alHueco(m, j);
+  if (!alta && (lado(x) !== l || pies(j) <= 6 * T)) return camina(m, j, CENTRO + l * 5 * T - 6);
   // Las del hueco del medio se alcanzan desde lo más alto de la loma.
-  if (j.piso && pies(j) > s.y + 50) return camina(m, j, CENTRO + l * 6 - 6);
+  if (j.piso && pies(j) > s.y + 50) return camina(m, j, CENTRO + l * 26 - 6);
   const d = sx - x;
   if (j.piso && Math.abs(d) <= 19 && s.y < j.y + 1) return hacia(j, sx - 6) | pulso(m, SALTAR);
   return j.piso ? camina(m, j, sx - 6) : hacia(j, sx - 6);
@@ -73,12 +80,21 @@ function parejas(m: Mundo, r: Reparto, van: Jugador[]): Jugador[] {
 const ausente = (m: Mundo, r: Reparto, q: Jugador, altas: Semilla[]) => quieto(m, q) > 120 && persona(m, r, q) && !encimaDeAlguien(m, q) && !altas.some((s) => Math.abs(medio(s) - medio(q)) < 11);
 /** De una pareja mezclada, el bot de la sala o la persona. */
 const conSala = (m: Mundo, r: Reparto, dos: Jugador[], bot: boolean) => dos.find((q) => persona(m, r, q) !== bot) ?? dos[bot ? 1 : 0];
-/** Los de arriba bajan por el hueco de la derecha; los demás caminan. */
-const baja = (m: Mundo, j: Jugador, x: number) => (pies(j) <= 6 * T && medio(j) > CENTRO - 8 ? camina(m, j, CENTRO + T + 2, 0) : camina(m, j, x));
+/** Los de arriba bajan primero; los demás caminan. */
+const baja = (m: Mundo, j: Jugador, x: number) => (porBajar(j) ? alHueco(m, j) : camina(m, j, x));
+/** Van todos juntos: primero un lado y después el otro, porque la pantalla no llega a los dos. El lado es el que elige la persona; sin nadie que elija, el izquierdo. */
+function ladoDelGrupo(m: Mundo, r: Reparto): number {
+  const v = memoria(m, r).quien, hay = (l: number) => m.semillas.some((s) => Math.abs(medio(s) - CENTRO) > HUECO && lado(medio(s)) === l);
+  const guia = vivos(m).find((q) => persona(m, r, q) && Math.abs(medio(q) - CENTRO) > HUECO + T && hay(lado(medio(q))));
+  if (guia) v.set('lado', lado(medio(guia)));
+  const l = v.get('lado') ?? -1;
+  if (hay(-l) && !hay(l)) v.set('lado', -l);
+  return v.get('lado') ?? l;
+}
 /** En la loma del medio se cruzan los que suben y los que bajan. Si se traban, sigue el que está más arriba y los demás se corren un rato. */
 const loma = new WeakMap<Jugador, { desde: number; cede: number }>();
 function cedePaso(m: Mundo, j: Jugador): number | null {
-  const ahi = (q: Jugador) => Math.abs(medio(q) - CENTRO) < 3.4 * T, v = loma.get(j) ?? { desde: m.tick, cede: 0 };
+  const ahi = (q: Jugador) => Math.abs(medio(q) - CENTRO) < HUECO + 6, v = loma.get(j) ?? { desde: m.tick, cede: 0 };
   loma.set(j, v);
   if (!ahi(j)) v.desde = m.tick;
   if (m.tick - v.desde > 150) {
@@ -86,7 +102,12 @@ function cedePaso(m: Mundo, j: Jugador): number | null {
     v.desde = m.tick;
     if (primero !== j) v.cede = m.tick + 110;
   }
-  return m.tick < v.cede && pies(j) > PISO_ALTO + 2 ? camina(m, j, CENTRO - 6 + lado(medio(j)) * 6 * T) : null;
+  return m.tick < v.cede && pies(j) > PISO_ALTO + 2 ? camina(m, j, CENTRO - 6 + lado(medio(j)) * 7 * T) : null;
+}
+/** Atrás del portal, en fila desde el fondo; pasados los `entran`, unos arriba de otros. */
+function detras(m: Mundo, j: Jugador, entran: number): number {
+  const delante = vivos(m).filter((q) => q.x > j.x || (q.x === j.x && q.id < j.id)).length, x = m.nivel.mapa[0].length * T - T - 13 - 13 * (delante % entran);
+  return Math.abs(j.x - x) > 3 ? pasar(m, j, x) : 0;
 }
 const monedas: Hace = (m, j, r) => {
   const cede = cedePaso(m, j);
@@ -96,24 +117,33 @@ const monedas: Hace = (m, j, r) => {
     // La lámpara la busca el que está más cerca; los demás van al portal.
     const cerca = [...van].sort((p, q) => Math.abs(p.x - m.cuna.x) - Math.abs(q.x - m.cuna.x) || p.id - q.id);
     if (m.farol.de < 0 && !m.abierto && toma(m, r, 'luz', cerca) === j.id) return Math.abs(j.x - m.farol.x) > 2 ? camina(m, j, m.farol.x) : pulso(m, SALTAR);
-    return pies(j) <= 6 * T || medio(j) < CENTRO + 2 * T ? baja(m, j, CENTRO + 3 * T) : alFinal(m, j);
+    // Quien ya pasó a quien trae la lámpara espera atrás del portal: si volviera, se cruzarían.
+    const luz = van.find((q) => q.id === m.farol.de);
+    if (luz && luz !== j && !m.abierto && !arribaEn(j) && j.x > luz.x && j.x > CENTRO + 5 * T) return detras(m, j, 3);
+    return porBajar(j) ? alHueco(m, j) : pies(j) <= 6 * T || medio(j) < CENTRO + HUECO ? camina(m, j, CENTRO + 5 * T) : alFinal(m, j);
   }
-  const bajas = m.semillas.filter((s) => s.y >= ALTA), metros = (q: Jugador, s: Semilla) => {
-    const x = medio(q), sx = medio(s), alto = s.y < 5 * T, mismo = lado(x) === lado(sx) && (Math.abs(sx - CENTRO) < 3 * T || alto === (pies(q) <= PISO_ALTO + 2));
+  const suyo = ladoDelGrupo(m, r), toca = (s: Semilla) => Math.abs(medio(s) - CENTRO) < HUECO || lado(medio(s)) === suyo;
+  const bajas = m.semillas.filter((s) => s.y >= ALTA && toca(s)), metros = (q: Jugador, s: Semilla) => {
+    const x = medio(q), sx = medio(s), alto = s.y < 5 * T, mismo = lado(x) === lado(sx) && (Math.abs(sx - CENTRO) < HUECO || alto === (pies(q) <= PISO_ALTO + 2));
     return mismo ? Math.abs(x - sx) : Math.abs(x - CENTRO) + Math.abs(sx - CENTRO) + 40;
   };
   const meta = reparte(m, r, bajas, metros, 160).get(j.id);
   if (meta) return aSemilla(m, j, meta);
   // Las que quedan van de a dos: uno hace de base, camina con el otro arriba y se para justo debajo.
-  const altas = m.semillas.filter((s) => s.y < ALTA), libres = van.filter((q) => persona(m, r, q) || !bajas.length || !metas.get(memoria(m, r))!.has(q.id));
-  const orden = parejas(m, r, libres.filter((q) => !ausente(m, r, q, altas))), k = orden.indexOf(j), socio = orden[k ^ 1];
-  // El que quedó sin pareja baja y espera cerca del portal, sin estorbar arriba.
-  if (!socio) return baja(m, j, CENTRO + 9 * T);
-  // Trabajan hasta dos parejas, una de cada lado: con más se cortan el paso. La primera elige; si es una persona, el lado es el que ella pisa.
-  const pareja = [j, socio], humano = pareja.find((q) => persona(m, r, q)), guia0 = conSala(m, r, orden.slice(0, 2), false), lados = memoria(m, r).quien;
-  if (!lados.has('lado') || arribaEn(guia0)) lados.set('lado', lado(medio(guia0)));
-  const suyo = lados.get('lado')! * (k < 2 ? 1 : -1), mia = altas.filter((s) => libres.length < 4 || lado(medio(s)) === suyo);
-  if (k > 3 || !mia.length) return baja(m, j, CENTRO + (9 + k) * T);
+  const altas = m.semillas.filter((s) => s.y < ALTA && toca(s)), libres = van.filter((q) => persona(m, r, q) || !bajas.length || !metas.get(memoria(m, r))!.has(q.id));
+  // Con cuatro bots libres no se espera a una persona que todavía no subió.
+  const sobran = !bajas.length && libres.filter((q) => !persona(m, r, q)).length > 3;
+  const orden = parejas(m, r, libres.filter((q) => !ausente(m, r, q, altas) && !(sobran && persona(m, r, q) && !arribaEn(q)))), k = orden.indexOf(j), socio = orden[k ^ 1];
+  // El que quedó sin pareja baja y espera abajo, del mismo lado: del otro, la pantalla no dejaría llegar al fondo.
+  const espera = () => baja(m, j, CENTRO - 6 + suyo * (7 + Math.max(0, k - 2)) * T);
+  if (!socio || k > 3) return espera();
+  // Trabajan hasta dos parejas: con más se cortan el paso. La primera va a la del fondo y la segunda a la de más cerca.
+  const pareja = [j, socio], humano = pareja.find((q) => persona(m, r, q)), lados = memoria(m, r).quien;
+  const fila = [...altas].sort((p, q) => Math.abs(medio(q) - CENTRO) - Math.abs(medio(p) - CENTRO));
+  // Si una persona ya espera debajo de una, esa es la de su pareja y la otra hace las demás.
+  const parada = libres.length < 4 ? undefined : orden.slice(0, 2).find((q) => persona(m, r, q) && arribaEn(q) && quieto(m, q) > 40), elegida = parada && fila.find((s) => Math.abs(medio(s) - medio(parada)) < 11);
+  const mia = libres.length < 4 ? fila : elegida ? fila.filter((s) => (s === elegida) === k < 2) : k < 2 ? fila.slice(0, Math.ceil(fila.length / 2)) : fila.slice(Math.ceil(fila.length / 2));
+  if (!mia.length) return espera();
   // Con una persona, el bot hace de base; si ella se para debajo de una, sube el bot.
   const guia = conSala(m, r, pareja, false), debajo = !!humano && !encimaDe(guia, guia === j ? socio : j) && mia.some((s) => Math.abs(medio(s) - medio(guia)) < 11) && arribaEn(guia) && quieto(m, guia) > 40;
   // Si ya hizo de base una vez, sigue siendo la base.
@@ -123,7 +153,7 @@ const monedas: Hace = (m, j, r) => {
   const ancla = juntos ? base : humano ? guia : sube, s = [...mia].sort((p, q) => metros(ancla, p) - metros(ancla, q))[0], l = lado(medio(s));
   // Con alguien en la cabeza no se puede saltar: para cruzar la loma va cada uno por su lado.
   // Tampoco si alguien está parado en el camino: se baja, lo pasan de a uno y se juntan del otro lado.
-  const tapa = van.some((q) => q !== j && q !== socio && pies(q) === pies(base) && quieto(m, q) > 40 && Math.abs(q.x - base.x) < 30 && (q.x - base.x) * (medio(s) - medio(base)) > 0 && Math.abs(medio(s) - medio(base)) > 8);
+  const tapa = van.some((q) => q !== j && q !== socio && Math.abs(pies(q) - pies(base)) < 8 && (quieto(m, q) > 40 || quieto(m, base) > 60) && Math.abs(q.x - base.x) < 30 && (q.x - base.x) * (medio(s) - medio(base)) > 0 && Math.abs(medio(s) - medio(base)) > 8);
   if (tapa && arribaEn(base) && lado(medio(base)) === l) return j === base && juntos ? 0 : camina(m, j, medio(s) - 6);
   if (juntos && arribaEn(base)) {
     const listo = Math.abs(medio(base) - medio(s)) < 3;
@@ -131,63 +161,74 @@ const monedas: Hace = (m, j, r) => {
     return sube.piso ? (listo && base.piso ? pulso(m, SALTAR) : hacia(j, base.x, 3)) : hacia(j, base.x);
   }
   // Se encuentran arriba, debajo de la semilla.
-  if (!arribaEn(j) || lado(medio(j)) !== l) return arribaEn(j) ? camina(m, j, CENTRO + l * 3 * T) : subirA(m, j, l);
+  if (!arribaEn(j) || lado(medio(j)) !== l) return arribaEn(j) ? alHueco(m, j) : subirA(m, j, l);
   if (j === base) return hacia(j, medio(s) - 6, 2);
   return arribaEn(base) && Math.abs(medio(base) - medio(s)) < 6 ? montar(m, j, base) : camina(m, j, medio(s) - 6 + (j.x < base.x ? -26 : 26), 3);
 };
 
 // ---------- 3-2: por arriba y por el medio, sumando segundos ----------
-const SUELO = 9 * T;
+/** Donde empieza el pasillo de abajo, y donde los de arriba y los del medio dan la vuelta. */
+const SUELO = 9 * T, PASILLO = 20 * T, FONDO = 39 * T;
 const alto = (j: Jugador) => (SUELO - pies(j)) / T;
 /** Al portal por el pasillo de abajo: entre el resorte y la pared queda una casilla libre, y se baja o se salta hasta ahí. */
-function alPasillo(m: Mundo, j: Jugador): number {
-  if (j.x > 16 * T - 12 && !m.abierto && m.farol.de !== j.id) {
-    // Esperan atrás del portal, en fila desde el fondo: quien trae la lámpara encuentra el paso libre.
-    const x = m.nivel.mapa[0].length * T - T - 13 - 13 * (vivos(m).filter((q) => q !== j && q.x > 16 * T - 12 && (q.x > j.x || (q.x === j.x && q.id < j.id))).length % 4);
-    return j.x < 33 * T ? DER : j.piso && Math.abs(j.x - x) > 3 ? pasar(m, j, x) : 0;
+function alPasillo(m: Mundo, j: Jugador, falta: boolean): number {
+  const van = vivos(m), adentro = (q: Jugador) => q.x > PASILLO - 12;
+  if (adentro(j) && !m.abierto && m.farol.de !== j.id) {
+    const delante = van.filter((q) => q !== j && adentro(q) && alto(q) < 1.5 && (q.x > j.x || (q.x === j.x && q.id < j.id))).length;
+    // Mientras la lámpara vuelve por el medio, no se van al fondo: la pantalla no llega y no la dejarían pasar.
+    if (falta) { const x = FONDO + T + 6 - 13 * delante; return j.piso && alto(j) < 1.5 && Math.abs(j.x - x) > 4 ? camina(m, j, x) : 0; }
+    // Después esperan atrás del portal, en fila desde el fondo: quien la trae encuentra el paso libre.
+    return j.x < FONDO ? DER : j.piso ? detras(m, j, 4) : 0;
   }
-  if (j.x > 16 * T - 12 || j.x < 11 * T) return alFinal(m, j);
+  if (adentro(j) || j.x < 15 * T) return alFinal(m, j);
   // De a uno: el pasillo es bajo, y con alguien en la cabeza no se entra.
-  const ocupada = vivos(m).some((q) => q !== j && q.x > 14 * T + 4 && q.x < 16 * T + 2 && pies(q) > pies(j) + 2);
-  if (ocupada && (!j.piso || encimaDeAlguien(m, j))) return hacia(j, 13 * T - 4);
-  if (ocupada) return j.x < 13 * T ? 0 : camina(m, j, 13 * T - 4);
-  if (!j.piso) return hacia(j, 15 * T + 2, 0);
-  if (alto(j) > 0.8 || j.x >= 14.8 * T) return alto(j) > 0.8 ? camina(m, j, 15 * T + 2) : DER;
-  return j.x < 13 * T - 4 ? camina(m, j, 13 * T) : DER | pulso(m, SALTAR);
+  const ocupada = van.some((q) => q !== j && q.x > 18 * T + 4 && q.x < PASILLO + 2 && pies(q) > pies(j) + 2);
+  if (ocupada && (!j.piso || encimaDeAlguien(m, j))) return hacia(j, 17 * T - 4);
+  if (ocupada) return j.x < 17 * T ? 0 : camina(m, j, 17 * T - 4);
+  if (!j.piso) return hacia(j, 19 * T + 2, 0);
+  if (alto(j) > 0.8 || j.x >= 18.8 * T) return alto(j) > 0.8 ? camina(m, j, 19 * T + 2) : DER;
+  return j.x < 17 * T - 4 ? camina(m, j, 17 * T) : DER | pulso(m, SALTAR);
+}
+/** El botón que le queda al lado, si nadie está más cerca: cada uno arranca junto al suyo. */
+function alLado(m: Mundo, j: Jugador): Mundo['botones'][number] | undefined {
+  const lejos = (q: Jugador, b: { x: number; w: number; y: number }) => (Math.abs(pies(q) - b.y - 4) < 20 ? Math.abs(medio(q) - medio(b)) : Infinity);
+  return m.botones.filter((b) => b.suma && !b.activo && lejos(j, b) < 2.6 * T && !vivos(m).some((q) => q !== j && (lejos(q, b) < lejos(j, b) || (lejos(q, b) === lejos(j, b) && q.id < j.id))))
+    .sort((p, q) => lejos(j, p) - lejos(j, q) || p.x - q.x)[0];
 }
 const reloj: Hace = (m, j, r) => {
   const h = alto(j), van = vivos(m);
-  if (salta.has(j)) { if (!j.piso) return DER; salta.delete(j); }
+  const suelto = j.piso ? alLado(m, j) : undefined;
+  if (suelto) return camina(m, j, medio(suelto) - 6);
   // La pantalla es una para todos: el que se adelanta mucho no deja volver a los de atrás.
-  if (j.piso && j.x > 20 * T && van.some((q) => q.x < j.x - 310)) return 0;
-  const trae = van.find((q) => q.id === m.farol.de), falta = !trae || (trae !== j && trae.x > 14 * T && alto(trae) > 0.8 && alto(trae) < 5);
-  if (falta && j.piso && j.x > 33.5 * T && !m.abierto) return 0;
+  const caja = van.some((q) => q !== j && q.x < 10 * T && alto(q) < 5.9), delante = van.filter((q) => q !== j && q.x > j.x && Math.abs(pies(q) - pies(j)) < 3).length;
+  if (j.piso && j.x > PASILLO && (van.some((q) => q.x < j.x - 330) || (caja && j.x > 372 - 13 * delante))) return 0;
+  const trae = van.find((q) => q.id === m.farol.de), enElMedio = (q: Jugador) => alto(q) > 0.8 && alto(q) < 5 && q.x > 17 * T && q.x < FONDO;
+  const falta = !m.abierto && trae !== j && (!trae || enElMedio(trae) || trae.x < PASILLO - 12 || van.some((q) => q !== j && enElMedio(q) && !(persona(m, r, q) && quieto(m, q) > 150)));
   // La pieza de la izquierda: se sale de la caja y el resorte lo lleva arriba de todo.
-  if (j.x < 8 * T && h < 5.9) {
+  if (j.x < 10 * T - 12 && h < 5.9) {
     if (h > 3.5 && h < 4.8 && j.x >= 3 * T - 2) return DER;
     if (j.x > 2 * T) return camina(m, j, T + 2);
     return hacia(j, T + 1);
   }
-  // Por arriba.
-  if (h > 5.9 && j.x < 10 * T) return j.piso && j.x + j.w > 8 * T - 4 ? DER : camina(m, j, 10 * T);
-  if (h > 2.4 && j.x < 13 * T) {
-    if (!j.piso || m.nivel.mapa[5][12] === '#') return DER | (j.piso && j.x > 10 * T ? pulso(m, SALTAR) : 0);
-    if (solido(m, 12.5 * T, 5.5 * T) || m.bloques.length) return pasar(m, j, 14 * T);
-    const gente = van.filter((q) => alto(q) > 2.4 && q.x > 7 * T && q.x < 12 * T + 4), vienen = van.some((q) => q.x < 8 * T);
-    return gente.length > 1 || vienen ? escalera(m, j, r, 12 * T - 13, 6 * T, 1, 2, gente) : DER;
-  }
-  if (h > 4.4 && j.x < 34 * T) return pasar(m, j, 35 * T);
-  if (j.x >= 33 * T) return alPasillo(m, j);
+  // Por arriba, desde ahí o desde los escalones.
+  if (h > 5.9 && j.x < 10 * T) return j.piso && j.x + j.w > 10 * T - 4 ? DER : camina(m, j, 12 * T);
+  // En la repisa del medio: con el escalón sigue subiendo; sin él, cae al piso.
+  if (h > 2.4 && j.x < 15 * T - 6) return DER | (j.piso && j.x > 12 * T && m.nivel.mapa[5][14] === '#' ? pulso(m, SALTAR) : 0);
+  if (h > 4.4 && j.x < FONDO) return camina(m, j, FONDO + T + 4);
+  if (j.x >= FONDO) return alPasillo(m, j, falta);
   // Por el medio: uno trae la lámpara y vuelve.
-  if (h > 1.9 && j.x > 15 * T - 4) return m.farol.de < 0 ? camina(m, j, m.farol.x) : camina(m, j, 15 * T + 2);
-  const abajo = van.filter((q) => alto(q) < 2 && q.x >= 8 * T && q.x < 16 * T).sort((p, q) => q.x - p.x || p.id - q.id);
-  const suelto = m.botones.find((b) => b.suma && !b.activo && b.y > 8 * T && b.x < 11 * T);
-  if (suelto && j.x < 12 * T && abajo[abajo.length - 1] === j) return hacia(j, suelto.x + suelto.w / 2 - 6);
-  if (m.farol.de < 0 && j.x < 16 * T) {
-    const trepan = van.some((q) => q.x > 13 * T && alto(q) > 0.8 && alto(q) < 5 && q !== j);
-    if (!trepan && punta(m, { ...r, espera: r.espera / 4 }, 'luz', abajo) === j.id) return !j.piso && h > 2 ? DER : j.x < 13 * T ? camina(m, j, 14 * T + 2) : hacia(j, 14 * T + 2);
+  if (h > 1.9 && j.x > 19 * T - 4) {
+    if (m.farol.de < 0) return camina(m, j, m.farol.x);
+    // Con la lámpara en la mano se llega hasta la punta, pisa toda la fila y vuelve.
+    const fila = m.botones.filter((b) => b.suma && !b.activo && Math.abs(pies(j) - b.y - 4) < 20 && b.x > 31 * T);
+    return fila.length && !van.some((q) => q !== j && q.x > j.x && Math.abs(pies(q) - pies(j)) < 3) ? camina(m, j, medio(fila[fila.length - 1]) - 6) : camina(m, j, 19 * T + 2);
   }
-  return alPasillo(m, j);
+  const abajo = van.filter((q) => alto(q) < 2 && q.x >= 10 * T && q.x < PASILLO).sort((p, q) => q.x - p.x || p.id - q.id);
+  if (m.farol.de < 0 && j.x < PASILLO + 2) {
+    const trepan = van.some((q) => q !== j && enElMedio(q) && !(persona(m, r, q) && quieto(m, q) > 150));
+    if (!trepan && punta(m, { ...r, espera: r.espera / 4 }, 'luz', abajo) === j.id) return !j.piso && h > 2 ? DER : j.x < 17 * T ? camina(m, j, 18 * T + 2) : j.x < 18 * T - 12 ? DER : h > 0.8 || j.x > 19 * T + 6 ? DER | (j.piso ? pulso(m, SALTAR) : 0) : DER;
+  }
+  return alPasillo(m, j, falta);
 };
 
 // ---------- 3-4: pisos en escalera ----------

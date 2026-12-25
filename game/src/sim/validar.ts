@@ -134,7 +134,7 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
     // Miden siempre media casilla de alto: parados no hacen de pared.
     case 'boton': return o.modo === 'suma'
       ? [...si(z.h !== 1, 'tiene que ir en una sola fila'), ...si(!(o.segundos > 0), 'necesita segundos mayor que 0'),
-        ...si(o.cuantos !== undefined && !(esCantidad(o.cuantos) && [2, 8].every((k) => escalar(o.cuantos!, k) <= z.w * 2)), 'necesita cuantos, hasta dos por casilla'),
+        ...si(o.cuantos !== undefined && !(esCantidad(o.cuantos) && [2, 8].every((k) => escalar(o.cuantos!, k) <= z.w)), 'necesita cuantos, hasta uno por casilla'),
         ...si(!n.reglas?.tiempo, 'suma segundos, pero falta la regla tiempo')]
       : [];
     case 'puente': if (enCiclo(o)) return [...si(z.h !== 1, 'tiene que ir en una sola fila'), ...si(!(o.prendido > 0 && o.apagado > 0), 'necesita canal, o prendido y apagado mayores que 0')];
@@ -164,6 +164,7 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
       return si(!['izq', 'der'].includes(o.dir) || !(o.largo >= 2 && o.largo <= 12) || !(alto >= 1 && alto <= 6) || z.h !== 1,
         'necesita dir, largo de 2 a 12, alto de 1 a 6 y una sola fila');
     }
+    case 'resorte': return si(!(o.sube >= 1 && o.sube <= 6.5) || z.h !== 1, 'necesita sube, de 1 a 6.5 casillas, y una sola fila');
     case 'poder': return si(!PODERES.includes(o.da) || z.h !== 1 || (o.cuantos !== undefined && !esCantidad(o.cuantos)),
       `necesita da (${PODERES.join(', ')}), una sola fila y cuantos válido`);
     case 'vehiculo': return si(z.w !== CARRO.w || z.h !== CARRO.h, `tiene que medir ${CARRO.w} por ${CARRO.h}`);

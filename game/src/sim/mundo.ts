@@ -72,7 +72,8 @@ export class Mundo {
   medios: Caja[] = [];
   /** Pisos que se traspasan desde abajo: solo frenan a quien cae sobre ellos. */
   pasables: Caja[] = [];
-  resortes: (Caja & { s: number })[] = [];
+  /** `vy`: a cuánto despide. */
+  resortes: (Caja & { s: number; vy: number })[] = [];
   impulsores: Impulsor[] = [];
 
   // Peligros.

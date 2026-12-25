@@ -1,8 +1,8 @@
 // Lo que se junta o se busca: portal, semillas, relojes, escudos, habilidades sueltas y banderines.
 import { T } from '../../sim/mundo';
 import type { Cuadro } from './cuadro';
-import { barra, cara, Suaves } from './marcas';
-import { ARBOL, HOJA, hueco, MAX_HUECOS, pintarArbol, pintarBandera, pintarHoja, pintarHueco } from './piezas/fondo';
+import { cara, Suaves } from './marcas';
+import { ARBOL, HOJA, hueco, MAX_HUECOS, pintarArbol, pintarBandera, pintarCartelSemilla, pintarHoja, pintarHueco, pintarRelleno, RELLENO } from './piezas/fondo';
 import { TONOS } from './sprites';
 
 /** Dónde está el portal: la casilla de su esquina de arriba. `null` en los modos con puntaje, que no tienen. */
@@ -54,7 +54,14 @@ function porton(c: Cuadro, x: number, y: number, abre: number): void {
   });
   // Las de todos: un hueco por cada una.
   const total = f.total - suyas.reduce((t, s) => t + s.total, 0), van = total - f.semillas.filter((s) => !s.de).length;
-  if (total > MAX_HUECOS) { barra(c, medio, y + HOJA.y + 12, van / total, 0xff9f43, 18); return; }
+  if (total > MAX_HUECOS) {
+    // Son muchas para un hueco por cada una: el portón se llena de abajo hacia arriba, con un cartel en la copa que dice de qué. Solo se ve lleno cuando están todas.
+    const llena = van ? Math.min(RELLENO - 1, Math.max(1, Math.round((RELLENO * van) / total))) + (van === total ? 1 : 0) : 0;
+    im.pieza(`relleno-${llena}`, HOJA.w * 2, HOJA.h, () => pintarRelleno(llena), x + HOJA.x, y + HOJA.y);
+    im.pieza('cartel-semilla', 14, 14, () => pintarCartelSemilla, medio - 7, y + 2);
+    im.figura('semilla', medio - 4, y + 5);
+    return;
+  }
   for (let i = 0; i < total; i++) {
     const { x: dx, y: dy, w } = hueco(i, total);
     im.pieza(`hueco-${i < van}`, w, w, () => pintarHueco(i < van), medio + dx, y + HOJA.y + dy);

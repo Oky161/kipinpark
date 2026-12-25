@@ -12,7 +12,7 @@ export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto'
 type Pieza =
   | { tipo: 'boton'; canal: string; requiere: Cantidad; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number;
     /** Con pocos no ocupa toda su zona: se queda de este lado. Si falta, a la izquierda. `todo`, si es la repisa entera; `centro`, chico y en el medio de su zona, para poner varios cerca sin que una caja o alguien pise dos. */ lado?: 'der' | 'todo' | 'centro' }
-  /** El mismo botón, sin canal: se pisa una vez, queda apretado y suma `segundos` al reloj del nivel. `cuantos`: los que hay, repartidos en la zona; si no se pone, uno por casilla. */
+  /** El mismo botón, sin canal: se pisa una vez, queda apretado y suma `segundos` al reloj del nivel. `cuantos`: los que hay, repartidos en la zona y nunca más de uno por casilla, para que midan todos lo mismo; si no se pone, uno por casilla. */
   | { tipo: 'boton'; modo: 'suma'; segundos: number; cuantos?: Cantidad; canal?: undefined }
   /** `alReves`: está abierta y se cierra cuando el botón está activo. */
   | { tipo: 'compuerta'; canal: string; alReves?: boolean }
@@ -52,6 +52,8 @@ type Pieza =
   /** `dir`: hacia dónde sube. Tan ancha como alta es empinada; el doble de ancha, suave. */
   | { tipo: 'rampa'; dir: 'izq' | 'der'; resbala?: boolean }
   | { tipo: 'impulsor'; dir: 'izq' | 'der'; largo: number; alto?: number }
+  /** El resorte `S` con otra fuerza. `sube`: casillas que levanta desde donde se lo pisa; `S` levanta seis y media. */
+  | { tipo: 'resorte'; sube: number }
   | { tipo: 'poder'; da: Da; cuantos?: Cantidad }
   /** `cuantos`: las que hay, de izquierda a derecha y de abajo hacia arriba; si no se pone, todas. */
   | { tipo: 'grieta'; cuantos?: Cantidad }

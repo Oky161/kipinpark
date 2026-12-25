@@ -1,26 +1,39 @@
 {
   "nombre": "Contra el reloj",
   "pista": "Casi no hay tiempo: cada botón amarillo suma un segundo. Uno va por arriba y el otro por el medio.",
-  "reglas": {"tiempo":7},
+  "reglas": {"tiempo":4},
   "mapa": [
-    "###########################################",
-    "#...................eeeeeeee..............#",
-    "#..aaaa.........##################........#",
-    "#.######.......##................#........#",
-    "#.#P.........####................#........#",
-    "#.####......k.......ddddddd...L..#........#",
-    "#.......####.....#################........#",
-    "#.......#.......##################........#",
-    "#S......#bi..cS.....................G.....#",
-    "###########################################"
+    "###############################################",
+    "#....................in........eeeeeee........#",
+    "#..aaaaaa.........m#####################......#",
+    "#.########.....jwy##...................#......#",
+    "#.#tP..........#####...................#......#",
+    "#.####.....vh.k.......lz......L.ddddddd#......#",
+    "#.........####.......###################......#",
+    "#.........#.........####################......#",
+    "#S........#buxc...r........................G..#",
+    "###############################################"
   ],
   "objetos": {
-    "a": {"tipo":"boton","modo":"suma","segundos":1,"cuantos":6},
+    "a": {"tipo":"boton","modo":"suma","segundos":1},
     "b": {"tipo":"boton","modo":"suma","segundos":1},
     "c": {"tipo":"boton","modo":"suma","segundos":1},
     "d": {"tipo":"boton","modo":"suma","segundos":1},
     "e": {"tipo":"boton","modo":"suma","segundos":1},
-    "i": {"tipo":"inicio"},
-    "k": {"tipo":"simbolo","es":"#","con":{"4":{"es":"."}}}
+    "h": {"tipo":"simbolo","es":".","con":{"3":{"tipo":"boton","modo":"suma","segundos":1}}},
+    "j": {"tipo":"simbolo","es":".","con":{"4":{"tipo":"boton","modo":"suma","segundos":1}}},
+    "m": {"tipo":"simbolo","es":".","con":{"6":{"tipo":"boton","modo":"suma","segundos":1}}},
+    "l": {"tipo":"simbolo","es":".","con":{"7":{"tipo":"boton","modo":"suma","segundos":1}}},
+    "n": {"tipo":"simbolo","es":".","con":{"8":{"tipo":"boton","modo":"suma","segundos":1}}},
+    "r": {"tipo":"resorte","sube":2.6},
+    "k": {"tipo":"simbolo","es":"#","con":{"4":{"es":"."}}},
+    "t": {"tipo":"inicio","puesto":1},
+    "u": {"tipo":"inicio","puesto":2},
+    "v": {"tipo":"inicio","puesto":3},
+    "w": {"tipo":"inicio","puesto":4},
+    "x": {"tipo":"inicio","puesto":5},
+    "y": {"tipo":"inicio","puesto":6},
+    "z": {"tipo":"inicio","puesto":7},
+    "i": {"tipo":"inicio","puesto":8}
   }
 }

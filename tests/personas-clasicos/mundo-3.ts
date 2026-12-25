@@ -5,22 +5,27 @@ import { DelMundo, encima, pies, sabe, trepa } from './comun';
 
 /** En 3-3, para dónde va la que barre de lado a lado. */
 const rumbo = new WeakMap<Mundo, number>();
-const ALTA = 2 * T, LOSA = 3 * T;
+const ALTA = 2 * T, LOSA = 3 * T, MEDIO = 20 * T;
 
 const deciden: DelMundo['deciden'] = {
   'clasico-3-1': {
     // Cuando solo faltan las altas, se para debajo de una y espera que alguien se le suba.
     'espera debajo de una alta': (m, j, i, bots) => {
-      const altas = m.semillas.filter((s) => s.y < ALTA && (s.x < 18 * T) === (j.x < 18 * T));
-      if (m.semillas.some((s) => s.y >= ALTA) || !altas.length || pies(j) > 5 * T + 2 || Math.abs(j.x + 6 - 18 * T) < 2 * T) return sabe('clasico-3-1')(m, j, i, bots);
+      const altas = m.semillas.filter((s) => s.y < ALTA && (s.x < MEDIO) === (j.x < MEDIO));
+      if (m.semillas.some((s) => s.y >= ALTA && (s.x < MEDIO) === (j.x < MEDIO)) || !altas.length || pies(j) > 5 * T + 2 || Math.abs(j.x + 6 - MEDIO) < 4 * T) return sabe('clasico-3-1')(m, j, i, bots);
       return hacia(j, altas.sort((p, q) => Math.abs(p.x - j.x) - Math.abs(q.x - j.x))[0].x - 2);
     },
-    // Junta hasta que no queda nada a su alcance, y ahí se queda en el portal.
-    'deja las altas para los demás': (m, j, i, bots) => (m.semillas.length && m.semillas.every((s) => s.y < ALTA) && bots.size > 1 ? pasar(m, j, 28 * T) : sabe('clasico-3-1')(m, j, i, bots)),
+    // Mientras quedan semillas del lado derecho, va a buscarlas ahí: el grupo la tiene que seguir.
+    'va primero a la derecha': (m, j, i, bots) => {
+      const der = m.semillas.filter((s) => s.x > MEDIO + 4 * T);
+      return der.length > 24 && j.x < MEDIO + 6 * T ? pasar(m, j, MEDIO + 7 * T) : sabe('clasico-3-1')(m, j, i, bots);
+    },
+    // Junta hasta que no queda nada a su alcance, y ahí se queda en el medio, abajo.
+    'deja las altas para los demás': (m, j, i, bots) => (m.semillas.length && m.semillas.every((s) => s.y < ALTA) && bots.size > 1 ? pasar(m, j, MEDIO + 5 * T) : sabe('clasico-3-1')(m, j, i, bots)),
   },
   'clasico-3-2': {
     // Si hay otro abajo, no va a buscar la lámpara: espera que la traiga otro.
-    'no trae la lámpara': (m, j, i, bots) => (m.farol.de < 0 && m.jugadores.some((q) => q !== j && q.x > 8 * T && q.x < 16 * T && pies(q) > 7 * T + 2) && j.x > 8 * T && j.x < 14 * T && pies(j) > 7 * T + 2 ? hacia(j, 10 * T) : sabe('clasico-3-2')(m, j, i, bots)),
+    'no trae la lámpara': (m, j, i, bots) => (m.farol.de < 0 && m.jugadores.some((q) => q !== j && q.x > 10 * T && q.x < 20 * T && pies(q) > 7 * T + 2) && j.x > 10 * T && j.x < 18 * T && pies(j) > 7 * T + 2 ? hacia(j, 12 * T) : sabe('clasico-3-2')(m, j, i, bots)),
   },
   'clasico-3-3': {
     // Va y viene por el piso; a las plataformas no sube nunca.

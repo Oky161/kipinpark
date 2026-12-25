@@ -1,6 +1,6 @@
 // Pone en el mundo lo que dice el mapa del nivel.
 import { jefeDe } from './fases';
-import { ALTO, ANCHO, ARCO, GRAVEDAD, PARED, T, TIRO, TIRO_AFLOJA } from './constantes';
+import { ALTO, ANCHO, ARCO, GRAVEDAD, PARED, RESORTE, T, TIRO, TIRO_AFLOJA } from './constantes';
 import { Encastre, LADO } from './encastre';
 import { ponerEscudos } from './sistemas/escudos';
 import { ponerVidrio } from './sistemas/farol';
@@ -70,7 +70,7 @@ function ponerSimbolo(w: Mundo, c: string, f: number, k: number): void {
   }
   else if (c === 'G') w.portal = { x, y: y - T, w: T, h: T * 2 };
   else if (c === '^') w.espinas.push({ x: x + 2, y: techo() ? y : y + 8, w: T - 4, h: 8 });
-  else if (c === 'S') w.resortes.push({ x: x + 1, y: techo() ? y : y + 9, w: T - 2, h: 7, s: techo() ? -1 : 1 });
+  else if (c === 'S') w.resortes.push({ x: x + 1, y: techo() ? y : y + 9, w: T - 2, h: 7, s: techo() ? -1 : 1, vy: RESORTE });
   else if (c === '~') w.pisos.push({ x, y, w: T, h: 6, t: 0 });
   else if (c === '*') w.semillas.push({ x: x + 4, y: y + 4, w: 8, h: 8, de: 0 });
   else if ('%$&'.includes(c)) w.bichos.push({ id: w.bichos.length, x: x + 2, y: y + 6, w: 12, h: 10, dir: -1, clase: '%$&'.indexOf(c) });
@@ -119,9 +119,9 @@ const junto = (w: Mundo, canal: string, z: Caja): boolean => [...zonasDe(w.nivel
 });
 /** El botón de `"lado": "centro"`: cada casilla y media, entre dos queda justo lo que mide una caja. */
 const CHICO = 8;
-/** Los botones que suman tiempo: chicos y a la misma distancia uno de otro. */
+/** Los botones que suman tiempo: todos del mismo ancho y a la misma distancia uno de otro. */
 function ponerSumas(w: Mundo, z: Caja, techo: boolean, suma: number, cuantos: number): void {
-  const cada = z.w / cuantos, ancho = Math.min(12, Math.floor(cada) - 2);
+  const cada = z.w / cuantos, ancho = 12;
   for (let i = 0; i < cuantos; i++) w.botones.push({ x: Math.round(z.x + cada * (i + 0.5) - ancho / 2), y: techo ? z.y : z.y + z.h - 4, w: ancho, h: 4,
     techo, canal: '', pide: 1, hay: 0, lleno: false, fijo: true, activo: false, dura: 0, queda: 0, suma });
 }
@@ -185,6 +185,9 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
       w.impulsores.push({ x: z.x, y: techo ? z.y : z.y + T - 5, w: z.w, h: 5, s: techo ? -1 : 1, vx: (o.dir === 'izq' ? -1 : 1) * o.largo * T / pasos, vy });
       break;
     }
+    case 'resorte':
+      for (const { x, y } of casillas(z)) w.resortes.push({ x: x + 1, y: techo ? y : y + 9, w: T - 2, h: 7, s: techo ? -1 : 1, vy: GRAVEDAD / 2 + Math.sqrt(2 * GRAVEDAD * o.sube * T) });
+      break;
     case 'poder': {
       const c = o.cuantos === undefined ? Math.ceil(n / 4) : escalar(o.cuantos, n);
       for (let i = 0; i < c; i++) {
