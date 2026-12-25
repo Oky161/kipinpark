@@ -33,15 +33,18 @@ export const porElTecho: Hace = (m) => {
 };
 
 /** Las teclas del bot `id`. */
-export function compartido(m: Mundo, id: number, e: Equipo, hace: Hace): number {
+export function compartido(m: Mundo, id: number, e: Equipo, hace: Hace, aguanta = 0): number {
   const j = m.jugadores[0], personas = m.mandos.filter((q) => !e.bots.has(q.id)), mias = m.mandos.find((q) => q.id === id)!.b;
   const suyas = personas.reduce((t, q) => t | q.b, 0), aprietan = personas.reduce((t, q) => t & ~(q.b & ~e.teclas(q.id)), suyas);
   // Las que comparte con una persona, cuando ella las aprieta: hacen falta todos los que la tienen.
   const juntos = aprietan & mias;
   // Se para si tiran para atrás.
   const atras = personas.some((q) => e.teclas(q.id) & q.b & IZQ && !(hace(m) & IZQ));
-  if (atras) e.tareas.set('frena', m.tick);
-  if (atras || m.tick - (e.tareas.get('frena') ?? -FRENA) < FRENA) return juntos;
+  // Al darse vuelta, alguien suelta un poco después: con `aguanta`, eso no es tirar para atrás.
+  if (!atras) e.tareas.set('sigue', m.tick);
+  const tira = atras && m.tick - (e.tareas.get('sigue') ?? -FRENA) > aguanta;
+  if (tira) e.tareas.set('frena', m.tick);
+  if (tira || m.tick - (e.tareas.get('frena') ?? -FRENA) < FRENA) return juntos;
   let pide = hace(m);
   // Hay que saltar y eso lo hace una persona: en el piso la espera.
   if (pide & SALTAR && suyas & SALTAR && j.piso && !(aprietan & SALTAR)) return juntos;

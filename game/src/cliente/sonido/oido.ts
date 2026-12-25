@@ -39,7 +39,7 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
     const fuera = gira || j.muerto || p.muerto || j.dentro || p.dentro || j.en || p.en || j.auto !== p.auto;
     if (!fuera && j.piso && !p.piso && (bajaba.get(j.id) ?? 0) > 1.4) s.add(j.w > ANCHO ? 'retumba' : 'aterriza');
     bajaba.set(j.id, fuera || j.piso ? 0 : Math.max(bajaba.get(j.id) ?? 0, vy));
-    if (sube && !fuera && j.w === p.w) s.add(j.lanzado ? 'impulso' : vuelo ? 'aleteo' : p.piso && vy > -4.6 ? (j.w > ANCHO ? 'salto-grave' : j.w < ANCHO ? 'salto-agudo' : 'salto') : 'rebote');
+    if (sube && !fuera && j.w === p.w) s.add(j.lanzado ? 'impulso' : vuelo ? 'aleteo' : (p.piso || b.relevo) && vy > -4.6 ? (j.w > ANCHO ? 'salto-grave' : j.w < ANCHO ? 'salto-agudo' : 'salto') : 'rebote');
   }
   // Una caja que sale despedida de golpe: la lanzó un resorte. Las que tira un jefe ya suenan con él.
   if (!b.jefe) b.bloques.forEach((q, i) => {

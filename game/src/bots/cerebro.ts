@@ -1,6 +1,6 @@
 // Los bots de la sala: qué niveles saben jugar y qué aprieta cada uno. Corre en el navegador del host. Pura: sin red, reloj ni pantalla.
 import { mitades } from './mitades';
-import { CLASICOS, clasico, esClasico } from './clasicos/indice';
+import { CLASICOS, clasico, esClasico, Reparto } from './clasicos/indice';
 import { Vida } from './vida';
 import { paredesAltas } from './altas';
 import { botasYGuantes, cajaLista, casco, conAlas, hastaElCasco, hastaLasAlas, montacargas as montacargasSolo, unPar } from './cosas';
@@ -197,6 +197,8 @@ const CAMPANAS: Record<string, Campana> = {
   '121-piso-prestado': { desde: 48 },
   '197-que-nadie-salte': { espera: 22.6, hasta: (m) => (m.jugadores.find((q) => q.id === m.farol.de)?.x ?? 1e6) < 22 * T },
 };
+/** Con un personaje para todos no hay papeles que repartir. */
+const SOLO: Reparto = { son: () => true, espera: 0 };
 /** Donde vuelven todos juntos saltando pozos: quien trae la lámpara espera que haya lugar. */
 const CON_FILA = new Set(['13-a-oscuras']);
 /** ¿Los bots saben jugar este nivel? */
@@ -228,6 +230,13 @@ export class Cerebro {
     // El salto se mantiene mientras sube, para que sea entero.
     const sube = (id: number) => { const j = m.jugadores.find((q) => q.id === id) ?? m.jugadores[0]; return j.salto && j.vy * j.s < 0 ? SALTAR : 0; };
     for (const id of e.bots) {
+      // Pasa de mano en mano: solo aprieta quien lo tiene, y quien saltó lo sostiene.
+      if (m.relevo && esClasico(this.nivel)) {
+        const suyo = m.mandos[m.relevo.de].id === id, salto = m.mandos[m.relevo.salto].id === id;
+        salen.set(id, (suyo ? CLASICOS[this.nivel](m, m.jugadores[0], SOLO) : 0) | (salto ? sube(id) : 0));
+        continue;
+      }
+      if (m.mandos.length && esClasico(this.nivel)) { salen.set(id, compartido(m, id, e, (q) => CLASICOS[this.nivel](q, q.jugadores[0], SOLO), 8) | sube(id)); continue; }
       if (typeof juega === 'object') { salen.set(id, compartido(m, id, e, juega.hace) | sube(id)); continue; }
       const j = m.jugadores.find((q) => q.id === id);
       if (!j) continue;

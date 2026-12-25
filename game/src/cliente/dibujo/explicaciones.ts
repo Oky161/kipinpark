@@ -370,6 +370,12 @@ export const MECANICAS: Record<Muestra, Pintor> = {
     for (let i = 0; i < 4; i++) e.bloque(26 - i, (salta ? 26 : 28) - i, i * 2 + 1, 1.5, 0x5d827f, 1);
     e.tuki(-9 + 14 * entre(t, 300, 1300), arco(k, 18), salta ? 'aire' : der ? camina(t) : 'quieto');
   },
+  relevo: (e) => {
+    // Con cada salto cambia de color: lo sigue el otro, también en el aire.
+    const t = e.t % 2800, k = entre(t, 400, 1900), k2 = entre(k, 0, 0.5), k3 = entre(k, 0.5, 1);
+    const alto = k < 0.5 ? 20 * Math.sin(k2 * Math.PI * 0.72) : 15.4 + 14 * Math.sin(k3 * Math.PI) - 15.4 * k3 * k3;
+    e.tuki(-22 + 44 * k, Math.max(0, alto), anda(k) ? 'aire' : 'quieto', { color: k > 0 && k < 0.5 ? 1 : 0 });
+  },
   semaforo: (e) => {
     const t = e.t % 4000, rojo = t > 1400 && t < 2800, k = (Math.min(t, 1400) + Math.max(0, t - 2800)) / 2600;
     e.bloque(-7, 24, 14, 14, 0x5a6b8c, 0.8); e.bloque(-4, 27, 8, 8, rojo ? ROJO : VERDE, 1);

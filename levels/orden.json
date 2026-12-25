@@ -18,6 +18,7 @@
     { "nombre": "Mundo 1", "coleccion": "clasicos", "niveles": ["clasico-1-1", "clasico-1-2", "clasico-1-3", "clasico-1-4"] },
     { "nombre": "Mundo 2", "coleccion": "clasicos", "niveles": ["clasico-2-1", "clasico-2-2", "clasico-2-3", "clasico-2-4"] },
     { "nombre": "Mundo 3", "coleccion": "clasicos", "niveles": ["clasico-3-1", "clasico-3-2", "clasico-3-3", "clasico-3-4"] },
-    { "nombre": "Mundo 4", "coleccion": "clasicos", "niveles": ["clasico-4-1", "clasico-4-2", "clasico-4-3", "clasico-4-4"] }
+    { "nombre": "Mundo 4", "coleccion": "clasicos", "niveles": ["clasico-4-1", "clasico-4-2", "clasico-4-3", "clasico-4-4"] },
+    { "nombre": "Mundo 5", "coleccion": "clasicos", "niveles": ["clasico-5-1", "clasico-5-2", "clasico-5-3", "clasico-5-4"] }
   ]
 }

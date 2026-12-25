@@ -342,3 +342,40 @@ prueba('los botones de tamaño estiran de a poco a quien los pisa, con quien lle
   correr(m, 400, nada);
   assert(b.h < T / 2 && b.y + b.h === piso, `hasta ${b.h}`);
 });
+prueba('de mano en mano: cada salto gasta uno y pasa el personaje, también en el aire, y el piso los devuelve', () => {
+  const n = mini(['.........LG', '...........', '...........', '...........', 'P..........', '###########'], {}, { compartido: true, relevo: { saltos: 2 } } as never);
+  assert.deepStrictEqual(validar(n), []);
+  const m = new Mundo(n, [1, 2, 3]), j = m.jugadores[0], paso = (id: number, b: number) => m.paso(new Map([[id, b]]));
+  correr(m, 5, nada);
+  assert.strictEqual(m.jugadores.length, 1);
+  assert.deepStrictEqual([m.relevo!.de, m.relevo!.quedan], [0, 2]);
+  for (let t = 0; t < 5; t++) paso(2, DER | SALTAR);
+  assert(j.piso && m.relevo!.quedan === 2, 'quien no lo tiene no hace nada');
+  const x = j.x; paso(1, DER); assert(j.x > x, 'quien lo tiene camina');
+  paso(1, SALTAR);
+  assert.deepStrictEqual([m.relevo!.de, m.relevo!.quedan], [1, 1]);
+  for (let t = 0; t < 6; t++) paso(1, SALTAR);
+  assert.strictEqual(m.relevo!.quedan, 1, 'el que ya saltó no vuelve a saltar');
+  paso(2, 0); paso(2, SALTAR);
+  assert.deepStrictEqual([m.relevo!.de, m.relevo!.quedan], [2, 0]);
+  paso(3, 0); paso(3, SALTAR);
+  assert.strictEqual(m.relevo!.quedan, 0, 'sin saltos no se salta');
+  correr(m, 200, nada);
+  assert.deepStrictEqual([j.piso, m.relevo!.de, m.relevo!.quedan], [true, 2, 2], 'en el piso se recarga y sigue el mismo');
+});
+prueba('de mano en mano: los botones suben los saltos', () => {
+  const n = mini(['.........LG', '...........', '...........', '...........', 'P.a........', '###########'], { a: { tipo: 'boton', canal: 'a', requiere: 1, modo: 'fijo' } } as never, { compartido: true, relevo: { saltos: 2, suben: { a: 5 } } } as never);
+  assert.deepStrictEqual(validar(n), []);
+  const m = new Mundo(n, [1, 2]);
+  for (let t = 0; t < 60; t++) m.paso(new Map([[1, DER]]));
+  assert.strictEqual(m.relevo!.quedan, 5);
+});
+prueba('con "siempre", quien toca púas vuelve sin reiniciar el nivel', () => {
+  const n = mini(['.........LG', '...........', '...........', '...........', 'P..........', '###^^######', '###########'], {}, { reaparecer: 'siempre' } as never);
+  assert.deepStrictEqual(validar(n), []);
+  const m = new Mundo(n, [1, 2]), q = m.jugadores[1];
+  for (let t = 0; t < 400 && !q.muerto; t++) m.paso(new Map([[2, DER]]));
+  assert(q.muerto > 0);
+  correr(m, 70, nada);
+  assert(!q.muerto && m.fase === 'jugando');
+});

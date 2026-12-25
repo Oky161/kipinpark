@@ -108,8 +108,8 @@ prueba('los banderines están solo en niveles largos, y ni antes del primer obst
       for (let c = a; c < b; c++) if (!n.mapa.some((f, y) => y + 1 < alto && n.mapa[y + 1][c] === '#' && '.!PLG'.includes(f[c])) || n.mapa.some((f) => /[\^%?~<>_A-Za-z]/.test(f[c].replace(/[PLG]/, '')))) return false;
       return true;
     };
-    // En uno de varios pisos se recorre más que el ancho.
-    if (ancho * (alto > 20 ? 2 : 1) < LARGO) mal.push(`${n.id}: mide ${ancho}`);
+    // En uno de varios pisos se recorre más que el ancho. Los de "Clásicos" llevan los del original.
+    if (!n.id.startsWith('clasico-') && ancho * (alto > 20 ? 2 : 1) < LARGO) mal.push(`${n.id}: mide ${ancho}`);
     n.mapa.forEach((f) => [...f].forEach((c, k) => { if (c === '!' && (liso(0, k) || liso(k, ancho))) mal.push(`${n.id}: no hace falta el de la columna ${k}`); }));
   }
   assert.deepStrictEqual(mal, []);

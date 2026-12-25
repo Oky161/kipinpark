@@ -701,9 +701,12 @@ export function jugar(nivel: ConstructorParameters<typeof Mundo>[0], id: string,
         if (!pausa.get(i) && sorteo() < 1 / 900 && !(sinPausa.get(j) === m.tick - 1)) pausa.set(i, 60 + Math.floor(sorteo() * 90));
         const p = pausa.get(i) ?? 0;
         if (p) pausa.set(i, p - 1);
-        c.push(p || (j.dentro && !m.mandos.length) ? 0 : salida(m, j) ?? persona(m, j, i - 1, suyos));
+        // Si pasa de mano en mano, aprieta recién cuando ve que le tocó.
+        const espera = m.relevo && m.mandos[m.relevo.de].id !== i;
+        c.push(p || espera || (j.dentro && !m.mandos.length) ? 0 : salida(m, j) ?? persona(m, j, i - 1, suyos));
         cola.set(i, c);
-        entradas.set(i, c.shift()! | (j.salto && j.vy * j.s < 0 ? SALTAR : 0));
+        // Si pasa de mano en mano, lo sostiene quien saltó.
+        entradas.set(i, c.shift()! | (j.salto && j.vy * j.s < 0 && (!m.relevo || m.mandos[m.relevo.salto].id === i) ? SALTAR : 0));
       }
       for (const [i, b] of cerebro.pensar(m, entradas)) entradas.set(i, b);
       ver?.(m, entradas, pasos);

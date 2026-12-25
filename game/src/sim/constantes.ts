@@ -73,7 +73,7 @@ export const MUESTRAS = [
   'hombro', 'boton', 'caja', 'resorte', 'ascensor', 'puente', 'puente-tiempo', 'espinas', 'piso-fragil', 'caja-boton',
   'banderin', 'rayo', 'semillas', 'bicho', 'cinta', 'plataforma', 'viento', 'tiros',
   'camara', 'turnos', 'gomoso', 'erizo', 'prohibido', 'caja-escudo', 'fantasma', 'escudo', 'caja-color',
-  'cuerda', 'energia', 'compartido', 'semaforo', 'liviana', 'zona', 'tamanos', 'pelota',
+  'cuerda', 'energia', 'compartido', 'relevo', 'semaforo', 'liviana', 'zona', 'tamanos', 'pelota',
   'ladrillos', 'semilla-propia', 'relojes', 'impulsor', 'botas', 'guantes', 'casco', 'alas', 'carro',
   'rampa', 'hielo', 'zona-invertida', 'giro', 'iman', 'niebla', 'campana',
 ] as const;
