@@ -7,6 +7,7 @@ import { viene } from './sistemas/brote';
 import { enCuadro, juntos } from './sistemas/camara';
 import { impulso } from './sistemas/cintas';
 import { afuera, apoya, libre, ocupado } from './sistemas/choques';
+import { regresar } from './sistemas/cronometros';
 import { agarrarse, cuerdaDeja, donde, forcejear, mecer, ritmo, salto, sostenido, tensar } from './sistemas/cuerda';
 import { alcanzaFarol } from './sistemas/farol';
 import { caer } from './sistemas/gravedad';
@@ -78,6 +79,7 @@ function salir(w: Mundo, j: Jugador, nuevo: number): void {
 /** Todo lo que hace un jugador en un paso. Devuelve si la partida sigue. */
 function mover(w: Mundo, j: Jugador, firme: boolean, monta?: Monta): boolean {
   const nuevo = tocadas(w, j);
+  if (regresar(w, j)) return true;
   if (w.reglas.naves) { navegar(w, j); return tocar(w, j, nuevo, false, false); }
   const alas = w.poder(j) === 'planear';
   if (j.golpe) j.golpe--;

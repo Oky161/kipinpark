@@ -9,4 +9,4 @@ const deciden: DelMundo['deciden'] = {
     'espera parada': (m, j, i, bots) => (j.x > 20 * T && j.x < 30 * T && pies(j) === 8 * T && m.tick < 1500 ? pasar(m, j, 25 * T) : sabe('clasico-4-1')(m, j, i, bots)),
   },
 };
-export const MUNDO_4: DelMundo = { deciden, esperan: [] };
+export const MUNDO_4: DelMundo = { deciden, esperan: ['clasico-4-3'] };

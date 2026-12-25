@@ -313,14 +313,15 @@ prueba('los cronómetros: cada uno frena el suyo, la suma tiene que entrar y si 
   assert.strictEqual(m.cronometros.length, 2, 'uno por cada uno que juega');
   const pisar = (j: typeof a, c: typeof ca) => { j.x = c.x + 2; j.y = c.y + c.h - j.h; };
   a.x = 13 * T; b.x = 12 * T;
+  const casa = a.x;
   correr(m, 60, nada);
   pisar(a, cb); correr(m, 2, nada);
   assert(!cb.frenado, 'el de otro no se frena');
   pisar(a, ca); pisar(b, cb); correr(m, 2, nada);
   assert(m.tachado > 0 && !m.acertaron, 'frenados muy temprano, no entra');
   assert.strictEqual(m.fase, 'jugando', 'nadie pierde');
-  a.x = 13 * T; b.x = 12 * T;
-  correr(m, 100, nada);
+  correr(m, 140, nada);
+  assert(Math.abs(a.x - casa) < 2 && Math.abs(b.x - 12 * T) < 2 && a.piso, 'cada uno vuelve de un salto a donde salió');
   assert(!m.tachado && ca.t > 9 * 60 && !ca.frenado, 'vuelven a empezar');
   while (ca.t > 20) correr(m, 1, nada);
   pisar(a, ca); pisar(b, cb); correr(m, 2, nada);
@@ -341,6 +342,28 @@ prueba('los botones de tamaño estiran de a poco a quien los pisa, con quien lle
   b.x = 9 * T + 2; b.y = piso - b.h;
   correr(m, 400, nada);
   assert(b.h < T / 2 && b.y + b.h === piso, `hasta ${b.h}`);
+});
+prueba('cada botón de tamaño es de uno solo, los dos andan a la vez y lo que se dibuja cambia parejo', () => {
+  const n = mini(['..............LG', '................', '................', 'P....a...b......', '################'], { a: { tipo: 'medida', a: 'mas' }, b: { tipo: 'medida', a: 'menos' } } as never);
+  const m = new Mundo(n, [1, 2, 3]), [a, b, c] = m.jugadores;
+  a.x = 5 * T - 6; c.x = 9 * T + 2; b.x = 12 * T;
+  correr(m, 5, nada);
+  b.x = 5 * T + 7;
+  let antes = m.foto().js[0];
+  for (let t = 0; t < 40; t++) {
+    correr(m, 1, nada);
+    const q = m.foto().js[0];
+    assert(q.h - antes.h > 0.1 && q.h - antes.h < 0.3, `paso de ${q.h - antes.h}`);
+    assert(Math.abs(q.y + q.h - antes.y - antes.h) < 0.02, 'sin despegar los pies');
+    assert(Math.abs(q.x + q.w / 2 - antes.x - antes.w / 2) < 0.2, 'sin sacudirse');
+    antes = q;
+  }
+  assert(a.h > 20 && b.h === 14, 'el segundo ni lo activa ni suma');
+  assert(c.h < 8, 'y el otro botón sirve a la vez');
+  assert.deepStrictEqual(m.foto().medidas!.map((q) => q.de), [a.id, c.id]);
+  a.x = 13 * T;
+  correr(m, 10, nada);
+  assert(b.h > 14, 'al bajarse queda para el que sigue');
 });
 prueba('de mano en mano: cada salto gasta uno y pasa el personaje, también en el aire, y el piso los devuelve', () => {
   const n = mini(['.........LG', '...........', '...........', '...........', 'P..........', '###########'], {}, { compartido: true, relevo: { saltos: 2 } } as never);

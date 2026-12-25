@@ -1,8 +1,8 @@
 // Las cajas: quién las empuja, con cuánta fuerza, y quién hace pie contra ellas.
 import { DER, IZQ } from '../teclas';
-import { ANCHO, RESORTE, T } from '../constantes';
+import { ANCHO, CAIDA_MAX, GRAVEDAD, RESORTE, T } from '../constantes';
 import { peso, toca } from '../geometria';
-import { bulto, libre } from './choques';
+import { bulto, libre, paredEn } from './choques';
 import { cinta } from './cintas';
 import { correrDibujo } from './dibujo';
 import { caer } from './gravedad';
@@ -16,7 +16,9 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
   const firmes = new Set<Jugador>();
   /** Con naves nada cae: ni hace falta que esté apoyada. */
   const flota = !!w.reglas.naves, apoyada = (b: Bloque) => flota || !libre(w, b, 0, b.s);
+  if (flota) caerAlVacio(w);
   for (const b of w.bloques) {
+    if (b.cayendo) continue;
     const der = contacto(w, b, 1), izq = contacto(w, b, -1);
     const da = quienes(w, b, der, DER), ic = quienes(w, b, izq, IZQ), a = da.length, c = ic.length;
     // Las fuerzas opuestas se restan.
@@ -56,6 +58,18 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
     lanzar(w, b);
   }
   return firmes;
+}
+
+/** Con naves, la que tiene `cae` se va al vacío en cuanto no le queda nada abajo: ya no choca con nadie, y al salir del mapa deja de estar. */
+function caerAlVacio(w: Mundo): void {
+  for (const b of w.bloques) {
+    const abajo = { x: b.x, y: b.y + 1, w: b.w, h: b.h };
+    if (!b.cayendo && b.pesa && !paredEn(w, abajo) && !w.rojas.some((r) => toca(abajo, r))) Object.assign(b, { cayendo: true, hay: 0, lado: 0, empujan: [], resto: 0 });
+    if (!b.cayendo) continue;
+    b.vy = Math.min(b.vy + GRAVEDAD, CAIDA_MAX);
+    b.y += b.vy;
+  }
+  if (w.bloques.some((b) => b.cayendo && b.y > w.alto + T)) w.bloques = w.bloques.filter((b) => !b.cayendo || b.y <= w.alto + T);
 }
 
 /** Con la regla `enFila`, primero corre a las cajas que tiene adelante: cada una pide lo suyo, y alcanza con la misma gente. */

@@ -2,6 +2,7 @@
 import { PARTES, PISO_AUSENTE, PISO_AVISO, T } from './constantes';
 import { cx } from './geometria';
 import { Fino, fraccion, posado, quieta } from './sistemas/dibujo';
+import { medidaFina } from './sistemas/medidas';
 import { enJuego } from './sistemas/choques';
 import { alcanceDe } from './sistemas/escudos';
 import { campana } from './sistemas/farol';
@@ -61,8 +62,8 @@ export function sacarFoto(m: Mundo): Foto {
     }),
     tamanos: m.tamanos.map(({ x, y, w, h, a }) => ({ x, y, w, h, a })),
     escudos: m.escudos.filter((e) => !e.propio || enJuego(m.jugadores.find((j) => j.id === e.de)!)).map(({ x, y, de, arriba }) => ({ x, y, de, ...(arriba ? { arriba } : {}) })),
-    ...(m.cronometros.length ? { cronometros: { lista: m.cronometros.map(({ x, y, w, de, t, frenado }) => ({ x, y, w, de, t, frenado })), estado: m.acertaron ? 2 : m.tachado ? 1 : 0 } } : {}),
-    ...(m.medidas.length ? { medidas: m.medidas.map(({ x, y, w, s }) => ({ x, y, w, s })) } : {}),
+    ...(m.cronometros.length ? { cronometros: { lista: m.cronometros.map(({ x, y, w, de, t, frenado, mal }) => ({ x, y, w, de, t, frenado, mal })), estado: m.acertaron ? 2 : m.tachado ? 1 : 0 } } : {}),
+    ...(m.medidas.length ? { medidas: m.medidas.map(({ x, y, w, s, de }) => ({ x, y, w, s, de })) } : {}),
     pelotas: m.pelotas.map(({ x, y, de, toques }) => ({ x, y, de, toques })),
     dianas: m.dianas.map(({ x, y, w, h, activo, faltan }) => ({ x, y, w, h, activo, faltan })),
     ladrillos: m.ladrillos.map(({ x, y, golpes }) => ({ x, y, golpes })),
@@ -87,12 +88,13 @@ export function sacarFoto(m: Mundo): Foto {
 
 function fotoJugador(m: Mundo, j: Jugador, fino: Fino, carro: Posado | null): Foto['js'][number] {
   const { id, x, y, s, resbala, dir, piso, andando, dentro, posta, w, h, en, planea } = j;
+  const fina = m.medidas.length ? medidaFina(j) : null;
   // Los sentados se inclinan con el vehículo.
   const hundido = j.auto > 0 ? carro!.baja + Math.round((cx(j) - cx(m.vehiculo!)) * carro!.inclina)
     : s > 0 && !dentro && !j.muerto ? posado(m, j).baja : 0;
   return {
-    id, x: x + fino.x, y: (piso ? y + fino.y : y + Math.round(j.restoY * 100) / 100) + hundido, s, resbala, dir, piso, andando, dentro,
-    muerto: j.muerto > 0 || (j.auto > 0 && m.vehiculo!.muerto > 0), posta, ...(j.muerto > 0 && m.reglas.reaparecer === 'piso' ? { vuelve: firmeDe(m, j) } : {}), w, h, en, activo: leToca(m, j), lanzado: j.envion !== 0,
+    id, x: x + fino.x + (fina?.x ?? 0), y: (piso ? y + fino.y : y + Math.round(j.restoY * 100) / 100 - (j.crece ?? 0)) + hundido, s, resbala, dir, piso, andando, dentro,
+    muerto: j.muerto > 0 || (j.auto > 0 && m.vehiculo!.muerto > 0), posta, ...(j.muerto > 0 && m.reglas.reaparecer === 'piso' ? { vuelve: firmeDe(m, j) } : {}), w: fina?.w ?? w, h: fina?.h ?? h, en, activo: leToca(m, j), lanzado: j.envion !== 0,
     auto: j.auto > 0, planea, queda: m.reglas.relojes ? Math.max(0, Math.ceil(j.queda / 60)) : -1,
   };
 }

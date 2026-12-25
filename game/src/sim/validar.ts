@@ -217,6 +217,8 @@ function revisarReglas({ n, e }: Revision): void {
 function revisarCamara({ n, e }: Revision): void {
   const { niebla, reaparecer, camara, oscuro } = n.reglas ?? {};
   if (niebla && reaparecer) e.push('con niebla no se puede reaparecer: el punto de control queda tapado');
+  if (typeof camara === 'object' && camara.parejo && !n.reglas!.naves) e.push('la cámara pareja es para las naves');
+  if (Object.values(n.objetos).some((o) => o.tipo === 'bloque' && o.cae) && !n.reglas?.naves) e.push('la caja con cae es para las naves: sin ellas ya cae sola');
   if (typeof camara === 'object' && oscuro) e.push('la cámara que avanza no se combina con oscuro');
   if (camara === 'sala' && Math.max(n.mapa[0].length, n.mapa.length * 16 / 9) > SALA) e.push(`con la cámara sala el nivel entra entero en pantalla: hasta ${SALA} casillas de ancho y ${Math.floor(SALA * 9 / 16)} de alto`);
   if (oscuro && camara) e.push('a oscuras la cámara siempre es propia');
