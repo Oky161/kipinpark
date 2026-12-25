@@ -14,11 +14,11 @@ prueba('en "1-1" el salto del botón pide la escalera de todos: con uno menos no
   for (const n of [2, 3, 4, 5, 6, 7, 8]) for (const [altos, corrida] of [[n, 9], [n - 1, 10]]) {
     let llega = false;
     for (let corre = 0; corre < 14 && !llega; corre++) {
-      const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1)), x = 34 * T - 1, piso = m.puentes[0].y - T;
+      const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1)), x = 34 * T - 1, piso = m.puentes[0].y - (m.nivel.mapa[9][30] === '#' ? 2 : 1) * T;
       m.jugadores.forEach((j, i) => Object.assign(j, i < altos ? { x: x + i * corrida, y: piso - (i + 1) * j.h } : { x: x - 40, y: piso - j.h }));
       const j = m.jugadores[altos - 1];
       correr(m, 5, nada);
-      for (let t = 0; t < 240 && !llega && j.y < piso + T; t++) { correr(m, 1, (_m, k) => (k === j ? DER | (t >= corre ? SALTAR : 0) : 0)); llega = j.piso && j.y > piso; }
+      for (let t = 0; t < 240 && !llega && j.y < m.puentes[0].y; t++) { correr(m, 1, (_m, k) => (k === j ? DER | (t >= corre ? SALTAR : 0) : 0)); llega = j.piso && j.y + j.h >= m.puentes[0].y; }
     }
     assert.strictEqual(llega, altos === n, `con ${n}, una escalera de ${altos}`);
   }

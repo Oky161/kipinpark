@@ -243,21 +243,24 @@ const pisos: Hace = (m, j, r) => {
   // Con cajas alcanzan dos. Sin cajas queda uno de escalón en cada piso. Los que sobran, y los que ya ayudaron, pisan los botones del suyo.
   // Bajo el piso de arriba no se puede saltar: el que ya entró ahí sigue de largo si los que quedan alcanzan para subir. Si no, vuelve.
   const paso = (q: Jugador) => piso(q) < 4 && q.x > BORDES[piso(q)] - 11;
+  // Con una sola caja, en el último piso el escalón es ella.
+  const todas = m.bloques.length > 1, una = m.bloques.length === 1;
   let suben = 0;
-  for (let k = 0; k < 4; k++) { suben += van.filter((q) => piso(q) === k && !paso(q)).length; if (!m.bloques.length) suben = Math.max(0, suben - 1); }
-  const alcanzan = suben > (m.bloques.length ? 1 : 0) || van.some((q) => piso(q) === 4);
+  for (let k = 0; k < 4; k++) { suben += van.filter((q) => piso(q) === k && !paso(q)).length; if (!todas && !(una && k === 3)) suben = Math.max(0, suben - 1); }
+  const alcanzan = suben > (todas ? 1 : 0) || van.some((q) => piso(q) === 4);
   if (paso(j)) return alcanzan ? sobra() : j.piso ? camina(m, j, BORDES[f] - 3 * T) : 0;
   if (!alcanzan && van.some((q) => paso(q) && piso(q) === f && q.x < BORDES[f] + 4 * T)) return camina(m, j, BORDES[f] - 6 * T);
   const orden = van.filter((q) => q.x < 38 * T && !paso(q)).sort((p, q) => piso(q) - piso(p) || (piso(p) ? p.x - q.x : q.x - p.x) || p.id - q.id);
-  const borde = BORDES[f], suelo = BASE - 2 * T * f, caja = m.bloques.some((b) => b.x < borde + 4 * T && b.x > borde - 3 * T && b.y + b.h < suelo - 2 && b.y + b.h > suelo - 2 * T - 3);
-  if (orden.indexOf(j) >= (m.bloques.length ? 2 : 5 - f)) return sobra();
+  const borde = BORDES[f], suelo = BASE - 2 * T * f, caja = todas && m.bloques.some((b) => b.x < borde + 4 * T && b.x > borde - 3 * T && b.y + b.h < suelo - 2 && b.y + b.h > suelo - 2 * T - 3);
+  if (orden.indexOf(j) >= (todas ? 2 : (una ? 4 : 5) - f)) return sobra();
+  if (una && f === 3) return conCaja(m, j, m.bloques[0], borde);
   // Recién subido: si abajo quedó alguien, le tira la caja.
-  const mia = m.bloques.find((b) => f > 0 && Math.abs(b.y + b.h - suelo) < 3 && b.x > BORDES[f - 1] - 17 && b.x < BORDES[f - 1] + 3 * T);
+  const mia = todas && m.bloques.find((b) => f > 0 && Math.abs(b.y + b.h - suelo) < 3 && b.x > BORDES[f - 1] - 17 && b.x < BORDES[f - 1] + 3 * T);
   if (mia && van.some((q) => q !== j && piso(q) === f - 1 && q.x < 20 * T + f * 4 * T)) return j.x > mia.x + 4 && (j.piso || j.x > mia.x + mia.w - 2) ? (j.x < mia.x + mia.w ? DER : IZQ) : DER | (j.piso ? pulso(m, SALTAR) : 0);
   // Todavía lejos: van caminando.
   if (j.x < borde - 6 * T && f === 0) return camina(m, j, borde - 5 * T);
   // La caja que cayó es el escalón.
-  const escalon = m.bloques.find((b) => Math.abs(b.y + b.h - suelo) < 3 && b.x < borde && b.x > borde - 3 * T);
+  const escalon = todas && m.bloques.find((b) => Math.abs(b.y + b.h - suelo) < 3 && b.x < borde && b.x > borde - 3 * T);
   if (escalon) return pies(j) < suelo - T + 2 ? DER | (j.piso && !lleva(m, j) ? pulso(m, SALTAR) : 0) : pasar(m, j, borde + 6);
   const gente = van.filter((q) => piso(q) === f && q.x < borde + T && !paso(q));
   // De frente se empujarían para siempre: le salta por encima.
@@ -273,6 +276,14 @@ const pisos: Hace = (m, j, r) => {
   if (gente.length > 1 || van.some((q) => piso(q) < f && q.x < borde)) return escalera(m, j, r, borde - 28, suelo, 1, 2, gente);
   return sobra();
 };
+
+/** Solo en el último piso: arrima la caja al de arriba y se sube en ella. */
+function conCaja(m: Mundo, j: Jugador, c: Bloque, borde: number): number {
+  if (!j.piso) return j.x + j.w > borde && pies(j) > c.y - T && c.x < borde - 16 ? hacia(j, borde - 20) : DER;
+  if (pies(j) <= c.y) return j.x + j.w >= Math.min(c.x + c.w, borde) - 3 ? DER | pulso(m, SALTAR) : DER;
+  if (c.x < borde - 22) return j.x > c.x - j.w + 2 ? pasar(m, j, c.x - 20) : DER;
+  return j.x > c.x - 4 ? IZQ : DER | (c.x - j.x - j.w < 6 ? pulso(m, SALTAR) : 0);
+}
 
 // ---------- 3-3: todo el piso rebota ----------
 const CUBO = 5 * T, LOSA = 3 * T, MITAD = 12.5 * T;
@@ -364,3 +375,5 @@ const sale33 = new WeakMap<Jugador, number>();
 
 /** Por nivel, 'clasico-3-1' a 'clasico-3-4'. */
 export const MUNDO_3: Record<string, Hace> = { 'clasico-3-1': monedas, 'clasico-3-2': reloj, 'clasico-3-3': rebote, 'clasico-3-4': pisos };
+
+import type { Bloque } from './comun';

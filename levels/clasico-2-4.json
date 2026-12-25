@@ -24,10 +24,10 @@
     "B": {"tipo": "bloque", "empuje": 1, "entera": true},
     "w": {"tipo": "simbolo", "es": ".", "con": {"3": {"es": "#"}}},
     "u": {"tipo": "simbolo", "es": "A", "con": {"3": {"es": "."}}},
-    "v": {"tipo": "simbolo", "es": "B", "con": {"4": {"es": "."}}},
-    "s": {"tipo": "simbolo", "es": "S", "con": {"4": {"es": "#"}}},
-    "m": {"tipo": "simbolo", "es": ".", "con": {"4": {"es": "#"}}},
-    "n": {"tipo": "simbolo", "es": ".", "con": {"4": {"es": "#"}}},
-    "E": {"tipo": "ascensor", "carga": 4, "cajas": true, "sube": 4, "baja": true, "traba": true, "con": {"5": {"carga": "todos"}}}
+    "v": {"tipo": "simbolo", "es": "B", "con": {"5": {"es": "."}}},
+    "s": {"tipo": "simbolo", "es": "S", "con": {"5": {"es": "#"}}},
+    "m": {"tipo": "simbolo", "es": ".", "con": {"5": {"es": "#"}}},
+    "n": {"tipo": "simbolo", "es": ".", "con": {"5": {"es": "#"}}},
+    "E": {"tipo": "ascensor", "carga": 4, "cajas": true, "sube": 4, "baja": true, "traba": true, "con": {"4": {"carga": 5}, "5": {"carga": "todos"}}}
   }
 }

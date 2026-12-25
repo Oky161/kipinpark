@@ -5,6 +5,8 @@ import { DER, IZQ, SALTAR, T } from '../equipo';
 import { alFinal, andar, Bloque, Boton, busca, cadena, cerca, CORRE, encimaDe, enFila, enFilaDer, enLift, entrar, escalera, Hace, memoria, pies, punta, Reparto, salir, salta, sobre, sube, subirse, toma, trepar, va, vivos } from './comun';
 
 // ---------- 1-1: el puente, el ascensor y la lámpara al costado ----------
+/** Con cuatro, la loma tiene un escalón más. */
+const loma = (m: Mundo) => (m.nivel.mapa[9][30] === '#' ? 9 : 10) * T;
 const primero: Hace = (m, j, r) => {
   const a = m.ascensores[0], b = m.botones[0], alto = 6 * T;
   const u = m.puentes[0], van = vivos(m), borde = 34 * T, paso = (q: Jugador) => q.x > 44 * T - 12 || (q.x + q.w > u.x + u.w - u.largo && pies(q) >= 11 * T - 2);
@@ -16,10 +18,10 @@ const primero: Hace = (m, j, r) => {
       if (j.piso && delante.length) return cerca1 - j.x > 18 && j.x < 19 * T - 40 ? DER : 0;
       return DER | (j.x >= 19 * T - 7 && j.piso ? SALTAR : 0);
     }
-    if (j.x < 28 * T || (!j.piso && pies(j) > 10 * T && !salta.has(j))) return j.piso && j.x > 27 * T - 40 && van.some((q) => q !== j && q.x > j.x && q.x < 28 * T) ? DER | pulso(m, SALTAR) : pasar(m, j, 29 * T);
+    if (j.x < 28 * T || (!j.piso && pies(j) > loma(m) && !salta.has(j))) return j.piso && j.x > 27 * T - 40 && van.some((q) => q !== j && q.x > j.x && q.x < 28 * T) ? DER | pulso(m, SALTAR) : pasar(m, j, 29 * T);
     if (b.activo) return j.piso ? 0 : salta.has(j) ? DER : 0;
     // Antes de armarla, que estén todos en la loma.
-    return escalera(m, j, r, borde - 2, 10 * T, 1, van.length, van.filter((q) => q.x > 27 * T), 10, true);
+    return escalera(m, j, r, borde - 2, loma(m), 1, van.length, van.filter((q) => q.x > 27 * T), 10, true);
   }
   if (busca.has(j)) { if (pies(j) > alto + 12 || !van.some((q) => pies(q) > alto + 12)) busca.delete(j); else return hacia(j, a.x + 30); }
   const fila = a.x - 20;
@@ -101,7 +103,7 @@ const tercero: Hace = (m, j, r) => {
   }
   // Bajó con la lámpara, o ya pasó todo.
   if (j.x > 33 * T && m.farol.de === j.id) return alFinal(m, j);
-  if (!m.puentes[0].firme && cajas.length === 1) {
+  if (!m.puentes[0].firme && cajas.length < 3) {
     // Sin caja para la cabeza, la escalera la hacen entre todos desde el borde.
     const orilla = m.puentes[0].x, enBloque = j.piso && pies(j) < piso && (piso - pies(j)) % T === 0;
     if (enBloque) { salta.add(j); return porEscalones(m, j); }
@@ -124,16 +126,16 @@ const tercero: Hace = (m, j, r) => {
     if (pies(j) <= carga.y) return pies(j) <= caja.y ? DER : hacia(j, caja.x - j.w, 0);
     return j.piso ? pulso(m, SALTAR) : pies(j) < carga.y ? hacia(j, caja.x - j.w, 0) : 0;
   }
-  return cajas.length === 1 ? conUna(m, j, r, e, abajo, !!alto) : conCajas(m, j, r, e, f, h, b1, b4, !!alto);
+  return cajas.length < 3 ? conPocas(m, j, r, cajas, abajo, !!alto) : conCajas(m, j, r, e, f, h, b1, b4, !!alto);
 };
 const porEscalones = (m: Mundo, j: Jugador): number => (j.piso ? DER | pulso(m, SALTAR) : DER);
-/** Con una sola caja: va al primer botón y cada uno pisa otro. */
-function conUna(m: Mundo, j: Jugador, r: Reparto, c: Bloque, botones: Boton[], falta: boolean): number {
-  const van = vivos(m).filter((q) => !arriba(q)).sort((p, q) => q.x - p.x || p.id - q.id), piso = 10 * T, [b1, ...otros] = botones;
+/** Con una o dos cajas: van a los primeros botones, empujadas desde la de atrás, y cada uno pisa otro. */
+function conPocas(m: Mundo, j: Jugador, r: Reparto, cajas: Bloque[], botones: Boton[], falta: boolean): number {
+  const van = vivos(m).filter((q) => !arriba(q)).sort((p, q) => q.x - p.x || p.id - q.id), piso = 10 * T, b1 = botones[0], otros = botones.slice(cajas.length), c = cajas[0], h = cajas[cajas.length - 1];
   // Quedó en los escalones, con la puerta de arriba ya cerrada: baja.
   if ((j.piso ? pies(j) < piso - 2 && pies(j) % T === 0 : pies(j) < piso - 3 * T) && j.x < 16 * T && j.x > 10 * T) return IZQ;
   if (!falta && !m.abierto) return va(m, j, 46 * T - 14 * van.indexOf(j), 5);
-  if (c.x > b1.x + 9) return j.x > c.x + c.w - 2 ? IZQ : pasar(m, j, c.x + c.w + 4);
+  if (c.x > b1.x + 9) return j.x > h.x + h.w - 2 ? IZQ : pasar(m, j, h.x + h.w + 4);
   if (c.x >= b1.x - 7) {
     // Las personas eligen; los bots, los que quedan libres, desde el más lejano.
     const pisado = (b: Boton) => van.some((q) => !r.son(q) && pies(q) === piso && q.x + q.w > b.x && q.x < b.x + b.w), libres = otros.filter((b) => !pisado(b)).reverse(), b = libres[van.filter(r.son).indexOf(j)];

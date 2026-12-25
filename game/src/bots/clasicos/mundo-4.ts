@@ -12,14 +12,14 @@ interface Plan { tick: number; hechas: Jugador[][]; una: Jugador[]; /** A quién
 const planes = new WeakMap<Mundo, Plan>();
 const POZO = [12 * T, 19 * T], LLUVIA = [31 * T, 46 * T], PISO = 8 * T;
 const esTapa = (m: Mundo, q: Jugador) => m.escudos.some((e) => e.arriba && e.de === q.id);
-/** Dónde se arma cada una, la primera más cerca de los rayos. */
-const lugar = (i: number) => LLUVIA[0] - 18 - 32 * i;
+/** Dónde se arma cada una, la primera más cerca de los rayos. Las de más de tres, más atrás: cada uno sube un poco corrido y el de arriba asomaría. */
+const lugar = (m: Mundo, i: number) => LLUVIA[0] - 18 - 32 * i - 14 * Math.max(0, Math.ceil(m.jugadores.length / Math.max(1, m.escudos.filter((e) => e.arriba).length)) - 3);
 const paso = (q: Jugador) => q.x + q.w > POZO[1] && pies(q) <= PISO + 1;
 const alta = (q: Jugador[]) => q.every((o, i) => !i || (encimaDe(o, q[i - 1]) && o.piso));
-/** Los que están uno arriba del otro desde `base`. */
-const pila = (m: Mundo, base: Jugador, vale: (q: Jugador, n: number) => boolean): Jugador[] => {
+/** Los que están uno arriba del otro desde `base`. Con dos apoyados en el mismo, sigue el que ya estaba en `antes`: el otro está subiendo por su hombro. */
+const pila = (m: Mundo, base: Jugador, vale: (q: Jugador, n: number) => boolean, antes: Jugador[] = []): Jugador[] => {
   const van = [base];
-  for (let o: Jugador | undefined = base; o;) { const abajo: Jugador = o; o = vivos(m).find((q) => !van.includes(q) && q.piso && encimaDe(q, abajo) && vale(q, van.length)); if (o) van.push(o); }
+  for (let o: Jugador | undefined = base; o;) { const abajo: Jugador = o; const pueden = vivos(m).filter((q) => !van.includes(q) && q.piso && encimaDe(q, abajo) && vale(q, van.length)); o = pueden.find((q) => q === antes[van.length]) ?? pueden[0]; if (o) van.push(o); }
   return van;
 };
 function planear(m: Mundo): Plan {
@@ -32,14 +32,14 @@ function planear(m: Mundo): Plan {
   // En el orden en que están paradas: sale primero la de adelante.
   p.hechas.sort((a, b) => b[0].x - a[0].x);
   if (!faltan.length) { p.una = []; p.turno = 0; return p; }
-  const x = lugar(p.hechas.length), abajo = libres.filter((q) => pies(q) === PISO && q.piso), tapas = faltan.filter((q) => esTapa(m, q)).length, resto = faltan.length - tapas;
+  const x = lugar(m, p.hechas.length), abajo = libres.filter((q) => pies(q) === PISO && q.piso), tapas = faltan.filter((q) => esTapa(m, q)).length, resto = faltan.length - tapas;
   // La base es quien llegó al lugar, o quien se quedó parado antes esperando que se le suban.
   const sirve = (q: Jugador) => !esTapa(m, q) || !resto, base = abajo.filter((q) => sirve(q) && Math.abs(q.x - x) < 5)[0] ?? p.una.slice(0, 1).find((q) => abajo.includes(q) && quieto(m, q) > 60 && q.x > POZO[1] + 40)
     ?? abajo.filter((q) => sirve(q) && q.id === p.turno && quieto(m, q) > 60 && q.x > POZO[1] + 40)[0] ?? abajo.filter((q) => sirve(q) && q.x > LLUVIA[0] - 120 && quieto(m, q) > 240)[0];
   // De los escudos de techo que quedaron adelante de la base, sirve uno solo: los demás no pueden volver a buscar a los de atrás.
   const suyos = faltan.filter((q) => esTapa(m, q)), delante = base ? suyos.filter((q) => q.x > base.x + 6).length : 0, grupos = tapas - Math.max(0, delante - (delante === tapas ? 1 : 0));
   // El último escudo de techo no cierra la columna si todavía falta alguien abajo.
-  p.una = base ? pila(m, base, (q, n) => !esTapa(m, q) || grupos > 1 || n >= resto) : [];
+  p.una = base ? pila(m, base, (q, n) => !esTapa(m, q) || grupos > 1 || n >= resto, p.una) : [];
   const punta = p.una[p.una.length - 1];
   if (punta && esTapa(m, punta) && (p.una.length > 1 || !resto)) { p.hechas.push(p.una); p.una = []; p.turno = 0; return p; }
   // Cuántos sin escudo de techo le tocan: parejo entre las que faltan.
@@ -84,19 +84,19 @@ const lluvia: Hace = (m, j, r) => {
     const busca = Math.max(0, p.hechas.findIndex((q) => q.length > 1)), debajo = Math.abs(col[0].x - m.cuna.x + 1) < 4;
     if (k) {
       if (!encimaDe(j, col[k - 1]) || !j.piso) return j.x > rayos1 ? 0 : hacia(j, col[k - 1].x);
-      return m.farol.de < 0 && c === busca && k === col.length - 1 && debajo ? pulso(m, SALTAR) : hacia(j, col[k - 1].x, 0);
+      return m.farol.de < 0 && c === busca && k === col.length - 1 && debajo ? pulso(m, SALTAR) : hacia(j, col[k - 1].x, col.length > 3 && derecha(col) ? 1 : 0);
     }
     // Arrancan cuando están todas; si una ya se fue, las demás la siguen.
     if (!derecha(col) && j.x < rayos1) return 0;
     // Se armó lejos: se acerca a su lugar, y deja sitio para la que sigue.
-    if (j.x < lugar(c) - 5 && (!c || p.hechas[c - 1][0].x > j.x + 26)) return hacia(j, lugar(c));
-    if (!cruzo(col) && !(c ? p.hechas[c - 1][0].x > j.x + 26 && (cruzo(p.hechas[c - 1]) || j.x > lugar(c) + 5 || !p.una.length) && p.hechas[0][0].x > lugar(0) + 5 : (!p.turno && !p.una.length && p.hechas.every(derecha)) || j.x > lugar(0) + 5)) return 0;
+    if (j.x < lugar(m, c) - 5 && (!c || p.hechas[c - 1][0].x > j.x + 26)) return hacia(j, lugar(m, c));
+    if (!cruzo(col) && !(c ? p.hechas[c - 1][0].x > j.x + 26 && (cruzo(p.hechas[c - 1]) || j.x > lugar(m, c) + 5 || !p.una.length) && p.hechas[0][0].x > lugar(m, 0) + 5 : (!p.turno && !p.una.length && p.hechas.every(derecha)) || j.x > lugar(m, 0) + 5)) return 0;
     if (m.farol.de < 0 && c < busca) return j.x < m.cuna.x + 26 ? DER : 0;
     if (m.farol.de < 0 && c === busca && j.x > rayos1 - 40) return hacia(j, m.cuna.x - 1, 1);
     return !c || j.x < p.hechas[c - 1][0].x - 13 ? DER : 0;
   }
   const s = p.s;
-  const x = lugar(p.hechas.length), una = p.una, k = una.indexOf(j), base = una[0];
+  const x = lugar(m, p.hechas.length), una = p.una, k = una.indexOf(j), base = una[0];
   if (k === 0) return lleva(m, j) || Math.abs(j.x - x) < 5 || quieto(m, j) > 60 ? 0 : hacia(j, x);
   // Hasta que suba el de arriba queda corrido: lo que asoma del de abajo es el escalón.
   if (k > 0) return hacia(j, una[k - 1].x + 7 * s);

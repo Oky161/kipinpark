@@ -6,9 +6,9 @@ import { correr, enOrden, prueba } from '../../marco';
 import { MUNDO_2 } from '../../personas-clasicos/mundo-2';
 import { deciden } from './comun';
 
-prueba('el ascensor de "2-4" cuenta las cajas: con 2 y 3 jugadores hacen falta todas', () => {
+prueba('el ascensor de "2-4" cuenta las cajas: de 2 a 4 jugadores hacen falta todas', () => {
   const nivel = enOrden().find((n) => n.id === 'clasico-2-4')!;
-  for (const [n, pide, cajas] of [[2, 4, 2], [3, 4, 1], [4, 4, 0], [6, 6, 0]]) {
+  for (const [n, pide, cajas] of [[2, 4, 2], [3, 4, 1], [4, 5, 1], [6, 6, 0]]) {
     const m = new Mundo(nivel, Array.from({ length: n }, (_, i) => i + 1));
     assert(m.ascensores[0].pide === pide && m.bloques.length === cajas, `con ${n}, pide ${m.ascensores[0].pide} y hay ${m.bloques.length} cajas`);
   }

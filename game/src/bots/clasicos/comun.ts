@@ -168,7 +168,7 @@ export function cadena(m: Mundo, x: number, piso: number, s: 1 | -1, margen = 4,
 }
 /** Sube por las espaldas hasta quedar parado arriba del último. */
 export function trepar(m: Mundo, j: Jugador, hay: Jugador[], x: number, piso: number, s: 1 | -1, corre = CORRE): number {
-  const k = hay.length, arriba = k ? hay[k - 1].x + s * corre : x, nivel = Math.floor((piso - pies(j)) / 14), adelante = s > 0 ? DER : IZQ;
+  const k = hay.length, arriba = k ? hay[k - 1].x + s * corre : x, nivel = Math.max(0, Math.floor((piso - pies(j)) / 14)), adelante = s > 0 ? DER : IZQ;
   /** Dónde se para en ese escalón. */
   const escalon = (n: number) => (n < k ? hay[n].x - s * 12 : arriba);
   // Cae un poco antes de la punta y después se acomoda.

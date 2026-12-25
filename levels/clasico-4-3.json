@@ -1,7 +1,7 @@
 {
   "nombre": "Sobre la hora",
   "pista": "Cada uno frena su reloj pisando el botón de su color. Entre todos, la suma tiene que entrar en el margen.",
-  "reglas": {"pesa": true, "camara": "sala", "cronometros": {"desde": 10, "margen": 0.8}, "con": {"3": {"cronometros": {"desde": 10, "margen": 1.27}}, "4": {"cronometros": {"desde": 10, "margen": 1.75}}, "5": {"cronometros": {"desde": 10, "margen": 2.22}}, "6": {"cronometros": {"desde": 10, "margen": 2.69}}, "7": {"cronometros": {"desde": 10, "margen": 3.16}}, "8": {"cronometros": {"desde": 10, "margen": 3.64}}}},
+  "reglas": {"pesa": true, "camara": "sala", "cronometros": {"desde": 10, "margen": 0.8}, "con": {"3": {"cronometros": {"desde": 10, "margen": 1.27}}, "4": {"cronometros": {"desde": 10, "margen": 1.6}}, "5": {"cronometros": {"desde": 10, "margen": 2.22}}, "6": {"cronometros": {"desde": 10, "margen": 2.69}}, "7": {"cronometros": {"desde": 10, "margen": 3.16}}, "8": {"cronometros": {"desde": 10, "margen": 3.64}}}},
   "mapa": [
     "########################",
     "#......................#",

@@ -388,7 +388,7 @@ function conResorte(m: Mundo, j: Jugador, r: Reparto, cajas: Bloque[], carga: Ju
   if (carga) mem.quien.set('base', carga.id);
   else if (ella && !(estaba && persona(m, r, estaba) && estaba.x > hoyo - 20)) mem.quien.set('base', ella.id);
   else if (!van.some((q) => q.id === mem.quien.get('base') && q.x > hoyo - 20) && cruzo[0]) mem.quien.set('base', cruzo[0].id);
-  const base = van.find((q) => q.id === mem.quien.get('base')) ?? null, x = !dos ? cae + 2 : !puestas.length ? cae - 6 : carga && persona(m, r, carga) ? Math.min(cae + 15, cae + 17 - Math.max(...puestas.map((b) => b.x)) + carga.x) : cae + 11;
+  const base = van.find((q) => q.id === mem.quien.get('base')) ?? null, cuatro = !dos && van.length === 4, x = cuatro ? cae - 5 : !dos ? cae + 2 : !puestas.length ? cae - 6 : carga && persona(m, r, carga) ? Math.min(cae + 15, cae + 17 - Math.max(...puestas.map((b) => b.x)) + carga.x) : cae + 11;
   // Al revés: la persona le quedó arriba queriendo ese lugar. Se lo deja.
   const arriba = faltan.length && !puestas.length && r.sala && van.find((q) => persona(m, r, q) && q.x > hoyo + T && encimaDe(q, j));
   if (arriba && hace(m, r, 'suLugar', 60)) { mem.quien.set('base', arriba.id); return IZQ; }
@@ -428,12 +428,16 @@ function conResorte(m: Mundo, j: Jugador, r: Reparto, cajas: Bloque[], carga: Ju
     // Hay alguien entre él y la caja: lo pasa.
     return atras.x - j.x - j.w > 13 ? pasar(m, j, atras.x - j.w - 2) : DER;
   }
+  // Con cuatro, uno va al lado de la caja, en la misma cabeza: si no, la torre no pasa por debajo del pilar.
+  const alLado = (q: Jugador) => !!base && q !== base && q.piso && pies(q) === base.y && sobre(q, base), junto = cuatro && base ? van.find(alLado)?.id ?? toma(m, { ...r, espera: r.espera / 3, son: r.son }, 'junto', van.filter((q) => q !== base).sort((p, q) => q.x - p.x || p.id - q.id)) : undefined;
+  if (junto === j.id) return alLado(j) ? 0 : pies(j) <= puestas[0].y && j.piso ? IZQ : pies(j) >= piso && j.x < hoyo + T ? pasarHoyo(m, j, hoyo + T + 2) : !j.piso ? (pies(j) >= piso - 2 ? 0 : hacia(j, base!.x - 7, 0)) : pies(j) === piso && j.x > hoyo + T ? DER | pulso(m, SALTAR) : DER;
+  if (cuatro && !van.some(alLado)) return j.piso && pies(j) < piso ? IZQ : va(m, j, hoyo - 50 - 14 * van.indexOf(j), 5);
   // Están todas: con el resorte, arriba de las cajas, de a uno.
-  const suben = van.filter((q) => q !== base && !(q.piso && puestas.some((b) => pies(q) === b.y && sobre(q, b))));
-  if (!suben.includes(j)) { const i = van.filter((q) => q !== base).sort((p, q) => p.x - q.x || p.id - q.id).indexOf(j), b = puestas[0]; return dos ? 0 : hacia(j, b.x + (i ? 9 : -5), 1); }
+  const suben = van.filter((q) => q !== base && q.id !== junto && !(q.piso && puestas.some((b) => pies(q) === b.y && sobre(q, b))));
+  if (!suben.includes(j)) { const i = van.filter((q) => q !== base && q.id !== junto).sort((p, q) => p.x - q.x || p.id - q.id).indexOf(j), b = puestas[0]; return dos ? 0 : hacia(j, b.x + (i ? 9 : -5), 1); }
   // Un poco corrida también sirve, si es la persona o si alguien no la deja acomodarse.
   if (!base || Math.abs(base.x - x) > (persona(m, r, base) ? 40 : 14) || (Math.abs(base.x - x) > 4 && !persona(m, r, base) && !hace(m, r, 'corrida', 90))) return 0;
-  const vuela = !j.piso && j.x > hoyo - 14 && pies(j) < piso, medio = puestas.reduce((t, b) => t + b.x + b.w / 2, 0) / puestas.length - 6, i = van.filter((q) => q !== base).sort((p, q) => p.x - q.x || p.id - q.id).indexOf(j);
+  const vuela = !j.piso && j.x > hoyo - 14 && pies(j) < piso, medio = puestas.reduce((t, b) => t + b.x + b.w / 2, 0) / puestas.length - 6, i = van.filter((q) => q !== base && q.id !== junto).sort((p, q) => p.x - q.x || p.id - q.id).indexOf(j);
   if (vuela) return pies(j) > puestas[0].y && j.vy < 0 ? hacia(j, hoyo + 2, 0) : hacia(j, dos ? medio : medio + (van.length > 2 ? (i ? 7 : -7) : 0), 0);
   if (pies(j) > piso) return 0;
   // Otro está por usar el resorte: le deja lugar.
