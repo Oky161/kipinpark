@@ -120,10 +120,10 @@ export function rampasDe(nivel: Nivel): Rampa[] {
 export const invertible = (n: Nivel): boolean => !!n.reglas?.girar || Object.values(n.objetos).some((o) => o.tipo === 'giro'
   || (o.tipo === 'gravedad' && o.fuerza < 0) || (o.tipo === 'poder' && o.da === 'techo'));
 
-/** Donde se camina por el techo, lo que está pegado arriba y no tiene suelo abajo va dado vuelta: espinas, resortes, botones e impulsores. */
+/** Donde se camina por el techo, y en las colecciones, lo que está pegado arriba y no tiene suelo abajo va dado vuelta: espinas, resortes, botones e impulsores. */
 export function cuelga(n: Nivel, f: number, k: number): boolean {
   const es = (y: number) => SOLIDOS.includes(n.mapa[y]?.[k] || '.');
-  return invertible(n) && es(f - 1) && !es(f + 1);
+  return (!!n.coleccion || invertible(n)) && es(f - 1) && !es(f + 1);
 }
 
 /** De a cuántos van los turnos, qué grupo juega y cuánto le queda, de 1 a 0 y en pasos. Con más de cuatro grupos cada turno se acorta: si no, se espera demasiado. */

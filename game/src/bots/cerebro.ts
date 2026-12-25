@@ -8,7 +8,7 @@ import { puenteAgrietado } from './puente';
 import { alasYViento } from './viento';
 import { aLaLampara, aletea, cajaNoSube, cajaTapa, porAbajo, PUAS, volar } from './vuelo';
 import { DER, IZQ, Jugador, Mundo, SALTAR, T } from '../sim/mundo';
-import { compartido, Hace, porElTecho, unSoloTuki } from './compartido';
+import { compartido, Hace, mirando, porElTecho, unSoloTuki } from './compartido';
 import { comun, crecer, pies } from './comun';
 import { acompana, Equipo, Juega, BAJAR } from './equipo';
 import { escalon } from './escalon';
@@ -236,7 +236,7 @@ export class Cerebro {
         salen.set(id, (suyo ? CLASICOS[this.nivel](m, m.jugadores[0], SOLO) : 0) | (salto ? sube(id) : 0));
         continue;
       }
-      if (m.mandos.length && esClasico(this.nivel)) { salen.set(id, compartido(m, id, e, (q) => CLASICOS[this.nivel](q, q.jugadores[0], SOLO), 8) | sube(id)); continue; }
+      if (m.mandos.length && esClasico(this.nivel)) { salen.set(id, compartido(m, id, e, (q) => CLASICOS[this.nivel](mirando(q), q.jugadores[0], SOLO), 8) | sube(id)); continue; }
       if (typeof juega === 'object') { salen.set(id, compartido(m, id, e, juega.hace) | sube(id)); continue; }
       const j = m.jugadores.find((q) => q.id === id);
       if (!j) continue;
