@@ -63,6 +63,8 @@ type Pieza =
   /** Un dibujo en el cielo: qué hace una tecla (`mover` muestra izquierda y derecha) o cómo funciona una mecánica. No toca nada. */
   | { tipo: 'cartel'; tecla: 'mover' | 'accion' | 'saltar' | 'bajar' }
   | { tipo: 'cartel'; muestra: Muestra }
+  /** Un islote dibujado, para que algo no quede flotando: no se pisa ni se choca. Se marca el ancho, en una sola fila. */
+  | { tipo: 'adorno' }
   /** Vale por un símbolo del mapa (`(`, `)`, `%`...): para que también esos puedan aparecer solo en algunas fases. */
   | { tipo: 'simbolo'; es: string; cuantos?: Cantidad };
 

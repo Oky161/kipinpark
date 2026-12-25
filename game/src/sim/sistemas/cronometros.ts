@@ -30,8 +30,9 @@ export function cronometrar(w: Mundo): void {
   }
   for (const c of w.cronometros) {
     const pisa = pisado(w, c);
+    // En cero ya no llegó: lo menos que se puede dejar es un paso.
     // Vale el momento de pisarlo: quien se quedó parado encima de una ronda a la otra tiene que bajarse y volver.
-    if (!w.tachado && !c.frenado) { c.t--; if (pisa && !c.pisa) c.frenado = true; }
+    if (!w.tachado && !c.frenado) { c.t--; if (pisa && !c.pisa && c.t > 0) c.frenado = true; }
     c.pisa = pisa;
   }
   if (w.tachado) return;

@@ -5,6 +5,15 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.14.4', cambios: [
+    ['ui', 'Los personajes tienen más volumen: luces, sombras y algo de detalle.'],
+    ['cambio', 'En "Colgados de la soga" y "La vuelta al anillo" ya no se puede sostener a alguien quieto: el peso te corre de a poco hacia el borde, más rápido cuantos más cuelgan. Caminando para el otro lado se aguanta.'],
+    ['cambio', 'En "Clásicos", si te caés al vacío con la lámpara, vuelve a su lugar: tirarse todos a agarrarla ya no sirve.'],
+    ['ui', 'En "Vuelo en fila", la puerta está sobre un islote flotante. Es solo adorno.'],
+    ['fix', 'En "Sobre la hora", un reloj ya no puede frenarse en 00,00: si llega a cero, no vale.'],
+    ['fix', 'En "Con la caja en la cabeza", el botón de arriba mide lo mismo que los de abajo.'],
+    ['fix', 'Cuando el personaje cambia de dueño con cada salto, el apodo aparece solo si lo maneja una persona, no un bot.'],
+  ] },
   { v: '1.14.3', cambios: [
     ['nuevo', '"Mundo 3" de "Clásicos": cuatro niveles contra reloj, con botones amarillos que suman segundos y cubos que van y vienen solos.'],
     ['nuevo', '"Mundo 4" de "Clásicos": escudos contra una lluvia de rayos, naves que empujan una caja en el aire, relojes para frenar a tiempo entre todos y botones que te achican y te agrandan.'],

@@ -238,7 +238,7 @@ export class Personajes {
     this.aviso.setTexture(clave).setScale(1.5 * LETRA / FINO * Math.min(1.6, lejos)).setPosition(x, y).setVisible(true);
   }
 
-  /** Nombre chico sobre cada uno, menos los bots, y en el que pasa de mano en mano, el de quien lo tiene; se corre si lleva a alguien guardado y se esconde si tiene a alguien parado encima. */
+  /** Nombre chico sobre cada uno, menos los bots, y en el que pasa de mano en mano, el de quien lo tiene si es una persona; se corre si lleva a alguien guardado y se esconde si tiene a alguien parado encima. */
   private nombrar({ f, im, nivel, yo }: Cuadro, j: JugadorFoto, x: number, y: number, quien: Quien | undefined, lejos: number): void {
     const { textures } = this.escena;
     let t = this.nombres.get(j.id);
@@ -246,7 +246,7 @@ export class Personajes {
     const tapado = f.js.some((q) => q !== j && !q.dentro && !q.muerto && !q.en && q.s === j.s
       && Math.abs(j.s > 0 ? q.y + q.h - j.y : j.y + j.h - q.y) < 3 && q.x < j.x + j.w && j.x < q.x + q.w);
     const guarda = f.js.some((q) => q.en === j.id);
-    t.setVisible(!j.dentro && !j.muerto && !j.en && !!quien && (!!f.relevo || (!quien.bot && !nivel.reglas?.compartido)) && (!j.auto || j.id === yo));
+    t.setVisible(!j.dentro && !j.muerto && !j.en && !!quien && !quien.bot && (!!f.relevo || !nivel.reglas?.compartido) && (!j.auto || j.id === yo));
     t.setData('va', false);
     if (!t.visible || !quien) return;
     // En fila, los nombres se alternan en dos alturas para no taparse.

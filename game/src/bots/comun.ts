@@ -153,7 +153,7 @@ export function previa(m: Mundo): number {
   if (ya !== undefined) return ya;
   const fila = Math.floor(m.inicio.y / T), { mapa, objetos } = m.nivel;
   let c = Math.floor(m.inicio.x / T) + 1;
-  const libre = (k: number) => mapa[fila + 1]?.[k] === '#' && [fila, fila - 1].every((y) => { const q = mapa[y]?.[k] ?? '.'; return '.!*P'.includes(q) || ['gravedad', 'cartel'].includes(objetos[q]?.tipo); });
+  const libre = (k: number) => mapa[fila + 1]?.[k] === '#' && [fila, fila - 1].every((y) => { const q = mapa[y]?.[k] ?? '.'; return '.!*P'.includes(q) || ['gravedad', 'cartel', 'adorno'].includes(objetos[q]?.tipo); });
   while (c < mapa[0].length && libre(c)) c++;
   // Con poca gravedad los saltos son largos: más lugar para tomar carrera. Antes de unas espinas también: si alguien los empuja, caen ahí. Y donde cada uno junta lo suyo, que van y vienen.
   const x = Math.max(m.inicio.x, c * T - (m.reglas.gravedad! < 1 ? 7 : '^_'.includes(mapa[fila][c]) || m.semillas.some((s) => s.de) ? 6 : 2.5) * T);

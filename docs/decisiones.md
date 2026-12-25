@@ -502,7 +502,7 @@ Del 2026-12-25.
 - En 2-3, la soga cambia según cuántos juegan: larga con 2 y más corta con más.
 - Después de probar el mundo 2: quien cuelga de la soga se balancea y se mueve parejo, no a tirones ni duro. Por ahora, solo en 2-1 y 2-3.
 - Con la soga tirante, tirar para el costado también va parejo, y nadie queda trabado en la esquina de un bloque ni de otro personaje.
-- La soga es elástica: al tirarse alguien se estira, sube y baja hasta estabilizarse. Si se tiran más de los que sostienen, los arrastran y caen todos. Con la misma cantidad, aguantan (supuesto).
+- La soga es elástica: al tirarse alguien se estira, sube y baja hasta estabilizarse. Si se tiran más de los que sostienen, los arrastran y caen todos. Con la misma cantidad o menos, desde el 2026-12-25 el peso también los corre, de a poco.
 - La soga se dibuja delante del portal.
 - El piso que cae y no vuelve tiene otro dibujo que el que vuelve: piedra gris partida en vez de madera.
 - El borde de la pantalla frena sin brillo amarillo, en todos los niveles.
@@ -542,6 +542,13 @@ Del 2026-12-25. Lo que se supuso está en `docs/clasicos/mundo-N.md`.
 - 4-2: la pantalla no sigue a nadie, pasan las paredes, y al llegar a la puerta todo frena. Sin piso. Tocar lo rojo reinicia para todos. La caja, una vez empujada, cae y desaparece.
 - 4-3: cada uno frena su cuenta, con la suma a la vista, y sale a la izquierda de su botón. En rojo solo quien falló o no llegó; todos, si apretaron todos y no entra la suma. Al fallar vuelven de un salto. Los bots afinan con cada ronda.
 - 4-4: los cambiadores de tamaño son botones "−" y "+", de un solo jugador cada uno, y se usan los dos a la vez.
+- 4-3: el reloj no puede quedar en 00,00. Lo mínimo es 00,01, y llegar a cero es no llegar.
+- 4-2: la puerta va sobre un islote flotante, una pieza nueva que es solo adorno.
+- 1-3: el botón de arriba mide lo mismo que los de abajo.
+- 2-1 y 2-3: nadie puede sostener a otro quieto. El peso lo corre de a poco, según cuántos tenga colgando.
+- Quien cae al vacío con la lámpara vuelve sin ella: no sirve tirarse todos a agarrarla.
+- Los personajes llevan más detalle y sombreado que el resto de las piezas, para que no queden planos: más de tres tonos, sin contornos ni texturas.
+- Donde el personaje cambia de dueño con cada salto, el apodo se ve solo cuando lo maneja una persona.
 - 5-1 y 5-3: una tecla de varios anda solo si la aprietan todos.
 - 5-2 y 5-4: el personaje pasa al siguiente en cada salto; en el piso se recarga y sigue quien lo tenía. No va nada en el cartel de arriba: no se comparte el salto, cambia el dueño.
 

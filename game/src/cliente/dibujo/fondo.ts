@@ -4,7 +4,7 @@ import { Nivel, T, cuelga, rampasDe } from '../../sim/mundo';
 import type { Encuadre } from './camara';
 import { CIELO, FILAS_CIELO } from './cuadro';
 import type { Imagenes } from './imagenes';
-import { FONDO, NUBE, pintarLomas, pintarNube, pintarRampa, pintarTerreno } from './piezas/fondo';
+import { FONDO, NUBE, altoIslote, islotesDe, pintarIslote, pintarLomas, pintarNube, pintarRampa, pintarTerreno } from './piezas/fondo';
 import { pintarLosa, pintarPasable } from './piezas/mecanismos';
 
 export class Fondo {
@@ -37,6 +37,7 @@ export class Fondo {
     this.suelo = escena.add.image(0, -CIELO, 'suelo').setOrigin(0).setDepth(-1);
     const poner = (clave: string, x: number, y: number, techo = false) =>
       this.quietas.push(escena.add.image(x, y, clave).setOrigin(0).setDepth(-0.5).setFlipY(techo));
+    for (const q of islotesDe(nivel)) { const w = q.w * T; poner(im.lienzo(`islote-${w}`, w, altoIslote(w), pintarIslote), q.c * T, q.f * T); }
     mapa.forEach((fila, f) => [...fila].forEach((c, k) => {
       const x = k * T, y = f * T, techo = '^_'.includes(c) && cuelga(nivel, f, k);
       if (c === '=') poner(im.lienzo('losa', T, 8, pintarLosa), x, y);

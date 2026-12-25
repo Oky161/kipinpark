@@ -97,7 +97,7 @@ const tercero: Hace = (m, j, r) => {
   if (m.abierto && pies(j) > 3 * T) return alFinal(m, j);
   if (arriba(j)) {
     const b = m.botones.find((q) => q.canal === 'p')!;
-    if (!b.activo) return pasar(m, j, b.x + 8);
+    if (!b.activo) return pasar(m, j, b.x + b.w / 2 - j.w / 2);
     if (m.farol.de < 0) return pasar(m, j, m.farol.x);
     return listo || j.x > 32 * T - 10 ? DER : va(m, j, 31 * T - 6);
   }

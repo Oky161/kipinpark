@@ -80,8 +80,8 @@ export function tironear(w: Mundo): void {
 // ---------- Con la regla `mece`: quien cuelga tiene peso, se balancea y sube parejo ----------
 
 /** La soga elástica: a qué velocidad de caída empieza a estirarse y la máxima que cuenta; cuánto tira de vuelta por píxel, con uno colgado; cuánto conserva por paso, y cuánto se estira como mucho.
- * `arrastra`: a qué velocidad se llevan los colgados a quienes los sostienen, si son más; `suma`, cuánto más por cada uno de diferencia. `envion`: cuánto más rápido llega por cada píxel más arriba que quien lo sostiene se haya tirado. */
-const PESO = { desde: 1.4, tope: 2.6, tira: 0.045, sigue: 0.95, largo: 16, arrastra: 0.6, suma: 0.2, envion: 0.8 };
+ * `arrastra`: a qué velocidad se llevan los colgados a quienes los sostienen, si son más; `suma`, cuánto más por cada uno de diferencia. `vence`: lo mismo cuando no son más, por lo que le toca a cada uno que sostiene. `envion`: cuánto más rápido llega por cada píxel más arriba que quien lo sostiene se haya tirado. */
+const PESO = { desde: 1.4, tope: 2.6, tira: 0.045, sigue: 0.95, largo: 16, arrastra: 0.6, suma: 0.2, vence: 0.25, envion: 0.8 };
 /** Cuánto se estira antes de frenar a quien tira, en píxeles; cuánto conserva el balanceo por paso; a qué parte de su velocidad anda quien sube a uno o arrastra a otro;
  * cuánto se impulsa por paso quien cuelga; cuánto arrima por paso al otro quien salta y cuánta soga más tiene; con qué envión pasa un filo el que suben; hasta qué alto y a qué velocidad trepa un filo; hasta qué velocidad lleva al pasarlo a quien suben, y cuánto salto saca cada uno que cuelga. */
 const MECE = { estira: 1.5, sigue: 0.985, carga: 0.5, tope: 3, impulso: 0.03, arrima: 0.7, salto: 4, suelta: 1, filo: 20, trepa: 0.8, pasa: 1.4, pesa: 0.2 };
@@ -306,7 +306,7 @@ function haciaElBorde(w: Mundo, j: Jugador, dx: number): number {
   const i = lejos(-1), d = lejos(1);
   return i === d ? Math.sign(dx) : i < d ? -1 : 1;
 }
-/** Si cuelgan más de los que hacen pie, el peso se los lleva hacia el borde, aunque caminen para el otro lado. */
+/** El peso de los que cuelgan se lleva hacia el borde a quienes los sostienen. Si son más, aunque caminen para el otro lado; si no, de a poco, y con que uno haga fuerza en contra alcanza. */
 function arrastrar(w: Mundo, colgados: Set<Jugador>): void {
   const js = w.jugadores, pie = (j?: Jugador) => !!j && j.piso && !j.dentro && !j.muerto && !j.en;
   for (let i = 0; i < js.length; i++) {
@@ -316,11 +316,13 @@ function arrastrar(w: Mundo, colgados: Set<Jugador>): void {
     const lados: Jugador[][] = [[], []];
     for (let k = i - 1; pie(js[k]); k--) lados[0].push(js[k]);
     for (let k = fin + 1; pie(js[k]); k++) lados[1].push(js[k]);
-    const sobra = fin - i + 1 - lados[0].length - lados[1].length;
-    if (sobra <= 0) continue;
+    const cuelgan = fin - i + 1, sostienen = lados[0].length + lados[1].length, sobra = cuelgan - sostienen;
+    if (!sostienen) continue;
     lados.forEach((fila, l) => {
       if (!fila.length) return;
-      const s = haciaElBorde(w, fila[0], cx(js[l ? fin : i]) - cx(fila[0])), va = PESO.arrastra + PESO.suma * (sobra - 1);
+      const s = haciaElBorde(w, fila[0], cx(js[l ? fin : i]) - cx(fila[0]));
+      if (sobra <= 0 && fila.some((j) => seOpone(w, j, s))) return;
+      const va = sobra > 0 ? PESO.arrastra + PESO.suma * (sobra - 1) : PESO.vence * cuelgan / sostienen;
       // Primero el que está más cerca del borde; los de atrás van con él cuando su soga queda tirante.
       fila.forEach((j, k) => { if (s && (!k || tirante(w, fila[k - 1], j, s))) correrX(w, j, s * (va + (w.teclas(j) & (s > 0 ? IZQ : DER) && j.andando ? MECE.carga : 0))); });
     });

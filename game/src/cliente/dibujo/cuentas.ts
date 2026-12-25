@@ -5,8 +5,11 @@ import type { Suaves } from './marcas';
 import { pintarBase, pintarSigno, pintarTapaDe, pintarTapaMedida, pintarVisor, TAPA } from './piezas/mecanismos';
 import { CIFRA, COLORES, ColorNumero, hex } from './sprites';
 
+/** Para abajo: el total es la suma de lo que se lee en cada reloj. */
+const centesimas = (pasos: number) => Math.floor(Math.max(0, pasos) * 100 / 60);
+const reloj = (pasos: number) => escribir(centesimas(pasos));
 /** Segundos y centésimas, siempre con dos cifras adelante. */
-const reloj = (pasos: number) => { const c = Math.round(Math.max(0, pasos) * 100 / 60); return `${String(Math.floor(c / 100)).padStart(2, '0')},${String(c % 100).padStart(2, '0')}`; };
+const escribir = (c: number) => `${String(Math.floor(c / 100)).padStart(2, '0')},${String(c % 100).padStart(2, '0')}`;
 /** Cuánto más arriba del botón va su reloj: alcanza para uno que salta. */
 const ALZA = 50;
 
@@ -32,8 +35,8 @@ export function cronometros(c: Cuadro, suaves: Suaves): void {
     c.im.pieza('base-false-false', r.w + 2, 8, () => pintarBase(false, false), r.x - 1, r.y - 4);
     visor(c, reloj(r.t), r.x + r.w / 2, r.y - ALZA, q.estado === 1 && r.mal ? 'rojo' : r.frenado && !q.estado ? 'ocre' : color, hex(COLORES[de]), 1);
   });
-  const x = c.nivel.mapa[0].length * T / 2, y = T * 2.2, k = 1.5, total = q.lista.reduce((t, r) => t + Math.max(0, r.t), 0);
-  visor(c, reloj(total), x, y, color, borde, k);
+  const x = c.nivel.mapa[0].length * T / 2, y = T * 2.2, k = 1.5, total = q.lista.reduce((t, r) => t + centesimas(r.t), 0);
+  visor(c, escribir(total), x, y, color, borde, k);
   for (const lado of [-1, 1]) {
     cuenta(c, '<', x + lado * 40, y, color, k);
     cuenta(c, lado < 0 ? '00,00' : reloj(regla.margen * 60), x + lado * 76, y, color, k);

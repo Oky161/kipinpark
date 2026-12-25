@@ -18,7 +18,7 @@
   ],
   "objetos": {
     "D": {"tipo": "compuerta", "canal": "p", "alReves": true},
-    "q": {"tipo": "boton", "canal": "p", "requiere": 1, "modo": "fijo"},
+    "q": {"tipo": "boton", "canal": "p", "requiere": 1, "modo": "fijo", "lado": "centro"},
     "U": {"tipo": "puente", "canal": "p"},
     "E": {"tipo": "bloque", "empuje": 1, "entera": true},
     "F": {"tipo": "bloque", "empuje": 1, "entera": true},

@@ -10,7 +10,7 @@ En lo que sigue, **Pedido** es lo que definió el usuario; **Propuesta**, una id
 
 > **En curso** · Replicar "Clásicos" entero y gran parte de "Clásicos 2", y arreglar lo que salga de probar.
 
-Publicada hasta la 1.14.3: "Clásicos" tiene 5 de sus 12 mundos. Lo próximo es que el usuario los pruebe de nuevo; después sigue el mundo 6.
+Publicada hasta la 1.14.4: "Clásicos" tiene 5 de sus 12 mundos. Lo próximo es que el usuario los pruebe de nuevo; después sigue el mundo 6.
 
 ### Subversiones con lo que salga de probar
 El usuario probó la 1.14.0 hasta 6-1 y pasó sus observaciones, que se arreglaron en la 1.14.1. De ahí salió la forma que se busca para los niveles: largos, con varias mecánicas simples y todos haciendo falta en el medio, no en un botón al final. "Mitad y mitad" es la muestra, y le gustó.
@@ -46,6 +46,7 @@ Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `doc
 - [x] Mundo 4 de "Clásicos", corregido con la primera ronda de observaciones (1.14.3)
 - [x] Mundo 5 de "Clásicos", corregido con la primera ronda de observaciones (1.14.3)
 - [x] Con 4 jugadores, 1-1, 1-3, 2-4, 3-1, 3-4, 4-1 y 4-3 ajustados al video de cuatro (`docs/escalado.md`) (1.14.3)
+- [x] Segunda ronda de observaciones de los mundos 1 a 5: peso de la soga, lámpara al caer, islote de 4-2, reloj de 4-3, sombreado y apodos (1.14.4)
 - [ ] Mundos 6 a 12 de "Clásicos"
 - [x] Mecánica nueva de 4-3, sumar cronómetros (1.14.3); se prueba con los mundos 1 a 5
 - [ ] Las dos mecánicas nuevas que faltan, con sus niveles: 9-2 y 10-2

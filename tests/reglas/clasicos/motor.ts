@@ -146,6 +146,8 @@ prueba('con la regla mece los que cuelgan se balancean, se van frenando y la sog
   const lados: number[] = [];
   let lejos = 0, final = 0;
   for (let t = 0; t < 1500; t++) {
+    // Quienes sostienen quedan clavados: acá se mira solo el vaivén.
+    a.x = 10 * T; otro.x = 12 * T;
     correr(m, 1, nada);
     const [p, q, r] = m.foto().js, dx = p.x - r.x;
     if (t > 60) for (const [u, v] of [[p, q], [q, r]]) assert(Math.hypot(u.x - v.x, u.y - v.y) < 3.5 * T + 1.5, 'se estiró');
@@ -154,7 +156,7 @@ prueba('con la regla mece los que cuelgan se balancean, se van frenando y la sog
   }
   assert(lados.length >= 3, `cruzó ${lados.length} veces`);
   assert(final < lejos / 4, `de ${lejos} a ${final}`);
-  assert(a.x === 10 * T && b.cuelga && c.cuelga, 'quienes sostienen no se mueven');
+  assert(b.cuelga && c.cuelga, 'siguen colgando');
 });
 prueba('con la regla mece a quien arrastran por el piso avanza parejo, también si el de adelante salta', () => {
   const llano = mini(['P' + '.'.repeat(58) + 'LG', ...Array(6).fill('.'.repeat(61)), '#'.repeat(61)], {} as never, { cuerda: 4, mece: true } as never);
@@ -172,8 +174,10 @@ prueba('con la regla mece y la soga tirante nadie queda trabado contra un filo n
   for (const tecla of [DER, SALTAR]) {
     const m = new Mundo(nivel, [1, 2]), [j, q] = m.jugadores;
     Object.assign(q, { x: 8 * T + 51, y: 4 * T - q.h }); Object.assign(j, { x: 8 * T - j.w, y: 4 * T - j.h + 8, piso: false });
-    correr(m, 30, nada);
-    correr(m, 90, (_m, k) => (k === j ? tecla : 0));
+    // El de arriba no se deja llevar por el peso.
+    const firme = (toca: number) => (_m: Mundo, k: unknown) => { q.x = 8 * T + 51; return k === j ? toca : 0; };
+    correr(m, 30, firme(0));
+    correr(m, 90, firme(tecla));
     assert(j.piso && j.y + j.h === 4 * T, `tecla ${tecla}: quedó en ${j.x},${j.y}`);
   }
   // Entre el que no puede acercarse, atrás del bloque, y uno pegado al lado: lo salta por encima.
@@ -192,19 +196,33 @@ const cornisa = (n: number, cuelgan: number): Mundo => {
 };
 prueba('con la regla mece, al caer la soga se estira, sube y baja cada vez menos, y queda en su largo', () => {
   const m = cornisa(2, 1), ys: number[] = [], largo = 3.5 * T;
-  for (let t = 0; t < 300; t++) { correr(m, 1, nada); const [j, q] = m.foto().js; ys.push(j.y - q.y); }
+  for (let t = 0; t < 300; t++) { m.jugadores[1].x = 10 * T - 14; correr(m, 1, nada); const [j, q] = m.foto().js; ys.push(j.y - q.y); }
   assert(Math.max(...ys) > largo + 4, `se estiró hasta ${Math.max(...ys)}`);
   const picos = ys.filter((y, t) => t > 20 && t < 299 && Math.abs(y - largo) > 0.5 && ((y > ys[t - 1] && y >= ys[t + 1]) || (y < ys[t - 1] && y <= ys[t + 1])));
   assert(picos.length >= 3, `${picos.length} vaivenes`);
   assert(ys.slice(240).every((y) => Math.abs(y - largo) < 1.5), 'no se calmó');
 });
-prueba('con la regla mece, si cuelgan más de los que sostienen se los llevan; si son los mismos o menos, aguantan', () => {
+prueba('con la regla mece, si cuelgan más de los que sostienen se los llevan aunque caminen en contra; si no, así los suben', () => {
   for (const [n, cuelgan, caen] of [[2, 1, false], [3, 1, false], [4, 2, false], [3, 2, true], [4, 3, true]] as [number, number, boolean][]) {
     const m = cornisa(n, cuelgan), arriba = m.jugadores.slice(cuelgan);
     let cayo = false;
-    for (let t = 0; t < 400 && !cayo; t++) { correr(m, 1, nada); cayo = arriba.some((j) => j.y > 3 * T); }
+    for (let t = 0; t < 400 && !cayo; t++) { correr(m, 1, (_m, k) => (arriba.includes(k) ? IZQ : 0)); cayo = arriba.some((j) => j.y > 3 * T); }
     assert(cayo === caen, `con ${n}, colgando ${cuelgan}: ${cayo}`);
   }
+});
+prueba('con la regla mece, nadie sostiene a otro quieto: el peso lo corre de a poco, y más rápido cuantos más le tocan', () => {
+  // Los que cuelgan van pegados a la pared, y quienes sostienen, a unos pasos del borde: cuánto se corrió el de adelante.
+  const corre = (n: number, cuelgan: number): number => {
+    const m = new Mundo(mini(['P.................LG', '....................', ...Array(18).fill('##########..........')], {} as never, { cuerda: 3.5, mece: true } as never), Array.from({ length: n }, (_, i) => i + 1));
+    m.jugadores.forEach((j, i) => Object.assign(j, i < cuelgan ? { x: 10 * T, y: 2 * T - j.h + (cuelgan - i) * 40, piso: false } : { x: 10 * T - 54 - (i - cuelgan) * 16, y: 2 * T - j.h }));
+    correr(m, 40, nada);
+    const q = m.jugadores[cuelgan], x = q.x;
+    correr(m, 40, nada);
+    return q.x - x;
+  };
+  const uno = corre(2, 1), repartido = corre(3, 1), mas = corre(3, 2);
+  assert(repartido > 0 && repartido < uno, `entre dos, ${repartido}; solo, ${uno}`);
+  assert(uno < 15 && uno < mas, `uno, ${uno}; dos, ${mas}`);
 });
 prueba('con la regla mece, tirar de los que aguantan estira la soga, y saltar lo devuelve un poco para atrás', () => {
   const m = new Mundo(mini(['P.................LG', ...Array(5).fill('....................'), '####................', '####################'], {} as never, { cuerda: 3.5, mece: true } as never), [1, 2, 3]), [a, b, j] = m.jugadores, suelo = 7 * T;
@@ -253,6 +271,32 @@ prueba('quien cae al vacío vuelve a caer del cielo en el último suelo firme qu
   correr(m, 200, nada);
   assert(j.piso && (j.y + j.h) === 5 * T && Math.abs(j.x - 2 * T) < T && q.piso);
   assert.strictEqual(m.foto().js[1].vuelve, undefined);
+});
+prueba('quien cae con la lámpara vuelve sin ella, también si se tiran todos', () => {
+  const n = mini(['..........', '..........', '..........', 'P.......LG', '###...####', '###...####'], {}, { reaparecer: 'piso' } as never);
+  for (const todos of [false, true]) {
+    const m = new Mundo(n, [1, 2]), lugar = { x: m.farol.x, y: m.farol.y };
+    correr(m, 30, nada);
+    const [j, q] = m.jugadores;
+    m.farol.de = j.id;
+    // Uno arriba del otro, los dos en el aire.
+    for (const k of todos ? [j, q] : [j]) Object.assign(k, { x: 4 * T, y: 4 * T - (k === j ? 0 : j.h + 4), piso: false });
+    for (let t = 0; t < 200 && !j.muerto; t++) m.paso(new Map());
+    assert(j.muerto > 0, 'cayó');
+    correr(m, 200, nada);
+    assert(!j.muerto && m.farol.de < 0, 'volvió con la lámpara');
+    assert.deepStrictEqual({ x: m.farol.x, y: m.farol.y }, lugar, 'la lámpara vuelve a su lugar');
+  }
+});
+prueba('un adorno se ve pero no se toca, y va en una sola fila', () => {
+  const con = (filas: string[]) => mini(filas, { i: { tipo: 'adorno' } } as never);
+  const n = con(['..........', 'P.......LG', '..iii.....', '##########']);
+  assert.deepStrictEqual(validar(n), []);
+  const m = new Mundo(n, [1]), [j] = m.jugadores;
+  Object.assign(j, { x: 3 * T, y: 0 });
+  correr(m, 120, nada);
+  assert.strictEqual(j.y + j.h, 3 * T, 'lo frenó el adorno');
+  assert(validar(con(['..........', 'P.iii...LG', '..iii.....', '##########'])).length > 0, 'dos filas');
 });
 prueba('todo nivel de "Clásicos" con vacío deja volver a quien cae', () => {
   for (const n of enOrden().filter((o) => o.id.startsWith('clasico-'))) {
@@ -326,6 +370,17 @@ prueba('los cronómetros: cada uno frena el suyo, la suma tiene que entrar y si 
   while (ca.t > 20) correr(m, 1, nada);
   pisar(a, ca); pisar(b, cb); correr(m, 2, nada);
   assert(m.acertaron, `quedaron ${ca.t} y ${cb.t}`);
+});
+prueba('un cronómetro que llega a cero no vale: lo menos que se puede dejar es un paso', () => {
+  const n = mini(['..............LG', '................', '................', 'P..12345678.....', '################'], Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((d) => [String(d), { tipo: 'cronometro', dueno: d }])) as never, { cronometros: { desde: 5, margen: 0.8 } });
+  for (const queda of [0, 1]) {
+    const m = new Mundo(n, [1, 2]);
+    m.jugadores.forEach((j, i) => { j.x = (13 - i) * T; });
+    while (m.cronometros[0].t > queda + 1) correr(m, 1, nada);
+    m.jugadores.forEach((j, i) => { const c = m.cronometros[i]; Object.assign(j, { x: c.x + 2, y: c.y + c.h - j.h, piso: true }); });
+    correr(m, 1, nada);
+    assert.strictEqual(!!m.acertaron, queda === 1, `pisados con ${queda}`);
+  }
 });
 prueba('los botones de tamaño estiran de a poco a quien los pisa, con quien lleve encima', () => {
   const n = mini(['..............LG', '................', '................', '................', '................', 'P....a...b......', '################'], { a: { tipo: 'medida', a: 'mas' }, b: { tipo: 'medida', a: 'menos' } } as never);

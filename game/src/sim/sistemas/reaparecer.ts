@@ -11,8 +11,7 @@ import type { Caja, Jugador } from '../tipos';
 /** Caer al vacío deja volver si el nivel lo permite, y con `siempre`, morir de cualquier forma; con `posta`, también, pero solo a quien ya tocó un banderín. Si no, cualquier otra muerte lo reinicia. Devuelve si la partida sigue. */
 export function morir(w: Mundo, j: Jugador, vacio: boolean): boolean {
   soltarA(w, j);
-  // Con `piso` vuelve con la lámpara: si no, se podría perder donde ya nadie llega.
-  if (!(vacio && w.reglas.reaparecer === 'piso')) perderFarol(w, j);
+  perderFarol(w, j);
   // Entre dos fases del jefe no se pierde: vuelve con los demás.
   if (w.jefe?.pausa) { j.muerto = REAPARECE; return true; }
   if (w.reglas.duelo === 'ultimo') { j.muerto = Infinity; return true; }

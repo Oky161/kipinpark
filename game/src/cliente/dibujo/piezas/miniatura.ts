@@ -6,7 +6,7 @@ import { SUELTOS, hex, pintarEn, tinte } from '../sprites';
 import { G, Pintor, r } from './comun';
 import { pintarCampana } from './campana';
 import { pintarCelda, pintarTablero } from './encastrar';
-import { ARBOL, FONDO, HOJA, pintarArbol, pintarBandera, pintarHoja, pintarLomas, pintarRampa, pintarTerreno } from './fondo';
+import { ARBOL, FONDO, HOJA, altoIslote, islotesDe, pintarIslote, pintarArbol, pintarBandera, pintarHoja, pintarLomas, pintarRampa, pintarTerreno } from './fondo';
 import { TONO_GRAVEDAD, flechasGravedad, pintarGiro, pintarGravedad, pintarImpulsor, pintarVentilador } from './gravedad';
 import { pintarAscensor, pintarBase, pintarSigno, pintarTapaDe, pintarTapaMedida, pintarVisor, pintarCajon, pintarCinta, pintarCompuerta, pintarHongo, pintarLosa, pintarMarco, PUNTO,
   pintarPasable, pintarPiso, pintarPlataforma, pintarPuente, pintarTapa, TAPA } from './mecanismos';
@@ -62,6 +62,7 @@ export function pintarMiniatura(g: G, entero: Nivel, w: number, h: number): void
   // Un tablero vacío no dice nada: se dejan caer unas piezas.
   if (n.reglas?.encastre) for (let i = 0; i < 1500; i++) mundo.paso(new Map([[1, i % 90 < 45 ? 0 : 1], [2, i % 70 < 40 ? 0 : 2]]));
   const f = mundo.foto();
+  for (const q of islotesDe(n)) en(pintarIslote, q.c * T, q.f * T, q.w * T, altoIslote(q.w * T));
   mapa.forEach((fila, a) => { const b = fila.indexOf('G'); if (b >= 0) en(pintarArbol(false), b * T + ARBOL.x, (a - 1) * T + ARBOL.y, ARBOL.w, ARBOL.h);
     if (b >= 0 && f.total) for (const der of [false, true]) en(pintarHoja, b * T + ARBOL.x + HOJA.x + (der ? HOJA.w : 0), (a - 1) * T + ARBOL.y + HOJA.y, HOJA.w, HOJA.h, der);
   });

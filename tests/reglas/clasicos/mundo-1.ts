@@ -23,3 +23,7 @@ prueba('en "1-1" el salto del botón pide la escalera de todos: con uno menos no
     assert.strictEqual(llega, altos === n, `con ${n}, una escalera de ${altos}`);
   }
 });
+prueba('en "1-3" el botón de arriba es del mismo ancho que los de abajo', () => {
+  const m = new Mundo(enOrden().find((x) => x.id === 'clasico-1-3')!, [1, 2, 3, 4]);
+  assert.strictEqual(new Set(m.botones.map((b) => b.w)).size, 1, m.botones.map((b) => b.w).join());
+});

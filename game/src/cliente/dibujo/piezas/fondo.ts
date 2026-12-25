@@ -50,6 +50,25 @@ export const pintarSuelo: Pintor = (g, w, h) => {
   g.clearRect(0, 0, 1, 1); g.clearRect(w - 1, 0, 1, 1);
 };
 
+/** Cuánto baja el islote según su ancho. */
+export const altoIslote = (w: number): number => Math.round(w * 0.45);
+/** El islote de adorno: pasto y tierra más pálidos que los del suelo, y la base que se afina en puntas. Así se nota que no se pisa. */
+export const pintarIslote: Pintor = (g, w, h) => {
+  const tapa = 6, claro = '#a5dfc0', medio = '#83c6a9', tierra = '#6f9d9b', oscura = '#588487';
+  for (let x = 0; x < w; x++) {
+    const u = Math.abs((x + 0.5) / w * 2 - 1), punta = [0, 2, 3, 1, 4, 2][Math.floor(x / 4) % 6];
+    const baja = Math.max(0, Math.round((h - tapa - 4) * (1 - u ** 1.6) ** 0.9) + (u < 0.9 ? punta : 0));
+    r(g, tierra, x, tapa, 1, baja);
+    // La sombra va del lado derecho y en lo más bajo, como en los personajes.
+    if (x > w * 0.62) r(g, oscura, x, tapa, 1, baja); else r(g, oscura, x, tapa + Math.floor(baja * 0.7), 1, baja - Math.floor(baja * 0.7));
+  }
+  r(g, claro, 2, 0, w - 4); r(g, claro, 0, 1, w, 3); r(g, medio, 0, 4, w, 2); r(g, medio, 2, 6, w - 4);
+  for (const x of [6, 21, 34, 52, 67]) if (x < w - 8) r(g, medio, x, 7, 4, 2);
+};
+/** Dónde va cada islote del nivel, en casillas. */
+export const islotesDe = ({ mapa, objetos }: Nivel): { c: number; f: number; w: number }[] => mapa.flatMap((fila, f) =>
+  [...fila].flatMap((q, c) => { if (objetos[q]?.tipo !== 'adorno' || fila[c - 1] === q) return []; let w = 1; while (fila[c + w] === q) w++; return [{ c, f, w }]; }));
+
 /** Tapa de la rampa resbalosa: hielo, para que no se confunda con el pasto. */
 const HIELO: Tonos = ['#a9e2ff', '#e6f7ff', '#6fb7e0'];
 

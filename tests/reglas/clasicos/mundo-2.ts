@@ -32,7 +32,8 @@ prueba('en "2-3", de a dos, la soga alcanza la lámpara solo si uno se tira desd
       for (let t = 0; t < 300; t++) {
         // Pasa por encima, si está atrás, y se tira pegado al filo.
         correr(m, 1, (_m, k) => (k !== j ? 0 : j.x > 3 * T ? (arriba ? como : como | (t % 60 < 30 ? SALTAR : 0)) : 0));
-        if (m.farol.de === j.id) return true;
+        // Si el peso ya se llevó al que sostiene, la tocan cayendo y la pierden: no cuenta.
+        if (m.farol.de === j.id && q.piso) return true;
       }
     }
     return false;

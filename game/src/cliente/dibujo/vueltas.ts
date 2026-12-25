@@ -9,7 +9,7 @@ const AIRE = '.!*LGP';
 /** ¿Se puede pasar por esa casilla? Fuera del mapa, sí. */
 export const esAire = ({ nivel }: Cuadro, fila: number, col: number): boolean => {
   const q = nivel.mapa[fila]?.[col] ?? '.';
-  return AIRE.includes(q) || ['viento', 'gravedad', 'cartel'].includes(nivel.objetos[q]?.tipo);
+  return AIRE.includes(q) || ['viento', 'gravedad', 'cartel', 'adorno'].includes(nivel.objetos[q]?.tipo);
 };
 
 /** Cuánto después de caer empieza a brotar y cuánto tarda, en ms. Vuelve al segundo. */

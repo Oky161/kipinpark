@@ -8,7 +8,7 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 - Eso vale para decisiones del juego (mecánicas, arte, textos, niveles, controles). Los detalles técnicos menores se resuelven sin frenar y se cuentan al final; se pregunta antes si algo puede borrar trabajo o publicarse.
 - Registrar cada decisión del usuario en `docs/decisiones.md`.
 - El roadmap vivo es uno solo: `ROADMAP.md` de la carpeta principal, también desde una copia de trabajo. El usuario lo ve y lo edita en un panel (`/roadmap`). Al empezar, terminar o descubrir algo que cambie el plan, se actualiza ahí con Edit, sin preguntar. Lo marcado "Cerrado" no se cambia, solo se le agregan líneas. El formato está explicado al principio del archivo.
-- Estilo minimalista en menús y sprites: silueta clara, hasta tres tonos por pieza, sin texturas ni contornos.
+- Estilo minimalista en menús y sprites: silueta clara, hasta tres tonos por pieza (los personajes, algunos más, para que tengan volumen), sin texturas ni contornos.
 - Versión 1.x.y en `game/package.json` y `package-lock.json`: x sube con contenido nuevo, y con arreglos o cambios chicos. Se sube una sola vez, al hacer el commit que se publica, y es la que sigue a la última publicada (`git log origin/main`): sin saltear números. Mientras se trabaja no se toca.
 - El commit que se publica empieza con `Versión 1.x.y: ` y un resumen corto: es el título que muestra GitHub en cada deploy.
 - Todo cambio nuevo que note quien juega va en el changelog, `game/src/cliente/novedades.ts`, en el mismo trabajo que lo hace: arriba de todo, bajo la versión que se va a publicar. Frases cortas, técnicas pero coloquiales. Los nombres de mundos, niveles y modos, entre comillas. Sin renombres del proyecto ni cambios internos.
