@@ -75,7 +75,7 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   b.cronometros?.lista.forEach((q, i) => { if (q.frenado && a.cronometros && !a.cronometros.lista[i].frenado) s.add('marca'); });
   if (b.cronometros?.estado === 1 && a.cronometros?.estado === 0) s.add('rojo');
   if (b.cronometros?.estado === 2 && a.cronometros?.estado !== 2) s.add('fila');
-  if (b.medidas) for (const j of b.js) { const p = a.js.find((q) => q.id === j.id); if (p && p.h !== j.h && j.h % 3 === 0 && !j.muerto && !p.muerto) s.add(j.h > p.h ? 'estira' : 'encoge'); }
+  if (b.medidas) for (const j of b.js) { const p = a.js.find((q) => q.id === j.id); if (p && Math.floor(p.h / 3) !== Math.floor(j.h / 3) && !j.muerto && !p.muerto) s.add(j.h > p.h ? 'estira' : 'encoge'); }
   b.escudos.forEach((q, i) => { if (q.de && !a.escudos[i]?.de) s.add('escudo'); });
   // Un tiro que desaparece pegado a un escudo en uso lo frenó ese escudo.
   if (a.tiros.some((t) => !b.tiros.some((q) => q.id === t.id)

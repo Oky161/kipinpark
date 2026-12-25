@@ -2,7 +2,10 @@
 // Lo demás lo resuelve el dibujo.
 import { ANCHO_VISTA, CAMARA_ESPERA, JUNTOS, PRISA, T } from '../constantes';
 import { toca } from '../geometria';
+import { libre } from './choques';
+import { correrDibujo } from './dibujo';
 import { moverX } from './movimiento';
+import { morir } from './reaparecer';
 import type { Mundo } from '../mundo';
 import type { Jugador } from '../tipos';
 
@@ -23,12 +26,27 @@ function tope(w: Mundo): number {
 /** Avanza la cámara y lleva por delante a los que se atrasan. Si alguien está trabado, lo espera. */
 export function avanzarCamara(w: Mundo): void {
   const c = w.reglas.camara;
-  if (typeof c !== 'object' || w.tick <= CAMARA_ESPERA) return;
+  if (typeof c !== 'object') return;
+  if (c.parejo) { correrTodo(w, c.avance); return; }
+  if (w.tick <= CAMARA_ESPERA) return;
   w.prisa = apurados(w) ? Math.min(1, w.prisa + 1 / PRISA.sube) : Math.max(0, w.prisa - 1 / PRISA.baja);
   const vel = c.avance + Math.max(0, PRISA.tope - c.avance) * w.prisa;
   const meta = Math.min(w.encuadre + vel * T / 60, Math.max(0, w.ancho - ANCHO_VISTA), Math.max(w.encuadre, tope(w)));
   for (const j of w.presentes().sort((a, b) => b.x - a.x)) while (j.x < meta) if (!correr(w, j)) return;
   w.encuadre = meta;
+}
+
+/** Con `parejo`, el nivel pasa y las naves quedan: van todas con el cuadro, así quien no toca nada sigue en su lugar de la pantalla. No espera a nadie:
+ * a quien algo no lo deja seguir, el borde lo aplasta. Tampoco perdona que la lámpara quede atrás, porque ya no se podría ganar. */
+function correrTodo(w: Mundo, avance: number): void {
+  const antes = Math.floor(w.encuadre);
+  w.encuadre = Math.min(w.encuadre + avance * T / 60, Math.max(0, w.ancho - ANCHO_VISTA));
+  const js = w.presentes().sort((a, b) => b.x - a.x), meta = Math.floor(w.encuadre);
+  for (let k = antes; k < meta; k++) for (const j of js) moverX(w, j, 1);
+  const aplastado = js.find((j) => j.x < meta);
+  if (aplastado) { morir(w, aplastado, false); return; }
+  if (!w.presentes().some((j) => j.id === w.farol.de) && !w.abierto && w.farol.x + 10 < w.encuadre) { w.fase = 'derrota'; return; }
+  for (const j of js) if (libre(w, j, 1, 0)) correrDibujo(w, j, w.encuadre - meta, 0);
 }
 
 /** Corre a `j` un píxel a la derecha, junto con los jugadores que tenga pegados adelante. */

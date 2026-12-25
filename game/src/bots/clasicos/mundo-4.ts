@@ -2,8 +2,9 @@
 import type { Jugador, Mundo } from '../../sim/mundo';
 import { toca } from '../../sim/geometria';
 import { alPortal, hacia, lleva, montar, pasar, pulso } from '../andar';
+import { ANCHO_VISTA } from '../../sim/constantes';
 import { BAJAR, DER, IZQ, SALTAR, T } from '../equipo';
-import { alFinal, andar, cerca, encimaDe, enFila, Hace, pies, quieto, salta, toma, trepar, va, vivos } from './comun';
+import { alFinal, andar, cerca, encimaDe, enFila, Hace, persona, pies, quieto, Reparto, salta, toma, trepar, va, vivos } from './comun';
 
 // ---------- 4-1: el pozo con un rayo a ras y, después, los que caen del techo ----------
 /** Las columnas para cruzar, que salen de lo que se ve: quién está parado en el lugar y quién se le subió. Es una sola para todos, así la persona y los bots miran lo mismo. */
@@ -141,9 +142,26 @@ function tramosDe(m: Mundo): [number, number][] {
   for (const q of [...m.rojas].sort((a, b) => a.x - b.x)) { const u = van[van.length - 1]; if (u && q.x <= u[1]) u[1] = Math.max(u[1], q.x + q.w); else van.push([q.x, q.x + q.w]); }
   return van;
 }
-/** "Vuelo en fila": por el medio de cada túnel, de a uno, y nadie avanza si adelante hay rojo a su altura. */
+/** El lugar de cada uno en la pantalla, repartido por orden. Se rehace solo cuando nadie está adentro de un túnel: ahí no se pueden cruzar. */
+interface Fila { tick: number; x: Map<number, number> }
+const filas = new WeakMap<Mundo, Fila>();
+const LUGAR = 24;
+function lugares(m: Mundo, r: Reparto, tuneles: [number, number][]): Map<number, number> {
+  const p = filas.get(m) ?? { tick: -1, x: new Map() };
+  if (p.tick === m.tick) return p.x;
+  filas.set(m, p); p.tick = m.tick;
+  const van = vivos(m), cam = m.camara(), dentro = van.some((q) => tuneles.some(([a, b]) => q.x + q.w > a - 30 && q.x < b + 2));
+  if (dentro && van.every((q) => p.x.has(q.id))) return p.x;
+  // A la persona no se la corre: los demás se acomodan alrededor de donde vuela.
+  const gente = van.filter((q) => persona(m, r, q)), ocupa = (x: number) => gente.some((q) => Math.abs(q.x - cam - x) < LUGAR - 4);
+  const otros = van.filter((q) => !gente.includes(q)).sort((q, o) => q.x - o.x || q.id - o.id);
+  const libres = Array.from({ length: 13 }, (_, i) => LUGAR * (i + 1)).filter((x) => !ocupa(x)).slice(0, otros.length);
+  p.x = new Map([...gente.map((q) => [q.id, q.x - cam] as [number, number]), ...otros.map((q, i) => [q.id, libres[i]] as [number, number])]);
+  return p.x;
+}
+/** "Vuelo en fila": el nivel pasa solo. Cada uno conserva su lugar en la pantalla y sube o baja hasta la abertura que se viene. */
 const vuelo: Hace = (m, j, r) => {
-  const mover = (dx: number, dy: number) => (dx > 0 ? DER : dx < 0 ? IZQ : 0) | (dy > 0 ? BAJAR : dy < 0 ? SALTAR : 0);
+  const techos = techosDe(m), cam = m.camara(), quietoTodo = cam >= m.ancho - ANCHO_VISTA;
   /** Lo libre de rojo de alto, a la altura de la abertura, entre dos x. */
   const hueco = (x0: number, x1: number): [number, number] => {
     let arriba = 0, abajo = m.alto;
@@ -152,44 +170,36 @@ const vuelo: Hace = (m, j, r) => {
     }
     return [arriba, abajo];
   };
-  const techos = techosDe(m), entra = ([a, b]: [number, number], y: number) => y >= a + 1 && y + j.h <= b - 1;
-  /** Va hasta un punto sin tocar nada rojo. */
-  const vuela = (x: number, y: number, margen = 2) => {
-    const dx = Math.abs(x - j.x) <= margen ? 0 : Math.sign(x - j.x), dy0 = Math.abs(y - j.y) <= margen ? 0 : Math.sign(y - j.y);
-    // Mira un poco adelante y se acomoda al medio de lo que viene.
-    const viene = dx > 0 ? hueco(j.x, j.x + j.w + 26) : dx < 0 ? hueco(j.x - 26, j.x + j.w) : hueco(j.x, j.x + j.w), medio = (viene[0] + viene[1] - j.h) / 2, angosto = viene[1] - viene[0] < m.alto;
-    const quiere = angosto && dx ? (Math.abs(medio - j.y) < 1.5 ? 0 : Math.sign(medio - j.y)) : dy0;
-    const dy = quiere && entra(hueco(j.x, j.x + j.w), j.y + quiere * 2) ? quiere : 0;
-    return mover(dx && entra(hueco(Math.min(j.x, j.x + dx * 4), j.x + j.w + Math.max(0, dx * 4)), j.y) ? dx : 0, dy);
+  const entra = ([a, b]: [number, number], y: number) => y >= a + 1 && y + j.h <= b - 1;
+  /** Va hasta un punto sin tocar nada rojo: si lo que viene no está a su altura, primero se corre para arriba o para abajo. */
+  const vuela = (x: number, y: number, margen = 3) => {
+    const viene = hueco(j.x - 4, j.x + j.w + 26), angosto = viene[1] - viene[0] < m.alto, medio = (viene[0] + viene[1] - j.h) / 2, meta = angosto ? medio : y;
+    const sy = Math.abs(meta - j.y) <= 1.5 ? 0 : Math.sign(meta - j.y), dy = sy && entra(hueco(j.x - 2, j.x + j.w + 2), j.y + sy * 2) ? sy : 0;
+    let dx = Math.abs(x - j.x) <= margen ? 0 : Math.sign(x - j.x);
+    if (!entra(hueco(j.x, j.x + j.w + (dx > 0 ? 8 : 5)), j.y)) dx = -1;
+    if (dx < 0 && !entra(hueco(j.x - 4, j.x + j.w), j.y)) dx = 0;
+    return (dx > 0 ? DER : dx < 0 ? IZQ : 0) | (dy > 0 ? BAJAR : dy < 0 ? SALTAR : 0);
   };
-  const van = vivos(m), caja = m.bloques[0], puerta = m.portal, luz = van.find((q) => q.id === m.farol.de);
-  const tuneles = tramosDe(m), dentro = tuneles.find(([a, b]) => j.x + j.w > a - 2 && j.x < b + 2);
-  // La caja, si tapa el camino a la derecha: adentro del túnel se empuja, y afuera se la rodea.
-  const tapa = caja && j.x + j.w <= caja.x + 1 && caja.x - j.x - j.w < 40 && j.y < caja.y + caja.h && j.y + j.h > caja.y;
-  if (tapa && !dentro) return vuela(j.x, j.y < caja.y + caja.h / 2 ? caja.y - j.h - 8 : caja.y + caja.h + 8);
-  if (caja && !dentro && Math.abs(j.x + j.w / 2 - caja.x - caja.w / 2) < 40 && j.x < caja.x + caja.w && (j.y + j.h === caja.y || j.y === caja.y + caja.h)) return vuela(j.x, j.y < caja.y ? caja.y - j.h - 8 : caja.y + caja.h + 8);
-  if (dentro) return vuela(j.x + 60, j.y);
+  const van = vivos(m), caja = m.bloques.find((b) => !b.cayendo), puerta = m.portal, luz = van.find((q) => q.id === m.farol.de);
+  const tuneles = tramosDe(m), sigue = tuneles.find(([, b]) => b > j.x), lugar = cam + (lugares(m, r, tuneles).get(j.id) ?? LUGAR);
   // Con la lámpara a la vista va uno solo.
-  if (m.farol.de < 0) {
-    const pasaron = van.filter((q) => q.x > tuneles[1][1] + 2);
-    if (pasaron.includes(j)) {
-      const va = toma(m, r, 'lampara', [...pasaron].sort((a, b) => Math.hypot(a.x - m.cuna.x, a.y - m.cuna.y) - Math.hypot(b.x - m.cuna.x, b.y - m.cuna.y)));
-      if (va === j.id) return vuela(m.cuna.x, m.cuna.y, 1);
-    }
+  if (m.farol.de < 0 && !caja && m.cuna.x < cam + ANCHO_VISTA - 20) {
+    const pasaron = van.filter((q) => q.x > tuneles[1][1] + 2 && q.x < tuneles[2][0]).sort((a, b) => Math.hypot(a.x - m.cuna.x, a.y - m.cuna.y) - Math.hypot(b.x - m.cuna.x, b.y - m.cuna.y));
+    if (pasaron.includes(j) && toma(m, { ...r, espera: Math.min(r.espera, 30) }, 'lampara', pasaron) === j.id) return vuela(m.cuna.x, m.cuna.y, 1);
   }
-  const que = tuneles.findIndex(([a]) => a > j.x), sigue = tuneles[que];
   if (!sigue) {
-    if (m.abierto) return toca({ ...j, y: j.y - 2 }, { ...puerta, y: puerta.y + 2 }) && toca(j, puerta) ? pulso(m, SALTAR) : vuela(puerta.x + 2, puerta.y + 1, 1);
-    if (j === luz) return vuela(puerta.x + 2, puerta.y + 1, 1);
+    if (m.abierto) return toca({ ...j, y: j.y - 2 }, { ...puerta, y: puerta.y + 2 }) && toca(j, puerta) ? pulso(m, SALTAR) : vuela(puerta.x + 2, puerta.y + 9, 1);
+    if (j === luz) return vuela(puerta.x + 2, puerta.y + 9, 1);
     // Esperan alrededor de la puerta, sin taparla.
     const k = van.filter((q) => q !== luz).indexOf(j);
     return vuela(puerta.x + 2 - 34 + (k % 4) * 22, puerta.y + (k < 4 ? -30 : 40));
   }
-  // La fila para entrar: el que está más cerca primero, los demás atrás, cada uno a su altura hasta que le toca.
-  const fila = van.filter((q) => q.x + q.w <= sigue[0] - 2 && (!que || q.x > tuneles[que - 1][1])).sort((a, b) => b.x - a.x || a.id - b.id), k = fila.indexOf(j), [a, b] = hueco(sigue[0], sigue[0] + 26), y = (a + b - j.h) / 2;
-  const lista = Math.abs(j.y - y) < 4, x = sigue[0] - 24 - 15 * k;
-  if (lista) return vuela(j.x + 60, y);
-  return vuela(Math.min(x, j.x + 60), y);
+  const [a, b] = hueco(sigue[0], sigue[0] + 26), y = (a + b - j.h) / 2;
+  // La caja la empujan todos: entran de a uno, y ahí ninguno afloja. Con el nivel ya quieto, tampoco hay nada que esperar.
+  if (quietoTodo || (caja && sigue === tuneles[1] && sigue[0] - j.x < 90 + LUGAR * van.filter((q) => q.x > j.x).length)) return vuela(j.x + 60, y);
+  // A quien viene empujando de atrás se le deja lugar.
+  const apura = van.some((q) => q !== j && persona(m, r, q) && m.teclas(q) & DER && j.x - q.x - q.w >= 0 && j.x - q.x - q.w < 4 && q.y < j.y + j.h && j.y < q.y + q.h);
+  return vuela(apura ? j.x + 60 : lugar, sigue[0] - j.x < 130 ? y : j.y);
 };
 
 // ---------- 4-3: cada uno frena su reloj ----------
@@ -202,7 +212,7 @@ function azar(m: Mundo, j: Jugador): number {
   if (v.ronda !== m.rondas) { v.ronda = m.rondas; v.azar.clear(); pulsos.set(m, v); }
   const ya = v.azar.get(j.id);
   if (ya !== undefined) return ya;
-  const s = Math.sin(m.rondas * 71.3 + j.id * 12.99 + m.jugadores.reduce((t, q) => t + q.x * 3.17 + q.y, 0)) * 43758.5, a = 2 * (s - Math.floor(s)) - 1;
+  const s = Math.sin(m.rondas * 71.3 + m.tick * 0.37 + j.id * 12.99 + m.jugadores.reduce((t, q) => t + q.x * 3.17 + q.y, 0)) * 43758.5, a = 2 * (s - Math.floor(s)) - 1;
   v.azar.set(j.id, a);
   return a;
 }
@@ -218,24 +228,16 @@ const relojes: Hace = (m, j, r) => {
   }
   const c = m.cronometros.find((q) => q.de === j.id);
   if (!c) return 0;
-  const nivel = c.y + c.h, arriba = m.cronometros.reduce((y, q) => Math.min(y, q.y + q.h), 1e6), abajo = m.cronometros.reduce((y, q) => Math.max(y, q.y + q.h), 0);
-  // El piso de arriba se alcanza por los escalones de la izquierda.
-  if (nivel < abajo && pies(j) > nivel) {
-    // En qué escalón está, o el último que ya pasó en el salto.
-    const k = Math.floor((abajo - pies(j)) / T);
-    if (j.x > 5 * T + 8 || (k < 1 && Math.abs(j.x - T - 2) > 4)) return pasar(m, j, T + 2);
-    return j.piso ? pulso(m, SALTAR) | (k ? DER : 0) : hacia(j, k ? k * T + 4 : T + 2, 1);
-  }
-  if (nivel === abajo && pies(j) <= arriba && arriba < abajo) return j.x < 11 * T ? IZQ : DER;
-  // Al empezar, los de abajo no se mueven hasta que pasan los que van a los escalones.
-  if (nivel === abajo && c.t > 330 && van.some((q) => q.x > j.x && q.x < j.x + 8 * T && pies(q) > arriba && m.cronometros.some((o) => o.de === q.id && o.y + o.h < abajo))) return 0;
+  const nivel = c.y + c.h;
+  // Quien se cayó del piso de arriba no llega: en la ronda que viene vuelve a su lugar.
+  if (pies(j) > nivel) return 0;
   // Espera al lado, del lado que esté libre, y lo pisa cuando cree que es el momento.
-  const lados = [c.x - 16, c.x + c.w + 4], tapado = (x: number) => van.some((q) => q !== j && Math.abs(pies(q) - nivel) < 20 && Math.abs(q.x - x) < 12);
+  const lados = [c.x - 14, c.x + c.w + 4], tapado = (x: number) => van.some((q) => q !== j && Math.abs(pies(q) - nivel) < 20 && Math.abs(q.x - x) < 12);
   const x = lados.find((q) => !tapado(q)) ?? lados[0], n = m.cronometros.length;
-  if (c.frenado && !m.tachado) return 0;
+  if (c.frenado || m.tachado) return 0;
   const meta = regla.margen * 30 / n + azar(m, j) * Math.max(6, 28 * 0.62 ** m.rondas), lejos = Math.max(0, j.x < c.x ? c.x - j.x - j.w : j.x - c.x - c.w);
   // Los primeros pasos son para tomar velocidad.
-  if (!m.tachado && c.t - lejos - 3 <= Math.max(-20, meta)) return pasar(m, j, c.x + 2);
+  if (c.t - lejos - 3 <= Math.max(-20, meta)) return pasar(m, j, c.x + 2);
   return va(m, j, x, 1);
 };
 
@@ -296,7 +298,11 @@ const medidas: Hace = (m, j, r) => {
     return j.x + j.w < repisa - 1 ? DER : 0;
   }
   if (!g) return 0;
-  if (j.h > CHICO - 2) return centro(menos2.x + 8, 2);
+  if (j.h > CHICO - 2) {
+    // El botón acepta a uno solo: el que sigue espera al lado.
+    const antes = van.filter((q) => q !== j && q.piso && (menos2.de === q.id || (menos2.de !== j.id && q !== g && q.h > CHICO - 2 && !subio(q) && (q.x > j.x || (q.x === j.x && q.id > j.id))))).length;
+    return centro(menos2.x + 8 - (antes ? 4 + 14 * antes : 0), 2);
+  }
   if (enPila(j, g) || (!j.piso && pies(j) < piso - 44)) {
     const llego = g.x + g.w >= repisa - 4 && g.h > 40;
     if (llego) return DER | (j.x + j.w > repisa - 8 || !j.piso ? pulso(m, SALTAR) : 0);

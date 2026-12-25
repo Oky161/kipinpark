@@ -13,11 +13,14 @@ export const TAPA = 6;
 export const pintarTapa = (activo: boolean, suma = false): Pintor => (g, w, h) => bloque(g, 0, 0, w, h + 1, activo ? ['#4cb87a', '#7fdb95', '#318a5d'] : suma ? ['#ffd76a', '#ffeaa8', '#d9a93a'] : ['#ff8a5c', '#ffb08f', '#d4653c']);
 /** La tapa del botón de un cronómetro: del color de su dueño. */
 export const pintarTapaDe = (color: number): Pintor => (g, w, h) => bloque(g, 0, 0, w, h + 1, tonos(COLORES[color]));
-/** Botón que agranda (`+`) o achica (`-`) de a poco: ancho y con el signo adentro. Los mismos colores que los marcos de tamaño. */
-export const pintarMedida = (s: number): Pintor => (g, w, h) => {
-  bloque(g, 0, 0, w, h, s > 0 ? ['#ff9f43', '#ffc58a', '#d4702c'] : ['#5cb8ff', '#a9dcff', '#3a86c9'], 3);
-  const x = Math.floor(w / 2);
-  r(g, '#ffffff', x - 4, 4, 8, 2); if (s > 0) r(g, '#ffffff', x - 1, 1, 2, 8);
+/** La tapa del botón que agranda (1) o achica (-1) de a poco. Los mismos colores que los marcos de tamaño. */
+const TONOS_MEDIDA = (s: number): [string, string, string] => (s > 0 ? ['#ff9f43', '#ffc58a', '#d4702c'] : ['#5cb8ff', '#a9dcff', '#3a86c9']);
+export const pintarTapaMedida = (s: number): Pintor => (g, w, h) => bloque(g, 0, 0, w, h + 1, TONOS_MEDIDA(s));
+/** Lo que hace, flotando arriba: un `+` o un `-` de su color. */
+export const pintarSigno = (s: number): Pintor => (g, w, h) => {
+  const [medio, claro, oscuro] = TONOS_MEDIDA(s), y = h / 2 - 2;
+  if (s > 0) r(g, medio, w / 2 - 2, 0, 4, h);
+  r(g, medio, 0, y, w, 4); r(g, claro, s > 0 ? w / 2 - 2 : 0, s > 0 ? 0 : y, s > 0 ? 4 : w, 1); r(g, oscuro, s > 0 ? w / 2 - 2 : 0, s > 0 ? h - 1 : y + 3, s > 0 ? 4 : w, 1);
 };
 /** El marco donde va una cuenta. */
 export const pintarVisor = (borde: string): Pintor => (g, w, h) => {

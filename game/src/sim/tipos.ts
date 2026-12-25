@@ -16,7 +16,7 @@ type Pieza =
   | { tipo: 'boton'; modo: 'suma'; segundos: number; cuantos?: Cantidad; canal?: undefined }
   /** `alReves`: está abierta y se cierra cuando el botón está activo. */
   | { tipo: 'compuerta'; canal: string; alReves?: boolean }
-  | { tipo: 'bloque'; empuje: Cantidad; dueno?: number; entera?: boolean }
+  | { tipo: 'bloque'; empuje: Cantidad; dueno?: number; entera?: boolean; cae?: boolean }
   | { tipo: 'ascensor'; carga: Cantidad; sube: number; traba?: boolean;
     /** Al revés: con la carga baja esas casillas y se queda; sube cuando falta alguien, aunque sea por un salto. */ baja?: boolean;
     /** Las cajas son parte de la carga: el número va entero aunque jueguen menos, y lo que falta se completa con cajas. */ cajas?: boolean;
@@ -139,8 +139,9 @@ export interface Reglas {
    * `grupo`: no frena a nadie y se aleja para que entren todos. `propia`: cada uno se sigue a sí mismo.
    * `sala`: quieta, con el nivel entero a la vista; no frena a nadie.
    * `avance`: se mueve sola, a tantas casillas por segundo; nadie puede salir de cuadro y al que se atrasa lo empuja.
+   * Con `parejo`, solo para naves, empieza enseguida, no se apura, lleva a todas con el cuadro y no espera a nadie.
    */
-  camara?: 'grupo' | 'propia' | 'sala' | { avance: number };
+  camara?: 'grupo' | 'propia' | 'sala' | { avance: number; parejo?: boolean };
   /** Casillas a las que se puede atraer a un compañero con la tecla Acción; otra vez la tecla lo lanza. */
   mano?: number;
   /** Segundos de movimiento por jugador, en una barra de todo el equipo. */
@@ -235,6 +236,10 @@ export interface Jugador extends Cuerpo {
   tipo: 'jugador'; id: number; vy: number; restoX: number; restoY: number;
   dir: number; piso: boolean; coyote: number; buffer: number; previo: number;
   andando: boolean; dentro: boolean; cuelga: boolean;
+  /** En los botones de tamaño: la fracción que juntó del próximo píxel, y cuánto falta acomodar el dibujo hacia el costado. */
+  crece?: number; corre?: number;
+  /** Con la regla `cronometros`, el salto de vuelta a su salida: de dónde, a dónde y hace cuántos pasos. */
+  regresa?: { de: { x: number; y: number }; a: { x: number; y: number }; t: number };
   /** Con la regla `mece`, el último paso en que la soga lo subió contra una pared, y su envión para el costado. */
   izado?: number;
   /** Con `mece`: el envión que traía cuando lo frenó un filo, y para qué lado lo está pasando. */
@@ -298,6 +303,8 @@ export interface Bloque extends Cuerpo { tipo: 'bloque'; lado: number; de: numbe
   envion: number; cae: boolean;
   /** Lo lanzó un resorte: para dónde sigue cuando sale del pozo. */
   lanzada?: number;
+  /** Con naves: la que se va al vacío cuando nada la sostiene, y si ya se está yendo. */
+  pesa?: boolean; cayendo?: boolean;
   /** Quiénes la empujan; quien vale por dos va dos veces. */
   empujan: number[] }
 export interface Ascensor extends Caja {
@@ -333,7 +340,11 @@ export interface Escudo extends Caja { de: number; dejo: number; x0: number; y0:
   /** Va sobre la cabeza. */
   arriba?: boolean }
 /** `t`: pasos que le quedan. `pisa`: su dueño ya estaba encima en el paso anterior. */
-export interface Cronometro extends Caja { de: number; t: number; frenado: boolean; pisa: boolean }
+export interface Cronometro extends Caja { de: number; t: number; frenado: boolean; pisa: boolean;
+  /** Es el que falló la ronda. Y de dónde sale su dueño, que vuelve ahí. */
+  mal: boolean; casa?: { x: number; y: number } }
+/** Un botón que agranda (1) o achica (-1). `de`: quién lo está usando; 0, nadie. */
+export interface Medida extends Caja { s: number; de: number }
 export interface Tiro extends Caja { id: number; dir: number; vel: number }
 /** Clase 0: se lo pisa y desaparece. 1: gomoso, invencible, rebota al pisarlo. 2: erizo, invencible y mortal por todos lados. */
 export interface Bicho extends Caja { id: number; dir: number; clase: number;
@@ -468,10 +479,10 @@ export interface Foto {
     /** Tapado por un escudo: píxeles que siguen prendidos desde donde sale, y de qué lado sale si está acostado. */ alcance?: number; desde?: 'izq' | 'der' }[];
   tamanos: { x: number; y: number; w: number; h: number; a: string }[];
   escudos: { x: number; y: number; de: number; arriba?: boolean }[];
-  /** Solo con la regla `cronometros`. `t`: pasos que quedan. `estado`: 0 corre, 1 tachado, 2 salió. */
-  cronometros?: { lista: { x: number; y: number; w: number; de: number; t: number; frenado: boolean }[]; estado: number };
+  /** Solo con la regla `cronometros`. `t`: pasos que quedan. `mal`: el que falló. `estado`: 0 corre, 1 tachado, 2 salió. */
+  cronometros?: { lista: { x: number; y: number; w: number; de: number; t: number; frenado: boolean; mal: boolean }[]; estado: number };
   /** Solo si el nivel los tiene: botones que agrandan (1) o achican (-1). */
-  medidas?: { x: number; y: number; w: number; s: number }[];
+  medidas?: { x: number; y: number; w: number; s: number; de: number }[];
   pelotas: { x: number; y: number; de: number; toques: number }[];
   dianas: { x: number; y: number; w: number; h: number; activo: boolean; faltan: number }[];
   ladrillos: { x: number; y: number; golpes: number }[];

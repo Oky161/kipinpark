@@ -1,6 +1,6 @@
 // Los tukis: cuerpo, nombre, reloj propio, lo que llevan puesto, la cuerda que los une, la caída de quien muere y cómo vuelve.
 import Phaser from 'phaser';
-import { ALTO, ANCHO, T, talloDe } from '../../sim/mundo';
+import { ALTO, ANCHO, ANCHO_VISTA, T, talloDe } from '../../sim/mundo';
 import { Cuadro, JugadorFoto, Quien } from './cuadro';
 import { nombreTecla } from '../teclas';
 import { brotes, Punta } from './brote';
@@ -107,14 +107,15 @@ export class Personajes {
       // Con el ojo cerrado del todo es el mismo dibujo que dormido.
       s.setOrigin(0).setAngle(0).setTexture(`${ropa}-${ojo === 'cerrado' ? 'dormido' : ojo || (vuela ? 'gira' : pose)}`).setFlip(j.dir < 0, j.s < 0).setVisible(!j.dentro && !j.muerto);
       // Quien va guardado por otro se ve chiquito arriba de su cabeza.
-      const k = j.en ? 0.6 : j.w / ANCHO, x = mezcla(p.x, j.x), real = mezcla(p.y, j.y);
+      const mide = f.medidas ? { w: mezcla(p.w, j.w), h: mezcla(p.h, j.h) } : j;
+      const k = j.en ? 0.6 : mide.w / ANCHO, x = mezcla(p.x, j.x), real = mezcla(p.y, j.y);
       this.lugares.set(j.id, { x, y: real });
       if (!j.muerto && this.caidas.delete(j.id)) this.vuelven.set(j.id, -1), this.llegadas.set(j.id, { t: ahora, alto: bajoTecho(c, j) ? 0 : Math.max(0, j.y + j.h - c.camara.worldView.y) });
       const ll = this.llegadas.get(j.id), va = ll ? (ahora - ll.t) / (ll.alto ? LLEGADA : ASOMA) : 1;
       if (va >= 1 || j.muerto) this.llegadas.delete(j.id);
       const y = ll && va < 1 ? real - ll.alto * (1 - va) : real, asoma = ll && !ll.alto && va < 1 ? va : 1;
-      s.setScale(k, (j.en ? k : j.h / ALTO) * asoma).setAlpha(j.activo ? 1 : 0.75)
-        .setPosition(j.en ? x + 2 : x, j.en ? y - 12 : j.s > 0 ? y - 3 * j.h / ALTO : y);
+      s.setScale(k, (j.en ? k : mide.h / ALTO) * asoma).setAlpha(j.activo ? 1 : 0.75)
+        .setPosition(j.en ? x + 2 : x, j.en ? y - 12 : j.s > 0 ? y - 3 * mide.h / ALTO : y);
       if (!v && !j.en) { this.crecer(c, j, s, x, y); this.llegar(c, j, s); }
       if (j.w > ANCHO && !j.en && !v) this.aplastar(c, j, p.piso, s, x);
       if (v) traer(s, v); else if (j.en && j.id === c.yo) this.avisar(x + ANCHO / 2, y - 27, lejos);
@@ -299,8 +300,10 @@ function traer(s: Imagen, { x, y, k }: Punta): void {
 }
 
 /** La nave: un plato con el color de quien va adentro y, si avanza, el fuego que sale por abajo. */
-function navegar({ im, g, ahora, color }: Cuadro, j: JugadorFoto, x: number, y: number): void {
-  if (j.andando) {
+function navegar({ im, g, ahora, color, nivel, f }: Cuadro, j: JugadorFoto, x: number, y: number): void {
+  // Donde el nivel pasa solo, van siempre volando hacia adelante, hasta que frena.
+  const cam = nivel.reglas?.camara, corre = typeof cam === 'object' && !!cam.parejo && f.camara < nivel.mapa[0].length * T - ANCHO_VISTA;
+  if (j.andando || corre) {
     const l = 3 + Math.floor(ahora / 70) % 3;
     g.fillStyle(0xff9f43).fillRect(x + 3, y + 14, 6, l).fillStyle(0xffd76a).fillRect(x + 4, y + 14, 4, l - 2);
   }

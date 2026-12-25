@@ -27,7 +27,7 @@ import { encastrar, niebla, prohibidoApretado, repartir, senal, terminar } from 
 import { revivir } from './sistemas/reaparecer';
 import { manejar } from './sistemas/vehiculo';
 import type {
-  Ascensor, Bicho, Bloque, Boton, Brote, Caja, Canon, Compuerta, Cronometro, Da, Diana, Escudo, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Nivel, Pelota, Piso,
+  Ascensor, Bicho, Bloque, Boton, Brote, Caja, Canon, Compuerta, Cronometro, Da, Diana, Escudo, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Medida, Nivel, Pelota, Piso,
   Plataforma, Poder, Puente, Rampa, Rayo, Reglas, Roca, Tamano, Tiro, Vehiculo, Vidrio, Viento, Zona,
 } from './tipos';
 
@@ -117,7 +117,7 @@ export class Mundo {
   grietas: Caja[] = [];
   tamanos: (Caja & { a: Tamano })[] = [];
   /** Botones que agrandan (1) o achican (-1) de a poco. */
-  medidas: (Caja & { s: number })[] = [];
+  medidas: Medida[] = [];
 
   // Cronómetros: pasos que falta mostrar la ronda que salió mal, cuántas salieron mal y si ya acertaron.
   cronometros: Cronometro[] = [];

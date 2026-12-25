@@ -62,7 +62,7 @@ export function ocupado(w: Mundo, c: Caja, sin: Movil[]): boolean {
   let b: Caja | undefined;
   const choca = (m: Movil) => c.x < m.x + m.w && m.x < c.x + c.w && c.y < m.y + m.h + m.w * hueco && m.y < c.y + c.h + c.w * hueco
     && !sin.includes(m) && toca(b ??= bulto(w, c), bulto(w, m));
-  return w.jugadores.some((j) => enJuego(j) && choca(j)) || w.bloques.some(choca) || w.ascensores.some(choca) || w.plataformas.some(choca);
+  return w.jugadores.some((j) => enJuego(j) && choca(j)) || w.bloques.some((b) => !b.cayendo && choca(b)) || w.ascensores.some(choca) || w.plataformas.some(choca);
 }
 
 /** Las cajas de choque no se inclinan: en una rampa apoyan una punta y la otra queda en el aire. Cuánto le falta a esa hasta el suelo. */

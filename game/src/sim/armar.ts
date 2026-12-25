@@ -153,7 +153,7 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
     case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: !!o.alReves, alReves: !!o.alReves }); break;
     case 'bloque': {
       const pide = escalar(o.empuje, n), ancho = o.entera ? z.w : Math.min(z.w, anchoDeCaja(pide));
-      w.bloques.push({ ...z, x: z.x + (z.w - ancho) / 2, w: ancho, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, resto: 0, envion: 0, cae: false, pide, hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0 });
+      w.bloques.push({ ...z, x: z.x + (z.w - ancho) / 2, w: ancho, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, resto: 0, envion: 0, cae: false, pide, hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0, ...(o.cae ? { pesa: true } : {}) });
       break;
     }
     case 'ascensor':
@@ -211,8 +211,8 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
       else w.rayos.push({ ...z, ...r });
       break;
     }
-    case 'cronometro': if (o.dueno <= n) w.cronometros.push({ x: z.x, y: z.y + z.h - 4, w: z.w, h: 4, de: ids[o.dueno - 1], t: segundos(w.reglas.cronometros?.desde ?? 10), frenado: false, pisa: false }); break;
-    case 'medida': w.medidas.push({ x: z.x, y: z.y + z.h - 4, w: z.w, h: 4, s: o.a === 'mas' ? 1 : -1 }); break;
+    case 'cronometro': if (o.dueno <= n) w.cronometros.push({ x: z.x, y: z.y + z.h - 4, w: z.w, h: 4, de: ids[o.dueno - 1], t: segundos(w.reglas.cronometros?.desde ?? 10), frenado: false, pisa: false, mal: false }); break;
+    case 'medida': w.medidas.push({ x: z.x, y: z.y + z.h - 4, w: z.w, h: 4, s: o.a === 'mas' ? 1 : -1, de: 0 }); break;
     case 'tamano': w.tamanos.push({ ...z, a: o.a }); break;
     case 'jefe': w.jefe = nacer(o, z, w.desde.fase, n); break;
     case 'diana': w.dianas.push({ ...z, canal: o.canal, activo: false, faltan: escalar(o.pide ?? 1, n) }); break;
