@@ -12,6 +12,8 @@ export type Cantidad = number | 'todos' | 'mitad' | 'doble' | 'resto' | 'cuarto'
 type Pieza =
   | { tipo: 'boton'; canal: string; requiere: Cantidad; modo: 'mantener' | 'fijo' | 'tiempo'; segundos?: number;
     /** Con pocos no ocupa toda su zona: se queda de este lado. Si falta, a la izquierda. `todo`, si es la repisa entera. */ lado?: 'der' | 'todo' }
+  /** El mismo botón, sin canal: se pisa una vez, queda apretado y suma `segundos` al reloj del nivel. `cuantos`: los que hay, repartidos en la zona; si no se pone, uno por casilla. */
+  | { tipo: 'boton'; modo: 'suma'; segundos: number; cuantos?: Cantidad; canal?: undefined }
   /** `alReves`: está abierta y se cierra cuando el botón está activo. */
   | { tipo: 'compuerta'; canal: string; alReves?: boolean }
   | { tipo: 'bloque'; empuje: Cantidad; dueno?: number; entera?: boolean }
@@ -21,6 +23,8 @@ type Pieza =
     /** Píxeles por paso, hasta 1. Sin esto sube a 1. */ vel?: number }
   /** `extiende`: en vez de aparecer entero sale de a poco hacia ese lado, y `falta`, las casillas que no llega a cubrir hasta que lo activan; si no se pone, todas. */
   | { tipo: 'puente'; canal: string; extiende?: 'izq' | 'der'; falta?: number }
+  /** Sin canal se turna solo: tantos segundos no está y tantos sí. */
+  | { tipo: 'puente'; canal?: undefined; prendido: number; apagado: number }
   /** `pared`: ocupa todo el alto de su zona, fina, y empuja de costado a quien encuentra. */
   | { tipo: 'plataforma'; dx?: number; dy?: number; canal?: string; pared?: boolean;
     /** Píxeles por paso, hasta 1. Sin esto, un tercio. */ vel?: number }
@@ -46,6 +50,8 @@ type Pieza =
   /** `cuantos`: las que hay, de izquierda a derecha y de abajo hacia arriba; si no se pone, todas. */
   | { tipo: 'grieta'; cuantos?: Cantidad }
   | { tipo: 'vehiculo' }
+  /** Otro lugar de salida: los últimos `cuantos` de la fila (si no se pone, la mitad) arrancan acá en vez de en `P`. */
+  | { tipo: 'inicio'; cuantos?: Cantidad }
   /** Un dibujo en el cielo: qué hace una tecla (`mover` muestra izquierda y derecha) o cómo funciona una mecánica. No toca nada. */
   | { tipo: 'cartel'; tecla: 'mover' | 'accion' | 'saltar' | 'bajar' }
   | { tipo: 'cartel'; muestra: Muestra }
@@ -132,6 +138,8 @@ export interface Reglas {
   turnos?: { de: Cantidad; segundos: number };
   /** La lámpara aparece recién al juntar todas las semillas. */
   escondido?: boolean;
+  /** No hay lámpara que llevar: juntar todas las semillas abre el portal. El mapa va sin `L`. */
+  sinLampara?: boolean;
   /** La lámpara está bajo una campana de vidrio: solo se agarra mientras ese canal está activo. */
   campana?: string;
   /** Una caja empuja a la que tiene adelante, si la fuerza alcanza para las dos por separado. */
@@ -280,6 +288,8 @@ export interface Boton extends Caja {
   techo: boolean; canal: string; pide: number; hay: number; fijo: boolean; activo: boolean; dura: number; queda: number;
   /** ¿En el paso anterior ya estaba apretado del todo? */
   lleno: boolean;
+  /** Segundos que agrega al reloj del nivel la primera vez que se lo aprieta; 0 en los que activan algo. */
+  suma: number;
 }
 /** `base`: a qué altura está cuando tapa la lámpara. */
 export interface Vidrio extends Caja { base: number; canal: string }
@@ -287,7 +297,9 @@ export interface Vidrio extends Caja { base: number; canal: string }
 export interface Compuerta extends Caja { canal: string; abierta: boolean; alReves: boolean }
 /** `huecos`: con el puente puesto, las casillas (desde la izquierda) que todavía no aparecieron porque hay alguien ahí. */
 /** `sale`: hacia dónde se extiende, o 0 si aparece entero. `largo`: los píxeles que ya salieron, y `asoma`, los que se ven siempre. */
-export interface Puente extends Caja { canal: string; firme: boolean; huecos: number[]; sale: number; largo: number; asoma: number }
+export interface Puente extends Caja { canal: string; firme: boolean; huecos: number[]; sale: number; largo: number; asoma: number;
+  /** Pasos que no está y que sí, si se turna solo; 0 y 0 si lo activa un canal. */
+  apagado: number; prendido: number }
 export interface Plataforma extends Caja { tipo: 'plataforma'; eje: 'x' | 'y'; desde: number; hasta: number; canal: string; ida: boolean; pausa: number; pared: boolean; vel?: number; resto?: number }
 export interface Canon extends Caja { dir: number; cada: number; vel: number; canal: string; apagado: boolean }
 /** `vel`: píxeles por paso. */
@@ -395,11 +407,13 @@ export interface Foto {
     /** Cuánto baja o sube por cada píxel a la derecha; 0 si está derecha. */
     inclina: number }[];
   ascensores: { x: number; y: number; w: number; h: number; pide: number; hay: number; traba: boolean; trabado: boolean }[];
-  botones: { x: number; y: number; w: number; pide: number; hay: number; activo: boolean; queda: number; fijo: boolean; techo: boolean }[];
+  botones: { x: number; y: number; w: number; pide: number; hay: number; activo: boolean; queda: number; fijo: boolean; techo: boolean;
+    /** Segundos que suma, si es de esos. */ suma?: number }[];
   compuertas: { x: number; y: number; w: number; h: number; abierta: boolean; queda: number }[];
   /** `e`: 0 firme, 1 por romperse, de 2 a 3 roto y volviendo. */
   pisos: { x: number; y: number; e: number }[];
   puentes: { x: number; y: number; w: number; h: number; firme: boolean; queda: number;
+    /** Se turna solo. */ solo?: boolean;
     /** Solo el que se extiende: hacia dónde y cuánto salió. */ sale?: number; largo?: number;
     /** Las casillas que faltan porque hay alguien en su lugar; `null` si está entero. */
     huecos: number[] | null }[];

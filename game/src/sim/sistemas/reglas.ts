@@ -27,7 +27,7 @@ export function leToca(w: Mundo, j: Jugador): boolean {
 }
 
 /** ¿La lámpara sigue escondida? */
-export const oculto = (w: Mundo): boolean => !!w.reglas.escondido && w.semillas.length > 0;
+export const oculto = (w: Mundo): boolean => !!w.reglas.sinLampara || (!!w.reglas.escondido && w.semillas.length > 0);
 
 /** Segundos que quedan, con lo que sumaron los relojes. */
 export const resta = (w: Mundo): number => (w.reglas.tiempo ?? 0) + w.extra - w.tick / 60;
@@ -63,6 +63,7 @@ export const prohibidoApretado = (w: Mundo): boolean => w.prohibidos.some((p) =>
 /** Al final de cada paso: ¿se ganó, se perdió o terminó el duelo? */
 export function terminar(w: Mundo): void {
   perseguir(w);
+  if (w.reglas.sinLampara && !w.semillas.length) w.abierto = true;
   if (w.reglas.duelo) competir(w);
   else if (w.jugadores.every((j) => j.dentro)) w.fase = 'victoria';
   else if (reglasRotas(w)) w.fase = 'derrota';

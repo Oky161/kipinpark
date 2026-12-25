@@ -33,7 +33,10 @@ Izquierda (A), derecha (D), saltar (W), Acción (E) y Bajar (S). Se cambian en C
 | Mecánica | En el mapa | Parámetros |
 |---|---|---|
 | Botón con tiempo | letra + `boton` | `modo: "tiempo"` y `segundos`; la cuenta empieza al apretarlo: hasta que se termina, ni quedarse encima ni volver a pisarlo la estira. Se ve en una barra sobre el puente o la compuerta, siempre en el mismo lugar |
+| Botón que suma | letra + `boton` | `modo: "suma"` y `segundos`, los que agrega al reloj; pide la regla `tiempo` y no lleva `canal`. Se pisa una vez y queda apretado. Uno por casilla, o `cuantos` repartidos en la zona. Es amarillo; apretado, verde y chato |
 | Puente | letra + `puente` | `canal`; existe mientras el botón está activo, no aparece encima de nadie |
+| Puente que se turna solo | letra + `puente` | sin `canal`: `prendido` y `apagado`, los segundos que está y que no. Empieza apagado y no aparece encima de nadie |
+| Otro inicio | letra + `inicio` | los últimos de la fila arrancan ahí en vez de en `P`: la mitad, o los que diga `cuantos` |
 | Puente que se extiende | letra + `puente` | `canal`, `extiende` (`"izq"` o `"der"`) y `falta`, las casillas que no cubre hasta que lo activan (admite decimales; sin ella, todas). Sale de a poco, a un píxel por paso, espera si hay alguien en la punta y se guarda al soltar el botón. Con `con` cambia `falta` según cuántos juegan: hasta ahí llega una escalera de todos |
 | Plataforma móvil | letra + `plataforma` | `dx` o `dy` en casillas. `vel`, píxeles por paso, hasta 1; sin esto, un tercio. Con `canal` va si está activo y vuelve si no; sin `canal` va y viene sola, y espera 1,5 s en cada punta. Con `pared: true` (solo `dx`, una columna del alto que se quiera) es una pared: corre a quien tiene adelante y, si lo fuera a aplastar, se da vuelta |
 | Cañón | letra + `canon` | `dir`, `cada` (segundos), `canal` opcional que lo apaga y `vel` opcional, los píxeles por paso del tiro (si falta, 1.35; de 0.5 a 3). Con más de 2 jugadores el tiro va un poco más lento, en proporción, hasta 15 % menos con 8. Los tiros mueren contra bloques y paredes; en los niveles a oscuras brillan |
@@ -84,6 +87,7 @@ Reglas de nivel, en `reglas`; se pueden combinar:
 | `energia` | segundos por jugador | barra de todo el equipo que se gasta al caminar y saltar; las cintas no gastan |
 | `turnos` | `de` (cantidad) y `segundos` | se mueve un grupo por vez; los demás duermen y sirven de escalón y de peso. Con más de cuatro grupos cada turno se acorta, hasta el 60 %. El cartel muestra quiénes juegan y una barra que se vacía |
 | `escondido` | `true` | la lámpara aparece al juntar todas las semillas |
+| `sinLampara` | `true` | no hay lámpara: el portal se abre al juntar todas las semillas. El mapa va sin `L` |
 | `vuelo` | `true` | cada toque de saltar es un aleteo |
 | `oleada` | `tipo` (`columnas` o `rodillos`), `cada` y `vel` | obstáculos que cruzan la pantalla, cada vez más rápidos |
 | `duelo` | `ultimo`, `altura`, `reloj` o `semillas` | todos contra todos |

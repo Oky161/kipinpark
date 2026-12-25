@@ -1,0 +1,37 @@
+{
+  "nombre": "Escalera de pisos",
+  "pista": "Una caja que cae desde arriba es un escalón para el de abajo. Los botones amarillos suman tiempo.",
+  "reglas": {"tiempo":26,"con":{"5":{"tiempo":15},"6":{"tiempo":10}}},
+  "mapa": [
+    "#..........................................#",
+    "#..........................................#",
+    "#..........................................#",
+    "#.................................L........#",
+    "#.........................###############..#",
+    "#......................z......rrr..........#",
+    "#.....................################.....#",
+    "#..................y......qqq.............##",
+    "#.................####################.....#",
+    "#..............x....b.c.d.e.f.h.i.j.k......#",
+    "#.............########################.....#",
+    "#P.......aaaaa...........................G.#",
+    "############################################"
+  ],
+  "objetos": {
+    "a": {"tipo":"boton","modo":"suma","segundos":1,"cuantos":5},
+    "x": {"tipo":"bloque","empuje":1,"con":{"5":{"tipo":"simbolo","es":"."}}},
+    "y": {"tipo":"bloque","empuje":1,"con":{"5":{"tipo":"simbolo","es":"."}}},
+    "z": {"tipo":"bloque","empuje":1,"con":{"5":{"tipo":"simbolo","es":"."}}},
+    "b": {"tipo":"boton","modo":"suma","segundos":1},
+    "c": {"tipo":"boton","modo":"suma","segundos":1},
+    "d": {"tipo":"boton","modo":"suma","segundos":1},
+    "e": {"tipo":"boton","modo":"suma","segundos":1},
+    "f": {"tipo":"boton","modo":"suma","segundos":1},
+    "h": {"tipo":"boton","modo":"suma","segundos":1},
+    "i": {"tipo":"boton","modo":"suma","segundos":1},
+    "j": {"tipo":"boton","modo":"suma","segundos":1},
+    "k": {"tipo":"boton","modo":"suma","segundos":1},
+    "q": {"tipo":"simbolo","es":".","con":{"5":{"tipo":"boton","modo":"suma","segundos":1}}},
+    "r": {"tipo":"simbolo","es":".","con":{"5":{"tipo":"boton","modo":"suma","segundos":1}}}
+  }
+}

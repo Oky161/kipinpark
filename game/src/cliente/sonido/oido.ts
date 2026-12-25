@@ -59,9 +59,9 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   if (p && q) alJefe(p, q).forEach((n) => s.add(n));
   // Al pegarle, los bichos se van solos.
   if (b.bichos.length < a.bichos.length && !golpeado) s.add('aplasta');
-  b.botones.forEach((q, i) => { const p = a.botones[i]; if (p && p.activo !== q.activo) s.add(q.activo ? 'aprieta' : 'suelta'); });
+  b.botones.forEach((q, i) => { const p = a.botones[i]; if (p && p.activo !== q.activo) s.add(q.suma ? 'reloj' : q.activo ? 'aprieta' : 'suelta'); });
   b.compuertas.forEach((q, i) => { const p = a.compuertas[i]; if (p && p.abierta !== q.abierta) s.add(q.abierta ? 'abre' : 'cierra'); });
-  b.puentes.forEach((q, i) => { const p = a.puentes[i]; if (p && p.firme !== q.firme) s.add(q.firme ? 'abre' : 'cierra'); });
+  b.puentes.forEach((q, i) => { const p = a.puentes[i]; if (p && !q.solo && p.firme !== q.firme) s.add(q.firme ? 'abre' : 'cierra'); });
   b.gravedades.forEach((q, i) => {
     const p = a.gravedades[i];
     if (p && p.activo !== q.activo) s.add(q.fuerza < 0 ? 'gira' : q.activo === q.fuerza < 1 ? 'liviano' : 'pesado');

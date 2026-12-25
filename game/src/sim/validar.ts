@@ -10,8 +10,8 @@ import type { Caja, Nivel, Objeto } from './tipos';
 /** Símbolos con significado propio: no se pueden usar como letra de un objeto. */
 const FIJOS = `${SOLIDOS}.PLG^S~*%!$&?)(@_=-`;
 const REGLAS = ['cuerda', 'tiempo', 'relojes', 'semaforo', 'oscuro', 'gravedad', 'niebla', 'compartido', 'reaparecer', 'camara', 'mano', 'energia',
-  'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar', 'campana', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa'];
-const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa'];
+  'turnos', 'escondido', 'vuelo', 'oleada', 'duelo', 'pelotas', 'encastre', 'girar', 'campana', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa', 'sinLampara'];
+const SI_O_NO = ['compartido', 'reaparecer', 'escondido', 'vuelo', 'duelo', 'pelotas', 'girar', 'enFila', 'sinVuelta', 'lanzaCajas', 'mece', 'pesa', 'sinLampara'];
 const CANTIDADES = ['todos', 'mitad', 'doble', 'resto', 'cuarto', 'otros', 'sobran', 'todos-2', 'todos+1'];
 /** Lo más ancho que se ve bien entero, en casillas. */
 const SALA = 50;
@@ -87,9 +87,12 @@ function revisar(n: Nivel): string[] {
 function revisarMapa({ n, e, texto }: Revision): void {
   if (n.mapa.some((f) => f.length !== n.mapa[0].length)) e.push('las filas no miden lo mismo');
   // Sin personajes no hace falta de dónde salir ni a dónde llegar.
-  for (const c of n.reglas?.encastre ? '' : n.modo ? 'P' : 'PLG') if (texto.split(c).length !== 2) e.push(`tiene que haber exactamente un ${c}`);
+  for (const c of n.reglas?.encastre ? '' : n.modo ? 'P' : n.reglas?.sinLampara ? 'PG' : 'PLG') if (texto.split(c).length !== 2) e.push(`tiene que haber exactamente un ${c}`);
   for (const c of new Set(texto)) if (!FIJOS.includes(c) && !n.objetos[c]) e.push(`símbolo sin definir: ${c}`);
 }
+
+/** Un puente sin canal, que aparece y desaparece solo. */
+const enCiclo = (o: Objeto): o is Extract<Objeto, { tipo: 'puente'; prendido: number }> => o.tipo === 'puente' && o.canal === undefined && (o.prendido !== undefined || o.apagado !== undefined);
 
 const firme = (n: Nivel, f: number, k: number) => SOLIDOS.includes(n.mapa[f]?.[k] || '.');
 
@@ -108,7 +111,7 @@ function revisarObjetos(r: Revision): void {
       const problema = revisarPieza(r, o, { x, y, w: new Set(xs).size, h: new Set(ys).size }, [...new Set(xs)], z.w * z.h);
       for (const p of problema) e.push(`${letra} ${p}`);
     }
-    if (!activa(o) && 'canal' in o && !r.objetos.some((b) => activa(b) && (('canal' in b && b.canal === o.canal) || (b.tipo === 'jefe' && (b.calma === o.canal || canalesDe(b).includes(o.canal)))))) e.push(`${letra} no tiene botón en su canal`);
+    if (!activa(o) && 'canal' in o && !enCiclo(o) && !r.objetos.some((b) => activa(b) && (('canal' in b && b.canal === o.canal) || (b.tipo === 'jefe' && (b.calma === o.canal || canalesDe(b).includes(o.canal)))))) e.push(`${letra} no tiene botón en su canal`);
   }
 }
 
@@ -128,7 +131,13 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
   const si = (mal: boolean, que: string) => (mal ? [que] : []);
   switch (o.tipo) {
     // Miden siempre media casilla de alto: parados no hacen de pared.
-    case 'puente': return [...si(z.h !== 1, 'tiene que ir en una sola fila'), ...si(o.falta !== undefined && (!o.extiende || !(o.falta > 0 && o.falta <= z.w)), 'necesita extiende, y falta mayor que 0 y no más que su ancho')];
+    case 'boton': return o.modo === 'suma'
+      ? [...si(z.h !== 1, 'tiene que ir en una sola fila'), ...si(!(o.segundos > 0), 'necesita segundos mayor que 0'),
+        ...si(o.cuantos !== undefined && !(esCantidad(o.cuantos) && [2, 8].every((k) => escalar(o.cuantos!, k) <= z.w * 2)), 'necesita cuantos, hasta dos por casilla'),
+        ...si(!n.reglas?.tiempo, 'suma segundos, pero falta la regla tiempo')]
+      : [];
+    case 'puente': if (enCiclo(o)) return [...si(z.h !== 1, 'tiene que ir en una sola fila'), ...si(!(o.prendido > 0 && o.apagado > 0), 'necesita canal, o prendido y apagado mayores que 0')];
+      return [...si(z.h !== 1, 'tiene que ir en una sola fila'), ...si(o.falta !== undefined && (!o.extiende || !(o.falta > 0 && o.falta <= z.w)), 'necesita extiende, y falta mayor que 0 y no más que su ancho')];
     case 'ascensor': return si(o.vel !== undefined && !(o.vel > 0 && o.vel <= 1), 'necesita vel mayor que 0 y hasta 1');
     case 'plataforma': return [...si(!o.dx === !o.dy, 'necesita dx o dy, uno solo'), ...si(!!o.pared && (!o.dx || z.w !== 1), 'con pared va de costado y en una sola columna'), ...si(o.vel !== undefined && !(o.vel > 0 && o.vel <= 1), 'necesita vel mayor que 0 y hasta 1')];
     case 'canon': return [...si(area !== 1 || !(o.cada > 0), 'tiene que ocupar una casilla y tener cada > 0'),
@@ -155,6 +164,7 @@ function revisarPieza({ n, rampas }: Revision, o: Objeto, z: Caja, columnas: num
     case 'vehiculo': return si(z.w !== CARRO.w || z.h !== CARRO.h, `tiene que medir ${CARRO.w} por ${CARRO.h}`);
     case 'cartel': return si(!('muestra' in o ? MUESTRAS.includes(o.muestra) : ['mover', 'accion', 'saltar', 'bajar'].includes(o.tecla)) || area !== 1,
       `necesita tecla (mover, accion, saltar o bajar) o muestra (${MUESTRAS.join(', ')}), y una sola casilla`);
+    case 'inicio': return si(area !== 1 || (o.cuantos !== undefined && !esCantidad(o.cuantos)), 'tiene que ocupar una sola casilla, con cuantos válido');
     case 'grieta': return si(o.cuantos !== undefined && !esCantidad(o.cuantos), 'necesita cuantos válido');
     case 'ladrillo': return si(![1, 2, 3].includes(o.golpes ?? 1), 'tiene que romperse con 1, 2 o 3 golpes');
     default: return [];
@@ -225,6 +235,7 @@ function revisarSemillas({ n, e, texto, de }: Revision): void {
   if (propias && n.modo) e.push('las semillas de cada jugador son para la campaña');
   if (relojes && (n.modo || tiempo)) e.push('los relojes propios son para la campaña y no se combinan con tiempo');
   if (escondido && !propias && !texto.includes('*')) e.push('para esconder la lámpara hacen falta semillas');
+  if (n.reglas?.sinLampara && (escondido || n.modo || (!propias && !texto.includes('*')) || texto.includes('L'))) e.push('sin lámpara el portal se abre con semillas: hacen falta, y el mapa va sin L');
   if (texto.includes('@') && !tiempo && !relojes) e.push('hay relojes pero falta la regla tiempo o relojes');
 }
 

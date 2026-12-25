@@ -37,10 +37,14 @@ export function armar(w: Mundo, ids: number[], azar: number): void {
   }
 }
 
-/** Salen en fila desde P hacia la derecha; el mapa deja 8 lugares libres. */
+/** Salen en fila desde P hacia la derecha; el mapa deja 8 lugares libres. Con otro `inicio`, los últimos salen desde ahí. */
 function ponerJugadores(w: Mundo, ids: number[]): void {
+  const [letra, otro] = Object.entries(w.nivel.objetos).find(([, o]) => o.tipo === 'inicio') ?? [];
+  const lugar = letra ? zonasDe(w.nivel).get(letra) : undefined;
+  const arriba = lugar && otro?.tipo === 'inicio' ? ids.length - escalar(otro.cuantos ?? 'mitad', ids.length) : ids.length;
+  const donde = (i: number) => (i < arriba ? { x: w.inicio.x + i * (ANCHO + 1), y: w.inicio.y } : { x: lugar!.x + (i - arriba) * (ANCHO + 1), y: lugar!.y });
   ids.forEach((id, i) => w.jugadores.push({
-    tipo: 'jugador', id, x: w.inicio.x + i * (ANCHO + 1), y: w.inicio.y + T - ALTO, w: ANCHO, h: ALTO,
+    tipo: 'jugador', id, x: donde(i).x, y: donde(i).y + T - ALTO, w: ANCHO, h: ALTO,
     vy: 0, restoX: 0, restoY: 0, dir: 1, piso: true, coyote: 0, buffer: 0, previo: 0, andando: false, dentro: false, cuelga: false,
     muerto: 0, posta: -1, tocadas: 0, hielo: false, patina: 0, en: 0, tiro: 0, lejos: 0, alza: 0, envion: 0, inercia: 0, queda: (w.reglas.relojes ?? 0) * 60, auto: 0, planea: false, golpe: 0,
     s: 1, vuelta: false, resbala: false, salto: 0,
@@ -103,6 +107,13 @@ const junto = (w: Mundo, canal: string, z: Caja): boolean => [...zonasDe(w.nivel
   const o = w.nivel.objetos[letra], lejos = q.x - z.x - z.w;
   return o.tipo === 'compuerta' && o.canal === canal && lejos === 0;
 });
+/** Los botones que suman tiempo: chicos y a la misma distancia uno de otro. */
+function ponerSumas(w: Mundo, z: Caja, techo: boolean, suma: number, cuantos: number): void {
+  const cada = z.w / cuantos, ancho = Math.min(12, Math.floor(cada) - 2);
+  for (let i = 0; i < cuantos; i++) w.botones.push({ x: Math.round(z.x + cada * (i + 0.5) - ancho / 2), y: techo ? z.y : z.y + z.h - 4, w: ancho, h: 4,
+    techo, canal: '', pide: 1, hay: 0, lleno: false, fijo: true, activo: false, dura: 0, queda: 0, suma });
+}
+
 const segundos = (s: number) => Math.round(s * 60);
 /** Esquina de cada casilla de la zona, por filas. */
 function casillas(z: Caja): { x: number; y: number }[] {
@@ -120,10 +131,11 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
   switch (o.tipo) {
     case 'giro': w.giros.push({ ...z, arriba: o.a === 'arriba' }); break;
     case 'boton': {
+      if (o.modo === 'suma') { ponerSumas(w, z, techo, o.segundos, typeof o.cuantos === 'string' ? escalar(o.cuantos, n) : o.cuantos ?? z.w / T); break; }
       // Con la cantidad justa para la escalera no sobra nadie: el botón no está, y la campana tampoco.
       if (!escalar(o.requiere, n)) break;
       const pide = escalar(o.requiere, n), ancho = o.lado === 'todo' ? z.w : Math.min(z.w, anchoDeBoton(pide));
-      w.botones.push({ x: z.x + (o.lado === 'der' || junto(w, o.canal, z) ? z.w - ancho : 0), y: techo ? z.y : z.y + z.h - 4, w: ancho, h: 4, techo, canal: o.canal, pide, hay: 0, lleno: false, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0 });
+      w.botones.push({ x: z.x + (o.lado === 'der' || junto(w, o.canal, z) ? z.w - ancho : 0), y: techo ? z.y : z.y + z.h - 4, w: ancho, h: 4, techo, canal: o.canal, pide, hay: 0, lleno: false, fijo: o.modo === 'fijo', activo: false, dura: o.modo === 'tiempo' ? segundos(o.segundos ?? 3) : 0, queda: 0, suma: 0 });
       break;
     }
     case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: !!o.alReves, alReves: !!o.alReves }); break;
@@ -137,8 +149,12 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
         pide: o.cajas && typeof o.carga === 'number' ? o.carga : escalar(o.carga, n), hay: 0, traba: !!o.traba, trabado: false, vel: o.vel });
       break;
     case 'puente': {
+      if (o.canal === undefined) {
+        w.puentes.push({ ...z, h: 8, canal: '', firme: false, huecos: [], sale: 0, largo: 0, asoma: 0, apagado: segundos(o.apagado), prendido: segundos(o.prendido) });
+        break;
+      }
       const sale = o.extiende ? (o.extiende === 'der' ? 1 : -1) : 0, asoma = sale && o.falta ? Math.max(0, z.w - Math.round(o.falta * T)) : 0;
-      w.puentes.push({ ...z, h: 8, canal: o.canal, firme: asoma > 0, huecos: [], sale, largo: asoma, asoma });
+      w.puentes.push({ ...z, h: 8, canal: o.canal, firme: asoma > 0, huecos: [], sale, largo: asoma, asoma, apagado: 0, prendido: 0 });
       break;
     }
     case 'plataforma': {

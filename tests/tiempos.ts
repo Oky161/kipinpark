@@ -43,9 +43,9 @@ function minimo(nivel: Nivel, n: number): number {
 export function anotar(id: string, bot: number[]): Tiempos {
   const nivel = campana.find((q) => q.id === id)!, r = nivel.reglas ?? {}, t: Tiempos = { bot };
   if (typeof r.camara === 'object' || r.niebla || r.semaforo || r.turnos) t.minimo = CANTIDADES.map((n, i) => decima(Math.min(bot[i], minimo(nivel, n))));
-  // Los relojes del mapa suman, al equipo o a cada uno.
+  // Los relojes del mapa suman, al equipo o a cada uno; los botones que suman, al equipo.
   const limite = r.tiempo ?? r.relojes;
-  if (limite) t.tope = limite + nivel.mapa.join('').split('@').slice(1).length * RELOJ_SUMA;
+  if (limite) t.tope = limite + nivel.mapa.join('').split('@').slice(1).length * RELOJ_SUMA + new Mundo(nivel, [1, 2]).botones.reduce((s, b) => s + b.suma, 0);
   if (nivel.mundo === 'Sin ayuda') t.unico = true;
   if (jefeDe(nivel)) t.jefe = true;
   return t;

@@ -1,0 +1,23 @@
+{
+  "nombre": "Todo rebota",
+  "pista": "Junten todas las semillas y se abre el portal. Los cubos del medio van y vienen.",
+  "reglas": {"tiempo":39,"sinLampara":true,"camara":"sala","con":{"4":{"tiempo":33},"6":{"tiempo":28}}},
+  "mapa": [
+    "#########################",
+    "#.......................#",
+    "#...**.**.......**.**...#",
+    "#**.==.==..***..==.==.**#",
+    "#........m.....n........#",
+    "#..=.=..=.=...=.=..=.=..#",
+    "#..*.*.*.*.*.*.*.*.*.*..#",
+    "#.*.*.*.*.*.*.*.*.*.*.*.#",
+    "#..*.*.*.*.*.*.*.*.*.*..#",
+    "#.*.*.*.P.*...*.*.*.*.*.#",
+    "#SSSSSSSSSSSGSSSSSSSSSSS#",
+    "#########################"
+  ],
+  "objetos": {
+    "m": {"tipo":"puente","prendido":1,"apagado":1,"con":{"4":{"tipo":"simbolo","es":"."}}},
+    "n": {"tipo":"puente","prendido":1,"apagado":1,"con":{"4":{"tipo":"simbolo","es":"."}}}
+  }
+}
