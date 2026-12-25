@@ -10,26 +10,28 @@ En lo que sigue, **Pedido** es lo que definió el usuario; **Propuesta**, una id
 
 > **En curso** · Replicar "Clásicos" entero y gran parte de "Clásicos 2", y arreglar lo que salga de probar.
 
-### Primero: subversiones con lo que salga de probar
-El usuario prueba la 1.14.0 y pasa sus observaciones; de ahí salen las 1.14.y. No se empieza lo siguiente hasta arreglarlas.
+Publicada hasta la 1.14.3: "Clásicos" tiene 5 de sus 12 mundos. Lo próximo es que el usuario los pruebe de nuevo; después sigue el mundo 6.
 
-Qué conviene mirar:
+### Subversiones con lo que salga de probar
+El usuario probó la 1.14.0 hasta 6-1 y pasó sus observaciones, que se arreglaron en la 1.14.1. De ahí salió la forma que se busca para los niveles: largos, con varias mecánicas simples y todos haciendo falta en el medio, no en un botón al final. "Mitad y mitad" es la muestra, y le gustó.
+
+Qué conviene mirar en los originales, cuando se retomen:
 - Los niveles anotados en "Qué mirar con personas", de `docs/revision-niveles.md`.
 - La luz chica de cada compañero en los niveles oscuros: si ayuda o si muestra de más.
 - "Doble Cara" y "El Muro", que cambiaron de dificultad.
 - El vidrio y salir juntos: si se entienden sin explicación y si no cansan de tanto repetirse.
 - "Un reloj cada uno" con siete u ocho, donde el tiempo queda justo.
 
-### Última subversión: los niveles de PICO PARK
+### Los niveles de PICO PARK
 
 **Pedido**
-- Recrear los niveles del primer juego, y solo de ese.
-- En la sala, a la derecha de los mundos, un selector de colección: los originales de TukiPark, los de PICO PARK y los de PICO PARK 2.
+- Recrear todos los niveles del primer juego, en "Clásicos", y después gran parte de los del segundo, en "Clásicos 2". Recién ahí se revisan los originales.
+- En la sala, a la derecha de los mundos, un selector de colección: TukiPark, "Clásicos" y "Clásicos 2".
 - Lo que todavía no está recreado se muestra igual, como no disponible. Tiene que entenderse que **no existe todavía**, no que se desbloquea jugando. La meta es hacerlos todos.
 
 **De dónde se parte**
-- Son 48 niveles, en 12 mundos de 4. Hay una plancha de capturas de cada uno en `referencia-local/` y su resumen en `docs/referencia-coop.md`.
-- Casi todos tienen piezas parecidas en TukiPark. Tres piden una mecánica nueva: 4-3 (sumar cronómetros), 9-2 (laberinto que se inclina) y 10-2 (ascensores según la forma de cada uno).
+- Son 48 niveles, en 12 mundos de 4: hay 20 hechos y faltan 28. Hay una plancha de capturas de cada uno en `referencia-local/` y su resumen en `docs/referencia-coop.md`.
+- Casi todos tienen piezas parecidas en TukiPark. Tres pedían una mecánica nueva: 4-3 (sumar cronómetros, ya hecha), 9-2 (laberinto que se inclina) y 10-2 (ascensores según la forma de cada uno).
 - Los videos por nivel son de dos jugadores. Qué cambia con más está en `docs/escalado.md`, sacado de uno de cuatro (mundos 1 a 4, 6 a 9, 11 y 12) y uno de seis (1 a 4 y 6). El 5 hay que deducirlo; el 10 es solo para dos.
 - Se copia el diseño del nivel. Código, arte, música y textos siguen siendo propios.
 
@@ -37,6 +39,7 @@ Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `doc
 
 **Tareas**
 
+- [x] Observaciones de la 1.14.0, probada hasta 6-1, y "Mitad y mitad" (1.14.1)
 - [x] Selector de colección, "Próximamente" y mundos 1 y 2, con bots (1.14.2)
 - [ ] Que el usuario pruebe de nuevo los mundos 1 a 5, ya corregidos, con lo que cambia según cuántos juegan
 - [x] Mundo 3 de "Clásicos", corregido con la primera ronda de observaciones (1.14.3)
@@ -44,7 +47,8 @@ Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `doc
 - [x] Mundo 5 de "Clásicos", corregido con la primera ronda de observaciones (1.14.3)
 - [x] Con 4 jugadores, 1-1, 1-3, 2-4, 3-1, 3-4, 4-1 y 4-3 ajustados al video de cuatro (`docs/escalado.md`) (1.14.3)
 - [ ] Mundos 6 a 12 de "Clásicos"
-- [ ] Las tres mecánicas nuevas y sus niveles: 4-3 (hecha, falta probarla), 9-2 y 10-2
+- [x] Mecánica nueva de 4-3, sumar cronómetros (1.14.3); se prueba con los mundos 1 a 5
+- [ ] Las dos mecánicas nuevas que faltan, con sus niveles: 9-2 y 10-2
 - [ ] Gran parte de "Clásicos 2"
 
 ## Para llevar a los niveles originales
@@ -176,13 +180,13 @@ El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; est
 
 ## Después: rutas posibles
 
-> **Más adelante** · Ideas de Claude sin aprobar: PICO PARK 2, conexión firme, mundos nuevos, fiesta y más.
+> **Más adelante** · Ideas de Claude sin aprobar: el resto de "Clásicos 2", conexión firme, mundos nuevos, fiesta y más.
 
 **Propuesta**, suponiendo terminado todo lo de arriba. Nada de esto está decidido; el orden es el recomendado.
 
 | Ruta | Qué sería | Por qué | Antes hay que |
 |---|---|---|---|
-| 1. PICO PARK 2 | La tercera colección del selector, 60 niveles | Ya va a estar anunciada en la sala | Conseguir mejor referencia: las capturas dejan huecos. Trae más mecánicas nuevas, vista de arriba incluida |
+| 1. El resto de "Clásicos 2" | Lo que quede afuera en la 1.14, de sus 60 niveles | Ya está anunciada en la sala | Conseguir mejor referencia: las capturas dejan huecos. Trae más mecánicas nuevas, vista de arriba incluida |
 | 2. Conexión firme | Volver solo a la sala después de un corte y que siga si se va el host | Es lo que más molesta con amigos | Investigar por qué se cortó una pestaña de fondo |
 | 3. Mundos propios nuevos | Niveles con lo aprendido: sin tocarse, la suma, la balanza, gravedad para la mitad y aguantar juntos | Devuelve el foco a lo original, con mecánicas recién probadas | Ver cuáles divirtieron en las recreaciones |
 | 4. Fiesta | Duelos a varias rondas, por equipos y con tabla | Les da uso a los gestos y a los cosméticos | Sumar algunos duelos |
@@ -196,17 +200,18 @@ En paralelo, sin versión propia: bots en los niveles que faltan y más mundos q
 
 > **Referencia** · Números del juego, lo que está fuerte y lo que está flojo.
 
-Números al 2026-12-24, con la 1.14.0.
+Números al 2026-12-25, con la 1.14.3.
 
 | | |
 |---|---|
 | Campaña | 124 niveles en 14 mundos, con 4 jefes; el primero de cada mundo está abierto y los demás se abren de a uno |
-| Aparte | 4 modos sin fin, 5 duelos y 3 niveles piloto |
+| "Clásicos" | 20 niveles en 5 mundos de 12, todos abiertos, sin medallas ni logros |
+| Aparte | 4 modos sin fin, 5 duelos y 4 niveles piloto |
 | Premios | 41 logros y medallas de bronce, plata y oro por tiempo, guardados en cada navegador |
 | Jugadores | 2 a 8, online, directo entre navegadores y sin servidor propio |
-| Bots en la sala | Saben 95 de los 124 niveles; con ellos se puede jugar solo |
-| Cooperación | Con uno menos no se gana, en ningún nivel de la campaña |
-| Pruebas | 727, todas bien. Los bots de prueba completan la campaña con 2, 3, 5 y 8 |
+| Bots en la sala | Saben 95 de los 124 niveles de campaña, los 20 de "Clásicos" y "Mitad y mitad"; con ellos se puede jugar solo |
+| Cooperación | Con uno menos no se gana, en ningún nivel de la campaña. En "Clásicos" manda el parecido con el original |
+| Pruebas | 4.127, todas bien al publicar la 1.14.3, repartidas en 8 partes a la vez. Los bots de prueba completan la campaña con 2, 3, 5 y 8 |
 | Publicación | Automática con cada push a `main`, si pasan las pruebas |
 
 ### Lo que está fuerte
@@ -216,9 +221,10 @@ Números al 2026-12-24, con la 1.14.0.
 - La campaña se rehízo para que haya algo que pensar antes de moverse, y se revisó que haga falta cada jugador.
 
 ### Lo que está flojo
+- **Las últimas correcciones de "Clásicos" están sin probar.** La 1.14.3 salió antes de que el usuario volviera a jugar los mundos 1 a 5.
 - **Falta jugarlo con gente.** Dificultad, medallas y metas de logros salen de bots, que dicen si un nivel se puede pasar, no si divierte.
 - **Bots incompletos.** Faltan "Sin ayuda", siete de "Pelotas y piezas" y algunos sueltos.
-- **Pocos niveles cambian con la cantidad.** Se hizo hasta "Peligros"; falta mirar los mundos que siguen.
+- **Pocos niveles de la campaña cambian con la cantidad.** Se hizo hasta "Peligros"; falta mirar los mundos que siguen.
 - **El progreso vive en un navegador.** Si se borran los datos o se cambia de PC, se pierde. Con cosméticos va a doler más.
 - **Los cortes cuestan caro.** Al que se le corta tiene que entrar de nuevo; si se va el host, se cierra la sala.
 - **Dependencia de PeerJS.** Presenta a los jugadores y, si dos redes no se ven, queda su relevo público, sin garantías.
