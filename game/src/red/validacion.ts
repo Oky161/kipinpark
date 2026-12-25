@@ -78,7 +78,7 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && lista(f.js, MAX, (o) => num(o.id, o.x, o.y, o.dir, o.posta, o.w, o.h, o.en, o.queda, o.s) && (o.vuelve === undefined || (esObjeto(o.vuelve) && num(o.vuelve.x, o.vuelve.y))))
     && lista(f.bloques, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay, o.de, o.inclina) && Array.isArray(o.empujan) && o.empujan.length <= MAX * 4 && num(...o.empujan))
     && lista(f.ascensores, 50, (o) => num(o.x, o.y, o.w, o.h, o.pide, o.hay))
-    && lista(f.botones, 50, (o) => num(o.x, o.y, o.w, o.pide, o.hay))
+    && lista(f.botones, 50, (o) => num(o.x, o.y, o.w, o.pide, o.hay, o.suma ?? 0))
     && lista(f.compuertas, 50, (o) => num(o.x, o.y, o.w, o.h, o.queda))
     && lista(f.pisos, 300, (o) => num(o.x, o.y, o.e))
     && lista(f.puentes, 50, (o) => num(o.x, o.y, o.w, o.h, o.queda) && (o.sale === undefined || num(o.sale, o.largo)) && (o.huecos === null || (Array.isArray(o.huecos) && o.huecos.length <= 200 && num(...o.huecos))))

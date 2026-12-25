@@ -9,7 +9,8 @@ export const pintarCompuerta: Pintor = (g, w, h) => {
 
 /** La tapa del botón: mide 4 menos que la zona y, sin nadie, `TAPA` de alto. Se dibuja más baja cuanto más apretado. */
 export const TAPA = 6;
-export const pintarTapa = (activo: boolean): Pintor => (g, w, h) => bloque(g, 0, 0, w, h + 1, activo ? ['#4cb87a', '#7fdb95', '#318a5d'] : ['#ff8a5c', '#ffb08f', '#d4653c']);
+/** `suma`: la del que agrega segundos, del color del reloj. */
+export const pintarTapa = (activo: boolean, suma = false): Pintor => (g, w, h) => bloque(g, 0, 0, w, h + 1, activo ? ['#4cb87a', '#7fdb95', '#318a5d'] : suma ? ['#ffd76a', '#ffeaa8', '#d9a93a'] : ['#ff8a5c', '#ffb08f', '#d4653c']);
 /** Alto de la tapa según cuántos de los que pide lo pisan: con la mitad, baja la mitad. */
 export const altoDeTapa = (hay: number, pide: number, activo: boolean): number => TAPA - (TAPA - 2) * (activo ? 1 : Math.min(1, hay / pide));
 /** La base. Mide 2 más que la zona y 8 de alto. */

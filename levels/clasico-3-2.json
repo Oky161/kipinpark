@@ -1,0 +1,26 @@
+{
+  "nombre": "Contra el reloj",
+  "pista": "Casi no hay tiempo: cada botón amarillo suma un segundo. Uno va por arriba y el otro por el medio.",
+  "reglas": {"tiempo":7},
+  "mapa": [
+    "###########################################",
+    "#...................eeeeeeee..............#",
+    "#..aaaa.........##################........#",
+    "#.######.......##................#........#",
+    "#.#P.........####................#........#",
+    "#.####......k.......ddddddd...L..#........#",
+    "#.......####.....#################........#",
+    "#.......#.......##################........#",
+    "#S......#bi..cS.....................G.....#",
+    "###########################################"
+  ],
+  "objetos": {
+    "a": {"tipo":"boton","modo":"suma","segundos":1,"cuantos":6},
+    "b": {"tipo":"boton","modo":"suma","segundos":1},
+    "c": {"tipo":"boton","modo":"suma","segundos":1},
+    "d": {"tipo":"boton","modo":"suma","segundos":1},
+    "e": {"tipo":"boton","modo":"suma","segundos":1},
+    "i": {"tipo":"inicio"},
+    "k": {"tipo":"simbolo","es":"#","con":{"4":{"es":"."}}}
+  }
+}

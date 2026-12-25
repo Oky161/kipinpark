@@ -19,7 +19,8 @@ export function mecanismos(w: Mundo): void {
     if (p.sale) { extender(w, p); continue; }
     // Donde hay alguien, esa casilla espera a que se vaya; las demás aparecen igual.
     const estorban = (ks: number[]) => ks.filter((k) => ocupa(w, { x: p.x + k * T, y: p.y, w: T, h: p.h }));
-    if (!activo(w, p.canal)) { p.firme = false; p.huecos = []; }
+    const esta = p.prendido ? w.tick % (p.prendido + p.apagado) >= p.apagado : activo(w, p.canal);
+    if (!esta) { p.firme = false; p.huecos = []; }
     else if (!p.firme) { p.firme = true; p.huecos = estorban([...Array(p.w / T).keys()]); }
     else if (p.huecos.length) p.huecos = estorban(p.huecos);
   }
@@ -39,6 +40,7 @@ function extender(w: Mundo, p: Puente): void {
 const ocupa = (w: Mundo, c: Caja): boolean => [...cuerpos(w), ...w.pelotas].some((m) => toca(m, c));
 
 export function activo(w: Mundo, canal: string): boolean {
+  if (!canal) return false;
   return w.botones.some((b) => b.canal === canal && b.activo) || w.dianas.some((d) => d.canal === canal && d.activo)
     || w.muros.some((m) => m.canal === canal && !w.ladrillos.some((l) => l.grupo === m.grupo))
     || (w.jefe !== null && prende(w.jefe, canal));
@@ -65,6 +67,8 @@ function apretar(w: Mundo, b: Boton): void {
   // El tiempo corre desde que se aprieta. Mientras corre no se estira, ni quedándose encima ni volviendo a pisar: hay que esperar a que termine.
   b.queda = lleno && !b.lleno && !b.queda ? b.dura : Math.max(0, b.queda - 1);
   b.lleno = lleno;
+  // El que suma tiempo lo hace una sola vez: después queda apretado.
+  if (b.suma && lleno && !b.activo) w.extra += b.suma;
   b.activo = b.dura ? b.queda > 0 : lleno || (b.fijo && b.activo);
 }
 

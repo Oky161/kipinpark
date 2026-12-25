@@ -107,8 +107,8 @@ export function pintarMiniatura(g: G, entero: Nivel, w: number, h: number): void
   for (const q of f.pisos) en(pintarPiso(false, !n.reglas?.sinVuelta), q.x, q.y, T, 6);
   for (const q of f.canones) en(pintarCanon(false), q.x, q.y, T, T, q.dir < 0);
   for (const q of f.botones) {
-    en(pintarTapa(false), q.x + 2, q.techo ? q.y : q.y - 2, q.w - 4, TAPA, false, q.techo);
-    en(pintarBase(false, q.fijo), q.x - 1, q.techo ? q.y : q.y - 4, q.w + 2, 8, false, q.techo);
+    en(pintarTapa(false, !!q.suma), q.x + 2, q.techo ? q.y : q.y - 2, q.w - 4, TAPA, false, q.techo);
+    en(pintarBase(false, q.fijo && !q.suma), q.x - 1, q.techo ? q.y : q.y - 4, q.w + 2, 8, false, q.techo);
   }
   if (f.jefe) {
     const q = f.jefe, { aspecto, fases } = jefeDe(n)!, { boca } = fases[0];

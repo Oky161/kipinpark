@@ -22,9 +22,9 @@ Las capturas están en `referencia-local/`, solo en la PC del proyecto: una plan
 | 2-3 | Atados, dando la vuelta a un anillo: la soga se traba en las esquinas | La soga | `cuerda` y forma de anillo |
 | 2-4 | Cargan cajas en la cabeza por piso que se desarma, porque el ascensor pesa cajas y personas | Un peso mayor que la cantidad de jugadores | `ascensor` con `doble`, `bloque` |
 | 3-1 | Juntar todas las monedas en dos pisos contra reloj; las altas, de a dos | Reloj apretado y monedas altas | `*`, `reloj`, semillas propias |
-| 3-2 | Laberinto con relojes en rincones: uno los busca mientras otro avanza | Tiempo que no alcanza sin repartirse | `reloj` |
-| 3-3 | Una sala con monedas en racimos altos y suelo que se cae | Reloj y saltos de a dos | `*`, `~` |
-| 3-4 | Pisos en escalera: cada caja que uno empuja arriba le tapa puntas o le hace escalón al de abajo | Uno por piso, a la vez | `bloque`, `^`, tiempo |
+| 3-2 | Camino en dos alturas con muy poco tiempo: cada botón del piso suma un segundo. La llave está al fondo y se vuelve con ella | Tiempo que no alcanza sin repartirse | `boton` que suma, `inicio` |
+| 3-3 | Una sala con monedas, cubos chicos y todo el piso de resortes. Dos cubos aparecen y desaparecen. Sin llave | Reloj y monedas altas | `*`, `S`, `puente` que se turna solo, `sinLampara` |
+| 3-4 | Pisos en escalera: cada caja que uno empuja arriba le hace de escalón al de abajo | Uno por piso, a la vez, y segundos en el piso | `bloque`, `boton` que suma |
 | 4-1 | Uno lleva paraguas y otro espada o escudo: cruzan la lluvia uno arriba del otro | Cada objeto cubre un lado | `poder` distinto para cada uno |
 | 4-2 | Naves que vuelan por un túnel; empujan una caja en el aire | Caja con número | `alas`, `bloque` |
 | 4-3 | Parar un cronómetro: la suma de lo que frenó cada uno tiene que caer en un margen | La suma de todos | no hay pieza; es idea nueva |

@@ -24,8 +24,8 @@ export function limites(t: Tiempos, n: number): number[] {
   const [bronce, plata, oro] = (t.jefe ? FACTOR_JEFE : FACTOR).map((k, i) => arriba(Math.max(fijo + (bot - fijo) * k, bot + MARGEN[i])));
   const { tope } = t;
   if (tope === undefined || bronce <= tope) return [bronce, plata, oro];
-  // Terminar ya da el bronce: la plata se corre para que siga habiendo diferencia.
-  const o = Math.min(oro, tope);
+  // Terminar ya da el bronce: la plata y el oro se corren para que siga habiendo diferencia.
+  const o = Math.min(oro, tope - 2);
   return [tope, Math.min(plata, arriba((o + tope) / 2)), o];
 }
 
