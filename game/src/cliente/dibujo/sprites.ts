@@ -26,9 +26,9 @@ const TALLOS: Record<Tallo | 'vuelo-gira', string[]> = {
 // Tuki: gelatina de un solo ojo con un brote. 12x17 (el brote sobresale de la caja de choque).
 const BROTE = ['...vv..vv...', '....vVVv....', '.....V......'];
 // La luz viene de arriba a la izquierda: `h` el borde claro, `l` el brillo, `s` y `d` la sombra, `D` lo más oscuro.
-// La cabeza y los pies llegan al borde de la caja de choque: se ve sobre qué está parado, también en la punta.
+// Los pies llegan al borde de la caja de choque: se ve sobre qué está parado, también en la punta. La cabeza va recortada, igual que la del robot.
 const CUERPO = [
-  '.hhhhhhhhhc.', 'hhllcccccccs', 'hlccccccccss', 'hccccbbbbcss', 'hcccbbbbbbss', 'ccccbbbnnbss',
+  '..hhhhhhhh..', '.hllccccccs.', 'hlccccccccss', 'hccccbbbbcss', 'hcccbbbbbbss', 'ccccbbbnnbss',
   'ccccbbbnnbss', 'ccccbbbbbbss', 'cccccbbbbsss', 'cccccccsssss', 'cssssssssssd',
 ];
 const pegar = (filas: string[], y: number, x: number, parche: string[]) =>
