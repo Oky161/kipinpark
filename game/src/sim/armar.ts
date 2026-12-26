@@ -35,9 +35,9 @@ export function armar(w: Mundo, ids: number[], azar: number): void {
   if (reglas.escudos) ponerEscudos(w);
   if (reglas.encastre) {
     // Una fila menos de las que entran: arriba va el cartel.
-    w.encastre = new Encastre(ids, Math.floor((w.alto - T) / LADO) - 1, reglas.encastre.cada, () => w.sorteo());
-    // No hay personajes caminando: cada uno es su pieza.
-    for (const j of w.jugadores) j.dentro = true;
+    w.encastre = new Encastre(ids, Math.floor((w.alto - T) / LADO) - 1, reglas.encastre, () => w.sorteo());
+    // No hay personajes caminando: cada uno es su pieza. Con bocas esperan quietos abajo y después salen.
+    if (!reglas.encastre.bocas) for (const j of w.jugadores) j.dentro = true;
   }
 }
 
@@ -152,13 +152,13 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
     }
     case 'compuerta': w.compuertas.push({ ...z, canal: o.canal, abierta: !!o.alReves, alReves: !!o.alReves }); break;
     case 'bloque': {
-      const pide = escalar(o.empuje, n), ancho = o.entera ? z.w : Math.min(z.w, anchoDeCaja(pide));
-      w.bloques.push({ ...z, x: z.x + (z.w - ancho) / 2, w: ancho, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, resto: 0, envion: 0, cae: false, pide, hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0, ...(o.cae ? { pesa: true } : {}) });
+      const pide = escalar(o.empuje, n), ancho = o.mide?.[0] ?? (o.entera ? z.w : Math.min(z.w, anchoDeCaja(pide))), alto = o.mide?.[1] ?? z.h, [dx, dy] = o.corre ?? [0, 0];
+      w.bloques.push({ ...z, x: z.x + Math.floor((z.w - ancho) / 2) + dx, y: z.y + z.h - alto + dy, w: ancho, h: alto, tipo: 'bloque', s: 1, vuelta: false, vy: 0, restoY: 0, resto: 0, envion: 0, cae: false, pide, hay: 0, empujan: [], lado: 0, de: o.dueno ? dueno(o.dueno) : 0, ...(o.cae ? { pesa: true } : {}), ...(o.peso ? { peso: o.peso } : {}) });
       break;
     }
     case 'ascensor':
       w.ascensores.push({ ...z, h: 8, tipo: 'ascensor', base: z.y, tope: z.y + (o.baja ? 1 : -1) * o.sube * T, baja: !!o.baja,
-        pide: o.cajas && typeof o.carga === 'number' ? o.carga : escalar(o.carga, n), hay: 0, traba: !!o.traba, trabado: false, vel: o.vel });
+        pide: o.cajas && typeof o.carga === 'number' ? o.carga : escalar(o.carga, n), hay: 0, traba: !!o.traba, trabado: false, vel: o.vel, ...(o.regreso ? { regreso: o.regreso } : {}) });
       break;
     case 'puente': {
       if (o.canal === undefined) {
@@ -216,11 +216,13 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
     }
     case 'cronometro': if (o.dueno <= n) w.cronometros.push({ x: z.x, y: z.y + z.h - 4, w: z.w, h: 4, de: ids[o.dueno - 1], t: segundos(w.reglas.cronometros?.desde ?? 10), frenado: false, pisa: false, mal: false }); break;
     case 'medida': w.medidas.push({ x: z.x, y: z.y + z.h - 4, w: z.w, h: 4, s: o.a === 'mas' ? 1 : -1, de: 0 }); break;
+    case 'dormido': w.dormido = { ...z, aguanta: segundos(o.aguanta), calma: o.calma, ruido: 0, rojo: 0, tarda: 0, dentro: 0, despierto: false }; break;
+    case 'planta': w.plantas.push({ ...z, fuera: segundos(o.fuera), dentro: segundos(o.dentro) }); break;
     case 'tamano': w.tamanos.push({ ...z, a: o.a }); break;
     case 'jefe': w.jefe = nacer(o, z, w.desde.fase, n); break;
     case 'diana': w.dianas.push({ ...z, canal: o.canal, activo: false, faltan: escalar(o.pide ?? 1, n) }); break;
     case 'ladrillo':
-      for (const { x, y } of casillas(z)) w.ladrillos.push({ x, y, w: T, h: T, golpes: o.golpes ?? 1, grupo: letra, entero: o.golpes ?? 1, vuelve: segundos(o.vuelve ?? 0) });
+      for (const { x, y } of casillas(z)) w.ladrillos.push({ x, y, w: T, h: T, golpes: o.golpes ?? 1, grupo: letra, entero: o.golpes ?? 1, vuelve: segundos(o.vuelve ?? 0), ...(o.apura ? { apura: true } : {}) });
       if (o.canal) w.muros.push({ grupo: letra, canal: o.canal });
   }
 }

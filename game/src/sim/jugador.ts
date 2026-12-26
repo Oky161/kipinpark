@@ -163,7 +163,7 @@ function caminar(w: Mundo, j: Jugador, llevado: boolean): void {
   // En el vuelo de un impulsor tampoco: ni él ni quien lleva encima.
   if (j.baja && (j.piso || j.cuelga)) j.baja = false;
   const s = llevado || j.cuelga || j.tiro || j.envion || j.baja ? 0 : (e & DER ? 1 : 0) - (e & IZQ ? 1 : 0);
-  if (w.reglas.energia && s) w.gasto++;
+  if (w.reglas.energia && !w.reglas.recarga && s) w.gasto++;
   j.andando = s !== 0;
   // Recién apoyado ya no: ahí manda lo que pisa.
   if (j.inercia && !llevado && !j.cuelga && (j.vy * j.s < 0 || libre(w, j, 0, j.s))) { derivar(w, j, s); return; }
@@ -229,14 +229,14 @@ function soltarse(w: Mundo, j: Jugador): boolean {
 }
 
 function saltar(w: Mundo, j: Jugador, envion: number): void {
-  const { vuelo, energia } = w.reglas;
+  const { vuelo, energia, recarga } = w.reglas;
   j.vy = -j.s * (vuelo ? ALETEO : w.poder(j) === 'salto' ? SALTO_ALTO : SALTO) * salto(w, j);
   j.restoY = 0; j.buffer = 0; j.coyote = 0; j.piso = false;
   j.salto = vuelo ? 0 : Math.abs(j.vy);
   // Quien salta desde arriba de uno que vuela conserva el envión; un aleteo lo corta.
   j.envion = envion;
   if (envion || vuelo) j.inercia = 0;
-  if (energia) w.gasto += SALTO_CUESTA;
+  if (energia && !recarga) w.gasto += SALTO_CUESTA;
 }
 
 function frenarSubida(w: Mundo, j: Jugador): void {
@@ -266,7 +266,9 @@ function volar(w: Mundo, j: Jugador): void {
 
 /** Rebota si le cae encima a uno que se puede pisar. Devuelve cuál, que ya no lo lastima. */
 function pisarBicho(w: Mundo, j: Jugador): Bicho | undefined {
-  const b = !j.piso && j.s > 0 && j.vy > 0 ? w.bichos.find((q) => toca(j, q) && j.y + j.h - q.y <= 7) : undefined;
+  // Con alguien parado encima vale caerle hasta los pies: no puede saltar para llegarle más alto.
+  const alto = j.vy > 0 && encima(w, j).some((m) => m.tipo === 'jugador') ? 10 : 7;
+  const b = !j.piso && j.s > 0 && j.vy > 0 ? w.bichos.find((q) => toca(j, q) && j.y + j.h - q.y <= alto) : undefined;
   if (!b || b.clase >= 2) return undefined;
   if (!b.clase) w.bichos = w.bichos.filter((q) => q !== b);
   else while (toca(j, b) && subir(w, j));

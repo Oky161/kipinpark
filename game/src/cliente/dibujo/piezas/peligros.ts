@@ -1,5 +1,5 @@
 // Peligros: cañones, bichos, rayos, lo que no se toca y los troncos.
-import { Pintor, METAL, PASTO, PASTO_SOMBRA, TINTA, bloque, r } from './comun';
+import { Pintor, METAL, PASTO, PASTO_SOMBRA, TINTA, Tonos, bloque, disco, r } from './comun';
 
 /** Mira a la derecha; para el otro lado se espeja. */
 export const pintarCanon = (apagado: boolean): Pintor => (g) => {
@@ -37,4 +37,23 @@ export function zigzag(largo: number, fase: number, punto: (i: number, d: number
 export const pintarTronco: Pintor = (g, w, h) => { // 22 de ancho, con el corte arriba
   r(g, '#7d5748', 2, 0, w - 4, h); r(g, '#63443f', w - 6, 0, 4, h);
   bloque(g, 0, 0, w, 6, [PASTO, '#8fe0a6', PASTO_SOMBRA]);
+};
+
+/** El bicho dormido: una mancha lisa que flota, con dos rayas de ojos. `e`: 0 duerme, 1 se pone rojo, 2 abre los ojos. */
+export const pintarDormido = (e: number): Pintor => (g, w, h) => {
+  const [base, sombra] = e ? ['#ff6b81', '#e2566d'] : ['#a07bf0', '#8c68dc'], rx = Math.floor(w / 2) - 1, ry = Math.floor(h / 2) - 1, x = w / 2, y = h / 2;
+  disco(g, sombra, x, y, rx, ry); disco(g, base, x, y - 2, rx, ry - 2);
+  for (const s of [-1, 1]) {
+    const o = Math.round(x + s * rx * 0.4);
+    if (e === 2) r(g, TINTA, o - 2, y - 4, 4, 8); else r(g, TINTA, o - 4, y, 8, 2);
+  }
+};
+export const pintarZeta: Pintor = (g, w, h) => { r(g, TINTA, 0, 0, w, 1); r(g, TINTA, 0, h - 1, w, 1); for (let i = 1; i < h - 1; i++) r(g, TINTA, w - 1 - Math.round(i * (w - 1) / (h - 1)), i); };
+
+/** El caño, y la planta que asoma: 16 de ancho, con la boca arriba. */
+export const pintarCano: Pintor = (g, w, h) => { bloque(g, 2, 6, w - 4, h - 6, [PASTO_SOMBRA, PASTO, '#2f7054']); bloque(g, 0, 0, w, 8, [PASTO, '#8fe0a6', PASTO_SOMBRA]); };
+export const pintarPlanta: Pintor = (g, w, h) => {
+  r(g, PASTO_SOMBRA, w / 2 - 1, 12, 3, h - 12);
+  bloque(g, 0, 0, w, 13, ['#e5486d', '#f27f9a', '#a82c52']);
+  r(g, TINTA, 2, 5, w - 4, 3); for (let i = 3; i < w - 3; i += 4) { r(g, '#ffffff', i, 5, 2, 2); }
 };

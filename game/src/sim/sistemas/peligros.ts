@@ -1,5 +1,5 @@
 // Bichos, tiros, rayos, fantasmas y obstáculos de la oleada: cómo se mueven y qué mata a quien lo toca.
-import { ANCHO_VISTA, FANTASMA, HUECO, LENTO, NIEBLA_ESPERA, T } from '../constantes';
+import { ANCHO_VISTA, FANTASMA, HUECO, LADRON, LADRON_ESPERA, LENTO, NIEBLA_ESPERA, T } from '../constantes';
 import { cx, cy, toca } from '../geometria';
 import { cosas, paredEn, sigue } from './choques';
 import { cinta } from './cintas';
@@ -7,7 +7,9 @@ import { sinRayo } from './cuerpo';
 import { correrDibujo } from './dibujo';
 import { quema } from './escudos';
 import { activo } from './mecanismos';
+import { pelotear } from './fronton';
 import { moverPelotas } from './pelotas';
+import { muerden } from './plantas';
 import type { Mundo } from '../mundo';
 import type { Caja, Jugador, Movil, Tiro } from '../tipos';
 
@@ -21,23 +23,33 @@ export function peligros(w: Mundo): void {
     if (w.jefe) r.e = sinRayo(w.jefe, r);
   }
   perseguir(w);
-  moverPelotas(w);
+  if (w.reglas.fronton) pelotear(w); else moverPelotas(w);
   if (w.reglas.oleada) soltar(w);
 }
 
 /** Lo que mata a jugadores y vehículo, sin contar bichos, rocas ni jefes. Entre dos fases, nada. */
-export const mortales = (w: Mundo): Caja[] => (w.jefe?.pausa ? [] : [...w.espinas, ...w.tiros, ...w.prohibidos, ...w.fantasmas, ...w.rayos.filter((r) => r.e === 2).map((r) => quema(w, r)), ...w.rojas]);
+export const mortales = (w: Mundo): Caja[] => (w.jefe?.pausa ? [] : [...w.espinas, ...w.tiros, ...w.prohibidos, ...w.fantasmas, ...muerden(w), ...w.rayos.filter((r) => r.e === 2).map((r) => quema(w, r)), ...w.rojas]);
 
 /** Van y vienen: dan la vuelta en paredes y bordes. */
 function moverBichos(w: Mundo, objetos: Movil[]): void {
   w.bichos = w.bichos.filter((b) => b.clase || !w.bloques.some((o) => toca(b, o)));
   const va = w.tick % LENTO / LENTO;
+  if (!va && w.reglas.chocan) chocar(w.bichos.filter((b) => !b.vuelo));
   for (const b of w.bichos) {
     if (b.vuelo) continue;
     if (va) { if (sigue(w, b, b.dir, objetos)) correrDibujo(w, b, b.dir * va); continue; }
     // Si lo frena algo sobre una cinta que lo empuja para ahí, se queda: dándose vuelta no llegaría a ningún lado.
     if (!sigue(w, b, b.dir, objetos)) { if (Math.sign(cinta(w, b)) !== b.dir) b.dir = -b.dir; } else b.x += b.dir;
   }
+}
+
+/** Los que en este paso se van a tocar de frente se dan vuelta los dos. */
+function chocar(bs: Mundo['bichos']): void {
+  const va = (b: Mundo['bichos'][number]) => ({ x: b.x + b.dir, y: b.y, w: b.w, h: b.h });
+  bs.forEach((a, i) => bs.slice(i + 1).forEach((b) => {
+    if ((cx(b) - cx(a)) * a.dir <= 0 || a.dir === b.dir || !toca(va(a), va(b))) return;
+    a.dir = -a.dir; b.dir = -b.dir;
+  }));
 }
 
 /** ¿Hay un escudo contra la boca por donde sale? Pegado a ella queda un poco adentro del cañón o del jefe, detrás de donde nace el tiro. */
@@ -61,17 +73,20 @@ function dispararCanones(w: Mundo, cerrado: (c: Caja) => boolean): void {
 
 /** Los fantasmas van hacia el jugador más cercano, salvo que alguien los esté mirando. Atraviesan paredes. */
 function perseguir(w: Mundo): void {
-  const js = w.presentes();
+  const js = w.presentes(), apagado = !!w.reglas.ladron && w.tick < LADRON_ESPERA;
   for (const f of w.fantasmas) {
-    f.quieto = js.some((j) => (cx(f) - cx(j)) * j.dir > 0 && Math.abs(cx(f) - cx(j)) < ANCHO_VISTA);
+    f.quieto = apagado || js.some((j) => (cx(f) - cx(j)) * j.dir > 0 && Math.abs(cx(f) - cx(j)) < ANCHO_VISTA);
     const lejos = (j: Jugador) => Math.hypot(cx(j) - cx(f), cy(j) - cy(f));
     const [j] = [...js].sort((a, b) => lejos(a) - lejos(b));
-    if (f.quieto || !j || w.tick < NIEBLA_ESPERA) continue;
-    f.resto += FANTASMA;
+    if (f.quieto || !j || (!w.reglas.ladron && w.tick < NIEBLA_ESPERA)) continue;
+    f.resto += w.reglas.ladron ? LADRON : FANTASMA;
     if (f.resto < 1) continue;
-    f.resto--;
-    f.x += Math.sign(Math.round(cx(j) - cx(f)));
-    if (w.tick % 2) f.y += Math.sign(Math.round(cy(j) - cy(f)));
+    // El ladrón que pasa cerca de la lámpara suelta va por ella.
+    const luz = w.reglas.ladron && !w.ladron && w.farol.de < 0 && Math.abs(w.farol.x - f.x) < 7 * T, x = luz ? w.farol.x + 5 : cx(j), y = luz ? w.farol.y + 6 : cy(j);
+    for (; f.resto >= 1; f.resto--) {
+      f.x += Math.sign(Math.round(x - cx(f)));
+      if (w.reglas.ladron || w.tick % 2) f.y += Math.sign(Math.round(y - cy(f)));
+    }
   }
 }
 

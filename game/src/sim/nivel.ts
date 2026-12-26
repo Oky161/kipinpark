@@ -37,8 +37,8 @@ export function repartirTeclas(ids: number[], reglas: Reglas, vehiculo: boolean,
     return xs;
   };
   const otras = [SALTAR, ...(!vehiculo && usaAccion(reglas) ? [ACCION] : []), ...(reglas.encastre ? [BAJAR] : [])];
-  // Con menos jugadores que teclas, izquierda y derecha nunca son del mismo. En el vehículo, quien frena salta.
-  const teclas = ids.length > otras.length + 2 ? mezclar([IZQ, DER, ...otras]) : [...(vehiculo ? [IZQ, DER] : mezclar([IZQ, DER])), ...mezclar(otras)];
+  // En el vehículo, con menos jugadores que teclas, acelerar y frenar nunca son del mismo, y quien frena salta. A pie, cualquiera puede tener cualquiera.
+  const teclas = vehiculo && ids.length <= otras.length + 2 ? [IZQ, DER, ...mezclar(otras)] : mezclar([IZQ, DER, ...otras]);
   const quienes = mezclar([...ids]), sale = new Map(ids.map((id) => [id, 0]));
   for (let i = 0; i < Math.max(teclas.length, ids.length); i++) {
     const id = quienes[i % ids.length];
@@ -130,6 +130,12 @@ export function cuelga(n: Nivel, f: number, k: number): boolean {
 export function turnoDe(t: NonNullable<Reglas['turnos']>, n: number, tick: number): { de: number; grupo: number; grupos: number; queda: number; pasos: number } {
   const de = escalar(t.de, n), grupos = Math.ceil(n / de), dura = Math.round(t.segundos * 60 * Math.max(0.6, Math.min(1, 4 / grupos)));
   return { de, grupos, grupo: Math.floor(tick / dura) % grupos, queda: 1 - (tick % dura) / dura, pasos: dura - tick % dura };
+}
+
+/** En qué luz va el semáforo: los pasos que lleva y los que le quedan. */
+export function luzDe(s: NonNullable<Reglas['semaforo']>, tick: number): { rojo: boolean; va: number; queda: number } {
+  const verde = s.verde * 60, todo = verde + s.rojo * 60, t = (tick + (s.verde - (s.primero ?? s.verde)) * 60) % todo;
+  return t >= verde ? { rojo: true, va: t - verde, queda: todo - t } : { rojo: false, va: t, queda: verde - t };
 }
 
 /** Lo que muestra el tallo: la habilidad que da el nivel a todos. */

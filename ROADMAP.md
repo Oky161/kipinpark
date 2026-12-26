@@ -10,7 +10,7 @@ En lo que sigue, **Pedido** es lo que definió el usuario; **Propuesta**, una id
 
 > **En curso** · Replicar "Clásicos" entero y gran parte de "Clásicos 2", y arreglar lo que salga de probar.
 
-Publicada hasta la 1.14.4: "Clásicos" tiene 5 de sus 12 mundos. Lo próximo es que el usuario los pruebe de nuevo; después sigue el mundo 6.
+Publicada hasta la 1.14.5: "Clásicos" tiene 8 de sus 12 mundos. Lo próximo es que el usuario pruebe las últimas correcciones; después sigue el mundo 9.
 
 ### Subversiones con lo que salga de probar
 El usuario probó la 1.14.0 hasta 6-1 y pasó sus observaciones, que se arreglaron en la 1.14.1. De ahí salió la forma que se busca para los niveles: largos, con varias mecánicas simples y todos haciendo falta en el medio, no en un botón al final. "Mitad y mitad" es la muestra, y le gustó.
@@ -30,7 +30,7 @@ Qué conviene mirar en los originales, cuando se retomen:
 - Lo que todavía no está recreado se muestra igual, como no disponible. Tiene que entenderse que **no existe todavía**, no que se desbloquea jugando. La meta es hacerlos todos.
 
 **De dónde se parte**
-- Son 48 niveles, en 12 mundos de 4: hay 20 hechos y faltan 28. Hay una plancha de capturas de cada uno en `referencia-local/` y su resumen en `docs/referencia-coop.md`.
+- Son 48 niveles, en 12 mundos de 4: hay 32 hechos y faltan 16. Hay una plancha de capturas de cada uno en `referencia-local/` y su resumen en `docs/referencia-coop.md`.
 - Casi todos tienen piezas parecidas en TukiPark. Tres pedían una mecánica nueva: 4-3 (sumar cronómetros, ya hecha), 9-2 (laberinto que se inclina) y 10-2 (ascensores según la forma de cada uno).
 - Los videos por nivel son de dos jugadores. Qué cambia con más está en `docs/escalado.md`, sacado de uno de cuatro (mundos 1 a 4, 6 a 9, 11 y 12) y uno de seis (1 a 4 y 6). El 5 hay que deducirlo; el 10 es solo para dos.
 - Se copia el diseño del nivel. Código, arte, música y textos siguen siendo propios.
@@ -47,9 +47,11 @@ Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `doc
 - [x] Mundo 5 de "Clásicos", corregido con la primera ronda de observaciones (1.14.3)
 - [x] Con 4 jugadores, 1-1, 1-3, 2-4, 3-1, 3-4, 4-1 y 4-3 ajustados al video de cuatro (`docs/escalado.md`) (1.14.3)
 - [x] Segunda ronda de observaciones de los mundos 1 a 5: peso de la soga, lámpara al caer, islote de 4-2, reloj de 4-3, sombreado y apodos (1.14.4)
-- [ ] Mundo 6 de "Clásicos": armado con sus bots, sin publicar; falta que el usuario lo pruebe
-- [ ] Mundo 7 de "Clásicos": probado por el usuario y corregido, sin publicar; falta que lo pruebe de nuevo
-- [ ] Mundo 8 de "Clásicos": armado con sus bots, sin publicar; falta que el usuario lo pruebe
+- [x] Mundo 6 de "Clásicos", con las correcciones de probarlo (1.14.5)
+- [x] Mundo 7 de "Clásicos", con las correcciones de probarlo (1.14.5)
+- [x] Mundo 8 de "Clásicos", con las correcciones de probarlo (1.14.5)
+- [x] Tercera ronda de observaciones, mundos 5 a 8, y la cámara que llega hasta el borde de la pantalla en todos los niveles: lista en el frente `observaciones`, sale con la 1.15
+- [ ] Que el usuario pruebe de nuevo lo último corregido: 5-1, 5-3, 6-1, 6-2, 7-1 a 7-4, 8-2 a 8-4 y el borde de la cámara
 - [ ] Mundos 9 a 12 de "Clásicos"
 - [x] Mecánica nueva de 4-3, sumar cronómetros (1.14.3); se prueba con los mundos 1 a 5
 - [ ] Las dos mecánicas nuevas que faltan, con sus niveles: 9-2 y 10-2
@@ -57,7 +59,7 @@ Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `doc
 
 ## Trabajo en paralelo
 
-> **Sigue** · El orquestador ya está activo; falta cerrar los mundos 6, 7 y 8 para abrir hasta cuatro frentes a la vez.
+> **Sigue** · El orquestador ya está activo y los mundos 6, 7 y 8 están juntados. De la tanda 0 falta que el usuario pruebe los mundos 1 a 5.
 
 Cada frente es un chat con su copia y sus archivos reservados. Uno solo toca el motor, y un integrador junta de a uno. El orden, acordado el 2026-12-25:
 
@@ -74,7 +76,7 @@ Cada frente es un chat con su copia y sus archivos reservados. Uno solo toca el 
 
 - [x] Orquestador armado y probado: reservas, bloqueo al editar, revisión al juntar y turno de pruebas
 - [x] Activado el 2026-12-25 en la carpeta principal, con el bloqueo comprobado y sin publicar. Las copias de los mundos 6, 7 y 8 son anteriores y no lo tienen
-- [ ] Tanda 0
+- [ ] Tanda 0: mundos 6, 7 y 8 juntados (1.14.5); falta que el usuario pruebe los mundos 1 a 5
 - [ ] Tanda 1
 - [ ] Tanda 2
 - [ ] Tanda 3
@@ -93,6 +95,10 @@ El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; est
 | Ascensor que cuenta cajas, que baja con la carga, y velocidad propia de ascensores y plataformas | `cajas`, `baja` y `vel` |
 | Piso que no vuelve, de piedra, y resorte que lanza cajas | Reglas `sinVuelta` y `lanzaCajas` |
 | Cajas que se empujan en fila y puente que se extiende | Regla `enFila` y `extiende` |
+| Cajas de medida propia y con peso, que se empujan también en el aire | `mide`, `corre`, `peso` y regla `empujaEnAire`, del mundo 6 |
+| Bicho que se despierta con el ruido y planta | `dormido` y `planta`, del mundo 7 |
+| Barra que baja por cada uno que se mueve y se recarga | Regla `recarga`, junto con `energia` |
+| Bichos que se dan vuelta al chocar entre ellos | Regla `chocan`, solo en 7-4 |
 | Bots que miran qué hace la persona y no se traban si se adelanta | Solo en `bots/clasicos/` |
 
 - [ ] Revisar las paredes con `crece` de la campaña: `altoDeEscalera` supone una torre ancha, y una escalera corrida, cada uno asomado sobre el de abajo, llega más alto con la misma gente
@@ -100,7 +106,7 @@ El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; est
 
 ## 1.15: comunicación
 
-> **En curso** · Mouse propio, señalar con un clic y rueda de gestos y textos. En el frente `gestos`, entero.
+> **En curso** · Mouse propio, señalar con un clic y rueda de gestos y textos. Con gestos rehechos y modo oscuro. Construido en el frente `gestos`, sin juntar ni publicar; falta que el usuario pruebe la segunda versión.
 
 **Pedido**
 
@@ -109,21 +115,31 @@ El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; est
 | Mouse propio | Un puntero personalizado mientras se está dentro del juego |
 | Señalar con un clic | Una onda del color del personaje donde se hizo clic |
 | Elegir mundo con los círculos | Tocar un círculo lleva a ese mundo; las flechas siguen |
-| Rueda de gestos y textos | Con Tab, y se elige con el mouse mientras el personaje se sigue moviendo. Partida al medio: 15 emotes a la izquierda y 8 textos a la derecha. En la 1.16 se desbloquean más |
+| Rueda de gestos y textos | Abierta mientras se mantiene Tab, con el personaje moviéndose. Pasar el mouse por una mitad abre los 15 emotes (izquierda) o los 8 textos (derecha); al soltar Tab sale el elegido. El clic no hace nada. En la 1.16 se desbloquean más |
+| Gestos del personaje | Solo cambia el ojo y lo indispensable, como la lágrima o la lengua: sin poses ni efectos. Son 7: risa, lengua, ojos para arriba, enojo, bostezo, llanto y calavera |
+| Textos | ¡Perdón!, ¡Bien!, ¡Gracias!, ¡Ayuda!, ¡Saltá!, Pedilo, Nashe y una cuenta: 3, 2, 1, ¡Vamos! |
+| Onda para molestar | Más traslúcida, sin sonido y se puede repetir muy rápido |
+| Robots | Chapa más oscura y esquinas recortadas, para que no se pierdan contra el fondo |
+| Modo oscuro | En Configuración: cielo de noche con estrellas y menús azules. Las piezas del nivel no cambian |
 
 **Propuesta**
 - **La onda la ven todos**, en el mismo punto del nivel. En los niveles oscuros se ve, pero no ilumina.
-- **Rueda con Tab**, reasignable como las demás: clic sobre una opción, o soltar Tab sobre ella. El centro vuelve atrás.
+- **Rueda con Tab**, reasignable como las demás. Una vez abiertos los emotes o los textos, el centro no elige nada: para volver a la primera se suelta Tab y se aprieta de nuevo.
 - **Sale en un globo sobre el personaje**, unos segundos, sin tapar el camino ni la barra de tiempo.
-- **Con un límite de uso**, para que nadie llene la pantalla, y con opción de silenciar a otros.
+- **Con un límite de uso**, para que nadie llene la pantalla. A otros se los silencia solo desde la sala, con el parlante de cada uno: deja de verse y oírse lo que mandan, solo para quien silencia y hasta que uno de los dos salga.
 - Por la red viaja solo qué gesto es y de quién, nunca texto libre: no hace falta moderar nada.
 - Orden: círculos, mouse y onda, y al final la rueda, que es lo más grande.
 
-**A definir**
-- Si la onda y la rueda andan también en la sala, en la pausa y para quien está mirando.
-- De quién sale el globo cuando hay un personaje para todos.
-- Si abrir la rueda en un nivel de quedarse quietos es seguro.
-- Si los gestos llevan sonido y si los bots responden.
+**Cómo quedó, a confirmar jugando**
+- Anda durante el nivel. En la sala y en la pausa, no. Quien está mirando puede señalar, pero no tiene globo.
+- Con un personaje para todos, el globo sale de ese.
+- Abrir la rueda no cuenta como moverse: no toca la simulación.
+- El globo y la rueda llevan un sonido corto; la onda, ninguno. Los bots no responden.
+- La cara vuelve a la normal si el personaje camina; el globo sigue.
+
+**Falta**
+- [ ] Que el usuario pruebe la rueda nueva, las caras, los emotes redibujados y el modo oscuro
+- [x] Silenciar a otros, solo desde la sala, y botón de Configuración en la sala
 
 ## 1.16: personalización
 
@@ -227,18 +243,18 @@ Sin versión propia, junto con la revisión de los originales: bots en los nivel
 
 > **Referencia** · Números del juego, lo que está fuerte y lo que está flojo.
 
-Números al 2026-12-25, con la 1.14.3.
+Números al 2026-12-25, con la 1.14.5.
 
 | | |
 |---|---|
 | Campaña | 124 niveles en 14 mundos, con 4 jefes; el primero de cada mundo está abierto y los demás se abren de a uno |
-| "Clásicos" | 20 niveles en 5 mundos de 12, todos abiertos, sin medallas ni logros |
+| "Clásicos" | 32 niveles en 8 mundos de 12, todos abiertos, sin medallas ni logros |
 | Aparte | 4 modos sin fin, 5 duelos y 4 niveles piloto |
 | Premios | 41 logros y medallas de bronce, plata y oro por tiempo, guardados en cada navegador |
 | Jugadores | 2 a 8, online, directo entre navegadores y sin servidor propio |
-| Bots en la sala | Saben 95 de los 124 niveles de campaña, los 20 de "Clásicos" y "Mitad y mitad"; con ellos se puede jugar solo |
+| Bots en la sala | Saben 95 de los 124 niveles de campaña, los 32 de "Clásicos" y "Mitad y mitad"; con ellos se puede jugar solo |
 | Cooperación | Con uno menos no se gana, en ningún nivel de la campaña. En "Clásicos" manda el parecido con el original |
-| Pruebas | 4.127, todas bien al publicar la 1.14.3, repartidas en 8 partes a la vez. Los bots de prueba completan la campaña con 2, 3, 5 y 8 |
+| Pruebas | 4.712, todas bien al publicar la 1.14.5, repartidas en 8 partes a la vez. Los bots de prueba completan la campaña con 2, 3, 5 y 8 |
 | Publicación | Automática con cada push a `main`, si pasan las pruebas |
 
 ### Lo que está fuerte
@@ -248,7 +264,7 @@ Números al 2026-12-25, con la 1.14.3.
 - La campaña se rehízo para que haya algo que pensar antes de moverse, y se revisó que haga falta cada jugador.
 
 ### Lo que está flojo
-- **Las últimas correcciones de "Clásicos" están sin probar.** La 1.14.3 salió antes de que el usuario volviera a jugar los mundos 1 a 5.
+- **Las últimas correcciones de "Clásicos" están sin probar.** La 1.14.5 salió antes de que el usuario volviera a jugar lo corregido en los mundos 1 a 8.
 - **Falta jugarlo con gente.** Dificultad, medallas y metas de logros salen de bots, que dicen si un nivel se puede pasar, no si divierte.
 - **Bots incompletos.** Faltan "Sin ayuda", siete de "Pelotas y piezas" y algunos sueltos.
 - **Pocos niveles de la campaña cambian con la cantidad.** Se hizo hasta "Peligros"; falta mirar los mundos que siguen.
@@ -274,6 +290,8 @@ Números al 2026-12-25, con la 1.14.3.
 | 1.14.1 | 25/12 | Vidrio sólido, botones a medida, bots con más vida, "Mitad y mitad" y salto con W |
 | 1.14.2 | 25/12 | Colección "Clásicos" con sus dos primeros mundos, soga elástica, caer al vacío sin perder y bots que se adaptan |
 | 1.14.3 | 25/12 | Mundos 3, 4 y 5 de "Clásicos", correcciones de los cinco, siete niveles ajustados para cuatro y personajes de cabeza más cuadrada |
+| 1.14.4 | 25/12 | Peso en la soga, islote en "Vuelo en fila", personajes con volumen y arreglos de "Clásicos" |
+| 1.14.5 | 25/12 | Mundos 6, 7 y 8 de "Clásicos", con bots, y personajes más lisos |
 
 ## Lo que hoy está descartado
 

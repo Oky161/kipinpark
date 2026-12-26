@@ -232,23 +232,25 @@ function despejado(m: Mundo, j: Jugador, x: number): boolean {
   }
   return true;
 }
+/** De qué lado del grupo está el que se arrima. Mientras lo hace no cambia: justo en el medio iría y vendría. */
+const ATRAS = -1, ADELANTE = -2;
 /** Es la punta que frena a los demás: se acerca hasta que puedan seguir, aunque le tocara esperar. Quien sostiene algo o ya tiene una tarea, no. */
 function arrimarse(m: Mundo, j: Jugador, e: Equipo): number | null {
-  const clave = `arrima${j.id}`, js = m.jugadores.filter((q) => estira(m, q)), va = e.tareas.has(clave);
+  const clave = `arrima${j.id}`, js = m.jugadores.filter((q) => estira(m, q)), era = e.tareas.get(clave), va = era !== undefined;
   e.tareas.delete(clave);
   // De una semilla que ya se juntó no queda nada que hacer.
   const ocupado = [...e.tareas].some(([k, id]) => id === j.id && !(k.startsWith('pie') && !m.semillas.some((q) => k === `pie${q.x},${q.y}`)));
   if (!m.junto || js.length < 2 || !js.includes(j) || sostiene(m, j) || ocupado || m.canones.some((k) => !k.apagado)) return null;
-  const x1 = Math.min(...js.map((q) => q.x)), x2 = Math.max(...js.map((q) => q.x + q.w)), { t, lado } = m.tiron, s = j.x - x1 < x2 - j.x ? 1 : -1;
+  const x1 = Math.min(...js.map((q) => q.x)), x2 = Math.max(...js.map((q) => q.x + q.w)), { t, lado } = m.tiron, s = va ? (era === ATRAS ? 1 : -1) : j.x - x1 < x2 - j.x ? 1 : -1, marca = s > 0 ? ATRAS : ADELANTE;
   // De atrás, si adelante quieren seguir; de adelante, si atrás quieren volver.
   if (!va && !(t > 10 && lado & (s > 0 ? 2 : 1))) return null;
-  const x = s > 0 ? x2 - JUNTOS.largo + 4 * T : x1 + JUNTOS.largo - 4 * T;
+  const x = s > 0 ? x2 - JUNTOS.largo + 5.5 * T : x1 + JUNTOS.largo - 5.5 * T;
   // Ya llegó: se queda ahí mientras sigan tirando, que si no va y viene.
-  if (va && Math.abs(x - j.x) < 4 && m.tiron.t > 10 && !lleva(m, j)) { e.tareas.set(clave, -1); return 0; }
+  if (va && Math.abs(x - j.x) < 4 && m.tiron.t > 10 && !lleva(m, j)) { e.tareas.set(clave, marca); return 0; }
   if ((x - j.x) * s < 4 || !despejado(m, j, x)) return null;
-  e.tareas.set(clave, -1);
+  e.tareas.set(clave, marca);
   // Arriba de otro se baja para ese lado: para el otro no lo dejaría el borde.
-  return j.piso && e.sobre(m, j) ? (s > 0 ? DER : IZQ) : e.pasar(m, j, x);
+  return j.piso && e.sobre(m, j) ? e.bajaPara(m, j, s) : e.pasar(m, j, x);
 }
 
 export const comun = (propio: Propio = {}): Juega => (m, j, e) => {

@@ -268,6 +268,8 @@ body[data-pantalla=sala] #salir { display: block; }
 #en-ajustes { margin-top: 9px; text-align: left; }
 #en-ajustes .chico { display: block; margin-inline: auto; }
 body[data-pantalla=juego][data-senal="2"] #lienzo { outline: 8px solid #b3263f; outline-offset: -8px; }
+/* El contador tapa la esquina del marco: lo sigue con el mismo ancho. */
+body[data-pantalla=juego][data-senal="2"] #muertes { box-shadow: inset calc(8px / var(--k)) calc(8px / var(--k)) #b3263f; }
 body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #premio, #mirando) { visibility: hidden; }
 #medidor { position: fixed; right: 12px; top: 75px; margin: 0; padding: 6px 10px; background: var(--boton-liso); font: inherit; }
 #medidor[hidden] { display: none; }

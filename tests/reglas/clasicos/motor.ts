@@ -478,13 +478,13 @@ prueba('con puesto, cada inicio es el lugar de uno de la fila, y los demás sale
   assert(q.y < 2 * T && r.y < 2 * T && p.y > 3 * T && s.y === p.y);
   assert(validar({ ...n, objetos: { ...n.objetos, a: { tipo: 'inicio', puesto: 9 } } } as never).length > 0);
 });
-prueba('en las colecciones el grupo se separa hasta el borde de la pantalla; en la campaña, un poco menos', () => {
+prueba('en la campaña y en las colecciones el grupo se separa justo hasta el borde de la pantalla', () => {
   const lejos = (coleccion?: string) => {
     const m = new Mundo({ ...mini(['P' + '.'.repeat(60) + 'LG', '#'.repeat(63)]), coleccion } as never, [1, 2]), [j, q] = m.jugadores;
     correr(m, 600, (_m, k) => (k === q ? DER : 0));
     return q.x + q.w - j.x;
   };
-  assert(lejos('clasicos') > lejos() && lejos('clasicos') <= 384, `${lejos('clasicos')} y ${lejos()}`);
+  assert.deepStrictEqual([lejos('clasicos'), lejos()], [384, 384]);
 });
 prueba('en las colecciones, quien vuelve del cielo cae derecho hasta hacer pie', () => {
   const mapa = ['..............LG', '................', '................', '................', 'P...............', '####..##########'];
@@ -496,4 +496,111 @@ prueba('en las colecciones, quien vuelve del cielo cae derecho hasta hacer pie',
   while (j.baja && m.tick < 2000) { correr(m, 1, (_m, k) => (k === j ? DER : 0)); if (!j.piso) assert.strictEqual(j.x, x, 'se movió en el aire'); }
   correr(m, 20, (_m, k) => (k === j ? DER : 0));
   assert(j.x > x, 'en el piso ya camina');
+});
+
+// ---------- Tablero con bocas ----------
+const pozo = (cuantos: number) => new Mundo(enOrden().find((n) => n.id === 'clasico-8-1')!, Array.from({ length: cuantos }, (_, i) => i + 1));
+const caen = (m: Mundo) => m.encastre!.turnos.filter((t) => t.pieza).map((t) => t.id);
+
+prueba('el tablero con bocas mide lo mismo con cualquier cantidad, y con más de cuatro entran por tandas', () => {
+  for (const n of [2, 4, 5, 8]) { const e = pozo(n).encastre!; assert.deepStrictEqual([e.w, e.h], [15, 18]); }
+  assert.deepStrictEqual(caen(pozo(3)), [1, 2, 3]);
+  for (const [n, tandas] of [[8, [[1, 2, 3, 4], [5, 6, 7, 8], [1, 2, 3, 4]]], [5, [[1, 2, 3, 4], [1, 2, 3, 5], [1, 2, 4, 5]]]] as [number, number[][]][]) {
+    const m = pozo(n), vistas = [caen(m)];
+    let vacio = false;
+    for (let t = 0; t < 1500 && vistas.length < 3; t++) {
+      m.paso(new Map(m.jugadores.map((j) => [j.id, BAJAR])));
+      const hay = caen(m);
+      if (!hay.length) vacio = true; else if (vacio) { vistas.push(hay); vacio = false; }
+    }
+    assert.deepStrictEqual(vistas, tandas, `con ${n}`);
+  }
+});
+prueba('con bocas, las piezas no pasan de una a otra hasta salir, y taparlas reinicia', () => {
+  const m = pozo(4), p = m.encastre!.turnos[0].pieza!, x = p.x;
+  for (let t = 0; t < 40; t++) m.paso(new Map([[1, t % 2 ? DER : 0]]));
+  assert(p.x - x <= 1 && p.y < 4, `se corrió ${p.x - x}`);
+  const baja = pozo(4);
+  for (let t = 0; t < 6000 && baja.fase === 'jugando'; t++) baja.paso(new Map(baja.jugadores.map((j) => [j.id, BAJAR])));
+  assert.strictEqual(baja.fase, 'derrota');
+});
+prueba('con bocas, al llegar a la meta se abre el portal y no antes', () => {
+  const m = pozo(2);
+  m.encastre!.filas = 9;
+  correr(m, 5, nada);
+  assert(!m.abierto);
+  m.encastre!.filas = 10;
+  correr(m, 5, nada);
+  assert(m.abierto && m.fase === 'jugando');
+});
+
+// ---------- Pelotas que se devuelven con la cabeza ----------
+const fronton = (tipo: object = {}) => mini(['...........', '.aaaaaaaaa.', '...........', '...........', '...........', '.....(..L..', '...........', 'P.........G', '###########'], { a: { tipo: 'ladrillo', ...tipo } } as never, { fronton: { vel: 6 } } as never);
+/** Pone al primero tocando la pelota, corrido `dx` y `dy` del lugar de cabecearla justo, viniendo a `vy`. */
+const golpear = (m: Mundo, dx: number, vy = -1, dy = 0) => { const p = m.pelotas[0]; Object.assign(m.jugadores[0], { x: p.x + 5 - 6 - dx, y: p.y + 9 + dy, vy, piso: false }); correr(m, 1, nada); return p; };
+const rapidez = (p: { vx: number; vy: number }) => Math.hypot(p.vx, p.vy);
+
+prueba('la pelota espera quieta y sale según con qué parte se le pega: cabeza, costado o pies', () => {
+  assert.deepStrictEqual(validar(fronton()), []);
+  const quieta = new Mundo(fronton(), [1, 2]), { x, y } = quieta.pelotas[0], nuevo = () => new Mundo(fronton(), [1, 2]);
+  correr(quieta, 120, nada);
+  assert.deepStrictEqual([quieta.pelotas[0].x, quieta.pelotas[0].y], [x, y]);
+  const poco = golpear(nuevo(), 2), mucho = golpear(nuevo(), 8), izq = golpear(nuevo(), -8);
+  assert(poco.vy < 0 && mucho.vy < 0 && poco.vx > 0 && mucho.vx > poco.vx && izq.vx < 0);
+  // De costado, casi acostada, para el lado contrario a quien le pega.
+  for (const s of [1, -1]) { const p = golpear(nuevo(), 10 * s, -2, -11); assert(p.vx * s > 0 && Math.abs(p.vx) > 3 * Math.abs(p.vy) && p.vy < 0); }
+  assert(golpear(nuevo(), 2, 2, -22).vy > 0, 'desde arriba, para abajo');
+});
+prueba('la pelota sale más rápida cuanto más rápido le pegan, y nunca más lenta que lo del nivel', () => {
+  const base = 6 * T / 60, v = (vy: number) => rapidez(golpear(new Mundo(fronton(), [1, 2]), 1, vy));
+  assert(v(-0.5) > base && v(-1.5) > v(-0.5) + 0.3 && v(-2.9) > v(-1.5) + 0.3);
+  // Cayéndole a quien está quieto, vuelve a la del nivel.
+  const m = new Mundo(fronton(), [1, 2]), p = m.pelotas[0], j = m.jugadores[0];
+  Object.assign(p, { x: j.x + 3, y: j.y - 12, vx: 0, vy: 3 });
+  correr(m, 3, nada);
+  assert(p.vy < 0 && Math.abs(rapidez(p) - base) < 1e-9);
+});
+prueba('a la pelota recién golpeada se le puede volver a pegar, aunque esté subiendo', () => {
+  const m = new Mundo(fronton(), [1, 2]), p = golpear(m, 1), [, otro] = m.jugadores;
+  assert(p.vy < 0);
+  Object.assign(m.jugadores[0], { x: 0 });
+  Object.assign(otro, { x: p.x - 1, y: p.y - 12, vy: 0.5, piso: false });
+  correr(m, 1, nada);
+  assert(p.vy > 0 && p.de === otro.id && p.toques === 2);
+});
+prueba('en los niveles con pelotas, los cuatro primeros salen justo debajo de una y los demás repartidos', () => {
+  for (const id of ['clasico-8-2', 'clasico-8-4']) for (const n of [2, 4, 8]) {
+    const m = new Mundo(enOrden().find((q) => q.id === id)!, Array.from({ length: n }, (_, i) => i + 1)), medios = m.pelotas.map((p) => p.x + 5);
+    const con = m.jugadores.slice(0, 4).map((j) => medios.findIndex((x) => Math.abs(x - j.x - 6) <= 1));
+    assert(con.every((i) => i >= 0) && new Set(con).size === con.length, `${id} con ${n}`);
+    const xs = m.jugadores.map((j) => j.x).sort((a, b) => a - b);
+    assert(xs.every((x, i) => !i || x - xs[i - 1] >= 12), 'nadie encimado');
+  }
+});
+prueba('la pelota rompe de a un ladrillo, se pierde en el piso y sin ninguna se reinicia', () => {
+  const m = new Mundo(fronton(), [1, 2]), antes = m.ladrillos.length;
+  golpear(m, 2);
+  Object.assign(m.jugadores[0], { x: 0, y: 5 * T });
+  for (let t = 0; t < 600 && m.ladrillos.length === antes; t++) correr(m, 1, nada);
+  assert.strictEqual(m.ladrillos.length, antes - 1);
+  for (let t = 0; t < 900 && m.fase === 'jugando'; t++) { m.jugadores.forEach((j) => { j.x = 0; }); correr(m, 1, nada); }
+  assert.strictEqual(m.fase, 'derrota');
+});
+prueba('el ladrillo que apura acelera todas las pelotas, y rotos todos aparece la lámpara', () => {
+  const m = new Mundo(fronton({ apura: true }), [1, 2]);
+  m.ladrillos = m.ladrillos.slice(4, 6);
+  const p = golpear(m, 1), v = Math.hypot(p.vx, p.vy);
+  assert(m.foto().farol.oculto, 'con ladrillos no se ve');
+  Object.assign(m.jugadores[0], { x: 0, y: 5 * T });
+  for (let t = 0; t < 300 && m.ladrillos.length === 2; t++) correr(m, 1, nada);
+  assert(Math.abs(Math.hypot(p.vx, p.vy) / v - 1.25) < 1e-9);
+  m.ladrillos = m.ladrillos.slice(0, 1);
+  Object.assign(p, { x: m.ladrillos[0].x + 3, y: m.ladrillos[0].y + 20, vx: 0, vy: -2 });
+  correr(m, 20, nada);
+  assert(!m.ladrillos.length && !m.pelotas.length && !m.foto().farol.oculto && m.fase === 'jugando');
+});
+prueba('lo que no va con las pelotas de cabeza se rechaza', () => {
+  assert(validar({ ...fronton(), reglas: { fronton: { vel: 40 } } } as never).length > 0);
+  assert(validar({ ...fronton({ apura: true }), reglas: {} } as never).length > 0, 'apura pide la regla');
+  assert(validar(fronton({ color: 'gris' })).length > 0);
 });

@@ -43,6 +43,14 @@ prueba('el gomoso hace rebotar y mata de costado; el erizo mata siempre', () => 
   correr(lado, 300, nada);
   assert.strictEqual(lado.fase, 'derrota');
 });
+prueba('el gomoso hace rebotar también a quien lleva a otro encima', () => {
+  const m = new Mundo(mini(['...........LG', 'P............', '.............', '.............', '#..$....#...', '#############']), [1, 2]), [a, b] = m.jugadores;
+  a.x = b.x = 3 * T + 2; a.y = T; b.y = T - 14;
+  let alto = 999, toco = false;
+  correr(m, 90, (w, j) => { if (j === a) { if (j.vy < 0) toco = true; if (toco) alto = Math.min(alto, j.y); } return hacia(a, w.bichos[0].x); });
+  assert.strictEqual(m.fase, 'jugando');
+  assert(toco && alto < 4 * T - 20, 'rebotó');
+});
 prueba('el escudo frena los tiros de frente y no por la espalda', () => {
   for (const [dir, fase] of [[1, 'jugando'], [-1, 'derrota']] as const) {
     const m = new Mundo(mini(['.........LG.', '............', 'P.......k...', '############'], { k: { tipo: 'canon', dir: 'izq', cada: 0.5 } }), [1]);

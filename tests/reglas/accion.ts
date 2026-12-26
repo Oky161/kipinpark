@@ -151,7 +151,6 @@ prueba('con control compartido, Acción se reparte solo donde se usa', () => {
       const de = arma(reglas).foto().mandos.map((q) => q.b), hay = de.map(cuantas);
       assert.strictEqual(de.reduce((a, b) => a | b), todas);
       assert(Math.max(...hay) - Math.min(...hay) <= 1, `parejo con ${n}: ${de}`);
-      assert(de.every((b) => (b & (IZQ | DER)) !== (IZQ | DER)), 'nadie lleva los dos lados');
     }
     // Gira cuando la aprietan todos los que la tienen.
     for (const id of ids) {

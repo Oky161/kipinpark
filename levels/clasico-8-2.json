@@ -1,0 +1,42 @@
+{
+  "nombre": "De cabeza",
+  "pista": "Devuelvan las pelotas con la cabeza hasta romper todo. La que toca el piso se pierde.",
+  "reglas": {"fronton": {"vel": 6}, "camara": "sala", "pesa": true},
+  "mapa": [
+    "##############",
+    "#............#",
+    "#............#",
+    "#............#",
+    "#aaaaaaaaaaaa#",
+    "#bbbbbbbbbbbb#",
+    "#cccccccccccc#",
+    "#............#",
+    "#............#",
+    "#............#",
+    "#............#",
+    "#............#",
+    "#............#",
+    "#............#",
+    "#............#",
+    "#............#",
+    "#............#",
+    "#............#",
+    "#.(..(..(L.(.#",
+    "#............#",
+    "#torPm.Gn.qps#",
+    "##############"
+  ],
+  "objetos": {
+    "a": {"tipo": "ladrillo", "color": "azul"},
+    "b": {"tipo": "ladrillo", "color": "rojo"},
+    "c": {"tipo": "ladrillo", "color": "verde"},
+    "m": {"tipo": "inicio", "puesto": 1},
+    "n": {"tipo": "inicio", "puesto": 2},
+    "o": {"tipo": "inicio", "puesto": 3},
+    "p": {"tipo": "inicio", "puesto": 4},
+    "q": {"tipo": "inicio", "puesto": 5},
+    "r": {"tipo": "inicio", "puesto": 6},
+    "s": {"tipo": "inicio", "puesto": 7},
+    "t": {"tipo": "inicio", "puesto": 8}
+  }
+}

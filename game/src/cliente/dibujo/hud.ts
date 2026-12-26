@@ -1,5 +1,5 @@
 // Cartel de arriba, todo con sprites: semáforo, tiempo, semillas, energía, puntaje, vida del jefe y teclas repartidas.
-import { Foto, Nivel, turnoDe } from '../../sim/mundo';
+import { Foto, Nivel, luzDe, turnoDe } from '../../sim/mundo';
 import { ACCIONES } from '../asignacion';
 import { nombreTecla } from '../teclas';
 import { anchoVida, pintarVida, vidaDe } from './hud-jefe';
@@ -31,13 +31,29 @@ const semaforo = (senal: number): Pieza => ({
     });
   },
 });
+/** Dos luces: moverse y quedarse quietos. La que está por cambiar titila. */
+const luces = (rojo: boolean, prendida: boolean): Pieza => ({
+  w: 40,
+  dibujar(g, x) {
+    g.fillStyle = TINTA; g.fillRect(x, 1, 40, 16);
+    g.fillStyle = '#5a6b8c'; g.fillRect(x + 1, 2, 38, 1);
+    [['#5ab4ff', '#1f3350'], ['#ff4d6d', '#45202e']].forEach(([viva, apagada], i) => {
+      const a = x + 5 + i * 18, si = prendida && rojo === !!i;
+      g.fillStyle = si ? viva : apagada;
+      g.fillRect(a + 2, 3, 8, 12); g.fillRect(a, 5, 12, 8); g.fillRect(a + 1, 4, 10, 10);
+      if (si) { g.fillStyle = '#ffffff'; g.fillRect(a + 3, 5, 3, 2); }
+    });
+  },
+});
+/** La barra de energía se dibuja más fina que el resto, para que no baje a saltos. */
+const FINO = 4;
 const barra = (k: number): Pieza => ({
   w: 72,
   dibujar(g, x) {
     g.fillStyle = TINTA; g.fillRect(x, 4, 72, 10);
     g.fillStyle = k > 0.5 ? '#6fcf6a' : k > 0.2 ? '#ffd76a' : '#ff4d6d';
-    g.fillRect(x + 1, 5, Math.ceil(70 * k), 8);
-    g.fillStyle = '#ffffff66'; g.fillRect(x + 1, 6, Math.ceil(70 * k), 2);
+    g.fillRect(x + 1, 5, 70 * k, 8);
+    g.fillStyle = '#ffffff66'; g.fillRect(x + 1, 6, 70 * k, 2);
   },
 });
 
@@ -70,18 +86,20 @@ let senalAntes = 9;
 
 export function pintarHud(c: HTMLCanvasElement, f: Foto, n: Nivel, yo: number, quien: (id: number) => { color: number; bot: boolean }): void {
   const color = (id: number) => quien(id).color, teclas = teclasDe(f, yo, quien), vida = vidaDe(f, n);
-  const juntadas = f.total - f.semillas.length, k = Math.ceil(f.energia * 70) / 70;
+  const juntadas = f.total - f.semillas.length, k = Math.ceil(f.energia * 70 * FINO) / (70 * FINO), fino = f.energia >= 0 ? FINO : 1;
   // Las que faltan de cada uno van al final, juntas por dueño.
   const faltan0 = f.semillas.map((s) => (s.de ? color(s.de) : -1)).sort((a, b) => a - b), mias = f.semillas.filter((s) => s.de === yo).length;
   const t = n.reglas?.turnos && turnoDe(n.reglas.turnos, f.js.length, f.tick), turno = t && { ...t, k: Math.ceil(t.queda * 24) / 24 };
-  const nueva = [faltan0.join('.'), f.senal, f.resta, f.total, juntadas, k, f.puntos, f.encastre?.faltan, f.jefe?.vidas, turno && [turno.grupo, turno.k], JSON.stringify([teclas, vida, teclas.length && nombreTecla('accion')])].join();
+  const s = n.reglas?.semaforo, luz = s?.aviso ? luzDe(s, f.tick) : null, prendida = !luz || luz.queda > s!.aviso! * 60 || luz.queda % 24 < 14;
+  const nueva = [luz?.rojo, prendida, faltan0.join('.'), f.senal, f.resta, f.total, juntadas, k, f.puntos, f.encastre?.faltan, f.jefe?.vidas, turno && [turno.grupo, turno.k], JSON.stringify([teclas, vida, teclas.length && nombreTecla('accion')])].join();
   if (nueva === clave) return;
   clave = nueva;
   if (f.senal !== senalAntes) document.body.dataset.senal = String(senalAntes = f.senal);
 
   const grupos: Pieza[][] = [];
   const dice: string[] = [];
-  if (f.senal >= 0) { grupos.push([semaforo(f.senal)]); dice.push(`semáforo en ${['verde', 'amarillo', 'rojo'][f.senal]}`); }
+  if (luz) { grupos.push([luces(luz.rojo, prendida)]); dice.push(luz.rojo ? 'luz roja: quietos' : 'luz azul: a moverse'); }
+  else if (f.senal >= 0) { grupos.push([semaforo(f.senal)]); dice.push(`semáforo en ${['verde', 'amarillo', 'rojo'][f.senal]}`); }
   if (turno) {
     grupos.push(turnos(Array.from({ length: turno.grupos }, (_, i) => f.js.slice(i * turno.de, (i + 1) * turno.de).map((j) => quien(j.id))), turno.grupo, turno.k));
     dice.push(`juega el grupo ${turno.grupo + 1} de ${turno.grupos}`);
@@ -118,12 +136,15 @@ export function pintarHud(c: HTMLCanvasElement, f: Foto, n: Nivel, yo: number, q
   c.hidden = !grupos.length;
   if (!grupos.length) return;
   const ancho = (ps: Pieza[]) => ps.reduce((t, p) => t + p.w + 2, -2);
-  c.width = grupos.reduce((t, ps) => t + ancho(ps) + 10, -10);
-  c.height = teclas.length ? ALTO_TECLAS : ALTO;
+  const total = grupos.reduce((t, ps) => t + ancho(ps) + 10, -10);
+  c.width = total * fino;
+  c.height = (teclas.length ? ALTO_TECLAS : ALTO) * fino;
   // Con teclas es más alto: más chico, para que entre en la barra.
-  c.style.width = `${c.width * (teclas.length ? 2 : 3)}px`;
+  c.style.width = `${total * (teclas.length ? 2 : 3)}px`;
   c.setAttribute('aria-label', dice.join(', '));
   const g = c.getContext('2d')!;
+  g.imageSmoothingEnabled = false;
+  g.scale(fino, fino);
   let x = 0;
   for (const ps of grupos) { for (const p of ps) { p.dibujar(g, x); x += p.w + 2; } x += 8; }
 }

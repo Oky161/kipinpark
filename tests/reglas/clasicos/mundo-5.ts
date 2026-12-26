@@ -1,6 +1,7 @@
 // "Clásicos", mundo 5: lo que se le pide a sus niveles.
 import assert from 'assert';
 import { Cerebro } from '../../../game/src/bots/cerebro';
+import { fondoDe } from '../../../game/src/cliente/dibujo/camara';
 import { teclasDe } from '../../../game/src/cliente/dibujo/hud-teclas';
 import { Anfitrion } from '../../../game/src/red/anfitrion';
 import { cuelga } from '../../../game/src/sim/nivel';
@@ -35,6 +36,29 @@ prueba('las púas reinician si no se tocó un banderín, y si se tocó vuelve ah
   assert(aire > 10);
   for (let t = 0; t < 5; t++) m.paso(new Map([[2, DER]]));
   assert(q.x > x, 'en el piso ya camina');
+});
+prueba('con las teclas repartidas, al volver le toca otra parte a cada uno', () => {
+  for (const id of ['clasico-5-1', 'clasico-5-3']) for (const n of [2, 3, 5]) {
+    const m = new Mundo(nivel(id), Array.from({ length: n }, (_, i) => i + 1), 7), j = m.jugadores[0], posta = m.nivel.mapa.map((f, y) => [f.indexOf('!'), y]).find(([x]) => x >= 0)!;
+    const teclas = () => m.foto().mandos.map((q) => q.b).join();
+    correr(m, 5, nada); poner(m, posta[0], posta[1] + 1); correr(m, 5, nada);
+    for (let k = 0; k < 3; k++) {
+      const antes = teclas();
+      j.muerto = 5;
+      assert.strictEqual(teclas(), antes);
+      for (let t = 0; t < 200 && j.muerto; t++) correr(m, 1, nada);
+      assert(!j.muerto && m.fase === 'jugando', id);
+      assert.notStrictEqual(teclas(), antes, `${id} con ${n}`);
+      assert.strictEqual(m.foto().mandos.reduce((a, q) => a | q.b, 0), IZQ | DER | SALTAR);
+      correr(m, 60, nada);
+    }
+  }
+});
+prueba('en 5-1 la cámara no sube ni baja de golpe al caminar', () => {
+  const n = nivel('clasico-5-1');
+  let salto = 0;
+  for (let x = T; x < (n.mapa[0].length - 2) * T; x++) salto = Math.max(salto, Math.abs(fondoDe(n, x + 1, x + 13) - fondoDe(n, x, x + 12)));
+  assert(salto <= 6, `salta ${salto} píxeles`);
 });
 prueba('en 5-1, 5-3 y 5-4 morir sin banderín reinicia; en 5-2 solo el vacío vuelve', () => {
   for (const [k, reaparecer] of [[1, 'posta'], [2, 'piso'], [3, 'posta'], [4, 'posta']] as const) assert.strictEqual(nivel(`clasico-5-${k}`).reglas!.reaparecer, reaparecer);

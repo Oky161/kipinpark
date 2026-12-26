@@ -241,8 +241,8 @@ const compartido = (id: string) => !!enOrden().find((n) => n.id === id)!.reglas?
 // Con una sola persona y siete bots en fila, el tragón los alcanza en la cinta.
 Object.assign(MEZCLAS, { '124-con-la-caja-a-cuestas': COMUNES.filter(([n, b]) => !(n === 1 && b === 7)) });
 const campana = enOrden(), LIMITE = 60 * 180;
-/** Con un pozo profundo en el medio, se tarda más. */
-const largo = (id: string) => (id.startsWith('38') ? 1.5 : 1) * LIMITE;
+/** Con un pozo profundo en el medio, o con una torre de ocho entre rayos, se tarda más. */
+const largo = (id: string) => (/^(24|38)/.test(id) ? 1.5 : 1) * LIMITE;
 for (const [id, formas] of Object.entries(PERSONAS)) {
   const nivel = campana.find((n) => n.id === id)!, demora = compartido(id) ? 0 : 2;
   for (const [como, persona] of Object.entries(formas)) for (const [n, b] of MEZCLAS[id] ?? COMUNES) {

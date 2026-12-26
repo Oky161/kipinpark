@@ -16,6 +16,8 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
   const firmes = new Set<Jugador>();
   /** Con naves nada cae: ni hace falta que esté apoyada. */
   const flota = !!w.reglas.naves, apoyada = (b: Bloque) => flota || !libre(w, b, 0, b.s);
+  /** Con la regla `empujaEnAire`, la que cae también se empuja. */
+  const aire = !!w.reglas.empujaEnAire;
   if (flota) caerAlVacio(w);
   for (const b of w.bloques) {
     if (b.cayendo) continue;
@@ -28,13 +30,22 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
     // Con margen: al avanzar en fila quedan huecos de un píxel o dos, y ahí no tienen que resbalarse.
     if (w.rampas.some((q) => q.resbala)) for (const s of [1, -1])
       for (const j of contacto(w, b, s, 4)) if (w.teclas(j) & (s > 0 ? DER : IZQ)) firmes.add(j);
+    const alcanza = b.hay >= b.pide;
+    // Quien empuja saltando o cayendo.
+    const volando = aire && alcanza && enElAire(w, a > c ? da : ic);
+    if (aire && b.cae && alcanza && b.hay) {
+      b.va = b.envion;
+      if (b.peso) tomarImpulso(b, true, volando ? GOLPE : AIRE);
+      b.envion = b.lado * ritmo(w, b);
+      b.lanzada = b.lado;
+    }
     if (b.cae && b.envion) {
       seguirDeLargo(w, b); caer(w, b);
       if (!lanzar(w, b) && !libre(w, b, 0, b.s)) Object.assign(b, { cae: false, envion: 0, resto: 0, lanzada: 0 });
       continue;
     }
     // Según lo que pesa, hay pasos en los que todavía no junta un píxel. Lo juntado se guarda: saliendo de una cinta el contacto se corta a cada rato.
-    const alcanza = b.hay >= b.pide;
+    if (b.peso) tomarImpulso(b, alcanza, volando ? GOLPE : IMPULSO);
     if (alcanza) b.resto += ritmo(w, b);
     const avanza = b.resto >= 1;
     if (avanza) b.resto--;
@@ -59,6 +70,17 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
   }
   return firmes;
 }
+
+/** Una caja con peso arranca despacio y toma velocidad mientras la empujan; al soltarla la pierde enseguida. Con la que llega al borde, cae: despacio, casi derecha; con impulso, más lejos. */
+function tomarImpulso(b: Bloque, alcanza: boolean, pasos = IMPULSO): void {
+  const tope = 1 / b.peso!, va = (b.va ?? 0) * b.lado > 0 || !b.lado ? Math.abs(b.va ?? 0) : 0;
+  b.va = alcanza ? b.lado * Math.min(tope, va + tope / pasos) : Math.sign(b.va ?? 0) * Math.max(0, va - tope / FRENA);
+}
+/** Pasos que tarda en tomar toda la velocidad, y en perderla. En el aire nada la roza: responde antes, y alcanza para corregir la caída. */
+const IMPULSO = 40, FRENA = 10, AIRE = 20;
+/** Quien le llega saltando o cayendo la toca pocos pasos, y ya trae la velocidad: la caja la toma casi de una. */
+const GOLPE = 5;
+const enElAire = (w: Mundo, quienes: number[]): boolean => w.jugadores.some((j) => !j.piso && quienes.includes(j.id));
 
 /** Con naves, la que tiene `cae` se va al vacío en cuanto no le queda nada abajo: ya no choca con nadie, y al salir del mapa deja de estar. */
 function caerAlVacio(w: Mundo): void {
@@ -105,13 +127,13 @@ function seguirDeLargo(w: Mundo, b: Bloque): void {
   if (b.envion && libre(w, b, Math.sign(b.envion), 0)) correrDibujo(w, b, Math.sign(b.envion) * b.resto);
 }
 
-/** Qué parte de lo que se camina avanza una caja. La que pide a varios y la que tiene dueño, entera; la que mueve cualquiera, según cuántas casillas mide y cuántos la empujan.
+/** Qué parte de lo que se camina avanza una caja. La que pide a varios y la que tiene dueño, entera; la que mueve cualquiera, según cuántas casillas mide y cuántos la empujan. Con peso propio, el impulso que lleva.
  * Arriba de una cinta no pesa: ya la lleva o la frena la cinta. */
-const ritmo = (w: Mundo, b: Bloque): number => (b.pide > 1 || b.de || cinta(w, b) ? 1 : Math.min(1, (b.hay + 1) / (b.w * b.h / (T * T) + 2)));
+const ritmo = (w: Mundo, b: Bloque): number => (cinta(w, b) ? 1 : b.peso ? Math.abs(b.va ?? 0) : b.pide > 1 || b.de ? 1 : Math.min(1, (b.hay + 1) / (b.w * b.h / (T * T) + 2)));
 
 /** Los que se muestran empujando. En una cinta, o avanzando en fila, se despegan un píxel o dos a cada rato: con ese margen no titilan. */
 function quienesSeVen(w: Mundo, b: Bloque): number[] {
-  const van = (s: number, tecla: number) => quienes(w, b, contacto(w, b, s, 2).filter((j) => j.piso || w.reglas.naves), tecla), da = van(1, DER), ic = van(-1, IZQ);
+  const van = (s: number, tecla: number) => quienes(w, b, contacto(w, b, s, 2).filter((j) => j.piso || w.reglas.naves || w.reglas.empujaEnAire), tecla), da = van(1, DER), ic = van(-1, IZQ);
   return (da.length > ic.length ? da : ic).slice(0, Math.abs(da.length - ic.length));
 }
 
@@ -132,7 +154,7 @@ export function contacto(w: Mundo, b: Bloque, s: number, margen = 0): Jugador[] 
   for (let i = 0; i < cajas.length; i++) {
     const c = bulto(w, cajas[i]);
     for (const j of w.presentes()) {
-      if ((!j.piso && !margen && !w.reglas.naves) || fila.includes(j) || w.teclas(j) & contra) continue;
+      if ((!j.piso && !margen && !w.reglas.naves && !w.reglas.empujaEnAire) || fila.includes(j) || w.teclas(j) & contra) continue;
       const lejos = s > 0 ? c.x - j.x - j.w : j.x - c.x - c.w;
       if (lejos < 0 || lejos > (w.reglas.naves ? 2 : margen) || asoma(j, b)) continue;
       const q = bulto(w, j);

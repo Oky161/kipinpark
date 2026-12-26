@@ -38,7 +38,7 @@ Medidas en casillas, sacadas de cuadros: pueden errar en media. Las capturas de 
 | 4-2 | La caja pide 2 | Los cuatro, cada uno en su nave; el túnel, de 2 de alto | Pide 6; el túnel, igual | Todos |
 | 4-3 | 2 cronómetros, margen de 0,80 s | 4 cronómetros, margen de 1,60 s | 6 cronómetros en dos pisos, margen de 2,69 s | Uno por persona; el margen crece un poco más que la cantidad |
 | 4-4 | La puerta de arriba pide 1 | Pide 3 | Pide 5; lo demás, igual | Todos menos uno |
-| 6-1 | 6 o 7 cajas de dos colores, casi todas de uno | 8 cajas: 1 roja, 2 azules, 2 amarillas y 3 verdes. Escalan con una torre de 6 | 6 cajas, una por color | El total queda igual y se reparte |
+| 6-1 | 8 cajas de dos colores, 2 y 6 | 8 cajas: 1 roja, 2 azules, 2 amarillas y 3 verdes. Escalan con una torre de 6 | 8 cajas en seis colores | El total queda igual y se reparte |
 | 6-2 | Ascensor para 2; escalera de 8 en dos colores | Para 4; la misma escalera de 8, dos por color | Para 6; la misma escalera, en seis colores | Todos; el total queda igual y se reparte |
 | 6-3 | Ascensores para 2 | Para 4; se apilan arriba del ascensor | Para 6, mismo ancho: se apilan | Todos |
 | 6-4 | Botones que no hay que tocar | Igual | Igual | — |

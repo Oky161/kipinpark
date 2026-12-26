@@ -25,8 +25,9 @@ import { Suaves } from './marcas';
 import { ascensores, botones, cajas, cintas, cintasDe, compuertas, pisos, plataformas, prohibidos, prohibidosDe, puentes, tamanos } from './mecanismos';
 import { banderines, escudos, poderes, portal, postasDe, relojes, semillas } from './objetos';
 import { Niebla, Oscuridad } from './oscuridad';
-import { bichos, canones, fantasmas, rayos, rocas } from './peligros';
+import { bichos, canones, dormido, fantasmas, plantas, rayos, rocas } from './peligros';
 import { dianas, pelotas, pintadas, rompibles } from './pelotas';
+import { Reventadas } from './reventadas';
 import { Personajes } from './personajes';
 import { Reloj } from './reloj';
 import { Reproductor } from './reproductor';
@@ -44,6 +45,7 @@ export class Escena extends Phaser.Scene {
   private gente: ReadonlyMap<number, Quien> = new Map();
   private fotos = new Reproductor();
   private efectos = new Efectos();
+  private reventadas = new Reventadas();
   private bajas = new Bajas();
   private juntadas = new Juntadas();
   private suaves = new Suaves();
@@ -125,6 +127,7 @@ export class Escena extends Phaser.Scene {
     this.efectos.limpiar();
     this.bajas.limpiar();
     this.juntadas.limpiar();
+    this.reventadas.limpiar();
     this.farol.limpiar();
     this.cortina.limpiar();
     this.gestos.limpiar();
@@ -215,6 +218,8 @@ export class Escena extends Phaser.Scene {
     rompibles(c);
     poderes(c);
     vehiculo(c);
+    plantas(c);
+    dormido(c);
     fantasmas(c);
     pelotas(c);
     pases(c);
@@ -240,6 +245,7 @@ export class Escena extends Phaser.Scene {
     this.fondo.mover(encuadre, c.f.tick);
     this.bajas.dibujar(c);
     this.juntadas.dibujar(c);
+    this.reventadas.dibujar(c);
     this.efectos.dibujar(c);
     flecha(c);
     this.farol.dibujar(todos, this.personajes.tukis);

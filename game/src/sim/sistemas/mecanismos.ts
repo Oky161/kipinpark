@@ -73,8 +73,8 @@ function apretar(w: Mundo, b: Boton): void {
 }
 
 /** Con velocidad propia: junta la fracción de cada paso, y dice si ya completó un píxel para `s`. */
-function pasito(p: { vel?: number; resto?: number }, s: number): boolean {
-  const antes = (p.resto ?? 0) * s, va = Math.max(0, antes) + p.vel!, entero = va >= 1 - 1e-9;
+function pasito(p: { vel?: number; resto?: number }, s: number, vel = p.vel!): boolean {
+  const antes = (p.resto ?? 0) * s, va = Math.max(0, antes) + vel, entero = va >= 1 - 1e-9;
   p.resto = (entero ? va - 1 : va) * s;
   return entero;
 }
@@ -128,9 +128,9 @@ function correr(w: Mundo, m: Movil, s: number): boolean {
 }
 
 /** Un paso del ascensor hacia `s`, a un píxel por paso o a su velocidad, sin pasarse de `fin`. */
-function correrA(w: Mundo, a: Ascensor, s: number, fin: number): void {
-  if ((!a.vel || pasito(a, s)) && !(s < 0 ? subir(w, a) : moverY(w, a, 1))) a.resto = 0;
-  if (!a.vel) return;
+function correrA(w: Mundo, a: Ascensor, s: number, fin: number, vel = a.vel): void {
+  if ((!vel || pasito(a, s, vel)) && !(s < 0 ? subir(w, a) : moverY(w, a, 1))) a.resto = 0;
+  if (!vel) return;
   if (a.y === fin) a.resto = 0; else correrDibujo(w, a, 0, a.resto!);
 }
 
@@ -146,6 +146,7 @@ function cargar(w: Mundo, a: Ascensor): void {
   }
   if (a.hay >= a.pide || a.trabado) { if (a.y > a.tope) correrA(w, a, -1, a.tope); }
   // Si hay algo debajo se queda apoyado encima: quien se metió ahí queda encerrado.
+  else if (a.y < a.base && a.regreso) { if (libre(w, a, 0, 1)) correrA(w, a, 1, a.base, a.regreso); }
   else if (a.y < a.base && libre(w, a, 0, 1)) { if (w.tick % BAJA) correrDibujo(w, a, 0, w.tick % BAJA / BAJA); else moverY(w, a, 1); }
   if (a.traba && a.y === a.tope) a.trabado = true;
 }

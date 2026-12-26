@@ -1,9 +1,9 @@
 // Hacia dónde y con cuánta fuerza cae cada cosa.
 import { CAIDA_MAX, GRAVEDAD, PLANEO } from '../constantes';
 import { cx, cy, toca } from '../geometria';
-import { libre } from './choques';
+import { apoya, libre, paredEn } from './choques';
 import { hamaca } from './cuerda';
-import { moverY } from './movimiento';
+import { encima, moverY, pila } from './movimiento';
 import type { Mundo } from '../mundo';
 import type { Bloque, Caja, Jugador } from '../tipos';
 
@@ -26,6 +26,10 @@ export function orientar(w: Mundo): void {
   }
 }
 
+/** Con `pesa`: ¿alguno de los que tiene encima está parado además en el suelo, como en el borde de una plataforma? Entonces lo sostiene el suelo: saltarle de abajo es dar la cabeza contra él, no levantarlo. */
+const pisaFirme = (w: Mundo, j: Jugador): boolean =>
+  pila(w, j).some((q) => q !== j && q.tipo === 'jugador' && (paredEn(w, { x: q.x, y: q.y + q.s, w: q.w, h: q.h }) || (q.s > 0 && apoya(w, q, 1))));
+
 export function caer(w: Mundo, m: Jugador | Bloque): void {
   // Mientras lo están subiendo con la cuerda, no se resbala entre un tirón y otro.
   if (m.tipo === 'jugador' && m.izado && w.tick - m.izado < 4 && m.vy >= -1) { m.vy = 0; return; }
@@ -42,7 +46,9 @@ export function caer(w: Mundo, m: Jugador | Bloque): void {
       j.cuelga = pasos > 0; j.vy = 0; j.restoY = 0;
       return;
     }
-    if (!(cae ? libre(w, m, 0, d) : moverY(w, m, d))) { m.vy = 0; m.restoY = 0; return; }
+    // Con `frena` manda quien viene cayendo: a quien le salta de abajo lo frena, en vez de subir con él.
+    const frena = !cae && !!j && !!w.reglas.frena && encima(w, j).some((r) => r.tipo === 'jugador');
+    if (frena || (!cae && !!j && !!w.reglas.pesa && pisaFirme(w, j)) || !(cae ? libre(w, m, 0, d) : moverY(w, m, d))) { m.vy = 0; m.restoY = 0; return; }
     if (cae) m.y += d;
   }
 }

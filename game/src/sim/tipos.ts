@@ -1,9 +1,10 @@
 // Tipos de la simulación: el nivel como se escribe en levels/, lo que hay en el mundo y la foto que viaja por la red.
 import type { FotoEncastre } from './encastre';
-import type { MUESTRAS, PODERES, TAMANOS } from './constantes';
+import type { LADRILLOS, MUESTRAS, PODERES, TAMANOS } from './constantes';
 
 export type Da = typeof PODERES[number];
 export type Muestra = typeof MUESTRAS[number];
+export type ColorLadrillo = typeof LADRILLOS[number];
 export type Tamano = keyof typeof TAMANOS;
 
 /** Cantidad de jugadores: fija o relativa a los que hay en la partida. */
@@ -16,11 +17,15 @@ type Pieza =
   | { tipo: 'boton'; modo: 'suma'; segundos: number; cuantos?: Cantidad; canal?: undefined }
   /** `alReves`: está abierta y se cierra cuando el botón está activo. */
   | { tipo: 'compuerta'; canal: string; alReves?: boolean }
-  | { tipo: 'bloque'; empuje: Cantidad; dueno?: number; entera?: boolean; cae?: boolean }
+  | { tipo: 'bloque'; empuje: Cantidad; dueno?: number; entera?: boolean; cae?: boolean;
+    /** Ancho y alto en píxeles, para cajas que no miden casillas enteras: van al medio de su zona y apoyadas abajo. No va con `entera`. */ mide?: [number, number];
+    /** Con `mide`, cuántos píxeles empieza corrida, para la derecha y para abajo: así se arman pilas inclinadas. */ corre?: [number, number];
+    /** Cuántas veces más lento que caminando se la empuja, a toda velocidad: arranca de a poco, y cae más lejos cuanto más impulso lleva. Sin esto, la que tiene dueño no pesa. */ peso?: number }
   | { tipo: 'ascensor'; carga: Cantidad; sube: number; traba?: boolean;
     /** Al revés: con la carga baja esas casillas y se queda; sube cuando falta alguien, aunque sea por un salto. */ baja?: boolean;
     /** Las cajas son parte de la carga: el número va entero aunque jueguen menos, y lo que falta se completa con cajas. */ cajas?: boolean;
-    /** Píxeles por paso, hasta 1. Sin esto sube a 1. */ vel?: number }
+    /** Píxeles por paso, hasta 1. Sin esto sube a 1. */ vel?: number;
+    /** Lo mismo para cuando vuelve porque falta alguien. Sin esto, un tercio. No va con `baja`. */ regreso?: number }
   /** `extiende`: en vez de aparecer entero sale de a poco hacia ese lado, y `falta`, las casillas que no llega a cubrir hasta que lo activan; si no se pone, todas. */
   | { tipo: 'puente'; canal: string; extiende?: 'izq' | 'der'; falta?: number }
   /** Sin canal se turna solo: tantos segundos no está y tantos sí. */
@@ -40,9 +45,13 @@ type Pieza =
   /** Agranda o achica de a poco a quien lo pisa. */
   | { tipo: 'medida'; a: 'mas' | 'menos' }
   | { tipo: 'tamano'; a: Tamano }
+  /** Un bicho que duerme. `aguanta`: segundos de uno solo moviéndose hasta que se despierta. `calma`: cuánto baja el ruido, medido en jugadores que se mueven. */
+  | { tipo: 'dormido'; aguanta: number; calma: number }
+  /** Asoma de lo que tenga abajo: segundos afuera y segundos guardada. */
+  | { tipo: 'planta'; fuera: number; dentro: number }
   | { tipo: 'diana'; canal: string; pide?: Cantidad }
   /** `vuelve`: segundos hasta que aparece de nuevo; si no se pone, no vuelve. */
-  | { tipo: 'ladrillo'; golpes?: number; canal?: string; vuelve?: number }
+  | { tipo: 'ladrillo'; golpes?: number; canal?: string; vuelve?: number; color?: ColorLadrillo; /** Al romperse apura las pelotas; solo con la regla `fronton`. */ apura?: boolean }
   /** Con `parejo`, si su dueño no juega pasa a otro de su mismo grupo, pares o impares, para que cada grupo conserve su tarea. */
   | { tipo: 'semilla'; dueno: number; parejo?: boolean }
   /** Con `fuerza` negativa se cae hacia arriba. */
@@ -122,7 +131,10 @@ export interface Reglas {
   /** Segundos de la cuenta propia de cada jugador; si una se agota, pierden todos. */
   relojes?: number;
   /** Segundos de cada luz; en rojo nadie puede tocar las teclas de movimiento. */
-  semaforo?: { verde: number; rojo: number };
+  semaforo?: { verde: number; rojo: number;
+    /** Son dos luces, azul y roja, que titilan estos segundos antes de cambiar. */ aviso?: number;
+    /** Lo que dura la primera verde, si es más corta. */ primero?: number;
+    /** En rojo pierde todo el que cambie de lugar, aunque no haya tocado nada: por un resorte, algo que lo lleva o una caída. */ todo?: boolean };
   /** Casillas que ve cada uno a su alrededor. */
   oscuro?: number;
   /** Multiplica la gravedad. */
@@ -150,10 +162,16 @@ export interface Reglas {
   mano?: number;
   /** Segundos de movimiento por jugador, en una barra de todo el equipo. */
   energia?: number;
+  /** Con `energia`: los segundos que tarda en llenarse con todos quietos. La barra pasa a ser una sola para todos y baja por cada uno que se mueve; los que van uno arriba de otro cuentan como uno. */
+  recarga?: number;
   /** Se mueven por grupos: `de` jugadores por vez, durante `segundos`. */
   turnos?: { de: Cantidad; segundos: number };
   /** La lámpara aparece recién al juntar todas las semillas. */
   escondido?: boolean;
+  /** Los bichos que chocan entre sí se dan vuelta los dos, como contra una pared. */
+  chocan?: boolean;
+  /** Un fantasma que toca la lámpara suelta se la lleva colgando, hasta que alguien se la saca. */
+  ladron?: boolean;
   /** No hay lámpara que llevar: juntar todas las semillas abre el portal. El mapa va sin `L`. */
   sinLampara?: boolean;
   /** La lámpara está bajo una campana de vidrio: solo se agarra mientras ese canal está activo. */
@@ -168,6 +186,10 @@ export interface Reglas {
   mece?: boolean;
   /** Lo que se lleva encima pesa: con una caja en la cabeza tampoco se salta, y quien camina arriba de otro que camina le suma solo la mitad de su paso. */
   pesa?: boolean;
+  /** Manda quien viene cayendo: al que le salta de abajo lo frena en el aire, en vez de subir con él. */
+  frena?: boolean;
+  /** Las cajas también se empujan en el aire: saltando contra una, o mientras cae. */
+  empujaEnAire?: boolean;
   /** Cada uno va en una nave: vuela para los cuatro lados y nada cae. */
   naves?: boolean;
   /** Cuántos salen con un escudo puesto, que corta los rayos y no se suelta: de `frente`, los acostados; de `arriba`, los que bajan del techo. */
@@ -184,8 +206,16 @@ export interface Reglas {
   duelo?: 'ultimo' | 'altura' | 'reloj' | 'semillas' | 'territorio';
   /** Cuántas de las pelotas del mapa se usan, de izquierda a derecha. */
   pelotas?: Cantidad;
-  /** Cada jugador es una pieza que cae. `cada`: segundos por casilla. `meta`: filas para ganar; sin ella no termina. */
-  encastre?: { cada: number; meta?: number };
+  /**
+   * Las pelotas no caen: esperan en el aire a que alguien les pegue y vuelan a `vel` casillas por segundo, o más si quien les pega viene con envión. La que toca el piso se pierde, y sin ninguna se pierde el nivel.
+   * La lámpara aparece al romper el último ladrillo.
+   */
+  fronton?: { vel: number };
+  /**
+   * Cada jugador es una pieza que cae. `cada`: segundos por casilla. `meta`: filas para ganar; sin ella no termina. `apura`: cuánto más rápido va con cada fila.
+   * `bocas`: tablero fijo de cuatro entradas y piezas de tres; los personajes esperan abajo y, al completar la meta, se les abre el portal.
+   */
+  encastre?: { cada: number; meta?: number; apura?: number; bocas?: boolean };
   /** La tecla Acción da vuelta la gravedad: la `propia` o la de `todos` los jugadores. */
   girar?: 'propia' | 'todos';
 }
@@ -309,6 +339,7 @@ export interface Bloque extends Cuerpo { tipo: 'bloque'; lado: number; de: numbe
   lanzada?: number;
   /** Con naves: la que se va al vacío cuando nada la sostiene, y si ya se está yendo. */
   pesa?: boolean; cayendo?: boolean;
+  /** Cuántas veces más lento que caminando se la empuja, y a cuánto va, con signo. */ peso?: number; va?: number;
   /** Quiénes la empujan; quien vale por dos va dos veces. */
   empujan: number[] }
 export interface Ascensor extends Caja {
@@ -317,6 +348,8 @@ export interface Ascensor extends Caja {
   baja: boolean;
   /** Lo que lleva avanzado del próximo píxel, con signo. */
   vel?: number; resto?: number;
+  /** A qué velocidad vuelve cuando falta alguien. Sin esto, un tercio de píxel por paso. */
+  regreso?: number;
 }
 export interface Boton extends Caja {
   techo: boolean; canal: string; pide: number; hay: number; fijo: boolean; activo: boolean; dura: number; queda: number;
@@ -379,7 +412,7 @@ export interface Pelota extends Cuerpo {
 /** `grupo`: la letra de su objeto. */
 export interface Ladrillo extends Caja { golpes: number; grupo: string;
   /** Golpes que tiene entero, y pasos hasta que vuelve si lo rompen; 0 si no vuelve. */
-  entero: number; vuelve: number }
+  entero: number; vuelve: number; apura?: boolean }
 export interface Ojo { y: number; h: number; alto: number;
   /** Pasos que sigue cerrado por un pelotazo. */
   queda: number }
@@ -418,6 +451,11 @@ export interface Jefe extends Caja {
 }
 export interface Roca extends Caja { id: number; vx: number; resto: number; cuenta: boolean }
 export interface Piso extends Caja { t: number }
+export interface Dormido extends Caja { aguanta: number; calma: number; ruido: number;
+  /** Pasos que lleva en rojo. */ rojo: number;
+  /** Pasos que todavía se ve rojo, aunque el ruido ya haya bajado. */ tarda: number;
+  /** Cuántos entraron al portal. */ dentro: number; despierto: boolean }
+export interface Planta extends Caja { fuera: number; dentro: number }
 export interface Fantasma extends Caja { quieto: boolean; resto: number }
 export interface Diana extends Caja { canal: string; activo: boolean; faltan: number }
 export type Movil = Jugador | Bloque | Ascensor | Plataforma;
@@ -487,6 +525,10 @@ export interface Foto {
   cronometros?: { lista: { x: number; y: number; w: number; de: number; t: number; frenado: boolean; mal: boolean }[]; estado: number };
   /** Solo si el nivel los tiene: botones que agrandan (1) o achican (-1). */
   medidas?: { x: number; y: number; w: number; s: number; de: number }[];
+  /** Solo si el nivel lo tiene. `ruido`: de 0 a 1. `e`: 0 duerme, 1 está por despertarse, 2 despierto. */
+  dormido?: { x: number; y: number; w: number; h: number; ruido: number; e: number };
+  /** Solo si el nivel las tiene. `sale`: cuánto asoman, de 0 a 1. */
+  plantas?: { x: number; y: number; w: number; h: number; sale: number }[];
   pelotas: { x: number; y: number; de: number; toques: number }[];
   dianas: { x: number; y: number; w: number; h: number; activo: boolean; faltan: number }[];
   ladrillos: { x: number; y: number; golpes: number }[];

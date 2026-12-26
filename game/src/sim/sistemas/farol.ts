@@ -62,6 +62,14 @@ export function perderFarol(w: Mundo, j: Jugador): void {
   if (w.farol.de === j.id && !w.abierto) w.farol = { ...w.cuna, de: -1 };
 }
 
+/** Con la regla `ladron`, el fantasma que toca la lámpara suelta se la lleva colgando. Abajo de una repisa de una casilla asoma apenas: se la saca quien salta desde ahí. */
+export function robarFarol(w: Mundo): void {
+  if (!w.reglas.ladron) return;
+  if (w.farol.de >= 0) w.ladron = null;
+  else w.ladron ??= w.fantasmas.find((f) => toca(f, { x: w.farol.x - 2, y: w.farol.y - 2, w: 14, h: 16 })) ?? null;
+  if (w.ladron) Object.assign(w.farol, { x: w.ladron.x + 2, y: w.ladron.y + w.ladron.h + 12 });
+}
+
 /** Va sobre la cabeza de quien la tiene. */
 export function llevarFarol(w: Mundo): void {
   const j = w.jugadores.find((q) => q.id === w.farol.de);
