@@ -8,6 +8,7 @@ import { abierto, ganados, hechos, practicas, siguiente } from '../progreso';
 import type { Marca } from '../logros/datos';
 import { guardado } from '../logros/guardado';
 import { justo, NOMBRES } from '../logros/medallas';
+import { alCambiarTema } from '../tema';
 import { $ } from './comun';
 import { lienzoCandado, lienzoMedalla, lienzoObra, lienzoPractica, lienzoTilde } from './interfaz';
 
@@ -53,6 +54,7 @@ function mini(i: number): HTMLCanvasElement {
   }
   return c;
 }
+alCambiarTema(() => { minis.clear(); if (losNiveles().length) verMundo(visto); });
 
 /** Muestra un mundo; si el nivel elegido no es de ahí, pasa al que toca jugar. Sin bots siempre hay uno: el primero está abierto. */
 function verMundo(m: number): void {

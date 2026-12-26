@@ -8,7 +8,9 @@ export const EMOTES = ['risa', 'lengua', 'ojos', 'enojo', 'bostezo', 'llanto', '
 export type Emote = typeof EMOTES[number];
 /** Los textos se numeran desde acá, para que sumar un emote no los corra. */
 export const DESDE_TEXTOS = 100;
-export const TEXTOS = ['¡Vamos!', '¡Esperen!', '¿Listos?', '¡Ahora!', '¡Vengan!', '¡Ayuda!', '¡Bien!', '¡Perdón!'];
+export const TEXTOS = ['¡Perdón!', '¡Bien!', '¡Gracias!', '¡Ayuda!', '¡Saltá!', 'Pedilo', 'Nashe', '3, 2, 1'];
+/** El último es especial: en vez de su nombre salen estos globos, uno atrás del otro. */
+export const CUENTA = DESDE_TEXTOS + TEXTOS.length - 1, CONTEO = ['3', '2', '1', '¡Vamos!'];
 
 /** `g`, un gesto de la rueda; `x` e `y`, un punto del nivel. */
 export type Gesto = { g: number } | { x: number; y: number };
@@ -23,8 +25,8 @@ export function leerGesto(m: unknown): Gesto | null {
   return entero(m.x, -LEJOS, LEJOS) && entero(m.y, -LEJOS, LEJOS) ? { x: m.x, y: m.y } : null;
 }
 
-/** Cada cuánto puede mandar uno, en ms. */
-export const ENTRE_GESTOS = 700, ENTRE_ONDAS = 250;
+/** Cada cuánto puede mandar uno, en ms. Las ondas van tan seguidas como se quiera: el tope es solo para no ahogar la red. */
+export const ENTRE_GESTOS = 700, ENTRE_ONDAS = 50;
 /** Para que nadie llene la pantalla. Con `margen` menor que 1 perdona lo que la red junta. */
 export class Freno {
   private gesto = -Infinity;

@@ -1,6 +1,11 @@
 /* Los marcos (--panel, --hueco, --boton-*) los pinta src/cliente/interfaz.ts. La letra cae en la grilla a 16, 24, 32 px. */
 * { box-sizing: border-box; }
-:root { color-scheme: only light; --cielo: #dff3ea; --tinta: #21484c; --suave: #5d827f; --pasto: #63c98a; --suelo: 72px; --k: 1; --fila: 105px; --barra: 66px; }
+:root { color-scheme: only light; --cielo: #dff3ea; --tinta: #21484c; --suave: #5d827f; --pasto: #63c98a; --suelo: 72px; --k: 1; --fila: 105px; --barra: 66px;
+  --fijo: #21484c; --velo: #dff3eacc; --panel-liso: #f4fbf7; --boton-liso: #fff; --riel: #d5eae0; --riel-fuerte: #b7d9cb; --verde: #2b7a4d; --rojo: #b04a2f; --violeta: #6a55b0; }
+/* Modo oscuro: los mismos nombres que en src/cliente/tema.ts, que pone la clase. --fijo no cambia: es la letra de los botones de color y los bordes. */
+:root.noche { --cielo: #30446a; --tinta: #e6f1f5; --suave: #a9bdd4;
+  --velo: #1c2a47cc; --panel-liso: #273858; --boton-liso: #435a87; --riel: #18243e; --riel-fuerte: #5b73a1; --verde: #7ddb8f; --rojo: #ff9d85; --violeta: #c3b0ff; }
+:root.noche .campo { --liso: #1c2a47; }
 body { margin: 0; height: 100vh; background: var(--cielo); color: var(--tinta); font: 16px/24px Tuki, ui-monospace, Consolas, monospace; overflow: hidden; }
 canvas { image-rendering: pixelated; }
 /* --k agranda la interfaz según la ventana; la calcula interfaz.ts. Las medidas en vh se dividen por --k porque zoom también las agranda. */
@@ -36,11 +41,12 @@ button[aria-pressed=true] { border-image-source: var(--boton-menta-abajo); }
 .isla { padding: 9px 6px 6px; border: 12px solid transparent; border-image: var(--panel) 18 fill / 18px stretch; image-rendering: pixelated; }
 
 /* Color liso debajo de los marcos: tapa las líneas finas que deja el navegador entre sus partes. */
-button, .isla, .campo { background: linear-gradient(var(--liso, #fff), var(--liso, #fff)) center / calc(100% - 6px) calc(100% - 12px) no-repeat border-box; }
+button, .isla, .campo { background: linear-gradient(var(--liso, var(--boton-liso)), var(--liso, var(--boton-liso))) center / calc(100% - 6px) calc(100% - 12px) no-repeat border-box; }
+button:is(.coral, .menta, [aria-pressed=true]) { color: var(--fijo); }
 button.coral { --liso: #ff8a5c; }
 button.menta, button[aria-pressed=true] { --liso: var(--pasto); }
-.isla { --liso: #f4fbf7; }
-.isla > * { --liso: #fff; }
+.isla { --liso: var(--panel-liso); }
+.isla > * { --liso: var(--boton-liso); }
 .isla > button.coral { --liso: #ff8a5c; }
 
 /* Inicio */
@@ -67,22 +73,24 @@ input { font: inherit; color: var(--tinta); }
 #pegar { padding-inline: 0; }
 /* El relleno de la izquierda compensa el espacio que queda después de la última letra. */
 #entrada, #codigo { letter-spacing: 12px; padding-left: 12px; }
-::selection { background: var(--pasto); color: var(--tinta); }
+::selection { background: var(--pasto); color: var(--fijo); }
 #teclas { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 12px; margin-bottom: 9px; color: var(--tinta); }
 #teclas button { min-width: 150px; }
 #fila-volumen { display: flex; align-items: center; gap: 6px; }
+#fila-oscuro { display: flex; align-items: center; justify-content: space-between; }
+#fila-oscuro button { min-width: 150px; min-height: 45px; line-height: 18px; }
 /* Solo el dibujo, sin marco de botón. */
 #silenciar { display: grid; place-items: center; width: 39px; min-height: 39px; margin-left: auto; padding: 0; border: 0; background: none; }
 #silenciar canvas { width: 33px; }
 #volumen.callado { opacity: .45; }
-#volumen { appearance: none; width: 150px; height: 45px; margin: 0; background: linear-gradient(90deg, var(--pasto) calc(var(--v) * 100%), #b7d9cb 0) center / 100% 9px no-repeat; cursor: pointer; }
+#volumen { appearance: none; width: 150px; height: 45px; margin: 0; background: linear-gradient(90deg, var(--pasto) calc(var(--v) * 100%), var(--riel-fuerte) 0) center / 100% 9px no-repeat; cursor: pointer; }
 #volumen::-webkit-slider-thumb { appearance: none; width: 15px; height: 27px; background: linear-gradient(#ff8a5c 21px, #b86a50 0); }
 #volumen::-moz-range-thumb { width: 15px; height: 27px; border: 0; border-radius: 0; background: linear-gradient(#ff8a5c 21px, #b86a50 0); }
 #aviso { min-height: 24px; margin-top: 9px; text-align: center; color: var(--tinta); }
 /* A la vista en todas las pantallas, por encima de la pausa, y nunca se lleva un clic. */
 #modo { position: fixed; z-index: 1; right: 12px; bottom: 6px; color: #b5d3cf; pointer-events: none; }
 /* Sobre el nivel puede tocarle pasto, tierra u oscuridad: con borde se lee en todos. */
-:is(body[data-pantalla=juego], .baja) #modo { bottom: 2px; color: #fff; text-shadow: 1px 0 var(--tinta), -1px 0 var(--tinta), 0 1px var(--tinta), 0 -1px var(--tinta), 1px 1px var(--tinta), -1px 1px var(--tinta), 1px -1px var(--tinta), -1px -1px var(--tinta); }
+:is(body[data-pantalla=juego], .baja) #modo { bottom: 2px; color: #fff; text-shadow: 1px 0 var(--fijo), -1px 0 var(--fijo), 0 1px var(--fijo), 0 -1px var(--fijo), 1px 1px var(--fijo), -1px 1px var(--fijo), 1px -1px var(--fijo), -1px -1px var(--fijo); }
 body[data-pantalla=juego] #modo { opacity: .7; }
 /* Pareja de la versión, del otro lado: mismo gris y sin marco. El relleno agranda la zona para tocar. */
 #ver-novedades { display: none; position: fixed; left: 0; bottom: 0; min-height: 0; padding: 6px 12px; border: 0; background: none; font-size: smaller; color: #b5d3cf; }
@@ -91,7 +99,7 @@ body[data-pantalla=juego] #modo { opacity: .7; }
 #ver-novedades:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
 /* Changelog y logros */
-.cartelera { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; align-items: center; justify-content: center; background: #dff3eacc; color: var(--tinta); }
+.cartelera { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; align-items: center; justify-content: center; background: var(--velo); color: var(--tinta); }
 .cartelera[open] { display: flex; }
 .cartelera::backdrop { background: none; }
 .cartelera .isla { display: flex; flex-direction: column; width: min(540px, calc(92vw / var(--k))); max-height: calc(86vh / var(--k)); }
@@ -99,15 +107,15 @@ body[data-pantalla=juego] #modo { opacity: .7; }
 .rollo { flex: 1; min-height: 0; margin: 9px 0 6px; padding: 0 12px 0 6px; overflow-y: auto; overscroll-behavior: contain; }
 .rollo:focus-visible { outline-offset: -3px; }
 .rollo::-webkit-scrollbar { width: 9px; }
-.rollo::-webkit-scrollbar-track { background: #d5eae0; }
+.rollo::-webkit-scrollbar-track { background: var(--riel); }
 .rollo::-webkit-scrollbar-thumb { background: var(--pasto); }
 #versiones h3 { margin: 0; font-size: 24px; font-weight: normal; line-height: 32px; }
 #versiones ul { margin: 0 0 18px; padding: 0; list-style: none; }
 #versiones li { display: grid; grid-template-columns: 72px 1fr; line-height: 21px; }
 #versiones li + li { margin-top: 6px; }
-#versiones [data-tipo=nuevo] { color: #2b7a4d; }
-#versiones [data-tipo=fix] { color: #b04a2f; }
-#versiones [data-tipo=ui] { color: #6a55b0; }
+#versiones [data-tipo=nuevo] { color: var(--verde); }
+#versiones [data-tipo=fix] { color: var(--rojo); }
+#versiones [data-tipo=ui] { color: var(--violeta); }
 #versiones [data-tipo=cambio] { color: var(--suave); }
 .cartelera .chico { min-height: 45px; line-height: 18px; }
 #logros-total { text-align: center; color: var(--suave); }
@@ -116,8 +124,8 @@ body[data-pantalla=juego] #modo { opacity: .7; }
 #lista-logros h3 { margin: 0; font-size: 24px; font-weight: normal; line-height: 32px; }
 #lista-logros p { grid-column: 1 / -1; color: var(--suave); }
 #lista-logros .va { display: flex; align-items: center; gap: 6px; }
-#lista-logros .hecho :is(h3, .va) { color: #2b7a4d; }
-.avance { grid-column: 1 / -1; height: 9px; margin-top: 6px; background: linear-gradient(90deg, #ff8a5c calc(var(--v) * 100%), #d5eae0 0); }
+#lista-logros .hecho :is(h3, .va) { color: var(--verde); }
+.avance { grid-column: 1 / -1; height: 9px; margin-top: 6px; background: linear-gradient(90deg, #ff8a5c calc(var(--v) * 100%), var(--riel) 0); }
 .hecho .avance { background: var(--pasto); }
 
 #ajustes { display: flex; flex-direction: column; gap: 6px; }
@@ -136,7 +144,7 @@ body[data-pantalla=juego] #modo { opacity: .7; }
 #sala h2:not(:first-child) { margin-top: 9px; }
 #codigo { margin: 3px 0 6px; background: var(--cielo); font-size: 32px; line-height: 48px; user-select: all; }
 /* Seleccionado cambia la letra: el fondo quedaría corrido por el espacio entre letras. */
-#codigo::selection { background: transparent; color: #2b8653; }
+#codigo::selection { background: transparent; color: var(--verde); }
 #copiar { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 #copiar button { padding-inline: 0; white-space: nowrap; }
 #colores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
@@ -154,7 +162,7 @@ body[data-pantalla=juego] #modo { opacity: .7; }
 /* El botón es más grande que lo que se ve, para acertarle. */
 #puntos { display: flex; justify-content: center; }
 #puntos button, #puntos button:is(:active, .aca):not(:disabled) { flex: 0 1 18px; min-height: 24px; padding: 0; border: 0; background: none; }
-#puntos button::before { content: ''; display: block; width: 12px; height: 12px; margin: auto; background: #b7d9cb; clip-path: polygon(3px 0, 9px 0, 9px 3px, 12px 3px, 12px 9px, 9px 9px, 9px 12px, 3px 12px, 3px 9px, 0 9px, 0 3px, 3px 3px); }
+#puntos button::before { content: ''; display: block; width: 12px; height: 12px; margin: auto; background: var(--riel-fuerte); clip-path: polygon(3px 0, 9px 0, 9px 3px, 12px 3px, 12px 9px, 9px 9px, 9px 12px, 3px 12px, 3px 9px, 0 9px, 0 3px, 3px 3px); }
 #puntos button:hover::before { background: var(--pasto); }
 #puntos button.aca::before { background: var(--tinta); }
 #niveles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; min-height: calc(var(--fila) * 3 + 6px); align-content: start; margin: 6px 0; }
@@ -227,7 +235,7 @@ body[data-pantalla=juego] #muertes { display: flex; }
 #barra button, #salir { min-height: 39px; height: 39px; padding: 0 3px; border-width: 6px 9px 12px; line-height: 21px; }
 #barra button:active, #salir:active { border-width: 12px 9px 6px; padding: 0 3px; }
 #salir { display: none; position: fixed; top: 3px; right: 12px; }
-#cartel { white-space: pre-line; position: fixed; inset: 30% 0 auto; text-align: center; font-size: clamp(32px, 6vw, 64px); line-height: 1.4; color: #fff; -webkit-text-stroke: 12px var(--tinta); paint-order: stroke fill; pointer-events: none; }
+#cartel { white-space: pre-line; position: fixed; inset: 30% 0 auto; text-align: center; font-size: clamp(32px, 6vw, 64px); line-height: 1.4; color: #fff; -webkit-text-stroke: 12px var(--fijo); paint-order: stroke fill; pointer-events: none; }
 /* Debajo del cartel, que tiene un solo renglón. */
 #premio { position: fixed; inset: calc((30vh + clamp(32px, 6vw, 64px) * 1.4) / var(--k) + 18px) 0 auto; display: flex; align-items: center; gap: 12px; width: fit-content; margin: auto; padding: 6px 12px 3px; font-size: 24px; line-height: 28px; pointer-events: none; }
 #premio p + p { font-size: 16px; line-height: 20px; color: var(--suave); }
@@ -245,7 +253,7 @@ body[data-pantalla=juego] :is(#gente, #paisaje) { display: none; }
 body[data-pantalla=sala] #salir { display: block; }
 #estado { grid-area: 1 / 2; max-width: calc(100vw / var(--k) - 450px); }
 #estado[hidden], #pausa[hidden], #pausa [hidden] { display: none; }
-#pausa { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #dff3eacc; }
+#pausa { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--velo); }
 #pausa .isla { width: min(330px, 92vw); text-align: center; }
 #pausa h2 { font-size: 32px; line-height: 40px; }
 #pausador { margin: 6px 0 12px; }
@@ -258,7 +266,7 @@ body[data-pantalla=sala] #salir { display: block; }
 #en-ajustes .chico { display: block; margin-inline: auto; }
 body[data-pantalla=juego][data-senal="2"] #lienzo { outline: 8px solid #b3263f; outline-offset: -8px; }
 body:not([data-pantalla=juego]) :is(#lienzo, #cartel, #premio, #mirando) { visibility: hidden; }
-#medidor { position: fixed; right: 12px; top: 75px; margin: 0; padding: 6px 10px; background: #fff; font: inherit; }
+#medidor { position: fixed; right: 12px; top: 75px; margin: 0; padding: 6px 10px; background: var(--boton-liso); font: inherit; }
 #medidor[hidden] { display: none; }
 @media (max-width: 880px) { #sala { flex-wrap: wrap; } }
 /* Ventanas angostas: el cartel no entra entre los costados y baja a un renglón propio. */

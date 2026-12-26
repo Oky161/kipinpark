@@ -2,6 +2,7 @@
 import { CINTAS, Mundo, Nivel, T, acostado, cuelga, jefeDe, rampasDe } from '../../../sim/mundo';
 import { LADO } from '../../../sim/encastre';
 import { conCuantos } from '../../../sim/fases';
+import { oscuro, tono } from '../../tema';
 import { SUELTOS, hex, pintarEn, tinte } from '../sprites';
 import { G, Pintor, r } from './comun';
 import { pintarCampana } from './campana';
@@ -16,7 +17,8 @@ import { pintarCara, pintarTragon } from './jefes-finales';
 import { pintarGrieta, pintarLadrillo } from './pelotas';
 import { RUEDAS, pintarCarro } from './vehiculo';
 
-let fondoMini: HTMLCanvasElement | null = null;
+/** Las lomas, de día y de noche. */
+const fondosMini = new Map<boolean, HTMLCanvasElement>();
 
 /** Una parte del nivel, quieta, para elegirlo en la sala. */
 export function pintarMiniatura(g: G, entero: Nivel, w: number, h: number): void {
@@ -42,13 +44,14 @@ export function pintarMiniatura(g: G, entero: Nivel, w: number, h: number): void
   if (n.coleccion && ve(abajo) * 2 <= new Set(mapa.flatMap((f) => [...f.slice(mejor, mejor + cols)].filter((q) => !'.#'.includes(q)))).size) {
     for (let y = abajo - T; y >= 0; y -= T) if (ve(y) > ve(f0)) f0 = y;
   }
+  let fondoMini = fondosMini.get(oscuro());
   if (!fondoMini) {
-    fondoMini = document.createElement('canvas');
+    fondosMini.set(oscuro(), fondoMini = document.createElement('canvas'));
     fondoMini.width = FONDO.w; fondoMini.height = FONDO.h;
     const l = fondoMini.getContext('2d')!;
     pintarLomas(l, false); pintarLomas(l, true);
   }
-  r(g, '#dff3ea', 0, 0, w, h);
+  r(g, tono().cielo, 0, 0, w, h);
   g.drawImage(fondoMini, -((mejor * 40) % 200), h - FONDO.h + 16);
   g.save(); g.translate(-mejor * T, -f0);
   const en = (p: Pintor, x: number, y: number, a: number, b: number, espejo = false, techo = false) => {

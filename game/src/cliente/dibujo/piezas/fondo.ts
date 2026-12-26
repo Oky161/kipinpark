@@ -1,5 +1,6 @@
 // Lo que arma el lugar: suelo, rampas, lomas, nubes, el árbol del portal y los banderines.
 import { CINTAS, Nivel, Rampa, SOLIDOS, T } from '../../../sim/mundo';
+import { tono } from '../../tema';
 import { COLORES } from '../sprites';
 import { G, Pintor, Tonos, MADERA, PASTO, PASTO_SOMBRA, TIERRA, TINTA, bloque, disco, r, tonos } from './comun';
 
@@ -94,13 +95,23 @@ export function pintarLomas(g: G, cerca: boolean): void {
     const y = Math.round(cerca
       ? h - 52 + 12 * Math.sin(k * 2 * x + 1) + 5 * Math.sin(k * 3 * x)
       : h - 86 + 18 * Math.sin(k * 2 * x + 3) + 6 * Math.sin(k * 3 * x + 1));
-    r(g, cerca ? '#c3e6d5' : '#d1ecdf', x, y, 1, h - y);
+    r(g, cerca ? tono().cerca : tono().lejos, x, y, 1, h - y);
   }
 }
 
 export const NUBE = { w: 36, h: 12 };
 
-export const pintarNube: Pintor = (g) => { for (const [x, y, w] of [[0, 6, 36], [5, 3, 24], [10, 0, 12]]) r(g, '#f0f9f5', x, y, w, y ? 6 : 3); };
+export const pintarNube: Pintor = (g) => { for (const [x, y, w] of [[0, 6, 36], [5, 3, 24], [10, 0, 12]]) r(g, tono().nube, x, y, w, y ? 6 : 3); };
+
+/** Un pedazo de cielo de noche, que se repite: estrellas sueltas, unas pocas más grandes. */
+export const ESTRELLAS = { w: 256, h: 128 };
+export const pintarEstrellas: Pintor = (g, w, h) => {
+  for (let i = 0; i < 26; i++) {
+    const x = (i * 97 + 13) % (w - 2) + 1, y = (i * i * 31 + i * 17 + 7) % (h - 2) + 1, grande = i % 6 === 0;
+    r(g, grande ? '#dbe7f7' : i % 2 ? '#7f97bd' : '#a9bdd4', x, y);
+    if (grande) { r(g, '#5d759f', x - 1, y); r(g, '#5d759f', x + 1, y); r(g, '#5d759f', x, y - 1); r(g, '#5d759f', x, y + 1); }
+  }
+};
 
 /** `color`: el de quien la tocó, o -1 si está apagada. */
 export const pintarBandera = (color: number, onda: number): Pintor => (g) => { // 16x22

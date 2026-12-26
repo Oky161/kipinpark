@@ -1,7 +1,8 @@
-// Volumen y teclas. Son los mismos controles en el inicio y en la pausa: se mudan al cartel de pausa mientras se usan.
+// Volumen, modo oscuro y teclas. Son los mismos controles en el inicio y en la pausa: se mudan al cartel de pausa mientras se usan.
 import { ponerVolumen, silenciar, sonar, suena, volumenActual } from '../sonido/sonidos';
 import { ACCIONES } from '../asignacion';
 import { noReasignar, nombreTecla, reasignar } from '../teclas';
+import { alCambiarTema, oscuro, ponerOscuro } from '../tema';
 import { $ } from './comun';
 import { lienzoParlante } from './interfaz';
 
@@ -13,6 +14,11 @@ function pintarVolumen(): void {
   volumen.classList.toggle('callado', !suena());
   $('silenciar').replaceChildren(lienzoParlante(suena()));
   $('silenciar').setAttribute('aria-label', suena() ? 'Silenciar' : 'Activar el sonido');
+}
+
+function pintarOscuro(): void {
+  $('oscuro').textContent = oscuro() ? 'Sí' : 'No';
+  $('oscuro').setAttribute('aria-pressed', String(oscuro()));
 }
 
 function pintarTeclas(): void {
@@ -54,6 +60,9 @@ export function prepararConfiguracion(): void {
   };
   volumen.value = String(volumenActual());
   volumen.oninput = () => { ponerVolumen(Number(volumen.value)); pintarVolumen(); sonar('semilla'); };
+  $('oscuro').onclick = () => { $('oscuro').blur(); ponerOscuro(!oscuro()); };
+  alCambiarTema(() => { pintarOscuro(); pintarVolumen(); });
+  pintarOscuro();
   pintarTeclas();
   pintarVolumen();
 }

@@ -3,6 +3,7 @@ import { pintarMiniatura } from '../dibujo/piezas/miniatura';
 import { colorTexto, lienzoTuki, pintarMini } from '../dibujo/sprites';
 import { agregarBot, laSala, losNiveles, pedirColor, sacar, soyHost } from '../partida';
 import { MAX, Persona, Sala } from '../../red/sala';
+import { alCambiarTema } from '../tema';
 import { $ } from './comun';
 import { lienzoCalavera, lienzoCorona, lienzoCruz, lienzoFlecha, lienzoMas } from './interfaz';
 import { loMio, pintarEmpezar, revisarNiveles, rotulo } from './niveles';
@@ -127,6 +128,7 @@ function pintarVista(elegido: number): void {
   $('vista').querySelector('.pista')!.textContent = n?.pista ?? '';
 }
 
+alCambiarTema(() => { visto = -2; const s = laSala(); if (s) pintarSala(s); });
 export function pintarSala(sala: Sala): void {
   pintarColores(sala);
   pintarVista(sala.elegido);

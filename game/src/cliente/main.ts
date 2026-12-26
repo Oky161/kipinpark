@@ -9,7 +9,7 @@ import { $, alTocar, avisar, mostrar } from './pantallas/comun';
 import { prepararConfiguracion } from './pantallas/configuracion';
 import { anotar } from './logros/guardado';
 import { actualizar, prepararInicio, revisarCodigo, ver } from './pantallas/inicio';
-import { brincar, paisaje, parpadear, vestir } from './pantallas/interfaz';
+import { brincar, paisaje, parpadear, pintarTitulo, vestir } from './pantallas/interfaz';
 import { mostrarFoto, mostrarGente, mostrarGesto, mostrarNivel, mostrarPausa, prepararJuego } from './pantallas/juego';
 import { prepararLogros } from './pantallas/logros';
 import { elegirElDeAntes, elegirSiguiente, prepararNiveles } from './pantallas/niveles';
@@ -19,6 +19,7 @@ import { pintarPortada, pintarSala, prepararSala } from './pantallas/sala';
 import { cargar, cortar, escucharPartida, salir, teclear } from './partida';
 import { sonar } from './sonido/sonidos';
 import { escuchar } from './teclas';
+import { alCambiarTema, marcarTema } from './tema';
 
 escucharPartida({
   entro() { elegirSiguiente(); avisar(''); mostrar('sala'); },
@@ -37,7 +38,9 @@ document.addEventListener('click', (e) => { if (e.target instanceof Element && e
 for (const id of ['salir', 'menu']) alTocar(id, () => { salir(''); ver('principal'); });
 
 void cargarFuente();
+marcarTema();
 vestir();
+alCambiarTema(() => { vestir(); pintarTitulo($<HTMLCanvasElement>('logo')); });
 paisaje($<HTMLCanvasElement>('paisaje'));
 // Antes que el juego: con la rueda abierta, Escape la cierra y no pausa.
 prepararRueda();

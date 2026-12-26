@@ -1,4 +1,5 @@
-// La rueda de gestos: se abre con su tecla sobre el mouse, se elige con un clic o soltando la tecla, y no frena al personaje.
+// La rueda de gestos: está mientras se mantiene su tecla. Pasar el mouse por una mitad abre la de emotes o la de textos, y al soltar
+// la tecla sale lo que haya bajo el mouse. El clic no elige nada, y el personaje se sigue moviendo.
 import { DESDE_TEXTOS, EMOTES, TEXTOS } from '../../red/gestos';
 import { lienzoTexto } from '../dibujo/fuente';
 import { pintarEmote } from '../dibujo/piezas/emotes';
@@ -13,22 +14,28 @@ import { puntoDelNivel } from './juego';
 type Vista = 'inicio' | 'emotes' | 'textos';
 /** Las medidas, en puntos de la rueda. */
 const LADO = 212, MEDIO = LADO / 2;
-const VISTAS: Record<Vista, { partes: number; desde: number; hasta: number; centro: number; gira: number }> = {
-  // `gira`: dónde empieza la primera parte, en vueltas desde arriba. Con media, los emotes quedan a la izquierda.
-  inicio: { partes: 2, desde: 22, hasta: 66, centro: 44, gira: 0.5 },
-  emotes: { partes: EMOTES.length, desde: 60, hasta: 104, centro: 83, gira: -0.5 / EMOTES.length },
-  textos: { partes: TEXTOS.length, desde: 32, hasta: 104, centro: 72, gira: 0 },
+const VISTAS: Record<Vista, { partes: number; desde: number; hasta: number; centro: number; gira: number; toca: number }> = {
+  // `toca`: desde qué distancia al medio cuenta el mouse. `gira`: dónde empieza la primera parte, en vueltas desde arriba. Con media, los emotes quedan a la izquierda.
+  inicio: { partes: 2, desde: 22, hasta: 66, centro: 44, gira: 0.5, toca: 30 },
+  emotes: { partes: EMOTES.length, desde: 60, hasta: 104, centro: 83, gira: -0.5 / EMOTES.length, toca: 48 },
+  textos: { partes: TEXTOS.length, desde: 32, hasta: 104, centro: 72, gira: 0, toca: 36 },
 };
-/** Al cambiar de rueda, lo que hay que mover el mouse para que elija: un doble clic no manda nada sin querer. */
+/** El botón del medio, que vuelve a la primera. Menos que el `toca` de la primera, para que no salte entre una y otra. */
+const VUELVE = 26;
+/** Lo que hay que quedarse en el medio para volver, en milisegundos: cruzarlo rápido, camino a un emote del otro lado, no cuenta. */
+const DEMORA = 110;
+/** Lo que hay que mover el mouse al abrir para que cuente: contra un borde, la rueda no queda centrada en él. */
 const QUIETO = 8;
 const FONDO = [244, 251, 247, 225], MARCA = [99, 201, 138, 255], TINTA = '#21484c';
 
 let vista: Vista | null = null;
 let elegida = -1;
+/** El reloj de DEMORA, mientras el mouse está en el medio. */
+let volviendo = 0;
 let centro = { x: 0, y: 0 };
 let punto = 1;
 let mouse: { x: number; y: number } | null = null;
-/** Dónde estaba el mouse al cambiar de rueda; null si ya se movió. */
+/** Dónde estaba el mouse al abrir; null si ya se movió. */
 let ancla: { x: number; y: number } | null = null;
 
 const enJuego = () => document.body.dataset.pantalla === 'juego' && $('pausa').hidden && $('mirando').hidden && !!jugando();
@@ -45,14 +52,15 @@ function pintar(): void {
     // Cuánto falta hasta la línea que separa dos partes.
     const linea = Math.min(v - k, k + 1 - v) / partes * 2 * Math.PI * d, crece = k === elegida ? 2 : 0;
     if (d >= desde && d <= hasta + crece && linea > 0.8) im.data.set(d > hasta - 3 && k !== elegida ? [...borde, 225] : k === elegida ? MARCA : FONDO, i);
-    else if (d < Math.min(16, desde - 6)) im.data.set(elegida < 0 && !ancla ? FONDO : [...FONDO.slice(0, 3), 170], i);
+    else if (d < (vista === 'inicio' ? 16 : VUELVE)) im.data.set([...FONDO.slice(0, 3), 170], i);
   }
   g.putImageData(im, 0, 0);
   g.fillStyle = TINTA;
-  // En el medio: cerrar, o volver a la primera.
-  for (let i = -4; i <= 4; i++) {
-    if (vista === 'inicio') { g.fillRect(MEDIO + i - 1, MEDIO + i - 1, 2, 2); g.fillRect(MEDIO + i - 1, MEDIO - i - 1, 2, 2); }
-    else { g.fillRect(MEDIO + i - 1, MEDIO - 1, 2, 2); if (i <= 0) { g.fillRect(MEDIO - 5 - i, MEDIO - 1 + i, 2, 2); g.fillRect(MEDIO - 5 - i, MEDIO - 1 - i, 2, 2); } }
+  // En el medio, la flecha de volver a la primera.
+  if (vista === 'inicio') g.fillRect(MEDIO - 2, MEDIO - 2, 4, 4);
+  else for (let i = -4; i <= 4; i++) {
+    g.fillRect(MEDIO + i - 1, MEDIO - 1, 2, 2);
+    if (i <= 0) { g.fillRect(MEDIO - 5 - i, MEDIO - 1 + i, 2, 2); g.fillRect(MEDIO - 5 - i, MEDIO - 1 - i, 2, 2); }
   }
   for (let k = 0; k < partes; k++) {
     const a = ((k + 0.5) / partes + gira) * 2 * Math.PI, x = Math.round(MEDIO + Math.sin(a) * r), y = Math.round(MEDIO - Math.cos(a) * r);
@@ -69,14 +77,19 @@ function pintar(): void {
 function apuntar(): void {
   if (!vista || !mouse) return;
   if (ancla && Math.hypot(mouse.x - ancla.x, mouse.y - ancla.y) > QUIETO) ancla = null;
-  const { partes, desde, gira } = VISTAS[vista], dx = mouse.x - centro.x, dy = mouse.y - centro.y;
-  const k = ancla || Math.hypot(dx, dy) < Math.min(desde, 34) * punto * 0.8 ? -1 : Math.floor(((Math.atan2(dx, -dy) / (2 * Math.PI) - gira) % 1 + 1) % 1 * partes);
+  const { partes, toca, gira } = VISTAS[vista], dx = mouse.x - centro.x, dy = mouse.y - centro.y, d = Math.hypot(dx, dy) / punto;
+  if (vista === 'inicio' || d >= VUELVE) noVolver();
+  else volviendo = volviendo || window.setTimeout(() => { ver('inicio'); sonar('rueda-abre'); }, DEMORA);
+  const k = ancla || d < toca ? -1 : Math.floor(((Math.atan2(dx, -dy) / (2 * Math.PI) - gira) % 1 + 1) % 1 * partes);
+  if (vista === 'inicio') { if (k >= 0) { ver(k ? 'textos' : 'emotes'); sonar('rueda-abre'); apuntar(); } return; }
   if (k === elegida) return;
   elegida = k;
   pintar();
 }
+function noVolver(): void { clearTimeout(volviendo); volviendo = 0; }
 function ver(v: Vista): void {
-  vista = v; elegida = -1; ancla = mouse && { ...mouse };
+  noVolver();
+  vista = v; elegida = -1;
   const c = $('rueda');
   c.classList.remove('entra'); void c.offsetWidth; c.classList.add('entra');
   pintar();
@@ -91,21 +104,22 @@ function abrir(): void {
   Object.assign(c.style, { width: `${lado}px`, height: `${lado}px`, left: `${centro.x - lado / 2}px`, top: `${centro.y - lado / 2}px` });
   c.classList.remove('sale');
   c.hidden = false;
+  ancla = mouse && { ...mouse };
   ver('inicio');
   sonar('rueda-abre');
 }
 export function cerrarRueda(): void {
   if (!vista) return;
+  noVolver();
   vista = null;
   $('rueda').classList.remove('entra');
   $('rueda').classList.add('sale');
   setTimeout(() => { if (!vista) $('rueda').hidden = true; }, 90);
 }
-function elegir(): void {
-  if (!vista || ancla) return;
-  if (elegida < 0) { if (vista === 'inicio') cerrarRueda(); else ver('inicio'); }
-  else if (vista === 'inicio') { ver(elegida ? 'textos' : 'emotes'); sonar('rueda-abre'); }
-  else { gesticular({ g: elegida + (vista === 'textos' ? DESDE_TEXTOS : 0) }); cerrarRueda(); }
+/** Al soltar la tecla: sale lo elegido, si hay algo, y se cierra. */
+function soltar(): void {
+  if (vista !== 'inicio' && elegida >= 0) gesticular({ g: elegida + (vista === 'textos' ? DESDE_TEXTOS : 0) });
+  cerrarRueda();
 }
 
 export function prepararRueda(): void {
@@ -116,17 +130,13 @@ export function prepararRueda(): void {
     if (!esTecla('rueda', e.code) || e.altKey || e.ctrlKey || e.metaKey || !enJuego()) return;
     // Con Tab, además, el navegador pasaría de botón en botón.
     e.preventDefault();
-    if (!e.repeat) { if (vista) cerrarRueda(); else abrir(); }
+    if (!e.repeat && !vista) abrir();
   }, true);
-  addEventListener('keyup', (e) => { if (vista && esTecla('rueda', e.code) && elegida >= 0) elegir(); }, true);
+  addEventListener('keyup', (e) => { if (vista && esTecla('rueda', e.code)) soltar(); }, true);
   addEventListener('pointerdown', (e) => {
     if (e.button || !(e.target instanceof Element)) return;
     mouse = { x: e.clientX, y: e.clientY };
-    if (vista) {
-      // Un botón de la barra sigue siendo un botón.
-      if (e.target.closest('button')) { cerrarRueda(); return; }
-      e.preventDefault(); apuntar(); elegir();
-    } else if (enJuegoOMira() && e.target.closest('#lienzo canvas')) { const p = puntoDelNivel(e.clientX, e.clientY); if (p) gesticular(p); }
+    if (!vista && enJuegoOMira() && e.target.closest('#lienzo canvas')) { const p = puntoDelNivel(e.clientX, e.clientY); if (p) gesticular(p); }
   }, true);
   addEventListener('blur', cerrarRueda);
 }

@@ -1,7 +1,7 @@
 // La rueda de gestos: qué se acepta, cada cuánto y a quién le llega.
 import assert from 'assert';
 import { celdasDe } from '../../game/src/cliente/dibujo/piezas/emotes';
-import { DESDE_TEXTOS, EMOTES, ENTRE_GESTOS, ENTRE_ONDAS, Freno, Gesto, leerGesto, TEXTOS } from '../../game/src/red/gestos';
+import { CONTEO, CUENTA, DESDE_TEXTOS, EMOTES, ENTRE_GESTOS, ENTRE_ONDAS, Freno, Gesto, leerGesto, TEXTOS } from '../../game/src/red/gestos';
 import { Anfitrion, Canal } from '../../game/src/red/sala';
 import { VERSION } from '../../game/src/red/version';
 import { prueba } from '../marco';
@@ -44,4 +44,10 @@ prueba('cada emote tiene su dibujo, distinto de los demás', () => {
   const vistos = new Set(EMOTES.map((e) => celdasDe(e, 24).join()));
   assert.strictEqual(vistos.size, EMOTES.length);
   for (const e of EMOTES) assert(celdasDe(e, 24).filter(Boolean).length > 100, e);
+});
+prueba('la cuenta es el último texto: viaja como un solo gesto y termina en ¡Vamos!', () => {
+  assert.strictEqual(CUENTA, DESDE_TEXTOS + TEXTOS.length - 1);
+  assert.deepStrictEqual(leerGesto({ g: CUENTA }), { g: CUENTA });
+  assert.strictEqual(leerGesto({ g: CUENTA + 1 }), null);
+  assert.deepStrictEqual(CONTEO, ['3', '2', '1', '¡Vamos!']);
 });

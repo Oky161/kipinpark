@@ -10,6 +10,7 @@ import { colorNombre, colorTexto, pintarEn } from '../dibujo/sprites';
 import { conBots, esElUltimo, jugando, laSala, losNiveles, pausar, persona, ping, reiniciar, soyHost, volverALaSala } from '../partida';
 import { ganar, recordDe } from '../progreso';
 import { sonar } from '../sonido/sonidos';
+import { alCambiarTema } from '../tema';
 import { $, alTocar, mostrar } from './comun';
 import { ajustando, ajustar } from './configuracion';
 import { lienzoSenal } from './interfaz';
@@ -67,7 +68,8 @@ function cartelDeFase(f: Foto, n: Nivel): string {
 
 export function mostrarGesto(de: number, g: Gesto): void {
   escena.ponerGesto(de, g);
-  sonar('x' in g ? 'onda' : 'globo');
+  // La onda no suena: se repite todo lo que uno quiera.
+  if ('g' in g) sonar('globo');
 }
 /** El punto del nivel bajo el mouse. */
 export function puntoDelNivel(x: number, y: number): { x: number; y: number } | null {
@@ -118,6 +120,12 @@ export function mostrarPausa(de: number): void {
   // Frena y suelta el reloj del dibujo: la pausa no cuenta como demora de la red.
   escena.pausar(!!de);
   $('pausa').hidden = !de;
+  pintarPausador(de);
+}
+let pauso = 0;
+alCambiarTema(() => pintarPausador(pauso));
+function pintarPausador(de: number): void {
+  pauso = de;
   const quien = persona(de), nombre = document.createElement('span');
   nombre.textContent = quien?.nombre ?? '';
   if (quien) nombre.style.color = colorTexto(quien.color);

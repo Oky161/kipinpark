@@ -1,4 +1,5 @@
 // Arte original dibujado en código: cada letra es un color de la paleta.
+import { oscuro } from '../tema';
 import type Phaser from 'phaser';
 import type { Tallo } from '../../sim/mundo';
 import type { Ojo } from './parpadeo';
@@ -35,12 +36,17 @@ const pegar = (filas: string[], y: number, x: number, parche: string[]) =>
 /** Con el ojo en cruz, para la caída, y cerrado, para quien espera su turno. */
 const CUERPO_GOLPE = pegar(CUERPO, 3, 4, ['nbbbbn', 'bnbbnb', 'bbnnbb', 'bnbbnb', 'nbbbbn', 'cbbbbc']);
 const CUERPO_DORMIDO = pegar(CUERPO, 3, 4, ['cccccc', 'cccccc', 'cccccc', 'nccccn', 'cnnnnc', 'cccccc']);
-/** Las caras de los gestos: ojo de risa, ceño, ojo lloroso y boca de bostezo. */
+/** Las caras de los gestos: cambia el ojo, y lo que haga falta para que se entienda. */
 const CARAS: Record<string, string[]> = {
   risa: pegar(CUERPO, 3, 4, ['cccccc', 'cccccc', 'cnnnnc', 'nccccn', 'cccccc', 'cccccc']),
   enojo: pegar(CUERPO, 3, 4, ['nncccc', 'bnnncc', 'bbbnnn', 'bbbnnb', 'bbbbbb', 'cbbbbc']),
   llanto: pegar(CUERPO, 3, 4, ['ccccnn', 'ccnnbb', 'nnbbbb', 'bbbnnb', 'aabnna', 'caaaac']),
   bostezo: pegar(CUERPO, 3, 4, ['cccccc', 'nccccn', 'cnnnnc', 'cccccc', 'ccnncc', 'ccnncc', 'ccnnss']),
+  lengua: pegar(CUERPO, 3, 4, ['cbbbbc', 'bbbnnb', 'bbbnnb', 'cbbbbc', 'nnnnnn', 'crrrrs', 'ccrrss']),
+  ojos: pegar(CUERPO, 3, 4, ['cbnnbc', 'bbnnbb', 'bbbbbb', 'bbbbbb', 'bbbbbb', 'cbbbbc']),
+  'ojos-atras': pegar(CUERPO, 3, 4, ['cbbbbc', 'nnbbbb', 'nnbbbb', 'bbbbbb', 'bbbbbb', 'cbbbbc']),
+  'ojos-adelante': pegar(CUERPO, 3, 4, ['cbbbbc', 'bbbbnn', 'bbbbnn', 'bbbbbb', 'bbbbbb', 'cbbbbc']),
+  calavera: CUERPO_GOLPE,
 };
 /** El parpadeo: el párpado baja de arriba hasta la misma curva del dormido. */
 const PARPADO = {
@@ -56,12 +62,24 @@ const PIES = {
 // Robot: el mismo cuerpo, con antena, visor, juntas de chapa y un tornillo en cada placa.
 const ANTENA = ['.....ee.....', '.....ee.....', '.....dd.....'];
 const CHAPA = [
-  '.hhhhhhhhhh.', 'hhllcccccccs', 'hlccccccccss', 'hcccnnnnnnss', 'hccnnnnbbnns', 'hccnnnnbbnns',
+  '..hhhhhhhh..', '.hllccccccs.', 'hlccccccccss', 'hcccnnnnnnss', 'hccnnnnbbnns', 'hccnnnnbbnns',
   'cccnnnnbbnns', 'cdccnnnnnnss', 'cccccccsssss', 'dddddddddddD', 'cdccccccssDs',
 ];
 /** El visor en cruz y con una raya, como el ojo del tuki. */
 const CHAPA_GOLPE = pegar(CHAPA, 3, 3, ['cnbnnbnc', 'nnbnnbnn', 'nnnbbnnn', 'nnbnnbnn', 'cnbnnbnc']);
 const CHAPA_DORMIDA = pegar(CHAPA, 3, 3, ['cnnnnnnc', 'nnnnnnnn', 'nnnnnnnn', 'nnbbbbnn', 'cnnnnnnc']);
+/** Las mismas caras, en el visor. */
+const CARAS_ROBOT: Record<string, string[]> = {
+  risa: pegar(CHAPA, 3, 3, ['cnnnnnnc', 'nnnbbnnn', 'nnbnnbnn', 'nnbnnbnn', 'cnnnnnnc']),
+  enojo: pegar(CHAPA, 3, 3, ['cbnnnnnc', 'nbbbnnnn', 'nnbbbbnn', 'nnnbbbnn', 'cnnnnnnc']),
+  llanto: pegar(CHAPA, 3, 3, ['cnnnnbnc', 'nnnbbbnn', 'nnbbbbnn', 'nnnaannn', 'cnnaannc']),
+  bostezo: pegar(CHAPA, 3, 3, ['cnnnnnnc', 'nnbbbbnn', 'nnnnnnnn', 'nnnbbnnn', 'cnnbbnnc']),
+  lengua: pegar(CHAPA, 3, 3, ['cnnbbnnc', 'nnnbbnnn', 'nnnnnnnn', 'nnrrrrnn', 'cnnrrnnc']),
+  ojos: pegar(CHAPA, 3, 3, ['cnnbbnnc', 'nnnbbnnn', 'nnnnnnnn', 'nnnnnnnn', 'cnnnnnnc']),
+  'ojos-atras': pegar(CHAPA, 3, 3, ['cnnnnnnc', 'nbbnnnnn', 'nbbnnnnn', 'nnnnnnnn', 'cnnnnnnc']),
+  'ojos-adelante': pegar(CHAPA, 3, 3, ['cnnnnnnc', 'nnnnnbbn', 'nnnnnbbn', 'nnnnnnnn', 'cnnnnnnc']),
+  calavera: CHAPA_GOLPE,
+};
 /** Quién es quién en el cartel y en los números: 7x8. */
 const MINI = {
   tuki: ['..v.v..', '...V...', '.ccccc.', 'ccbbbcc', 'ccbnbcc', 'ccbbbcc', 'ccccccc', '.ddddd.'],
@@ -210,10 +228,10 @@ export const tinte = (i: number) => {
   return { c, ...luces(c, 0.28) };
 };
 
-/** El color de siempre, más gris y con brillo de metal; la bolita de la antena lo lleva puro. */
+/** El color de siempre, más gris y apagado, para que no se pierda contra el cielo; la bolita de la antena lo lleva puro. */
 const metal = (i: number) => {
-  const e = tinte(i).c, c = mezclar(e, '#b4bfca', 0.42);
-  return { e, c, ...luces(c, 0.42), h: mezclar(c, '#ffffff', 0.5) };
+  const e = tinte(i).c, c = mezclar(e, '#8494a6', 0.36);
+  return { e, c, ...luces(c, 0.42), h: mezclar(c, '#ffffff', 0.2), l: mezclar(c, '#ffffff', 0.5) };
 };
 
 export const pintarMini = (g: CanvasRenderingContext2D, color: number, bot: boolean, x: number, y: number): void =>
@@ -243,8 +261,8 @@ export const pintarMarcaCaja = (g: CanvasRenderingContext2D, talla: Talla, puest
   g.fillStyle = puesta ? '#d9a066' : HUECO[material][0]; g.fillRect(1, y + 1, w - 2, lado - 2);
 };
 
-/** El mismo color, oscurecido para leerse sobre fondo claro. */
-export const colorTexto = (i: number) => mezclar(hex(COLORES[i % COLORES.length]), '#21484c', [0.25, 0.45, 0.4, 0.15, 0.4, 0.25, 0.45, 0][i % 8]);
+/** El mismo color, para leerse sobre el cielo y los paneles: oscurecido de día, el aclarado de noche. */
+export const colorTexto = (i: number) => (oscuro() ? colorNombre(i) : mezclar(hex(COLORES[i % COLORES.length]), '#21484c', [0.25, 0.45, 0.4, 0.15, 0.4, 0.25, 0.45, 0][i % 8]));
 
 /** Un tuki suelto para los menús, o su versión robot. */
 export function lienzoTuki(i: number, bot = false): HTMLCanvasElement {
@@ -274,7 +292,7 @@ export function crearTallos(s: Phaser.Scene, tallo: Tallo): void {
     tuki('gira', CUERPO, PIES.aire, gira); robot('gira', CHAPA, PIES.aire, gira);
     tuki('golpe', CUERPO_GOLPE, PIES.aire); robot('golpe', CHAPA_GOLPE, PIES.aire);
     tuki('dormido', CUERPO_DORMIDO, PIES.quieto); robot('dormido', CHAPA_DORMIDA, PIES.quieto);
-    for (const [cara, filas] of Object.entries(CARAS)) tuki(cara, filas, PIES.quieto);
+    for (const [cara, filas] of Object.entries(CARAS)) { tuki(cara, filas, PIES.quieto); robot(cara, CARAS_ROBOT[cara], PIES.quieto); }
     for (const ojo of ['medio', 'casi'] as const) tuki(ojo, PARPADO[ojo], PIES.quieto);
   });
   dibujar(s, `tallo-${tallo}-tuki`, v); dibujar(s, `tallo-${tallo}-robot`, deRobot(v), { e: FIJOS.g, d: FIJOS.G });

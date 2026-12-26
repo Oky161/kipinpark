@@ -19,6 +19,7 @@ import { Lanzadores, resortesDe } from './lanzadores';
 import { Imagenes } from './imagenes';
 import { flecha, jefe, pases } from './jefe';
 import { Juntadas } from './juntadas';
+import { alCambiarTema, tono } from '../tema';
 import { carteles, cartelesDe } from './carteles';
 import { Suaves } from './marcas';
 import { ascensores, botones, cajas, cintas, cintasDe, compuertas, pisos, plataformas, prohibidos, prohibidosDe, puentes, tamanos } from './mecanismos';
@@ -75,7 +76,8 @@ export class Escena extends Phaser.Scene {
 
   create(): void {
     crearSprites(this);
-    this.cameras.main.setBackgroundColor(0xdff3ea);
+    this.cameras.main.setBackgroundColor(tono().cielo);
+    alCambiarTema(() => { this.cameras.main.setBackgroundColor(tono().cielo); this.fondo.vestir(); });
     // A igual profundidad, lo que se agrega después tapa a lo de antes: este orden importa.
     this.im = new Imagenes(this);
     this.fondo = new Fondo(this, this.im);

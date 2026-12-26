@@ -52,7 +52,6 @@ const EFECTOS = {
   agarra: { onda: 'triangle', notas: [[440, 440, 0.05], [660, 660, 0.05], [880, 990, 0.1]] },
   deja: { onda: 'triangle', notas: [[660, 440, 0.09]], vol: 0.7 },
   globo: { onda: 'triangle', notas: [[420, 640, 0.05]], vol: 0.5 },
-  onda: { onda: 'triangle', notas: [[760, 620, 0.06]], vol: 0.4 },
   'rueda-abre': { onda: 'triangle', notas: [[300, 360, 0.03]], vol: 0.3 },
   rueda: { onda: 'triangle', notas: [[130, 105, 0.05]], vol: 0.55 },
   amenaza: { onda: 'sawtooth', notas: [[90, 150, 0.16], [150, 210, 0.18]], vol: 0.6 },

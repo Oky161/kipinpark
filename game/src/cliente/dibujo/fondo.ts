@@ -3,24 +3,38 @@ import type Phaser from 'phaser';
 import { Nivel, T, cuelga, rampasDe } from '../../sim/mundo';
 import type { Encuadre } from './camara';
 import { CIELO, FILAS_CIELO } from './cuadro';
+import { oscuro } from '../tema';
 import type { Imagenes } from './imagenes';
-import { FONDO, NUBE, altoIslote, islotesDe, pintarIslote, pintarLomas, pintarNube, pintarRampa, pintarTerreno } from './piezas/fondo';
+import { ESTRELLAS, FONDO, NUBE, altoIslote, islotesDe, pintarEstrellas, pintarIslote, pintarLomas, pintarNube, pintarRampa, pintarTerreno } from './piezas/fondo';
 import { pintarLosa, pintarPasable } from './piezas/mecanismos';
 
 export class Fondo {
   private lomas: Phaser.GameObjects.TileSprite[] = [];
   private nubes: Phaser.GameObjects.Image[] = [];
+  private estrellas: Phaser.GameObjects.TileSprite;
   private suelo: Phaser.GameObjects.Image | null = null;
   /** Piezas que no se mueven en todo el nivel. */
   private quietas: Phaser.GameObjects.Image[] = [];
 
   constructor(private escena: Phaser.Scene, private im: Imagenes) {
-    for (const [i, clave] of ['lomas-lejos', 'lomas-cerca'].entries()) {
-      im.lienzo(clave, FONDO.w, FONDO.h, (g) => pintarLomas(g, i > 0));
-      this.lomas.push(escena.add.tileSprite(0, 0, 64, FONDO.h, clave).setOrigin(0).setDepth(-3 + i));
-    }
-    im.lienzo('nube', NUBE.w, NUBE.h, pintarNube);
-    for (let i = 0; i < 4; i++) this.nubes.push(escena.add.image(0, 0, 'nube').setOrigin(0).setDepth(-4).setAlpha(0.8));
+    im.lienzo('estrellas', ESTRELLAS.w, ESTRELLAS.h, pintarEstrellas);
+    this.estrellas = escena.add.tileSprite(0, 0, 64, 64, 'estrellas').setOrigin(0).setDepth(-5);
+    const [lejos, cerca, nube] = this.cielo();
+    for (const [i, clave] of [lejos, cerca].entries()) this.lomas.push(escena.add.tileSprite(0, 0, 64, FONDO.h, clave).setOrigin(0).setDepth(-3 + i));
+    for (let i = 0; i < 4; i++) this.nubes.push(escena.add.image(0, 0, nube).setOrigin(0).setDepth(-4).setAlpha(0.8));
+  }
+
+  /** Lo de atrás tiene un juego de texturas de día y otro de noche. */
+  private cielo(): string[] {
+    const { im } = this, hora = oscuro() ? '-noche' : '';
+    this.estrellas.setVisible(oscuro());
+    return [im.lienzo(`lomas-lejos${hora}`, FONDO.w, FONDO.h, (g) => pintarLomas(g, false)), im.lienzo(`lomas-cerca${hora}`, FONDO.w, FONDO.h, (g) => pintarLomas(g, true)), im.lienzo(`nube${hora}`, NUBE.w, NUBE.h, pintarNube)];
+  }
+  /** Pasa de día a noche, o al revés. */
+  vestir(): void {
+    const [lejos, cerca, nube] = this.cielo();
+    this.lomas.forEach((l, i) => l.setTexture(i ? cerca : lejos));
+    this.nubes.forEach((q) => q.setTexture(nube));
   }
 
   /** Arma el suelo y lo fijo de un nivel, en lugar de lo que hubiera. */
@@ -50,6 +64,8 @@ export class Fondo {
   /** Acompaña a la cámara, más despacio que el nivel. */
   mover({ x, y, w, alto, altoNivel }: Encuadre, tick: number): void {
     const izq = x - w / 2 - 2;
+    this.estrellas.setPosition(izq, y - alto / 2 - 2).setSize(Math.ceil(w) + 4, Math.ceil(alto) + 4);
+    this.estrellas.tilePositionX = izq * 0.06;
     this.lomas.forEach((l, i) => {
       l.setPosition(izq, altoNivel - FONDO.h).setSize(Math.ceil(w) + 4, FONDO.h);
       l.tilePositionX = izq * (0.25 + i * 0.25);

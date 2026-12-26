@@ -1,7 +1,6 @@
-// Lo que se dicen sin hablar: el globo sobre cada uno, el gesto de su cuerpo y la onda de los puntos señalados. Solo dibujo.
+// Lo que se dicen sin hablar: el globo sobre cada uno, la cara que pone y la onda de los puntos señalados. Solo dibujo.
 import Phaser from 'phaser';
-import { ANCHO } from '../../sim/mundo';
-import { DESDE_TEXTOS, EMOTES, Emote, Gesto, TEXTOS } from '../../red/gestos';
+import { CONTEO, CUENTA, DESDE_TEXTOS, EMOTES, Emote, Gesto, TEXTOS } from '../../red/gestos';
 import { Cuadro, JugadorFoto, menosMovimiento } from './cuadro';
 import { lienzoTexto } from './fuente';
 import { parados } from './marcas';
@@ -12,23 +11,25 @@ import { hex, subir, TONOS } from './sprites';
 type Imagen = Phaser.GameObjects.Image;
 /** Hacia dónde sale el pico del globo. */
 type Pico = 'abajo' | 'arriba' | 'izquierda';
-interface Dicho { g: number; t: number; cuerpo: boolean; im: Imagen }
+interface Dicho { g: number; t: number; cara: boolean; im: Imagen }
 interface Onda { x: number; y: number; de: number; t: number }
 
 /** Cuánto queda un globo, en ms, y cuánto tarda en abrirse y en cerrarse. */
 const QUEDA = { emote: 2200, texto: 2800 }, ABRE = 140, CIERRA = 120;
-/** Cuánto dura el gesto del cuerpo y con cuánto entra y sale. */
-const CUERPO = 1700, SUAVE = 180;
+/** Cuánto queda cada número de la cuenta; el último globo queda lo que un texto. */
+const NUMERO = 800;
+/** Lo que tarda la pupila en pasar de un lado a arriba, y de ahí al otro, al poner los ojos en blanco. */
+const PUPILA = 260;
 const ONDA = 600;
 /** El globo se dibuja en medios píxeles del juego, con cuatro puntos de textura cada uno. */
 const MEDIO = 0.5, FINO = 4, LADO = 24, PICO = 4;
-/** Los que además mueven el cuerpo. */
-const CON_CUERPO = new Set<Emote | undefined>(['risa', 'enojo', 'llanto', 'bostezo', 'calavera']);
+/** Los que además cambian la cara. Nada más: ni poses, ni tamaño, ni efectos. */
+const CON_CARA = new Set<Emote | undefined>(['risa', 'lengua', 'ojos', 'enojo', 'llanto', 'bostezo', 'calavera']);
 /** Encima de la oscuridad: hablar no ilumina, pero se lee. */
 const HONDO = 6.5;
 
-function lienzoGlobo(g: number, color: string, pico: Pico): HTMLCanvasElement {
-  const letra = g >= DESDE_TEXTOS ? lienzoTexto(TEXTOS[g - DESDE_TEXTOS], '#21484c', '#ffffff', FINO) : null;
+function lienzoGlobo(g: number, texto: string | undefined, color: string, pico: Pico): HTMLCanvasElement {
+  const letra = texto ? lienzoTexto(texto, '#21484c', '#ffffff', FINO) : null;
   const w = (letra ? letra.width / FINO : LADO) + 8, h = (letra ? letra.height / FINO : LADO) + 8;
   const x0 = pico === 'izquierda' ? PICO : 0, y0 = pico === 'arriba' ? PICO : 0;
   const c = document.createElement('canvas'), l = c.getContext('2d')!;
@@ -65,7 +66,7 @@ export class Gestos {
   poner(de: number, q: Gesto, t: number): void {
     if ('x' in q) { this.ondas.push({ ...q, de, t }); return; }
     this.dichos.get(de)?.im.destroy();
-    this.dichos.set(de, { g: q.g, t, cuerpo: CON_CUERPO.has(EMOTES[q.g]), im: this.escena.add.image(0, 0, 'farol').setDepth(HONDO + ++this.van * 1e-5).setVisible(false) });
+    this.dichos.set(de, { g: q.g, t, cara: CON_CARA.has(EMOTES[q.g]), im: this.escena.add.image(0, 0, 'farol').setDepth(HONDO + ++this.van * 1e-5).setVisible(false) });
   }
 
   /** De quién sale lo que dijo `de`: si manejan todos al mismo, de ese. Quien mira no tiene de dónde. */
@@ -73,66 +74,35 @@ export class Gestos {
     return f.js.find((j) => j.id === de) ?? (f.mandos.some((m) => m.id === de) ? f.js[0] : undefined);
   }
 
-  /** El gesto del cuerpo, sobre la imagen ya puesta: se corta apenas se mueve, así nunca confunde dónde está. */
+  /** La cara del gesto, sobre la imagen ya puesta: vuelve la suya apenas se mueve. */
   mover(c: Cuadro, j: JugadorFoto, s: Imagen): void {
-    const d = [...this.dichos].find(([de, q]) => q.cuerpo && this.quien(c, de) === j)?.[1];
+    const d = [...this.dichos].find(([de, q]) => q.cara && this.quien(c, de) === j)?.[1];
     if (!d) return;
     const t = c.ahora - d.t;
-    if (t >= CUERPO || j.andando || !j.piso || j.s < 0 || j.muerto || j.dentro || j.en || j.auto || parados(c, j, j.s).length) { d.cuerpo = false; return; }
-    const e = EMOTES[d.g], k = Math.max(0, Math.min(1, t / SUAVE, (CUERPO - t) / SUAVE)), quieto = menosMovimiento();
-    const w = s.displayWidth, h = s.displayHeight, x = s.x, y = s.y, medio = x + w / 2, pies = y + h, u = j.w / ANCHO;
-    const estirar = (ancho: number, alto: number) => s.setScale(s.scaleX * ancho, s.scaleY * alto).setPosition(medio - w * ancho / 2, pies - h * alto);
-    // Los robots no tienen estas caras: se quedan con la que traen.
-    const cara = `${c.cuerpo(j.id)}-${e === 'calavera' ? 'golpe' : e}`;
-    if (this.escena.textures.exists(cara)) s.setTexture(cara);
-    const punto = (px: number, py: number, r: number, color: number, a = 1) => this.g.fillStyle(color, a).fillRect(px - r * u, py - r * u, 2 * r * u, 2 * r * u);
-    /** Gotas que caen a los costados de la cara. */
-    const gotas = (cada: number, abre: number) => {
-      for (const lado of [-1, 1]) for (const i of [0, 0.5]) {
-        const q = quieto ? i + 0.2 : (t / cada + i + (lado > 0 ? 0.25 : 0)) % 1;
-        punto(medio + lado * (w * 0.32 + abre * q), y + h * (0.45 + 0.5 * q * q), 0.9, 0x59b7f2, k * (1 - q * 0.6));
-      }
-    };
-    if (e === 'risa') {
-      const q = quieto ? 0 : Math.abs(Math.sin(t / 75));
-      estirar(1 + 0.08 * k * (1 - q), 1 - 0.12 * k * (1 - q));
-      gotas(420, 5 * u);
-    } else if (e === 'enojo') {
-      estirar(1 + 0.08 * k, 1 - 0.05 * k);
-      if (!quieto) s.x += k * (Math.floor(t / 45) % 2 ? 0.6 : -0.6);
-      for (const lado of [-1, 1]) for (const i of [0, 0.5]) {
-        const q = quieto ? i + 0.2 : (t / 520 + i) % 1;
-        punto(medio + lado * (w * 0.45 + 5 * q * u), y + h * 0.3 - 4 * q * u, 0.8 + q, 0xe8574f, k * (1 - q));
-      }
-    } else if (e === 'llanto') {
-      estirar(1 + 0.06 * k, 1 - (0.12 + (quieto ? 0 : 0.03 * Math.sin(t / 110))) * k);
-      gotas(560, 2 * u);
-    } else if (e === 'bostezo') {
-      const q = Math.sin(Math.PI * Math.min(1, t / CUERPO));
-      estirar(1 - 0.08 * q, 1 + 0.16 * q);
-    } else {
-      // Cae de costado y al final se levanta.
-      const baja = Math.min(1, t / 260, (CUERPO - t) / 260), giro = 90 * baja * baja * -j.dir;
-      s.setOrigin(0.5).setPosition(medio, pies - h / 2 + (h - w) / 2 * baja * baja).setAngle(giro);
-    }
+    if (t >= QUEDA.emote || j.andando || !j.piso || j.s < 0 || j.muerto || j.dentro || j.en || j.auto || parados(c, j, j.s).length) { d.cara = false; return; }
+    const e = EMOTES[d.g];
+    // Los ojos en blanco dan la vuelta: de un lado, por arriba, al otro, y quedan arriba.
+    const lado = e !== 'ojos' || menosMovimiento() ? '' : ['-atras', '', '-adelante'][Math.floor(t / PUPILA)] ?? '';
+    s.setTexture(`${c.cuerpo(j.id)}-${e}${lado}`);
   }
 
-  /** Antes de dibujar a los tukis, que agregan sus lágrimas y su humo. */
   empezar(): void { this.g.clear(); }
 
   dibujar(c: Cuadro, gente: Personajes, lejos: number): void {
     const v = c.camara.worldView, tam = Math.min(1.6, lejos), quieto = menosMovimiento();
     const adentro = c.f.js.filter((j) => j.dentro);
     this.dichos.forEach((d, de) => {
-      const t = c.ahora - d.t, dura = d.g >= DESDE_TEXTOS ? QUEDA.texto : QUEDA.emote, j = this.quien(c, de);
+      const t = c.ahora - d.t, paso = d.g === CUENTA ? Math.min(CONTEO.length - 1, Math.floor(t / NUMERO)) : 0, desde = paso * NUMERO,
+        dura = d.g === CUENTA && paso < CONTEO.length - 1 ? desde + NUMERO : desde + (d.g >= DESDE_TEXTOS ? QUEDA.texto : QUEDA.emote), j = this.quien(c, de);
       if (t >= dura || !c.f.js.length) { d.im.destroy(); this.dichos.delete(de); return; }
       d.im.setVisible(!!j && !j.muerto && !j.en);
       if (!j || !d.im.visible) return;
       const { x, y } = gente.lugares.get(j.id) ?? j, tapado = !j.dentro && parados(c, j, j.s).length > 0;
-      const pico: Pico = tapado ? 'izquierda' : j.s > 0 ? 'abajo' : 'arriba', color = c.elegido(de), clave = `globo-${d.g}-${color}-${pico}`;
+      const pico: Pico = tapado ? 'izquierda' : j.s > 0 ? 'abajo' : 'arriba', color = c.elegido(de), clave = `globo-${d.g}-${paso}-${color}-${pico}`,
+        texto = d.g === CUENTA ? CONTEO[paso] : TEXTOS[d.g - DESDE_TEXTOS];
       const { textures } = this.escena;
-      if (!textures.exists(clave)) subir(textures.addCanvas(clave, lienzoGlobo(d.g, hex(TONOS[color]), pico))!).setFilter(Phaser.Textures.FilterMode.LINEAR);
-      const abre = Math.min(1, t / ABRE), sale = Math.min(1, (dura - t) / CIERRA);
+      if (!textures.exists(clave)) subir(textures.addCanvas(clave, lienzoGlobo(d.g, texto, hex(TONOS[color]), pico))!).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      const abre = Math.min(1, (t - desde) / ABRE), sale = Math.min(1, (dura - t) / CIERRA);
       // Se pasa un poco y vuelve.
       const k = MEDIO / FINO * tam * (quieto ? 1 : Math.max(0.01, (abre + 0.5 * abre * (1 - abre)) * sale));
       d.im.setTexture(clave).setScale(k).setAlpha(quieto ? Math.min(abre, sale) : 1);
@@ -152,9 +122,9 @@ export class Gestos {
       const t = (c.ahora - o.t) / ONDA, color = TONOS[c.elegido(o.de)];
       for (const [r, a] of [[4 + 12 * t, 1 - t], [1 + 9 * Math.max(0, t - 0.15), 1 - t]] as const) {
         const radio = (quieto ? 8 : r) * tam;
-        this.g.lineStyle(2.4 * tam, 0xffffff, a * 0.8).strokeCircle(o.x, o.y, radio).lineStyle(1.4 * tam, color, a).strokeCircle(o.x, o.y, radio);
+        this.g.lineStyle(2.4 * tam, 0xffffff, a * 0.4).strokeCircle(o.x, o.y, radio).lineStyle(1.4 * tam, color, a * 0.65).strokeCircle(o.x, o.y, radio);
       }
-      if (t < 0.5) this.g.fillStyle(color, 1 - t * 2).fillCircle(o.x, o.y, 1.8 * tam);
+      if (t < 0.5) this.g.fillStyle(color, 0.65 - t * 1.3).fillCircle(o.x, o.y, 1.8 * tam);
     }
   }
 }

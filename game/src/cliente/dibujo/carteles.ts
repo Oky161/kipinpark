@@ -1,6 +1,7 @@
 // Las explicaciones que van en el cielo, detrás de todo: qué hace cada tecla, con la que eligió cada uno, y cómo funciona lo nuevo de cada nivel.
 import { Nivel, T, talloDe } from '../../sim/mundo';
 import { nombreTecla } from '../teclas';
+import { oscuro, tono } from '../tema';
 import type { Cuadro } from './cuadro';
 import { Como, ESCENA, escenaDeTecla, MECANICAS, Pintor, SIN_PISO } from './explicaciones';
 import { lienzoTexto } from './fuente';
@@ -10,6 +11,9 @@ import { G, r } from './piezas/comun';
 /** Lo que ocupan las teclas, a qué altura de su casilla se apoya la escena y qué tan suave se ve: es cielo, no una pieza del nivel. */
 const TECLA = 15, AIRE = 26, SUAVE = 0.5, HONDO = -1.2;
 const TINTA = '#5d827f';
+/** Los colores pensados para el cielo claro, de noche. */
+const deNoche = (c: number) => (!oscuro() ? c : c === 0x9fd6b9 ? aNumero(tono().piso) : c === 0x5d827f ? aNumero(tono().tecla) : c);
+const aNumero = (c: string) => parseInt(c.slice(1), 16);
 
 interface Cartel { x: number; y: number; tecla: string; pintor: Pintor; hueco?: boolean }
 export const cartelesDe = (n: Nivel): Cartel[] => n.mapa.flatMap((fila, f) => [...fila].flatMap((c, k) => {
@@ -29,7 +33,7 @@ export function carteles(c: Cuadro, cuales: Cartel[]): void {
     if (x0 < v.x - 60 || x0 > v.right + 60) continue;
     const como = (q: ReturnType<typeof im.figura>, { giro = 0, k = 1, alfa = 1, dado = false, centro = false }: Como, pie: number) =>
       q.setOrigin(0.5, centro ? 0.5 : dado ? 1 - pie : pie).setFlipY(dado).setScale(k).setAngle(giro).setAlpha(SUAVE * alfa).setDepth(HONDO);
-    if (!hueco) detras.fillStyle(0x9fd6b9, 0.7).fillRect(x0 - 30, piso, 60, 2);
+    if (!hueco) detras.fillStyle(deNoche(0x9fd6b9), 0.7).fillRect(x0 - 30, piso, 60, 2);
     const apretadas = pintor({
       t: ahora,
       tuki: (x, y, pose, q = {}) => {
@@ -43,7 +47,7 @@ export function carteles(c: Cuadro, cuales: Cartel[]): void {
         como(s, q, q.giro ? 0.5 : 1);
       },
       pieza: (clave, w, h, que, x, y, q = {}) => { como(im.pieza(clave, w, h, que, x0 + x, piso - y, q.izq), q, 1); },
-      bloque: (x, y, w, h, tono = 0x9fd6b9, alfa = 0.7) => { if (w > 0 && h > 0 && alfa > 0) detras.fillStyle(tono, alfa * 0.8).fillRect(x0 + x, piso - y - h, w, h); },
+      bloque: (x, y, w, h, color = 0x9fd6b9, alfa = 0.7) => { if (w > 0 && h > 0 && alfa > 0) detras.fillStyle(deNoche(color), alfa * 0.8).fillRect(x0 + x, piso - y - h, w, h); },
       ojos: (x, y, w, h, pide, hay, material) => {
         // Acá no hay jugadores: cada uno es su color, más uno.
         adentro({ ...c, color: (q) => q - 1, cuerpo: () => 'tuki' }, x0 + x, piso - y, w, h, pide, hay.map((q) => (q === 'mio' ? mio : otro) + 1), material, 0, (q) => q.setAlpha(SUAVE).setDepth(HONDO));
