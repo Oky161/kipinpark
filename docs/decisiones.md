@@ -568,3 +568,13 @@ Del 2026-12-25. Lo que se supuso está en `docs/clasicos/mundo-N.md`.
 - La suite completa va de a una en la PC. Un solo integrador junta los frentes y toca versión, changelog, decisiones, huellas y tiempos.
 - Se iba a activar al terminar los mundos 6, 7 y 8, para no frenarlos a mitad de camino. El usuario lo activó antes, el 2026-12-25: sus copias no tienen el bloqueo, así que siguen igual.
 - Orden: las piezas de los mundos 9 a 12 antes que sus niveles; los cosméticos, después de la rueda de gestos; los bots que faltan en la campaña, junto con la revisión de los originales.
+
+### Rueda de gestos y textos, 1.15 (2026-12-25)
+
+Pedido del usuario. Reemplaza a "se elige con las teclas de movimiento" y a los ocho lugares de la propuesta.
+
+- Se abre con Tab, reasignable. Mientras está abierta el personaje se sigue moviendo con el teclado, y se elige con el mouse. Tiene efecto al abrir y al cerrar.
+- Es un círculo partido al medio: a la izquierda los emotes, a la derecha los textos. Cada mitad cambia la rueda por la de sus opciones.
+- Emotes: 😂 😛 🙄 😡 🥱 😢 👍 🙏 💅 💀 👌 🔥 🥀 ❤️ 🤌. Abren un globo sobre el personaje, y con los principales el personaje además hace el gesto, como llorar o enojarse.
+- Los textos son ocho, básicos, elegidos por Claude: "¡Vamos!", "¡Esperen!", "¿Listos?", "¡Ahora!", "¡Vengan!", "¡Ayuda!", "¡Bien!" y "¡Perdón!".
+- Tienen que ser rápidos y poco invasivos.

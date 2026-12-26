@@ -100,7 +100,7 @@ El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; est
 
 ## 1.15: comunicación
 
-> **Más adelante** · Mouse propio, señalar con un clic y rueda de gestos y textos.
+> **En curso** · Mouse propio, señalar con un clic y rueda de gestos y textos. En el frente `gestos`, entero.
 
 **Pedido**
 
@@ -109,12 +109,11 @@ El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; est
 | Mouse propio | Un puntero personalizado mientras se está dentro del juego |
 | Señalar con un clic | Una onda del color del personaje donde se hizo clic |
 | Elegir mundo con los círculos | Tocar un círculo lleva a ese mundo; las flechas siguen |
-| Rueda de gestos y textos | Con Tab o C, y se elige con las teclas de movimiento de cada uno o con el mouse. En la 1.16 se desbloquean más |
+| Rueda de gestos y textos | Con Tab, y se elige con el mouse mientras el personaje se sigue moviendo. Partida al medio: 15 emotes a la izquierda y 8 textos a la derecha. En la 1.16 se desbloquean más |
 
 **Propuesta**
 - **La onda la ven todos**, en el mismo punto del nivel. En los niveles oscuros se ve, pero no ilumina.
-- **Rueda con Tab**, reasignable como las demás: se mantiene, se apunta y al soltar sale. Se apunta con el mouse o con izquierda, derecha, saltar y bajar, que mientras tanto no mueven al personaje. La C queda libre para quien la quiera.
-- **Ocho lugares:** cuatro gestos y cuatro textos cortos. Para empezar: risa, susto, enojo y corazón; "¡Acá!", "Esperen", "¡Ahora!" y "Perdón".
+- **Rueda con Tab**, reasignable como las demás: clic sobre una opción, o soltar Tab sobre ella. El centro vuelve atrás.
 - **Sale en un globo sobre el personaje**, unos segundos, sin tapar el camino ni la barra de tiempo.
 - **Con un límite de uso**, para que nadie llene la pantalla, y con opción de silenciar a otros.
 - Por la red viaja solo qué gesto es y de quién, nunca texto libre: no hace falta moderar nada.
