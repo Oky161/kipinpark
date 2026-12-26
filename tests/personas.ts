@@ -586,7 +586,7 @@ export const PERSONAS: Record<string, Record<string, Persona>> = {
     'cruza el puente': camino((m, j, yo, b) => (abre2(m) ? null : yo ? detras(m, j, yo, b) : pasar(m, j, m.puentes[0].firme || j.x > 44 * T ? 46 * T + 4 : 32 * T))),
   },
   '22-ventiladores': { 'sostiene el botón': camino(papel(10 * T + 4, (m) => m.botones[0].activo)), 'sube': camino(papel(22 * T + 2, (m) => m.botones[0].activo)) },
-  '23-escudo': { 'lleva el escudo': camino((m, j, yo) => (m.canones[0].apagado ? null : yo ? pasar(m, j, 7 * T - yo * 20) : pasar(m, j, 39 * T + 2))) },
+  '23-escudo': { 'lleva el escudo': camino((m, j, yo) => (m.canones[0].apagado ? null : yo ? pasar(m, j, 7 * T - yo * 20) : pasar(m, j, 39 * T + 2)), porLampara(54)) },
   '32-pelota': { 'lleva la pelota': camino(conPelota(true), porLampara(48)), 'sostiene el puente': camino(conPelota(false), porLampara(48)) },
   '40-un-reloj-cada-uno': { 'pisa el botón': camino(reloj, pared(48, false), reloj, alVidrio40, trepa(70, (m) => m.farol.de >= 0)), 'va a la pared': camino(reloj, pared(48, true), reloj, alVidrio40, trepa(70, (m) => m.farol.de >= 0)) },
   '02-empujon': { 'empuja la caja': camino((m, j, yo, b) => (abre(m) || j.x > 19 * T ? null : empuja(() => 0, 17 * T - 1)(m, j, yo, b)), trepa(19, abre, true), papel(24 * T + 4, abre), porLampara(32)), 'se ofrece de escalón': camino((m, j, yo, b) => (abre(m) || j.x > 19 * T ? null : empuja(() => 0, 17 * T - 1)(m, j, yo, b)), trepa(19, abre, true), papel(24 * T + 4, abre), porLampara(32, true)) },

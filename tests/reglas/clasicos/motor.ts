@@ -478,13 +478,13 @@ prueba('con puesto, cada inicio es el lugar de uno de la fila, y los demás sale
   assert(q.y < 2 * T && r.y < 2 * T && p.y > 3 * T && s.y === p.y);
   assert(validar({ ...n, objetos: { ...n.objetos, a: { tipo: 'inicio', puesto: 9 } } } as never).length > 0);
 });
-prueba('en las colecciones el grupo se separa hasta el borde de la pantalla; en la campaña, un poco menos', () => {
+prueba('en la campaña y en las colecciones el grupo se separa justo hasta el borde de la pantalla', () => {
   const lejos = (coleccion?: string) => {
     const m = new Mundo({ ...mini(['P' + '.'.repeat(60) + 'LG', '#'.repeat(63)]), coleccion } as never, [1, 2]), [j, q] = m.jugadores;
     correr(m, 600, (_m, k) => (k === q ? DER : 0));
     return q.x + q.w - j.x;
   };
-  assert(lejos('clasicos') > lejos() && lejos('clasicos') <= 384, `${lejos('clasicos')} y ${lejos()}`);
+  assert.deepStrictEqual([lejos('clasicos'), lejos()], [384, 384]);
 });
 prueba('en las colecciones, quien vuelve del cielo cae derecho hasta hacer pie', () => {
   const mapa = ['..............LG', '................', '................', '................', 'P...............', '####..##########'];

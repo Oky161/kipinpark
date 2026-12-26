@@ -89,7 +89,9 @@ export const porCaja = (m: Mundo, j: Jugador, s: 1 | -1): number | null => {
     const lejos = ((s > 0 ? col * T : (col + 1) * T) - (s > 0 ? j.x + j.w : j.x)) * s;
     if (lejos < 0 || lejos > 5 * T) continue;
     const encima = j.x + j.w > b.x && j.x < b.x + b.w;
-    if (j.piso && pies === b.y && encima) { vuelven.delete(j); return ((borde - (s > 0 ? j.x + j.w : j.x)) * s) < 3 ? pulso(m, ir1 | SALTAR) : ir1; }
+    // Si la caja quedó lejos de la pared, camina hasta la punta antes de saltar: desde más atrás no llega.
+    const hueco = (s > 0 ? col * T - borde : borde - (col + 1) * T), asoma = Math.max(0, Math.min(j.w - 3, hueco - 20));
+    if (j.piso && pies === b.y && encima) { vuelven.delete(j); return ((borde - (s > 0 ? j.x + j.w : j.x)) * s) < 3 - asoma ? pulso(m, ir1 | SALTAR) : ir1; }
     // Cayendo ya cuenta: si aprieta saltar justo al tocar el piso, rebota sin llegar a pisarlo.
     if (pies > b.y + 2 && pies <= piso && j.vy >= 0 && (j.x - borde) * s >= (s > 0 ? 0 : -j.w) - 1) vuelven.add(j);
     if (vuelven.has(j) && !encima) return atras | (j.piso ? pulso(m, SALTAR) : 0);

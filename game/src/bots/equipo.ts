@@ -275,7 +275,7 @@ export class Equipo {
     const t = this.montado.get(j.id), n = t && m.tick - t.visto < 150 ? t.n + m.tick - t.visto : 0, s0 = m.portal.x > j.x ? 1 : -1;
     this.montado.set(j.id, { visto: m.tick, n });
     if (n > 120 && !this.suelo(m, q.x + s0 * 16) && [2, 3, 4, 5].some((k) => this.suelo(m, q.x + s0 * k * T))) return (s0 > 0 ? DER : IZQ) | pulso(m, SALTAR);
-    const va = (s: number) => (s > 0 ? DER : IZQ) | (this.choca(m, j, s) ? pulso(m, SALTAR) : 0);
+    const va = (s: number) => this.bajaPara(m, j, s);
     const era = this.baja.get(j.id);
     if (era && m.tick - era.desde <= BAJA) return va(era.s);
     const elige = (s: number) => { this.baja.set(j.id, { s, desde: m.tick }); this.bajo.set(j.id, { s, desde: m.tick }); return va(s); };
@@ -309,6 +309,8 @@ export class Equipo {
     if (!j.piso && m.prohibidos.length && this.suelo(m, j.x) && !this.suelo(m, j.x + b.s * 8)) return 0;
     return j.piso ? null : b.s > 0 ? DER : IZQ;
   }
+  /** Se baja de quien pisa para el lado `s`; si ahí choca con otro o con un escalón, salta. */
+  bajaPara(m: Mundo, j: Jugador, s: number): number { return (s > 0 ? DER : IZQ) | (this.choca(m, j, s) ? pulso(m, SALTAR) : 0); }
   private choca(m: Mundo, j: Jugador, s: number): boolean {
     // También un escalón: arriba de alguien se puede quedar apenas más bajo que el borde.
     if (SOLIDOS.includes(m.nivel.mapa[Math.floor((j.y + j.h - 2) / T)]?.[Math.floor((s > 0 ? j.x + j.w + 3 : j.x - 4) / T)] ?? '.')) return true;
