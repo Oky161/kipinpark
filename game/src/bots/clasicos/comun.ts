@@ -8,7 +8,7 @@ export interface Reparto { son: (j: Jugador) => boolean; espera: number; /** Son
 export type Hace = (m: Mundo, j: Jugador, r: Reparto) => number;
 
 export const pies = (j: Jugador) => j.y + j.h, vivos = (m: Mundo) => m.jugadores.filter(vivo);
-export const sobre = (q: Jugador, c: { x: number; w: number }) => q.x + q.w > c.x && q.x < c.x + c.w;
+export const sobre = (q: { x: number; w: number }, c: { x: number; w: number }) => q.x + q.w > c.x && q.x < c.x + c.w;
 
 // ---------- Papeles de uno solo ----------
 export interface Memoria { quien: Map<string, number>; desde: Map<string, number>; visto: Map<string, number> }

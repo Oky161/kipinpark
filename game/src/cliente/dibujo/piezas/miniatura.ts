@@ -1,19 +1,19 @@
 // El nivel en chiquito, para elegirlo en la sala.
 import { CINTAS, Mundo, Nivel, T, acostado, cuelga, jefeDe, rampasDe } from '../../../sim/mundo';
-import { LADO } from '../../../sim/encastre';
+import { ladoDe } from '../../../sim/encastre';
 import { conCuantos } from '../../../sim/fases';
 import { SUELTOS, hex, pintarEn, tinte } from '../sprites';
 import { G, Pintor, r } from './comun';
 import { pintarCampana } from './campana';
-import { pintarCelda, pintarTablero } from './encastrar';
+import { pintarCelda, pintarPozo, pintarTablero } from './encastrar';
 import { ARBOL, FONDO, HOJA, altoIslote, islotesDe, pintarIslote, pintarArbol, pintarBandera, pintarHoja, pintarLomas, pintarRampa, pintarTerreno } from './fondo';
 import { TONO_GRAVEDAD, flechasGravedad, pintarGiro, pintarGravedad, pintarImpulsor, pintarVentilador } from './gravedad';
 import { pintarAscensor, pintarBase, pintarSigno, pintarTapaDe, pintarTapaMedida, pintarVisor, pintarCajon, pintarCinta, pintarCompuerta, pintarHongo, pintarLosa, pintarMarco, PUNTO,
   pintarPasable, pintarPiso, pintarPlataforma, pintarPuente, pintarTapa, TAPA } from './mecanismos';
-import { pintarBicho, pintarCanon, pintarEmisor, pintarProhibido, zigzag } from './peligros';
+import { pintarBicho, pintarCano, pintarCanon, pintarDormido, pintarEmisor, pintarPlanta, pintarProhibido, zigzag } from './peligros';
 import { pintarMuro, pintarOjo, pintarRodador } from './jefe';
 import { pintarCara, pintarTragon } from './jefes-finales';
-import { pintarGrieta, pintarLadrillo } from './pelotas';
+import { ladrilloDe, pintarGrieta, pintarLadrillo } from './pelotas';
 import { RUEDAS, pintarCarro } from './vehiculo';
 
 let fondoMini: HTMLCanvasElement | null = null;
@@ -119,7 +119,7 @@ export function pintarMiniatura(g: G, entero: Nivel, w: number, h: number): void
     if (aspecto === 'muro') for (const o of q.ojos) en(pintarOjo(false), q.x + 1, o.y, 22, o.h);
   }
   for (const q of f.bichos) if (q.clase) en((h) => pintarEn(h, SUELTOS[q.clase === 1 ? 'gomoso' : 'erizo'], 0, 0), q.x, q.y, 12, 10, q.dir < 0); else en(pintarBicho(0), q.x, q.y, 12, 10, q.dir < 0);
-  for (const q of f.ladrillos) en(pintarLadrillo(q.golpes), q.x, q.y, T, T);
+  for (const q of f.ladrillos) { const { color, apura } = ladrilloDe(n, q.x, q.y); en(pintarLadrillo(q.golpes, color, apura), q.x, q.y, T, T); }
   for (const q of f.grietas) en(pintarGrieta, q.x, q.y, T, T);
   for (const q of f.poderes) suelto(`poder-${q.da}`, q.x, q.y);
   if (f.vehiculo) {
@@ -128,14 +128,16 @@ export function pintarMiniatura(g: G, entero: Nivel, w: number, h: number): void
     for (const [x, y] of RUEDAS) suelto('rueda', v.x + x, v.y + y);
   }
   if (f.encastre) {
-    const e = f.encastre;
-    en(pintarTablero, e.x - 4, e.y, e.w * LADO + 8, e.h * LADO + 4);
+    const e = f.encastre, LADO = ladoDe(e);
+    if (e.bocas) en(pintarPozo, e.x, e.y, e.w * LADO, e.h * LADO); else en(pintarTablero, e.x - 4, e.y, e.w * LADO + 8, e.h * LADO + 4);
     [...e.fijas].forEach((c, i) => { if (c !== '0') en(pintarCelda(Number(c) - 1), e.x + (i % e.w) * LADO, e.y + Math.floor(i / e.w) * LADO, LADO, LADO); });
   }
   for (const q of f.dianas) { g.save(); g.translate(q.x, q.y); g.scale(q.w / 10, q.h / 10); suelto('diana', 0, 0); g.restore(); }
   for (const q of f.impulsores) en(pintarImpulsor, q.x, q.techo ? q.y : q.y - 5, q.w, 10, q.dir < 0, q.techo);
   for (const q of f.semillas) if (q.de) pintarEn(g, SUELTOS['semilla-propia'], q.x, q.y, tinte(q.de - 1)); else suelto('semilla', q.x, q.y);
   for (const q of f.relojes) suelto('reloj', q.x, q.y);
+  for (const q of f.plantas ?? []) { en(pintarPlanta, q.x + q.w / 2 - 8, q.y, 16, q.h); en(pintarCano, q.x, q.y + q.h, q.w, T); }
+  if (f.dormido) en(pintarDormido(0), f.dormido.x, f.dormido.y, f.dormido.w, f.dormido.h);
   for (const q of f.fantasmas) suelto('fantasma', q.x, q.y);
   for (const q of f.pelotas) suelto('pelota', q.x, q.y);
   for (const q of f.escudos) if (!q.de) suelto('escudo', q.x, q.y);

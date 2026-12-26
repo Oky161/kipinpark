@@ -85,6 +85,18 @@ export function lienzoTexto(texto: string, color: string, borde: string, k: numb
   return c;
 }
 
+/** Un pintor con el texto, a `k` píxeles por punto y 12 puntos de alto. Solo con letras dibujadas. */
+export const pintarTexto = (texto: string, color: string, k = 1) => (g: CanvasRenderingContext2D): void => {
+  let x = 0;
+  g.fillStyle = color;
+  for (const c of texto) {
+    const q = glifo(c)!;
+    for (const [a, b] of q.puntos) g.fillRect((x + a) * k, b * k, k, k);
+    x += q.w + 1;
+  }
+};
+export const anchoTexto = (texto: string): number => [...texto].reduce((t, c) => t + glifo(c)!.w + 1, -1);
+
 /** Arma un TTF mínimo: 8 píxeles por eme, así 16, 24 y 32 px caen justo en la grilla. */
 function armarTtf(): ArrayBuffer {
   const P = 128, M = 1024;

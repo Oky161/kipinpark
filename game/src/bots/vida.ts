@@ -51,7 +51,7 @@ export class Vida {
 /** ¿Puede saltar en el lugar sin tocar nada? */
 function tranquilo(m: Mundo, j: Jugador): boolean {
   const r = m.reglas;
-  if (r.cuerda || r.energia || r.semaforo || r.turnos || r.vuelo || r.girar || r.mano || r.camara !== undefined || j.s < 0 || j.en || m.jefe || m.poder(j) || m.farol.de === j.id || m.tiros.length || m.rayos.length || m.fantasmas.length || m.pisos.length) return false;
+  if (r.cuerda || r.energia || r.semaforo || m.dormido || r.turnos || r.vuelo || r.girar || r.mano || r.camara !== undefined || j.s < 0 || j.en || m.jefe || m.poder(j) || m.farol.de === j.id || m.tiros.length || m.rayos.length || m.fantasmas.length || m.pisos.length) return false;
   const cerca = (c: Caja, d: number) => c.x < j.x + j.w + d && j.x - d < c.x + c.w && c.y < j.y + j.h + T && j.y - 3 * T < c.y + c.h;
   const cosas: Caja[][] = [m.botones, m.ascensores, m.plataformas, m.puentes, m.pisos, m.bloques, m.prohibidos, m.espinas, m.bichos, m.rocas, m.vientos, m.gravedades, m.pelotas, m.dianas, m.semillas, m.relojes, m.poderes, m.tamanos, m.resortes, m.impulsores, m.giros, m.ladrillos, m.escudos];
   if (cosas.some((l) => l.some((c) => cerca(c, 6))) || (m.farol.de < 0 && cerca({ x: m.farol.x, y: m.farol.y, w: 10, h: 12 }, T))) return false;

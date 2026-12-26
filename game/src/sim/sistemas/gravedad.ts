@@ -3,7 +3,7 @@ import { CAIDA_MAX, GRAVEDAD, PLANEO } from '../constantes';
 import { cx, cy, toca } from '../geometria';
 import { libre } from './choques';
 import { hamaca } from './cuerda';
-import { moverY } from './movimiento';
+import { encima, moverY } from './movimiento';
 import type { Mundo } from '../mundo';
 import type { Bloque, Caja, Jugador } from '../tipos';
 
@@ -42,7 +42,9 @@ export function caer(w: Mundo, m: Jugador | Bloque): void {
       j.cuelga = pasos > 0; j.vy = 0; j.restoY = 0;
       return;
     }
-    if (!(cae ? libre(w, m, 0, d) : moverY(w, m, d))) { m.vy = 0; m.restoY = 0; return; }
+    // Con `frena` manda quien viene cayendo: a quien le salta de abajo lo frena, en vez de subir con él.
+    const frena = !cae && !!j && !!w.reglas.frena && encima(w, j).some((r) => r.tipo === 'jugador');
+    if (frena || !(cae ? libre(w, m, 0, d) : moverY(w, m, d))) { m.vy = 0; m.restoY = 0; return; }
     if (cae) m.y += d;
   }
 }

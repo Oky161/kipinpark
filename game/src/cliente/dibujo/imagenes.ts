@@ -39,7 +39,7 @@ export class Imagenes {
   figura(clave: string, x: number, y: number, espejo = false): Imagen {
     const f = this.figuras[this.usadas] ??= this.escena.add.image(0, 0, clave);
     this.usadas++;
-    return f.setTexture(clave).setOrigin(0).setScale(1).setAngle(0).setAlpha(1).setDepth(1).setPosition(x, y).setFlip(espejo, false).setVisible(true);
+    return f.setTexture(clave).setOrigin(0).setScale(1).setAngle(0).setAlpha(1).setDepth(1).setCrop().setPosition(x, y).setFlip(espejo, false).setVisible(true);
   }
 
   /** Número centrado en `x`, `y`. */

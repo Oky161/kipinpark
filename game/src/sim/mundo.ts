@@ -16,18 +16,19 @@ import { arrastrar } from './sistemas/cintas';
 import { tironear } from './sistemas/cuerda';
 import { orientar } from './sistemas/gravedad';
 import { llevarEscudos, moverPoderes } from './sistemas/habilidades';
-import { llevarFarol, moverVidrio, pasarFarol } from './sistemas/farol';
+import { llevarFarol, moverVidrio, pasarFarol, robarFarol } from './sistemas/farol';
 import { empezarFase } from './sistemas/cambio-fase';
 import { cronometrar } from './sistemas/cronometros';
 import { contarPisadas, moverJefe } from './sistemas/jefe';
 import { mecanismos } from './sistemas/mecanismos';
 import { medir } from './sistemas/medidas';
 import { peligros } from './sistemas/peligros';
+import { cansar, dormir } from './sistemas/ruido';
 import { encastrar, niebla, prohibidoApretado, repartir, senal, terminar } from './sistemas/reglas';
 import { revivir } from './sistemas/reaparecer';
 import { manejar } from './sistemas/vehiculo';
 import type {
-  Ascensor, Bicho, Bloque, Boton, Brote, Caja, Canon, Compuerta, Cronometro, Da, Diana, Escudo, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Medida, Nivel, Pelota, Piso,
+  Ascensor, Bicho, Bloque, Boton, Brote, Caja, Canon, Compuerta, Cronometro, Da, Diana, Dormido, Escudo, Fantasma, Fase, Foto, Impulsor, Jefe, Jugador, Ladrillo, Medida, Nivel, Pelota, Piso, Planta,
   Plataforma, Poder, Puente, Rampa, Rayo, Reglas, Roca, Tamano, Tiro, Vehiculo, Vidrio, Viento, Zona,
 } from './tipos';
 
@@ -36,7 +37,7 @@ export { ALTO, ANCHO, ANCHO_VISTA, CINTAS, MUESTRAS, PARTES, PINTABLES, PODERES,
 export { acostado } from './geometria';
 export { altoDeEscalera, cambia, crecer, enFase, jefeDe } from './fases';
 export { alcanza } from './sistemas/camara';
-export { cuelga, escalar, invertible, rampasDe, soportesDe, repartirTeclas, talloDe, turnoDe, usaAccion, vaJunto } from './nivel';
+export { cuelga, escalar, invertible, luzDe, rampasDe, soportesDe, repartirTeclas, talloDe, turnoDe, usaAccion, vaJunto } from './nivel';
 export type { Tallo } from './nivel';
 export { validar } from './validar';
 export type { Caja, Cantidad, Da, Fase, Foto, Jugador, Muestra, Nivel, Objeto, ObjetoJefe, Rampa, Reglas, Tamano, Tiempos } from './tipos';
@@ -85,6 +86,10 @@ export class Mundo {
   tirados = 0;
   bichos: Bicho[] = [];
   fantasmas: Fantasma[] = [];
+  /** Con la regla `ladron`: el que se llevó la lámpara. */
+  ladron: Fantasma | null = null;
+  dormido: Dormido | null = null;
+  plantas: Planta[] = [];
   rayos: Rayo[] = [];
   rocas: Roca[] = [];
   /** Paredes rojas: matan a quien las toca y frenan a las cajas. */
@@ -130,6 +135,8 @@ export class Mundo {
   pelotas: Pelota[] = [];
   dianas: Diana[] = [];
   ladrillos: Ladrillo[] = [];
+  /** Con `fronton`, por cuánto va multiplicada la velocidad de las pelotas. */
+  veloz = 1;
   /** Los que se rompieron y van a volver, y en cuántos pasos. */
   rotos: { l: Ladrillo; t: number }[] = [];
   /** Grupos de ladrillos que activan un canal al romperse todos. */
@@ -160,6 +167,8 @@ export class Mundo {
   ganan: number[] = [];
   /** Los que en este paso movieron a alguien con Acción: en rojo hace perder. */
   accionaron: Jugador[] = [];
+  /** Dónde estaba cada uno al empezar el paso, si en rojo cuenta cualquier movimiento. */
+  antes = new Map<number, { x: number; y: number }>();
   brotes: Brote[] = [];
   /** Pasos de movimiento gastados por el equipo. */
   gasto = 0;
@@ -240,9 +249,10 @@ export class Mundo {
     if (this.fase !== 'jugando') return;
     this.tick++;
     this.entradas = repartir(this, entradas);
-    if (this.encastre) { encastrar(this); return; }
+    if (this.encastre && encastrar(this)) return;
     this.corrido.clear();
     this.accionaron = [];
+    if (this.reglas.semaforo?.todo) for (const j of this.jugadores) this.antes.set(j.id, { x: j.x, y: j.y });
     revivir(this);
     avanzarCamara(this);
     aflojar(this);
@@ -265,7 +275,10 @@ export class Mundo {
     pasarFarol(this);
     moverPoderes(this);
     llevarEscudos(this);
+    robarFarol(this);
     llevarFarol(this);
+    cansar(this);
+    dormir(this);
     terminar(this);
   }
 }

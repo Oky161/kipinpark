@@ -21,7 +21,7 @@ const baja = (m: Mundo, j: Jugador, s: number) => {
 const pared = (m: Mundo, j: Jugador, s: number) => firme(celda(m, s > 0 ? j.x + j.w + 3 : j.x - 4, pies(j) - 2));
 
 /** ¿Hace pie si sigue en el aire para ese lado (o derecho, con 0)? Mira el mapa y las plataformas como están ahora. */
-function pisa(m: Mundo, j: Jugador, s: number): boolean {
+export function pisa(m: Mundo, j: Jugador, s: number): boolean {
   let x = j.x, y = pies(j), vy = j.vy;
   for (let i = 0; i < 90; i++) {
     const va = x + s, lado = s > 0 ? va + j.w - 1 : va;
@@ -36,7 +36,7 @@ function pisa(m: Mundo, j: Jugador, s: number): boolean {
 /** Quienes ya tuvieron al bicho a tiro. */
 const listos = new WeakSet<Jugador>();
 /** Camina para ese lado y salta en los bordes y en los escalones. Al bicho le cae encima. */
-function corre(m: Mundo, j: Jugador, s: number): number {
+export function corre(m: Mundo, j: Jugador, s: number): number {
   const medio = j.x + j.w / 2, c = m.bichos.filter((b) => Math.abs(b.y + b.h - pies(j)) < 2.5 * T && Math.abs(b.x + b.w / 2 - medio) < 5 * T).sort((p, q) => Math.abs(p.x - j.x) - Math.abs(q.x - j.x))[0];
   if (c) {
     const d = c.x + c.w / 2 - medio, a = Math.abs(d), arriba = pies(j) < c.y + c.h - 4;

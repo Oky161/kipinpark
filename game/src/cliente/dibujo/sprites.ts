@@ -24,11 +24,11 @@ const TALLOS: Record<Tallo | 'vuelo-gira', string[]> = {
 };
 // Tuki: gelatina de un solo ojo con un brote. 12x17 (el brote sobresale de la caja de choque).
 const BROTE = ['...vv..vv...', '....vVVv....', '.....V......'];
-// La luz viene de arriba a la izquierda: `h` el borde claro, `l` el brillo, `s` y `d` la sombra, `D` lo más oscuro.
+// Colores planos: `c` el cuerpo, `d` los pies y, entre los dos, una sombra suave, `s`.
 // La cabeza y los pies llegan al borde de la caja de choque: se ve sobre qué está parado, también en la punta.
 const CUERPO = [
-  '.hhhhhhhhhc.', 'hhllcccccccs', 'hlccccccccss', 'hccccbbbbcss', 'hcccbbbbbbss', 'ccccbbbnnbss',
-  'ccccbbbnnbss', 'ccccbbbbbbss', 'cccccbbbbsss', 'cccccccsssss', 'cssssssssssd',
+  '.cccccccccc.', 'cccccccccccc', 'cccccccccccc', 'cccccbbbbccc', 'ccccbbbbbbcc', 'ccccbbbnnbcc',
+  'ccccbbbnnbcc', 'ccccbbbbbbcc', 'cccccbbbbccc', 'cccccccccccs', 'cccccccccsss',
 ];
 const pegar = (filas: string[], y: number, x: number, parche: string[]) =>
   filas.map((f, i) => (parche[i - y] ? f.slice(0, x) + parche[i - y] + f.slice(x + parche[i - y].length) : f));
@@ -42,15 +42,15 @@ const PARPADO = {
   cerrado: CUERPO_DORMIDO,
 };
 const PIES = {
-  quieto: ['ssssssssssdd', 'dddddDDddddd', 'dddddDDddddD'],
-  paso: ['ssssssssssdd', 'ddd.dddd.ddD', 'dd...dd...dD'],
-  aire: ['ssssssssssdd', '.dddddddddD.', '..dddddddD..'],
+  quieto: ['ssssssssssss', 'dddddddddddd', 'dddddddddddd'],
+  paso: ['ssssssssssss', 'ddd.dddd.ddd', 'dd...dd...dd'],
+  aire: ['ssssssssssss', '.dddddddddd.', '..dddddddd..'],
 };
 // Robot: el mismo cuerpo, con antena, visor, juntas de chapa y un tornillo en cada placa.
 const ANTENA = ['.....ee.....', '.....ee.....', '.....dd.....'];
 const CHAPA = [
-  '.hhhhhhhhhh.', 'hhllcccccccs', 'hlccccccccss', 'hcccnnnnnnss', 'hccnnnnbbnns', 'hccnnnnbbnns',
-  'cccnnnnbbnns', 'cdccnnnnnnss', 'cccccccsssss', 'dddddddddddD', 'cdccccccssDs',
+  '.hhhhhhhhhh.', 'hhcccccccccc', 'hccccccccccc', 'ccccnnnnnncc', 'hccnnnnbbnnc', 'cccnnnnbbnnc',
+  'cccnnnnbbnnc', 'cdccnnnnnncc', 'cccccccccccs', 'dddddddddddd', 'cdccccccssds',
 ];
 /** El visor en cruz y con una raya, como el ojo del tuki. */
 const CHAPA_GOLPE = pegar(CHAPA, 3, 3, ['cnbnnbnc', 'nnbnnbnn', 'nnnbbnnn', 'nnbnnbnn', 'cnbnnbnc']);
@@ -196,17 +196,17 @@ const filasRobot = (pies: string[]) => [...ANTENA, ...CHAPA, ...pies];
 const filasTuki = (pies: string[], cuerpo = CUERPO) => [...BROTE, ...cuerpo, ...pies];
 /** El color de cada uno, aclarado si hace falta para leer un nombre. */
 export const colorNombre = (i: number) => (i === 7 ? '#b9c6dc' : i === 3 ? '#c9b0ff' : hex(COLORES[i % COLORES.length]));
-/** Los tonos de volumen de un color. `d`: cuánto se oscurece la sombra fuerte. */
-const luces = (c: string, d: number) => ({ h: mezclar(c, '#ffffff', 0.32), l: mezclar(c, '#ffffff', 0.7), s: mezclar(c, FIJOS.n, 0.13), d: mezclar(c, FIJOS.n, d), D: mezclar(c, FIJOS.n, d + 0.16) });
+/** La sombra suave y, según `d`, la fuerte. */
+const sombras = (c: string, d: number) => ({ s: mezclar(c, FIJOS.n, 0.1), d: mezclar(c, FIJOS.n, d) });
 export const tinte = (i: number) => {
   const c = hex(TONOS[i % TONOS.length]);
-  return { c, ...luces(c, 0.28) };
+  return { c, ...sombras(c, 0.28) };
 };
 
 /** El color de siempre, más gris y con brillo de metal; la bolita de la antena lo lleva puro. */
 const metal = (i: number) => {
   const e = tinte(i).c, c = mezclar(e, '#b4bfca', 0.42);
-  return { e, c, ...luces(c, 0.42), h: mezclar(c, '#ffffff', 0.5) };
+  return { e, c, ...sombras(c, 0.42), h: mezclar(c, '#ffffff', 0.5) };
 };
 
 export const pintarMini = (g: CanvasRenderingContext2D, color: number, bot: boolean, x: number, y: number): void =>

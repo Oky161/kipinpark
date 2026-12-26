@@ -1,5 +1,5 @@
 // El tablero de encastrar y sus piezas.
-import { FotoEncastre, LADO, celdas } from '../../../sim/encastre';
+import { FotoEncastre, LADO, celdas, ladoDe, muro } from '../../../sim/encastre';
 import { TONOS } from '../sprites';
 import { Pintor, METAL, TINTA, bloque, r, tonos } from './comun';
 
@@ -8,6 +8,18 @@ export const pintarTablero: Pintor = (g, w, h) => {
   r(g, '#264d53', 4, 0, w - 8, h - 4);
   for (let x = 4 + LADO; x < w - 4; x += LADO) r(g, '#2f5d62', x, 0, 1, h - 4);
   r(g, METAL[0], 0, 0, 4, h); r(g, METAL[0], w - 4, 0, 4, h); r(g, METAL[2], 0, h - 4, w, 4);
+};
+
+/** El de bocas: un hueco en el suelo, con los muros que separan las entradas. */
+export const pintarPozo: Pintor = (g, w, h) => {
+  const lado = ladoDe({ bocas: true });
+  r(g, '#264d53', 0, 0, w, h);
+  for (let x = lado; x < w; x += lado) r(g, '#2f5d62', x, 0, 1, h);
+  for (let x = 0; x < w / lado; x++) if (muro(x, 0)) {
+    let alto = 1;
+    while (muro(x, alto)) alto++;
+    r(g, METAL[0], x * lado, 0, lado, alto * lado); r(g, METAL[2], x * lado, alto * lado - 2, lado, 2);
+  }
 };
 
 export const pintarCelda = (color: number): Pintor => (g, w, h) => bloque(g, 0, 0, w, h, tonos(TONOS[color]), 3);

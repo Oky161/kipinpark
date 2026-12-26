@@ -11,6 +11,8 @@ export interface DelMundo {
   deciden: Record<string, Record<string, Persona>>;
   /** Los niveles donde los bots le dejan el primer papel a la persona: no se les pide que arranquen enseguida. */
   esperan: string[];
+  /** Niveles donde soltar todo en mal momento obliga a reiniciar: envuelve también a las dos personas comunes, para que no se distraigan justo ahí. */
+  cuidan?: Record<string, (p: Persona) => Persona>;
 }
 
 const repartos = new WeakMap<ReadonlySet<number>, Reparto[]>();

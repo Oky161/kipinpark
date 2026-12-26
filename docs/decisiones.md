@@ -552,6 +552,37 @@ Del 2026-12-25. Lo que se supuso está en `docs/clasicos/mundo-N.md`.
 - 5-1 y 5-3: una tecla de varios anda solo si la aprietan todos.
 - 5-2 y 5-4: el personaje pasa al siguiente en cada salto; en el piso se recarga y sigue quien lo tenía. No va nada en el cartel de arriba: no se comparte el salto, cambia el dueño.
 
+### "Clásicos": mundos 6, 7 y 8
+
+Del 2026-12-25. Lo que se supuso está en `docs/clasicos/mundo-N.md`. Las que siguen incluyen dos rondas de correcciones, después de jugarlos.
+
+- 6-1: las cajas pesan, y no se acomodan solas: la caída la calculan los jugadores.
+- 6-2: tablas más grandes, de ancho y de alto, y cámara que avanza sola, para que haya apuro.
+- 6-3: si uno viene cayendo y otro le salta de abajo, manda el de arriba.
+- 6-3: si uno muere, los demás siguen jugando mientras reaparece.
+- 6-1: las cajas también se mueven en el aire.
+- 6-2: el tramo final es más largo, para que haya que empujar los bloques de verdad.
+- 7-1: el ruido se acumula. Moverse suma y quedarse quieto lo baja; primero se pone rojo, como aviso, y si siguen se despierta.
+- 7-1: cuenta la suma del ruido de todos, no el del que más hace.
+- 7-2: moverse en rojo reinicia el nivel, y la muerte le suma solo a quien se movió.
+- 7-4: vaciar la barra reinicia el nivel.
+- Personajes lisos, con un poco de sombra y nada más, y el bicho dormido más simple.
+- 7-2: con la roja mata cualquier movimiento, también el que no se busca: un rebote, una caída, una plataforma o una caja que lleva.
+- 7-3: el fantasma es rápido, para que haya que reaccionar si nadie lo mira. El enemigo es un gomoso, que hace rebotar, y no un bicho que muere. La salida va centrada en su plataforma.
+- 7-4: la barra se mueve de forma continua, y los bots no gastan hasta que se mueve una persona.
+- 7-1: menos tolerancia. Si se despierta, ataca tan rápido que no se lo esquiva: solo se salva quien ya estaba junto al portal y entra. La cámara va sobre los personajes, sin alejarse.
+- 7-2: los gomosos rebotan más.
+- 7-3: el fantasma arranca apagado unos momentos, y después se mueve salvo que lo miren.
+- 7-4: cada uno que se mueve resta por su cuenta de la barra: dos a la vez, el doble. Una torre cuenta como uno. Reemplaza a "baja siempre igual".
+- 7-4: dos enemigos que chocan se dan vuelta, como contra una pared.
+- 8-1 y 8-3 con 5 a 8: por tandas de cuatro. Primero unos cuatro, después los otros y vuelta a empezar.
+- Mundo 8: si la pila tapa una entrada, o si se pierden las cuatro pelotas, el nivel se reinicia. Cada pelota que toca el piso se pierde.
+- Mundo 8: el ladrillo con "!" acelera las pelotas.
+- Al probar 8-2 y 8-4: la pelota sale para el lado del que se le pega, más rápido cuanto más fuerte, y nunca deja de poder tocarse. Al dar en el piso tiene su animación.
+- Mundo 8: cada uno de los primeros cuatro sale justo debajo de una pelota. Del quinto en adelante, repartidos.
+- Los personajes lisos reemplazan a "llevan más detalle y sombreado que el resto de las piezas", de la 1.14.4.
+- La 1.14.5 se publica con los mundos 6, 7 y 8 juntos y las últimas correcciones del 6 y del 7, sin que el usuario las vuelva a probar: lo pidió así.
+
 ### Publicación
 
 - Las pruebas corren en GitHub repartidas en 8 partes a la vez, porque en fila ya tardaban diez minutos. Son las mismas, y si falla una no se publica.

@@ -59,6 +59,8 @@ export const COMBA = 0.1;
 export const BROTE = { sale: 8, vuelve: 12 };
 /** Pelota: caída, rebote, patada subiendo (alta) y bajando (rasante), cabezazo, y a cuánto va cuando se la lleva caminando. */
 export const PELOTA = { cae: 0.089, sube: 2.5, lejos: 2, rasante: 2.5, cabeza: 3.07, guia: 1.07, lleva: 1 };
+/** Pelota de la regla `fronton`. `borde`: a cuántos píxeles del medio de la cabeza sale lo más inclinada, `angulo`; `minimo`: lo menos que se inclina, y `costado`: cuánto si se le pega de lado, en radianes. `fuerza`: cuánto de la velocidad de quien le pega se suma a la suya. `apura`: por cuánto multiplica su velocidad cada ladrillo que apura. */
+export const FRONTON = { borde: 10, angulo: 0.96, minimo: 0.07, costado: 1.3, fuerza: 0.6, apura: 1.25 };
 /** Velocidad con la que la pelota tiene que llegar a un ladrillo para gastarlo: apoyada o rodando no alcanza. */
 export const ROMPE = 1.05;
 /** Casillas que sube un impulsor si el nivel no dice otra cosa. */
@@ -68,6 +70,8 @@ export const SALTO_ALTO = 4.88;
 export const PLANEO = 0.4;
 export const GOLPE = 18;
 export const PODERES = ['salto', 'fuerza', 'romper', 'planear', 'techo'] as const;
+/** De qué color puede ser un `ladrillo`: es solo el dibujo. */
+export const LADRILLOS = ['azul', 'rojo', 'amarillo', 'verde'] as const;
 /** Las mecánicas que un `cartel` sabe explicar con un dibujo en el cielo. */
 export const MUESTRAS = [
   'hombro', 'boton', 'caja', 'resorte', 'ascensor', 'puente', 'puente-tiempo', 'espinas', 'piso-fragil', 'caja-boton',
@@ -77,6 +81,8 @@ export const MUESTRAS = [
   'ladrillos', 'semilla-propia', 'relojes', 'impulsor', 'botas', 'guantes', 'casco', 'alas', 'carro',
   'rampa', 'hielo', 'zona-invertida', 'giro', 'iman', 'niebla', 'campana',
 ] as const;
+/** El bicho dormido: qué parte del ruido que aguanta lo pone rojo, hasta dónde lo sube alguien que entra al portal, cuántos pasos pasan como mínimo en rojo antes de despertarse, y los píxeles por paso con que se lanza. */
+export const DORMIDO = { aviso: 0.6, portal: 0.8, gracia: 20, ataque: 7 };
 /** El vidrio de la lámpara: lo que mide, el grosor de sus paredes, cuánto se levanta (pasa alguien grande) y a cuántos píxeles por paso. */
 export const VIDRIO = { w: 22, h: 19, borde: 2, alza: 34, lejos: 72, sube: 2, baja: 1 };
 /** Vehículo: lo que mide, en casillas, y cómo acelera, se deja ir, frena y retrocede. */
@@ -106,3 +112,7 @@ export const PANZA = 30;
 export const PINTABLES = 400;
 /** Píxeles por paso de un fantasma. Un Tuki camina a 1: quien sale a tiempo se le escapa, y quien duda no. */
 export const FANTASMA = 0.85;
+/** El ladrón, el doble de lo que corre un jugador: si nadie lo mira, alcanza a cualquiera. */
+export const LADRON = 2;
+/** Pasos que el ladrón pasa apagado al arrancar. */
+export const LADRON_ESPERA = 90;

@@ -1,5 +1,6 @@
 // Arma la foto: lo único que viaja por la red y lo único que mira el dibujo.
 import { PARTES, PISO_AUSENTE, PISO_AVISO, T } from './constantes';
+import { PISO_POZO } from './encastre';
 import { cx } from './geometria';
 import { Fino, fraccion, posado, quieta } from './sistemas/dibujo';
 import { medidaFina } from './sistemas/medidas';
@@ -7,6 +8,8 @@ import { enJuego } from './sistemas/choques';
 import { alcanceDe } from './sistemas/escudos';
 import { campana } from './sistemas/farol';
 import { quedan } from './sistemas/mecanismos';
+import { asomo } from './sistemas/plantas';
+import { topeEnergia } from './sistemas/ruido';
 import { leToca, oculto, resta } from './sistemas/reglas';
 import { firmeDe } from './sistemas/reaparecer';
 import { fotoJefe } from './sistemas/jefe';
@@ -64,15 +67,17 @@ export function sacarFoto(m: Mundo): Foto {
     escudos: m.escudos.filter((e) => !e.propio || enJuego(m.jugadores.find((j) => j.id === e.de)!)).map(({ x, y, de, arriba }) => ({ x, y, de, ...(arriba ? { arriba } : {}) })),
     ...(m.cronometros.length ? { cronometros: { lista: m.cronometros.map(({ x, y, w, de, t, frenado, mal }) => ({ x, y, w, de, t, frenado, mal })), estado: m.acertaron ? 2 : m.tachado ? 1 : 0 } } : {}),
     ...(m.medidas.length ? { medidas: m.medidas.map(({ x, y, w, s, de }) => ({ x, y, w, s, de })) } : {}),
+    ...(m.dormido ? { dormido: { x: m.dormido.x, y: m.dormido.y, w: m.dormido.w, h: m.dormido.h, ruido: Math.round(m.dormido.ruido / m.dormido.aguanta * 100) / 100, e: m.dormido.despierto ? 2 : m.dormido.rojo ? 1 : 0 } } : {}),
+    ...(m.plantas.length ? { plantas: m.plantas.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, sale: Math.round(asomo(p, m.tick) * 100) / 100 })) } : {}),
     pelotas: m.pelotas.map(({ x, y, de, toques }) => ({ x, y, de, toques })),
     dianas: m.dianas.map(({ x, y, w, h, activo, faltan }) => ({ x, y, w, h, activo, faltan })),
     ladrillos: m.ladrillos.map(({ x, y, golpes }) => ({ x, y, golpes })),
     pintadas: [...m.pintadas].map(([c, de]) => ({ c, de })),
-    encastre: m.encastre && m.encastre.foto(m.ancho, m.alto - T, m.reglas.encastre!.meta ?? 0),
+    encastre: m.encastre && m.encastre.foto(m.ancho, m.reglas.encastre!.bocas ? PISO_POZO : m.alto - T, m.reglas.encastre!.meta ?? 0),
     jefe: m.jefe && fotoJefe(m, m.jefe),
     relojes: m.relojes.map(({ x, y }) => ({ x, y })),
     rocas: m.rocas.map(({ id, x, y, w, h }) => ({ id, x, y, w, h })),
-    energia: energia ? Math.max(0, 1 - m.gasto / (energia * 60 * m.jugadores.length)) : -1,
+    energia: energia ? Math.max(0, 1 - m.gasto / topeEnergia(m)) : -1,
     puntos: m.puntos, ganan: m.ganan,
     // En el duelo del reloj, lo que marcó cada uno se sabe al final.
     marcador: [...m.marcador].map(([id, p]) => ({ id, p: duelo === 'reloj' && m.fase !== 'fin' ? Math.min(p, 0) : p })),

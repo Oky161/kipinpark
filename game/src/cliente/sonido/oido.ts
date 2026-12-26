@@ -108,6 +108,7 @@ export function escuchar(a: Foto, b: Foto, vuelo: boolean, visible: (x: number) 
   if (b.tiros.some((t) => visible(t.x) && !a.tiros.some((q) => q.id === t.id))) s.add('tiro');
   if (b.puntos > a.puntos && !b.encastre) s.add('punto');
   if (b.resta !== a.resta && b.resta >= 0 && b.resta <= 5 && a.resta > b.resta) s.add('tic');
+  if (b.dormido && a.dormido && b.dormido.e > a.dormido.e) s.add(b.dormido.e === 2 ? 'rojo' : 'aviso');
   if (b.senal !== a.senal) s.add(b.senal === 2 ? 'rojo' : b.senal === 1 ? 'aviso' : 'verde');
   if (b.fase !== a.fase) { if (b.fase === 'victoria' || b.fase === 'fin') s.add('victoria'); else if (b.fase === 'derrota') s.add('derrota'); }
   return [...s];

@@ -33,7 +33,8 @@ const lista = (v: unknown, max: number, ok: (o: Record<string, any>) => boolean)
 export const entero = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 const esEncastre = (e: unknown) => esObjeto(e) && num(e.x, e.y, e.faltan) && entero(e.w, 1, columnas(MAX)) && entero(e.h, 1, 20)
   && typeof e.fijas === 'string' && e.fijas.length === e.w * e.h && /^[0-8]*$/.test(e.fijas)
-  && lista(e.piezas, MAX, (p) => entero(p.id, 1, MAX) && entero(p.forma, 0, CUANTAS_FORMAS - 1) && entero(p.giro, 0, 3) && entero(p.x, -4, 40) && entero(p.y, -20, 20));
+  && lista(e.piezas, MAX, (p) => entero(p.id, 1, MAX) && entero(p.forma, 0, CUANTAS_FORMAS - 1) && entero(p.giro, 0, 3) && entero(p.x, -4, 40) && entero(p.y, -20, 20))
+  && (e.bocas === undefined || (e.bocas === true && e.w === 15 && e.h === 18));
 
 const esVehiculo = (v: unknown) => esObjeto(v) && num(v.x, v.y, v.w, v.h, v.vx, v.inclina) && entero(v.faltan, 0, MAX)
   && Array.isArray(v.partes) && v.partes.length === 3 && v.partes.every((e) => entero(e, 0, 2));
@@ -111,6 +112,8 @@ export function leerPaquete(p: unknown, niveles: number): Paquete | null {
     && lista(f.semillas, 100, (o) => num(o.x, o.y, o.de))
     && lista(f.mandos, MAX, (o) => num(o.id, o.b, o.ya))
     && (f.relevo === undefined || num(f.relevo?.de, f.relevo?.quedan))
+    && (f.dormido === undefined || num(f.dormido?.x, f.dormido?.y, f.dormido?.w, f.dormido?.h, f.dormido?.ruido, f.dormido?.e))
+    && (f.plantas === undefined || lista(f.plantas, 20, (o) => num(o.x, o.y, o.w, o.h, o.sale)))
     && num(f.total, f.resta, f.senal, f.niebla, f.camara, f.borde ?? 0, f.energia, f.puntos);
   return ok ? { k: 'foto', f: f as any } : null;
 }

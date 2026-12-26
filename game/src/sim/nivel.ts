@@ -132,6 +132,12 @@ export function turnoDe(t: NonNullable<Reglas['turnos']>, n: number, tick: numbe
   return { de, grupos, grupo: Math.floor(tick / dura) % grupos, queda: 1 - (tick % dura) / dura, pasos: dura - tick % dura };
 }
 
+/** En qué luz va el semáforo: los pasos que lleva y los que le quedan. */
+export function luzDe(s: NonNullable<Reglas['semaforo']>, tick: number): { rojo: boolean; va: number; queda: number } {
+  const verde = s.verde * 60, todo = verde + s.rojo * 60, t = (tick + (s.verde - (s.primero ?? s.verde)) * 60) % todo;
+  return t >= verde ? { rojo: true, va: t - verde, queda: todo - t } : { rojo: false, va: t, queda: verde - t };
+}
+
 /** Lo que muestra el tallo: la habilidad que da el nivel a todos. */
 export type Tallo = 'nada' | 'mano' | 'girar' | 'mano-girar' | 'vuelo';
 export function talloDe(r?: Reglas): Tallo {

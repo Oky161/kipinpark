@@ -240,6 +240,8 @@ export class Cerebro {
       if (typeof juega === 'object') { salen.set(id, compartido(m, id, e, juega.hace) | sube(id)); continue; }
       const j = m.jugadores.find((q) => q.id === id);
       if (!j) continue;
+      // Con piezas que caen, las teclas son para la pieza y no para el personaje.
+      if (m.encastre && !m.abierto && esClasico(this.nivel)) { salen.set(id, CLASICOS[this.nivel](m, j, SOLO)); continue; }
       let pide = j.dentro || j.muerto ? 0 : esClasico(this.nivel) ? juega(m, j, e) : e.enElAire(m, j, e.bajando(m, j) ?? salida(m, j) ?? campana(m, j, e, CAMPANAS[this.nivel]) ?? juega(m, j, e));
       if (m.farol.de === id && CON_FILA.has(this.nivel) && this.hayFila(m, j, pide)) pide = 0;
       // Lleva un rato parado mientras otros hacen fuerza para salir: va a sumarse.

@@ -5,6 +5,14 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.14.5', cambios: [
+    ['nuevo', '"Mundo 6" de "Clásicos": cajas que solo mueve su dueño y se empujan hasta en el aire, una pila que se corre en escalera, ascensores para todos y siete botones rojos que no hay que pisar.'],
+    ['nuevo', '"Mundo 7" de "Clásicos": un bicho que duerme y se despierta con el ruido, luces para moverse o quedarse quietos, un fantasma que se roba la lámpara y una barra de aliento que gasta cada uno que se mueve.'],
+    ['nuevo', '"Mundo 8" de "Clásicos": piezas que caen en un tablero de todos, y pelotas que se devuelven con la cabeza o de costado, más rápido cuanto más fuerte se les pega.'],
+    ['nuevo', 'Los bots juegan los doce niveles nuevos.'],
+    ['ui', 'Los personajes vuelven a ser lisos, con apenas un poco de sombra.'],
+    ['fix', 'Los gomosos hacen rebotar mejor a quien lleva a otro encima.'],
+  ] },
   { v: '1.14.4', cambios: [
     ['ui', 'Los personajes tienen más volumen: luces, sombras y algo de detalle.'],
     ['cambio', 'En "Colgados de la soga" y "La vuelta al anillo" ya no se puede sostener a alguien quieto: el peso te corre de a poco hacia el borde, más rápido cuantos más cuelgan. Caminando para el otro lado se aguanta.'],

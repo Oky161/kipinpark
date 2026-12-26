@@ -1,7 +1,7 @@
 // Peligros: cañones y sus tiros, bichos, rayos, fantasmas y rodillos.
 import { T, acostado, soportesDe } from '../../sim/mundo';
 import { CIELO, Cuadro, hastaElCielo } from './cuadro';
-import { pintarBicho, pintarCanon, pintarEmisor, pintarTiro, pintarTronco, zigzag } from './piezas/peligros';
+import { pintarBicho, pintarCano, pintarCanon, pintarDormido, pintarEmisor, pintarPlanta, pintarTiro, pintarZeta, pintarTronco, zigzag } from './piezas/peligros';
 
 export function canones({ a, f, mezcla, im }: Cuadro): void {
   for (const c of f.canones) im.pieza(`canon-${c.apagado}`, T, T, () => pintarCanon(c.apagado), c.x, c.y, c.dir < 0);
@@ -54,13 +54,35 @@ export function rayos({ f, g, im, ahora, nivel }: Cuadro): void {
   }
 }
 
-/** Miran al jugador más cercano. */
-export function fantasmas({ a, f, mezcla, im, ahora }: Cuadro): void {
+/** Miran al jugador más cercano. Al que robó la lámpara, un hilo se la sostiene. */
+export function fantasmas({ a, f, mezcla, im, ahora, nivel, frente: g }: Cuadro): void {
   f.fantasmas.forEach((q, i) => {
     const x = mezcla(a.fantasmas[i].x, q.x), y = mezcla(a.fantasmas[i].y, q.y);
     const j = [...f.js].sort((p, r) => Math.abs(p.x - x) - Math.abs(r.x - x))[0];
     im.figura(q.quieto ? 'fantasma-quieto' : 'fantasma', x, y + (q.quieto ? 0 : Math.round(Math.sin(ahora / 250) * 2)), !!j && j.x < x)
       .setDepth(4).setAlpha(q.quieto ? 0.8 : 1);
+    if (nivel.reglas?.ladron && f.farol.de < 0 && f.farol.x === q.x + 2 && f.farol.y > q.y) g.fillStyle(0xdfe7f5).fillRect(x + 5.5, y + 13, 1.5, mezcla(a.farol.y, f.farol.y) - y - 13);
+  });
+}
+
+/** Flota y ronca; rojo, tiembla; despierto, se lanza. */
+export function dormido({ a, f, mezcla, im, ahora }: Cuadro): void {
+  const d = f.dormido;
+  if (!d) return;
+  const p = a.dormido ?? d, x = mezcla(p.x, d.x), tiembla = d.e === 1 ? Math.round(Math.sin(ahora / 25)) : 0, y = mezcla(p.y, d.y) + (d.e ? 0 : Math.round(Math.sin(ahora / 700) * 2));
+  im.pieza(`dormido-${d.e}`, d.w, d.h, () => pintarDormido(d.e), x + tiembla, y).setDepth(4);
+  if (!d.e) for (let i = 0; i < 2; i++) {
+    const k = (ahora / 2400 + i / 2) % 1, l = 5 + Math.round(k * 4);
+    im.pieza('zeta', l, l, () => pintarZeta, d.x + d.w - 6 + k * 14, d.y + 4 - k * 22).setDepth(4).setAlpha(Math.min(1, (1 - k) * 2));
+  }
+}
+
+/** Asoman recortadas por la boca del caño, que se pinta sobre la fila de suelo que tienen abajo. */
+export function plantas({ a, f, mezcla, im }: Cuadro): void {
+  f.plantas?.forEach((p, i) => {
+    im.pieza('cano', p.w, T, () => pintarCano, p.x, p.y + p.h).setDepth(1);
+    const h = p.h * mezcla(a.plantas?.[i]?.sale ?? p.sale, p.sale);
+    if (h >= 1) im.pieza('planta', 16, p.h, () => pintarPlanta, p.x + p.w / 2 - 8, p.y + p.h - h).setCrop(0, 0, 16, h).setDepth(0.5);
   });
 }
 

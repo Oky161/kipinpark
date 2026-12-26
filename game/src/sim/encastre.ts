@@ -18,6 +18,11 @@ const FORMAS = [
   ['...', '###', '...'], ['#.', '##'], ['##', '##'], ['.#.', '###', '...'],
   ['#..', '###', '...'], ['..#', '###', '...'], ['##.', '.##', '...'], ['.##', '##.', '...'],
 ];
+/** Tablero con bocas: columnas de cada una, filas que ocupan, filas del tablero y lado de sus casillas. */
+export const BOCAS = 4;
+const ANCHO_BOCA = 3, ALTO_BOCA = 4, ALTO_POZO = 18, LADO_POZO = 8;
+/** En el tablero con bocas solo caen las de tres casillas. */
+const CORTAS = [0, 0, 1, 1];
 export const CUANTAS_FORMAS = FORMAS.length;
 type Celda = [x: number, y: number];
 const girar = (cs: Celda[], n: number): Celda[] => cs.map(([x, y]) => [n - 1 - y, x]);
@@ -47,10 +52,22 @@ export interface FotoEncastre {
   /** Una cifra por casilla, fila por fila: 0 vacía o el jugador que la puso. */
   fijas: string;
   piezas: Pieza[];
+  /** Las piezas entran por bocas separadas por muros. */
+  bocas?: true;
 }
+
+/** Dónde termina el tablero con bocas, en píxeles: debajo de él queda una fila de suelo y el pasillo. */
+export const PISO_POZO = 160;
+/** Lado de cada casilla de este tablero, en píxeles. */
+export const ladoDe = (e: { bocas?: boolean }): number => (e.bocas ? LADO_POZO : LADO);
+/** ¿Hay un muro entre dos bocas en esta casilla? */
+export const muro = (x: number, y: number): boolean => y >= 0 && y < ALTO_BOCA && x % (ANCHO_BOCA + 1) === ANCHO_BOCA;
 
 /** Columnas del tablero: con más jugadores es más ancho y a cada uno le toca el mismo trabajo. */
 export const columnas = (n: number) => 4 + 3 * n;
+
+/** `cada`: segundos que tarda en bajar una casilla al empezar. `apura`: cuánto más rápido va con cada fila. */
+export interface OpcionesEncastre { cada: number; apura?: number; bocas?: boolean }
 
 export class Encastre {
   readonly w: number;
@@ -61,10 +78,15 @@ export class Encastre {
   lleno = false;
   private brillo = 0;
 
-  /** `cada`: segundos que tarda en bajar una casilla al empezar. */
-  constructor(ids: number[], readonly h: number, private cada: number, private sorteo: () => number) {
-    this.w = columnas(ids.length);
-    this.fijas = Array(this.w * h).fill(0);
+  readonly h: number;
+  /** Quién entra después por las bocas, cuando son más que ellas. */
+  private sigue = 0;
+
+  /** `alto`: filas del tablero; el de bocas trae el suyo. */
+  constructor(ids: number[], alto: number, private op: OpcionesEncastre, private sorteo: () => number) {
+    this.h = op.bocas ? ALTO_POZO : alto;
+    this.w = op.bocas ? BOCAS * (ANCHO_BOCA + 1) - 1 : columnas(ids.length);
+    this.fijas = Array(this.w * this.h).fill(0);
     this.turnos = ids.map((id) => ({ id, pieza: null, bolsa: [], previo: 0, lado: 0, caida: 0, apoyo: 0, fondo: 0, rapido: false }));
     this.entrar();
   }
@@ -73,7 +95,7 @@ export class Encastre {
   private choca(p: Pieza): boolean {
     return celdas(p.forma, p.giro).some(([a, b]) => {
       const x = p.x + a, y = p.y + b;
-      return x < 0 || x >= this.w || y >= this.h || (y >= 0 && this.fijas[y * this.w + x] > 0);
+      return x < 0 || x >= this.w || y >= this.h || (y >= 0 && this.fijas[y * this.w + x] > 0) || (!!this.op.bocas && muro(x, y));
     });
   }
 
@@ -94,7 +116,7 @@ export class Encastre {
 
   private sacar(t: Turno): number {
     if (!t.bolsa.length) {
-      t.bolsa = FORMAS.map((_, i) => i);
+      t.bolsa = this.op.bocas ? [...CORTAS] : FORMAS.map((_, i) => i);
       for (let i = t.bolsa.length - 1; i > 0; i--) {
         const k = Math.floor(this.sorteo() * (i + 1));
         [t.bolsa[i], t.bolsa[k]] = [t.bolsa[k], t.bolsa[i]];
@@ -105,15 +127,23 @@ export class Encastre {
 
   /** Cada uno entra por su lugar. Si lo tapa otra pieza en el aire, espera; si lo tapa la pila, se terminó. */
   private entrar(): void {
-    const parte = this.w / this.turnos.length;
-    this.turnos.forEach((t, i) => {
-      if (t.pieza) return;
-      const forma = this.sacar(t), p: Pieza = { id: t.id, forma, giro: 0, x: Math.floor(parte * i + (parte - FORMAS[forma].length) / 2 + 0.5), y: 0 };
-      if (this.choca(p)) { this.lleno = true; return; }
-      if (this.tapan(p).length) return;
-      t.bolsa.pop();
-      Object.assign(t, { pieza: p, caida: 0, apoyo: 0, fondo: 0, rapido: false });
-    });
+    const n = this.turnos.length;
+    if (!this.op.bocas) { this.turnos.forEach((t, i) => this.poner(t, this.w / n * i, this.w / n)); return; }
+    // Hasta cuatro, cada uno por su boca, del medio hacia afuera. Con más van por tandas: sale otra cuando se apoyó toda la anterior.
+    if (n <= BOCAS) { this.turnos.forEach((t, i) => this.poner(t, (Math.floor((BOCAS - n) / 2) + i) * (ANCHO_BOCA + 1), ANCHO_BOCA)); return; }
+    if (this.volando().length) return;
+    for (let i = 0; i < BOCAS; i++) this.poner(this.turnos[(this.sigue + i) % n], i * (ANCHO_BOCA + 1), ANCHO_BOCA);
+    this.sigue = (this.sigue + BOCAS) % n;
+  }
+
+  /** Pone la pieza que le toca en el medio de su parte del tablero. */
+  private poner(t: Turno, desde: number, parte: number): void {
+    if (t.pieza) return;
+    const forma = this.sacar(t), p: Pieza = { id: t.id, forma, giro: 0, x: Math.floor(desde + (parte - FORMAS[forma].length) / 2 + 0.5), y: 0 };
+    if (this.choca(p)) { this.lleno = true; return; }
+    if (this.tapan(p).length) return;
+    t.bolsa.pop();
+    Object.assign(t, { pieza: p, caida: 0, apoyo: 0, fondo: 0, rapido: false });
   }
 
   /** Baja una casilla. Sobre otra pieza en el aire espera, salvo que estén trabadas entre sí: ahí bajan juntas. */
@@ -160,7 +190,7 @@ export class Encastre {
     if (this.brillo && !--this.brillo) this.borrar();
     this.entrar();
     // Cada fila completada apura un poco a todos, hasta el triple.
-    const baja = this.cada * 60 / Math.min(3, 1 + this.filas * 0.05);
+    const baja = this.op.cada * 60 / Math.min(3, 1 + this.filas * (this.op.apura ?? 0.05));
     for (const t of [...this.turnos].sort((a, b) => (b.pieza?.y ?? 0) - (a.pieza?.y ?? 0))) {
       const e = entradas.get(t.id) ?? 0, nuevo = e & ~t.previo;
       t.previo = e;
@@ -186,10 +216,11 @@ export class Encastre {
   }
 
   foto(ancho: number, piso: number, meta: number): FotoEncastre {
+    const lado = ladoDe(this.op);
     return {
-      x: Math.round((ancho - this.w * LADO) / 2), y: piso - this.h * LADO, w: this.w, h: this.h,
+      x: Math.round((ancho - this.w * lado) / 2), y: piso - this.h * lado, w: this.w, h: this.h,
       faltan: meta ? Math.max(0, meta - this.filas) : -1, fijas: this.fijas.join(''),
-      piezas: this.volando().map((p) => ({ ...p })),
+      piezas: this.volando().map((p) => ({ ...p })), ...(this.op.bocas ? { bocas: true as const } : {}),
     };
   }
 }

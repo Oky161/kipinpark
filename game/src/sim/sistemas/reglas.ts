@@ -1,9 +1,11 @@
 // Las reglas del nivel: reparto de teclas, relojes, cómo se pierde, cómo se gana y los puntajes.
 import { AVISO, GRACIA, NIEBLA_ESPERA, PERSIGUE, T } from '../constantes';
 import { cx, toca } from '../geometria';
-import { escalar, turnoDe } from '../nivel';
+import { escalar, luzDe, turnoDe } from '../nivel';
 import { DER, IZQ, SALTAR } from '../teclas';
+import { sinPelotas } from './fronton';
 import { delDuenio } from './relevo';
+import { seMueve, topeEnergia } from './ruido';
 import type { Mundo } from '../mundo';
 import type { Jugador } from '../tipos';
 
@@ -28,7 +30,7 @@ export function leToca(w: Mundo, j: Jugador): boolean {
 }
 
 /** ¿La lámpara sigue escondida? */
-export const oculto = (w: Mundo): boolean => !!w.reglas.sinLampara || (!!w.reglas.escondido && w.semillas.length > 0) || (w.cronometros.length > 0 && !w.acertaron);
+export const oculto = (w: Mundo): boolean => !!w.reglas.sinLampara || (!!w.reglas.escondido && w.semillas.length > 0) || (!!w.reglas.fronton && w.ladrillos.length > 0) || (w.cronometros.length > 0 && !w.acertaron);
 
 /** Segundos que quedan, con lo que sumaron los relojes. */
 export const resta = (w: Mundo): number => (w.reglas.tiempo ?? 0) + w.extra - w.tick / 60;
@@ -37,8 +39,8 @@ export const resta = (w: Mundo): number => (w.reglas.tiempo ?? 0) + w.extra - w.
 export function senal(w: Mundo): number {
   const s = w.reglas.semaforo;
   if (!s) return -1;
-  const t = w.tick % ((s.verde + s.rojo) * 60);
-  return t >= s.verde * 60 ? 2 : t >= s.verde * 60 - AVISO ? 1 : 0;
+  const { rojo, queda } = luzDe(s, w.tick);
+  return rojo ? 2 : queda <= (s.aviso ? s.aviso * 60 : AVISO) ? 1 : 0;
 }
 
 /** Borde de la niebla. Se detiene antes del portal. */
@@ -73,7 +75,9 @@ export function terminar(w: Mundo): void {
 /** ¿Moverse ahora hace perder? Al ponerse en rojo hay un momento de gracia. */
 export function castiga(w: Mundo): boolean {
   const s = w.reglas.semaforo;
-  return !!s && senal(w) === 2 && w.tick % ((s.verde + s.rojo) * 60) - s.verde * 60 > GRACIA;
+  if (!s) return false;
+  const { rojo, va } = luzDe(s, w.tick);
+  return rojo && va > GRACIA;
 }
 
 /** ¿Alguna regla del nivel hizo perder al equipo? */
@@ -82,14 +86,17 @@ function reglasRotas(w: Mundo): boolean {
   const activos = w.presentes();
   const caen = (js: Jugador[]) => { js.forEach((j) => { j.muerto = 1; }); return js.length > 0; };
   if (w.reglas.tiempo && resta(w) <= 0) return caen(w.jugadores.filter((j) => !j.dentro));
-  if (energia && w.gasto >= energia * 60 * w.jugadores.length) return caen(activos);
+  if (energia && w.gasto >= topeEnergia(w)) return caen(w.reglas.recarga ? activos.filter((j) => seMueve(w, j)) : activos);
+  if (w.dormido?.despierto && caen(activos.filter((j) => toca(j, w.dormido!)))) return true;
   // También cuenta para quien va guardado por otro o espera reaparecer.
   if (w.reglas.relojes && caen(w.jugadores.filter((j) => !j.dentro && j.queda <= 0))) return true;
   const borde = niebla(w);
   if (borde > 0 && caen(activos.filter((j) => cx(j) < borde))) return true;
+  if (sinPelotas(w)) return true;
   if (!castiga(w)) return false;
-  // Acción cuenta solo si movió a alguien. A quien venía lanzado desde el verde no se lo castiga.
-  return caen(activos.filter((j) => w.teclas(j) & (IZQ | DER | SALTAR) || w.accionaron.includes(j)));
+  // Acción cuenta solo si movió a alguien. A quien venía lanzado desde el verde no se lo castiga, salvo con `todo`.
+  const llevado = (j: Jugador) => { const a = w.antes.get(j.id); return !!a && (a.x !== j.x || a.y !== j.y); };
+  return caen(activos.filter((j) => llevado(j) || w.teclas(j) & (IZQ | DER | SALTAR) || w.accionaron.includes(j)));
 }
 
 /** Puntaje de los duelos y cuándo terminan. */
@@ -110,11 +117,15 @@ function competir(w: Mundo): void {
   w.ganan = duelo === 'ultimo' && vivos.length ? vivos.map((j) => j.id) : ps.filter(([, p]) => p === mejor).map(([id]) => id);
 }
 
-/** Con piezas que se encastran no corre nada de la física de los personajes. */
-export function encastrar(w: Mundo): void {
-  const e = w.encastre!, { meta } = w.reglas.encastre!;
+/** Con piezas que se encastran no corre nada de la física de los personajes. Dice si el paso termina acá: con bocas, completadas las filas, siguen ellos hasta la puerta. */
+export function encastrar(w: Mundo): boolean {
+  const e = w.encastre!, { meta, bocas } = w.reglas.encastre!;
+  if (w.abierto) return false;
   e.paso(w.entradas);
   if (!meta) w.puntos = e.filas;
-  if (meta && e.filas >= meta) w.fase = 'victoria';
+  if (meta && e.filas >= meta) {
+    if (bocas) w.abierto = true; else w.fase = 'victoria';
+  }
   else if (e.lleno || (w.reglas.tiempo && resta(w) <= 0)) w.fase = w.nivel.modo ? 'fin' : 'derrota';
+  return true;
 }
