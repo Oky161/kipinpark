@@ -13,6 +13,7 @@
 <body data-pantalla="inicio">
 <canvas id="paisaje" aria-hidden="true"></canvas>
 <div id="lienzo"></div>
+<canvas id="rueda" hidden></canvas>
 
 <main id="inicio" data-vista="principal">
   <h1 aria-label="TukiPark"><canvas id="logo"></canvas></h1>
@@ -72,7 +73,7 @@
   <section class="isla solo-host">
     <div id="mundos">
       <button id="antes" aria-label="Mundo anterior">←</button>
-      <div><h2 id="mundo"></h2><p id="cuenta"></p><div id="puntos" role="img"></div></div>
+      <div><h2 id="mundo"></h2><p id="cuenta"></p><div id="puntos" role="group" aria-label="Mundos"></div></div>
       <button id="despues" aria-label="Mundo siguiente">→</button>
     </div>
     <div id="niveles" role="group" aria-label="Nivel"></div>

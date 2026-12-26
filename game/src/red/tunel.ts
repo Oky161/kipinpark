@@ -3,6 +3,7 @@ import { Anfitrion, Canal, Lector, leerSala, limpiarCodigo, rechazo } from './sa
 import { VERSION } from './version';
 import { COLA_MAX, Conexion, ESPERA, Eventos, SILENCIO } from './conexion';
 import { Eco } from './eco';
+import { leerGesto } from './gestos';
 
 const abrir = (consulta: string) => {
   const u = new URL(`sala?${consulta}`, location.href);
@@ -28,7 +29,7 @@ export function crear(nombre: string, ev: Eventos): Conexion {
     const o = leer(e);
     if (!o || cerrada) return;
     if (o.codigo && !anfitrion) {
-      anfitrion = new Anfitrion(limpiarCodigo(String(o.codigo)), nombre, ev.sala, ev.teclas, ev.pausa);
+      anfitrion = new Anfitrion(limpiarCodigo(String(o.codigo)), nombre, ev.sala, ev.teclas, ev.pausa, ev.gesto);
       anfitrion.anunciar();
       return;
     }
@@ -50,7 +51,7 @@ export function crear(nombre: string, ev: Eventos): Conexion {
     if (!canal) return;
     if (o.cierra) { canales.delete(o.n); anfitrion.cerrar(canal); } else anfitrion.recibir(canal, o.m, performance.now());
   };
-  return { teclas() {}, ping: () => null, color: (c) => anfitrion?.color(c), pausa: () => anfitrion?.pausa(), elegir: (n) => anfitrion?.elegir(n), publicar: (p) => anfitrion?.publicar(p), agregarBot: () => anfitrion?.agregarBot(), sacar: (id) => anfitrion?.sacar(id), cerrar };
+  return { teclas() {}, ping: () => null, color: (c) => anfitrion?.color(c), pausa: () => anfitrion?.pausa(), gesto: (g) => anfitrion?.gesto(g), elegir: (n) => anfitrion?.elegir(n), publicar: (p) => anfitrion?.publicar(p), agregarBot: () => anfitrion?.agregarBot(), sacar: (id) => anfitrion?.sacar(id), cerrar };
 }
 
 export function entrar(codigo: string, nombre: string, niveles: number, ev: Eventos): Conexion {
@@ -79,7 +80,8 @@ export function entrar(codigo: string, nombre: string, niveles: number, ev: Even
     if (no) fallar(no);
     else if (m.t === 'sala') { const s = leerSala(m.s); if (s) { dentro = true; ev.sala(s); } }
     else if (m.t === 'host' && dentro) { const p = lector.leer(m.d); if (p) ev.paquete(p); }
+    else if (m.t === 'gesto' && dentro) { const g = leerGesto(m.g); if (g && Number.isInteger(m.de)) ev.gesto(m.de, g); }
     else eco.leer(m, visto);
   };
-  return { ping: () => eco.ping(performance.now()), teclas: (b) => mandar({ t: 'teclas', b }), color: (c) => mandar({ t: 'color', c }), pausa: () => mandar({ t: 'pausa' }), elegir() {}, publicar() {}, agregarBot() {}, sacar() {}, cerrar };
+  return { ping: () => eco.ping(performance.now()), teclas: (b) => mandar({ t: 'teclas', b }), color: (c) => mandar({ t: 'color', c }), pausa: () => mandar({ t: 'pausa' }), gesto: (g) => mandar({ t: 'gesto', g }), elegir() {}, publicar() {}, agregarBot() {}, sacar() {}, cerrar };
 }

@@ -48,12 +48,12 @@ prueba('los pilotos están siempre abiertos y no cuentan para la campaña', () =
 });
 prueba('las teclas guardadas de antes se conservan y Acción toma una libre', () => {
   const viejas = { izquierda: 'ArrowLeft', derecha: 'ArrowRight', saltar: 'ArrowUp' };
-  assert.deepStrictEqual(asignar({}), { izquierda: 'KeyA', derecha: 'KeyD', saltar: 'KeyW', accion: 'KeyE', bajar: 'KeyS' });
-  assert.deepStrictEqual(asignar(viejas), { ...viejas, accion: 'KeyE', bajar: 'KeyS' });
-  assert.deepStrictEqual(asignar({ ...viejas, saltar: 'KeyE' }), { ...viejas, saltar: 'KeyE', accion: 'KeyQ', bajar: 'KeyS' });
-  assert.deepStrictEqual(asignar({ ...viejas, saltar: 'KeyE', izquierda: 'KeyQ' }), { ...viejas, saltar: 'KeyE', izquierda: 'KeyQ', accion: 'KeyF', bajar: 'KeyS' });
+  assert.deepStrictEqual(asignar({}), { izquierda: 'KeyA', derecha: 'KeyD', saltar: 'KeyW', accion: 'KeyE', bajar: 'KeyS', rueda: 'Tab' });
+  assert.deepStrictEqual(asignar(viejas), { ...viejas, accion: 'KeyE', bajar: 'KeyS', rueda: 'Tab' });
+  assert.deepStrictEqual(asignar({ ...viejas, saltar: 'KeyE' }), { ...viejas, saltar: 'KeyE', accion: 'KeyQ', bajar: 'KeyS', rueda: 'Tab' });
+  assert.deepStrictEqual(asignar({ ...viejas, saltar: 'KeyE', izquierda: 'KeyQ' }), { ...viejas, saltar: 'KeyE', izquierda: 'KeyQ', accion: 'KeyF', bajar: 'KeyS', rueda: 'Tab' });
   // La que se unió con saltar ya no se guarda.
-  assert.deepStrictEqual(asignar({ ...viejas, entrar: 'KeyW' }), { ...viejas, accion: 'KeyE', bajar: 'KeyS' });
+  assert.deepStrictEqual(asignar({ ...viejas, entrar: 'KeyW' }), { ...viejas, accion: 'KeyE', bajar: 'KeyS', rueda: 'Tab' });
   assert.strictEqual(asignar({ ...viejas, accion: 'KeyP' }).accion, 'KeyP');
   for (const mal of [null, 'x', 3, [], { saltar: 5 }]) assert.deepStrictEqual(asignar(mal), asignar({}));
 });

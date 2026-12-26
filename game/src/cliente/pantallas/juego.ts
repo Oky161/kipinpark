@@ -1,13 +1,15 @@
 // La partida en pantalla: el lienzo de Phaser, el cartel del final, la pausa, los fps y el ping, y el medidor de F3.
 import Phaser from 'phaser';
 import { Foto, jefeDe, Nivel } from '../../sim/mundo';
+import type { Gesto } from '../../red/gestos';
 import type { Sala } from '../../red/sala';
 import { medidas } from '../dibujo/cuadro';
 import { Escena } from '../dibujo/escena';
 import { limpiarHud, pintarHud } from '../dibujo/hud';
-import { colorTexto } from '../dibujo/sprites';
+import { colorNombre, colorTexto, pintarEn } from '../dibujo/sprites';
 import { conBots, esElUltimo, jugando, laSala, losNiveles, pausar, persona, ping, reiniciar, soyHost, volverALaSala } from '../partida';
 import { ganar, recordDe } from '../progreso';
+import { sonar } from '../sonido/sonidos';
 import { $, alTocar, mostrar } from './comun';
 import { ajustando, ajustar } from './configuracion';
 import { lienzoSenal } from './interfaz';
@@ -63,8 +65,29 @@ function cartelDeFase(f: Foto, n: Nivel): string {
   return f.fase === 'jugando' && f.tick - fase.desde < CARTEL_FASE ? `Fase ${fase.n} de ${jefeDe(n)!.fases.length}` : '';
 }
 
+export function mostrarGesto(de: number, g: Gesto): void {
+  escena.ponerGesto(de, g);
+  sonar('x' in g ? 'onda' : 'globo');
+}
+/** El punto del nivel bajo el mouse. */
+export function puntoDelNivel(x: number, y: number): { x: number; y: number } | null {
+  const r = $('lienzo').querySelector('canvas')!.getBoundingClientRect();
+  return escena.punto((x - r.left) / r.width, (y - r.top) / r.height);
+}
+
+const PUNTERO = ['b..........', 'bb.........', 'bxb........', 'bxxb.......', 'bxxxb......', 'bxxxxb.....', 'bxxxxxb....', 'bxxxxxxb...', 'bxxxxxxxb..', 'bxxxxxxxxb.', 'bxxxxxbbbbb', 'bxxbxxb....', 'bxb.bxxb...', 'bb..bxxb...', '.....bb....'];
+/** El mouse, del color de quien juega. */
+function pintarPuntero(color: number): void {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!;
+  c.width = 22; c.height = 30;
+  g.scale(2, 2);
+  pintarEn(g, PUNTERO, 0, 0, { b: '#21484c', x: colorNombre(color) });
+  document.documentElement.style.setProperty('--puntero', `url(${c.toDataURL()}) 1 1, auto`);
+}
+
 export function mostrarNivel(i: number): void {
   const n = losNiveles()[i], { yo, gente } = laSala()!;
+  pintarPuntero(persona(yo)?.color ?? yo - 1);
   escena.ponerNivel(n, yo);
   empezarCuenta(n, yo, gente.map((g) => g.id), conBots());
   $('titulo').textContent = rotulo(i);

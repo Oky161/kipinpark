@@ -2,6 +2,7 @@
 import { Peer, DataConnection } from 'peerjs';
 import { COLA_MAX, Conexion, ESPERA, Eventos, SILENCIO } from './conexion';
 import { Eco } from './eco';
+import { leerGesto } from './gestos';
 import { abrirRapido } from './rapido';
 import { Anfitrion, Canal, CanalRapido, LARGO_CODIGO, LETRAS, leerSala, limpiarCodigo, rechazo } from './sala';
 import { VERSION } from './version';
@@ -42,7 +43,7 @@ export function crear(nombre: string, ev: Eventos, intento = 0): Conexion {
   let cerrada = false;
   let abierta = false;
   let otra: Conexion | null = null;
-  const anfitrion = new Anfitrion(codigo, nombre, ev.sala, ev.teclas, ev.pausa);
+  const anfitrion = new Anfitrion(codigo, nombre, ev.sala, ev.teclas, ev.pausa, ev.gesto);
   const latido = setInterval(() => anfitrion.latido(performance.now()), 1000);
   const cerrar = () => { cerrada = true; clearInterval(latido); peer.destroy(); otra?.cerrar(); };
   const fallar = (motivo: string) => { if (!cerrada) { cerrar(); ev.fin(motivo); } };
@@ -70,6 +71,7 @@ export function crear(nombre: string, ev: Eventos, intento = 0): Conexion {
     teclas() {},
     color: (c) => (otra ?? anfitrion).color(c),
     pausa: () => (otra ?? anfitrion).pausa(),
+    gesto: (g) => (otra ?? anfitrion).gesto(g),
     elegir: (n) => (otra ?? anfitrion).elegir(n),
     agregarBot: () => (otra ?? anfitrion).agregarBot(),
     sacar: (id) => (otra ?? anfitrion).sacar(id),
@@ -120,6 +122,7 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
       if (no) fallar(no);
       else if (m.t === 'sala') { const s = leerSala(m.s); if (s) { dentro = true; ev.sala(s); } }
       else if (m.t === 'host' && dentro) partida(m.d);
+      else if (m.t === 'gesto' && dentro) { const g = leerGesto(m.g); if (g && Number.isInteger(m.de)) ev.gesto(m.de, g); }
       else eco.leer(m, visto);
     });
     c.on('close', () => fallar('El host cerró la sala.'));
@@ -130,6 +133,7 @@ export function entrar(entrada: string, nombre: string, niveles: number, ev: Eve
     teclas: (b) => { if (con?.open) visitante.teclas(b, performance.now()); },
     color: (c) => mandar({ t: 'color', c }),
     pausa: () => mandar({ t: 'pausa' }),
+    gesto: (g) => mandar({ t: 'gesto', g }),
     ping: () => eco.ping(performance.now()),
     elegir() {}, publicar() {}, agregarBot() {}, sacar() {}, cerrar,
   };

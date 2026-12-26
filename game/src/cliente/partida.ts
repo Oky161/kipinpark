@@ -1,6 +1,7 @@
 // El estado que comparten las pantallas: sala, host, conexión, nivel y pausa. Se lee y se cambia solo con estas funciones.
 import type { Foto, Nivel } from '../sim/mundo';
 import type { Conexion, Eventos, Transporte } from '../red/conexion';
+import { Freno, Gesto } from '../red/gestos';
 import { Host, Paquete } from '../red/host';
 import { Persona, Sala, hayBots } from '../red/sala';
 import { sabenJugar } from '../bots/cerebro';
@@ -18,6 +19,8 @@ export interface Oyentes {
   foto(f: Foto): void;
   /** `de`: quién pausó, o 0 si la partida sigue. */
   pausa(de: number): void;
+  /** Alguien mandó un gesto o señaló un punto; también uno mismo. */
+  gesto(de: number, g: Gesto): void;
   /** De vuelta en la sala; `n` es el nivel que se jugaba, o -1. */
   espera(n: number): void;
   /** Se terminó la conexión. */
@@ -67,6 +70,7 @@ function conectar(abrir: (ev: Eventos) => Conexion): void {
     paquete: aplicar,
     teclas: (id, b) => host?.tecla(id, b),
     pausa: (id) => host?.pausar(id),
+    gesto: (id, g) => { if (nivelActual >= 0) avisar.gesto(id, g); },
     sala(s) {
       const nueva = !sala, eran = sala?.gente.length ?? 0;
       if (eran && s.gente.length !== eran) sonar(s.gente.length > eran ? 'entra' : 'sale');
@@ -119,6 +123,14 @@ export const pausar = () => { if (nivelActual >= 0) conexion?.pausa(); };
 export function teclear(b: number): void {
   if (!sala) return;
   if (host) host.tecla(sala.yo, b); else conexion?.teclas(b);
+}
+const freno = new Freno();
+/** Lo propio se ve en el momento, sin esperar al host. Devuelve si salió. */
+export function gesticular(g: Gesto): boolean {
+  if (!sala || nivelActual < 0 || !freno.pasa(g, performance.now())) return false;
+  avisar.gesto(sala.yo, g);
+  conexion?.gesto(g);
+  return true;
 }
 export const pedirColor = (c: number) => conexion?.color(c);
 /** Muestra a los invitados el nivel marcado. */

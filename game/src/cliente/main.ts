@@ -10,10 +10,11 @@ import { prepararConfiguracion } from './pantallas/configuracion';
 import { anotar } from './logros/guardado';
 import { actualizar, prepararInicio, revisarCodigo, ver } from './pantallas/inicio';
 import { brincar, paisaje, parpadear, vestir } from './pantallas/interfaz';
-import { mostrarFoto, mostrarGente, mostrarNivel, mostrarPausa, prepararJuego } from './pantallas/juego';
+import { mostrarFoto, mostrarGente, mostrarGesto, mostrarNivel, mostrarPausa, prepararJuego } from './pantallas/juego';
 import { prepararLogros } from './pantallas/logros';
 import { elegirElDeAntes, elegirSiguiente, prepararNiveles } from './pantallas/niveles';
 import { dejarCuenta } from './pantallas/premio';
+import { cerrarRueda, prepararRueda } from './pantallas/rueda';
 import { pintarPortada, pintarSala, prepararSala } from './pantallas/sala';
 import { cargar, cortar, escucharPartida, salir, teclear } from './partida';
 import { sonar } from './sonido/sonidos';
@@ -24,7 +25,8 @@ escucharPartida({
   sala(s) { mostrarGente(s); pintarSala(s); },
   nivel: mostrarNivel,
   foto: mostrarFoto,
-  pausa: mostrarPausa,
+  gesto: mostrarGesto,
+  pausa(de) { cerrarRueda(); mostrarPausa(de); },
   espera(n) { if (n >= 0) elegirElDeAntes(n); mostrar('sala'); dejarCuenta(); },
   fin(motivo) { dejarCuenta(); avisar(motivo); pintarPortada(); mostrar('inicio'); },
 });
@@ -37,6 +39,8 @@ for (const id of ['salir', 'menu']) alTocar(id, () => { salir(''); ver('principa
 void cargarFuente();
 vestir();
 paisaje($<HTMLCanvasElement>('paisaje'));
+// Antes que el juego: con la rueda abierta, Escape la cierra y no pausa.
+prepararRueda();
 prepararJuego();
 prepararInicio();
 prepararConfiguracion();

@@ -1,6 +1,7 @@
 // Lado del host: admite gente, reparte la lista y las fotos, y recibe teclas. Sin saber cómo viajan los mensajes.
 import { Foto, TECLAS } from '../sim/mundo';
 import { Cambios, comparar } from './cambios';
+import { Freno, Gesto, leerGesto } from './gestos';
 import type { Paquete } from './host';
 import { MAX, MAX_CAMBIOS, NOMBRE_BOT, Persona, SIN_NOMBRE, Sala, entero, esColor, esObjeto, leerEco, limpiarNombre } from './validacion';
 import { VERSION } from './version';
@@ -24,7 +25,7 @@ export interface Canal { enviar(m: unknown, prescindible?: boolean): boolean; ce
 
 /** Una foto con el número con que se le mandó a alguien. */
 interface Mandada { n: number; f: Foto }
-interface Invitado { canal: Canal; persona: Persona | null; visto: number; ventana: number; mensajes: number; pauso: number;
+interface Invitado { canal: Canal; persona: Persona | null; visto: number; ventana: number; mensajes: number; pauso: number; freno: Freno;
   /** Fotos que se le mandaron. */
   fotos: number;
   /** Última que salió por el canal confiable: ahí llega todo y en orden, y la siguiente lleva solo lo que cambió. */
@@ -55,7 +56,8 @@ export class Anfitrion {
   private contando = -1;
 
   constructor(readonly codigo: string, nombre: string,
-    private alCambiar: (s: Sala) => void, private alTeclear: (id: number, b: number) => void, private alPausar: (id: number) => void = () => {}) {
+    private alCambiar: (s: Sala) => void, private alTeclear: (id: number, b: number) => void, private alPausar: (id: number) => void = () => {},
+    private alGesto: (id: number, g: Gesto) => void = () => {}) {
     this.yo = { id: 1, nombre: limpiarNombre(nombre) || tukiAlAzar(), color: 0, muertes: 0, aca: 0 };
   }
 
@@ -108,13 +110,18 @@ export class Anfitrion {
   }
   color(c: number): void { this.pintar(this.yo, c); }
   pausa(): void { this.alPausar(this.yo.id); }
+  gesto(g: Gesto): void { this.repartirGesto(this.yo.id, g); }
+  /** A todos menos a quien lo mandó, que ya lo vio. */
+  private repartirGesto(de: number, g: Gesto): void {
+    for (const i of this.dentro) if (i.persona!.id !== de) i.canal.enviar({ t: 'gesto', de, g });
+  }
   elegir(n: number): void { if (n !== this.elegido) { this.elegido = n; this.anunciar(); } }
 
   private get dentro(): Invitado[] { return [...this.invitados.values()].filter((i) => i.persona); }
 
   abrir(canal: Canal, ahora: number): void {
     if (this.invitados.size >= MAX_CANALES) { canal.cerrar(); return; }
-    this.invitados.set(canal, { canal, persona: null, visto: ahora, ventana: ahora, mensajes: 0, pauso: -ENTRE_PAUSAS, fotos: 0,
+    this.invitados.set(canal, { canal, persona: null, visto: ahora, ventana: ahora, mensajes: 0, pauso: -ENTRE_PAUSAS, freno: new Freno(0.6), fotos: 0,
       base: null, confirmada: null, sinConfirmar: new Map(), rapidoVisto: -Infinity, rapidos: 0, ventanaRapida: ahora, tecla: 0 });
   }
 
@@ -144,6 +151,10 @@ export class Anfitrion {
     else if (m.t === 'eco' && i.persona) { const n = leerEco(m); if (n !== null) canal.enviar({ t: 'eco', n }); }
     else if (m.t === 'color' && i.persona) this.pintar(i.persona, m.c);
     else if (m.t === 'pausa' && i.persona && ahora - i.pauso >= ENTRE_PAUSAS) { i.pauso = ahora; this.alPausar(i.persona.id); }
+    else if (m.t === 'gesto' && i.persona && this.nivel) {
+      const g = leerGesto(m.g);
+      if (g && i.freno.pasa(g, ahora)) { this.alGesto(i.persona.id, g); this.repartirGesto(i.persona.id, g); }
+    }
   }
 
   /** Por el canal rápido llega un solo tipo de mensaje: la última foto que armó (`f`) y sus teclas sin confirmar. */

@@ -8,6 +8,16 @@ canvas { image-rendering: pixelated; }
 #paisaje { position: fixed; left: 0; bottom: calc((var(--suelo) - 72px) * var(--k)); z-index: -1; }
 #lienzo { position: fixed; inset: calc(var(--barra) * var(--k)) 0 0; overflow: hidden; }
 #lienzo canvas { display: block; }
+body[data-pantalla=juego] :is(#lienzo, #rueda) { cursor: var(--puntero, auto); }
+#rueda { position: fixed; z-index: 2; }
+#rueda[hidden] { display: none; }
+#rueda.entra { animation: rueda .13s ease-out; }
+#rueda.sale { animation: rueda-sale .09s ease-in forwards; pointer-events: none; }
+@keyframes rueda { from { transform: scale(.55); opacity: 0; } }
+@keyframes rueda-sale { to { transform: scale(.7); opacity: 0; } }
+@keyframes rueda-quieta { from { opacity: 0; } }
+@keyframes rueda-quieta-sale { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #rueda.entra { animation-name: rueda-quieta; } #rueda.sale { animation-name: rueda-quieta-sale; } }
 h1, h2, p { margin: 0; font-weight: normal; }
 h2 { font-size: 24px; line-height: 32px; }
 
@@ -141,9 +151,12 @@ body[data-pantalla=juego] #modo { opacity: .7; }
 #mundos p { color: var(--suave); line-height: 20px; }
 #mundos button { font-size: 24px; }
 /* Círculos de píxeles: cuadrados de 12 sin las esquinas. */
-#puntos { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
-#puntos span { width: 12px; height: 12px; background: #b7d9cb; clip-path: polygon(3px 0, 9px 0, 9px 3px, 12px 3px, 12px 9px, 9px 9px, 9px 12px, 3px 12px, 3px 9px, 0 9px, 0 3px, 3px 3px); }
-#puntos .aca { background: var(--tinta); }
+/* El botón es más grande que lo que se ve, para acertarle. */
+#puntos { display: flex; justify-content: center; }
+#puntos button, #puntos button:is(:active, .aca):not(:disabled) { flex: 0 1 18px; min-height: 24px; padding: 0; border: 0; background: none; }
+#puntos button::before { content: ''; display: block; width: 12px; height: 12px; margin: auto; background: #b7d9cb; clip-path: polygon(3px 0, 9px 0, 9px 3px, 12px 3px, 12px 9px, 9px 9px, 9px 12px, 3px 12px, 3px 9px, 0 9px, 0 3px, 3px 3px); }
+#puntos button:hover::before { background: var(--pasto); }
+#puntos button.aca::before { background: var(--tinta); }
 #niveles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; min-height: calc(var(--fila) * 3 + 6px); align-content: start; margin: 6px 0; }
 /* --fila la calcula interfaz.ts: con tres filas, Empezar tiene que entrar sin barra. Abajo a la derecha va la tilde; abajo a la izquierda, la medalla. */
 #niveles button { position: relative; height: var(--fila); padding: 0; border-width: 6px 6px 12px; line-height: 21px; }

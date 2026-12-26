@@ -7,10 +7,12 @@ export const ACCIONES = [
   { id: 'saltar', nombre: 'saltar', bit: SALTAR, base: 'KeyW' },
   { id: 'accion', nombre: 'acción', bit: ACCION, base: 'KeyE' },
   { id: 'bajar', nombre: 'bajar', bit: BAJAR, base: 'KeyS' },
+  // No mueve al personaje: la atiende la pantalla (`pantallas/rueda.ts`).
+  { id: 'rueda', nombre: 'rueda', bit: 0, base: 'Tab' },
 ] as const;
 
 /** Las que se prueban si la de fábrica ya está en uso: cerca de las demás. Son más que las acciones, así siempre queda una. */
-const LIBRES = ['KeyQ', 'KeyF', 'KeyR', 'KeyC', 'KeyX'];
+const LIBRES = ['KeyQ', 'KeyF', 'KeyR', 'KeyC', 'KeyX', 'KeyZ'];
 
 /** Las de fábrica con lo que guardó cada uno. Lo guardado manda: una acción que no estaba y encuentra su tecla en uso toma otra. */
 export function asignar(guardado: unknown): Record<string, string> {

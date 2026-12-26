@@ -7,6 +7,7 @@ import { brotes, Punta } from './brote';
 import { lienzoTexto } from './fuente';
 import { Parpadeos } from './parpadeo';
 import { lugarDelPortal, postasDe } from './objetos';
+import type { Gestos } from './gestos';
 import { barra, parados, ROJO, VERDE } from './marcas';
 import { colorNombre, subir, TONOS } from './sprites';
 import { Brillo, brillar, brotar, esAire } from './vueltas';
@@ -83,7 +84,7 @@ export class Personajes {
   }
 
   /** `lejos`: cuánto más ancho que lo normal ve la cámara. */
-  dibujar(c: Cuadro, gente: ReadonlyMap<number, Quien>, lejos: number, postas: ReturnType<typeof postasDe>): void {
+  dibujar(c: Cuadro, gente: ReadonlyMap<number, Quien>, lejos: number, postas: ReturnType<typeof postasDe>, gestos: Gestos): void {
     const { a, f, mezcla, ahora, color, cuerpo } = c;
     this.soga.clear();
     if (c.nivel.reglas?.cuerda) this.atar(c, c.nivel.reglas.cuerda * T);
@@ -126,6 +127,7 @@ export class Personajes {
       if (!v) vestir(c, j, x, y);
       if (nave && !j.muerto && !j.dentro) navegar(c, j, x, y);
       if (c.nivel.reglas?.mece) this.inclinar(c, j, s);
+      gestos.mover(c, j, s);
       this.cruzar(c, j, s);
       this.nombrar(c, j, x, y, gente.get(f.relevo?.de ?? j.id), lejos);
       this.contar(c, j, x, y);
@@ -271,6 +273,14 @@ export class Personajes {
     if (tapado) return;
     const puntos = f.marcador.find((m) => m.id === j.id), duelo = nivel.reglas?.duelo;
     if (puntos && duelo !== 'reloj' && duelo !== 'ultimo') im.numero(x + j.w / 2, alto - 12, puntos.p, 'ocre', 1);
+  }
+
+  /** Desde dónde queda libre arriba de cada uno, pasando el nombre y la barra; de cabeza, abajo. */
+  tope({ f, nivel }: Cuadro, j: JugadorFoto, y: number): number {
+    const t = this.nombres.get(j.id), va = !j.dentro && !!t?.getData('va'), barra = j.queda < 0 || j.dentro ? 0 : 8, saltos = f.relevo && !j.dentro ? 16 : 0;
+    const puntos = va && nivel.reglas?.duelo && f.marcador.some((m) => m.id === j.id) ? 14 : 0, extra = Math.max(barra, saltos, puntos);
+    if (j.s > 0) return (va ? t!.y - t!.displayHeight : y - 4) - extra;
+    return (va ? t!.y : y + j.h + 4) + extra;
   }
 
   /** Reloj propio, en una barra sobre la cabeza. Si alguien se le para encima queda en el mismo lugar, por detrás de él; quien va guardado la tiene al lado. */

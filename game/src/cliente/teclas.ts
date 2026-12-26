@@ -11,6 +11,8 @@ const poner = (b: number) => { if (b !== bits) { bits = b; alCambiar(b); } };
 
 export const nombreTecla = (id: string) => mapa[id].replace(/^(Key|Digit)/, '')
   .replace('Space', 'Espacio').replace('ArrowLeft', '←').replace('ArrowRight', '→').replace('ArrowUp', '↑').replace('ArrowDown', '↓');
+/** ¿Es la tecla de esa acción? */
+export const esTecla = (id: string, code: string) => mapa[id] === code;
 export const escuchar = (f: (b: number) => void) => { alCambiar = f; };
 
 /** La próxima tecla queda asignada; si ya la usaba otra acción, se intercambian. */

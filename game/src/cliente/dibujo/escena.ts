@@ -12,6 +12,8 @@ import { Efectos } from './efectos';
 import { encastrar } from './encastrar';
 import { Farol } from './farol';
 import { Fondo } from './fondo';
+import type { Gesto } from '../../red/gestos';
+import { Gestos } from './gestos';
 import { giros, vientos, zonas } from './gravedad';
 import { Lanzadores, resortesDe } from './lanzadores';
 import { Imagenes } from './imagenes';
@@ -58,6 +60,7 @@ export class Escena extends Phaser.Scene {
   private fondo!: Fondo;
   private camara!: Camara;
   private personajes!: Personajes;
+  private gestos!: Gestos;
   private niebla!: Niebla;
   private lanzadores = new Lanzadores();
   private resortes: ReturnType<typeof resortesDe> = [];
@@ -83,6 +86,7 @@ export class Escena extends Phaser.Scene {
     this.farol = new Farol(this);
     this.oscuridad = new Oscuridad(this);
     this.personajes = new Personajes(this);
+    this.gestos = new Gestos(this);
     this.cortina = new Cortina(this);
     this.camara = new Camara(this.cameras.main);
     if (this.nivel) this.armar(this.nivel);
@@ -104,6 +108,15 @@ export class Escena extends Phaser.Scene {
 
   ponerFoto(f: Foto): void { this.fotos.agregar(f, this.reloj.ahora()); }
 
+  ponerGesto(de: number, g: Gesto): void { this.gestos?.poner(de, g, this.reloj.ahora()); }
+
+  /** El punto del nivel que está en ese lugar del lienzo, de 0 a 1. */
+  punto(x: number, y: number): { x: number; y: number } | null {
+    if (!this.nivel || !this.cameras?.main) return null;
+    const v = this.cameras.main.worldView;
+    return { x: Math.round(v.x + v.width * x), y: Math.round(v.y + v.height * y) };
+  }
+
   private armar(n: Nivel): void {
     crearTallos(this, talloDe(n.reglas));
     this.personajes.limpiar();
@@ -112,6 +125,7 @@ export class Escena extends Phaser.Scene {
     this.juntadas.limpiar();
     this.farol.limpiar();
     this.cortina.limpiar();
+    this.gestos.limpiar();
     // Cuántos juegan se sabe recién con la primera foto: hasta ahí, los de la sala.
     this.armarFase(n, 1, this.gente.size || 2);
     this.camara.soltar();
@@ -216,7 +230,8 @@ export class Escena extends Phaser.Scene {
     pisos(c);
     banderines(c, this.postas);
     const todos = this.personajes.caen(c);
-    this.personajes.dibujar(todos, this.gente, this.camara.lejos, this.postas);
+    this.gestos.empezar();
+    this.personajes.dibujar(todos, this.gente, this.camara.lejos, this.postas, this.gestos);
     // La cámara va detrás de los jugadores ya puestos, y el fondo, detrás de la cámara.
     const encuadre = this.camara.enfocar(todos, this.personajes.lugares, this.reloj.frenado ? 0 : this.game.loop.rawDelta);
     this.efectos.temblar(c.camara, c.ahora);
@@ -228,6 +243,7 @@ export class Escena extends Phaser.Scene {
     this.farol.dibujar(todos, this.personajes.tukis);
     this.niebla.acechar(c);
     this.oscuridad.cubrir(c, this.personajes.tukis, this.farol.imagen);
+    this.gestos.dibujar(todos, this.personajes, this.camara.lejos);
     this.cortina.dibujar(c, this.personajes.lugares, encuadre);
   }
 

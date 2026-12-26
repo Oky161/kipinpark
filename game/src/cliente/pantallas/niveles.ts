@@ -66,12 +66,17 @@ function verMundo(m: number): void {
   $('mundo').textContent = nombres[m];
   $('cuenta').textContent = !suyos.length ? 'Próximamente' : saben ? `Con bots se ${suyos.filter((i) => saben(niveles[i].id)).length === 1 ? 'juega' : 'juegan'} ${suyos.filter((i) => saben(niveles[i].id)).length} de ${suyos.length}` : campaña && !coleccion.id ? `${suyos.filter((i) => g.has(niveles[i].id)).length} de ${suyos.length}` : 'Aparte de la campaña';
   // Un círculo por mundo, lleno el que se está viendo.
-  $('puntos').setAttribute('aria-label', `Mundo ${m + 1} de ${nombres.length}`);
-  $('puntos').replaceChildren(...nombres.map((_, k) => {
-    const p = document.createElement('span');
-    if (k === m) p.className = 'aca';
+  const conFoco = $('puntos').contains(document.activeElement);
+  $('puntos').replaceChildren(...nombres.map((nombre, k) => {
+    const p = document.createElement('button');
+    p.type = 'button';
+    p.title = nombre;
+    p.setAttribute('aria-label', `Mundo ${k + 1} de ${nombres.length}, ${nombre}`);
+    if (k === m) { p.className = 'aca'; p.setAttribute('aria-current', 'true'); }
+    p.onclick = () => verMundo(k);
     return p;
   }));
+  if (conFoco) $('puntos').querySelector<HTMLElement>('.aca')?.focus();
   for (const [id, paso] of [['antes', -1], ['despues', 1]] as const) {
     const b = $<HTMLButtonElement>(id);
     b.disabled = !nombres[m + paso];

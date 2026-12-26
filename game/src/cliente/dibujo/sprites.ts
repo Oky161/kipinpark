@@ -35,6 +35,13 @@ const pegar = (filas: string[], y: number, x: number, parche: string[]) =>
 /** Con el ojo en cruz, para la caída, y cerrado, para quien espera su turno. */
 const CUERPO_GOLPE = pegar(CUERPO, 3, 4, ['nbbbbn', 'bnbbnb', 'bbnnbb', 'bnbbnb', 'nbbbbn', 'cbbbbc']);
 const CUERPO_DORMIDO = pegar(CUERPO, 3, 4, ['cccccc', 'cccccc', 'cccccc', 'nccccn', 'cnnnnc', 'cccccc']);
+/** Las caras de los gestos: ojo de risa, ceño, ojo lloroso y boca de bostezo. */
+const CARAS: Record<string, string[]> = {
+  risa: pegar(CUERPO, 3, 4, ['cccccc', 'cccccc', 'cnnnnc', 'nccccn', 'cccccc', 'cccccc']),
+  enojo: pegar(CUERPO, 3, 4, ['nncccc', 'bnnncc', 'bbbnnn', 'bbbnnb', 'bbbbbb', 'cbbbbc']),
+  llanto: pegar(CUERPO, 3, 4, ['ccccnn', 'ccnnbb', 'nnbbbb', 'bbbnnb', 'aabnna', 'caaaac']),
+  bostezo: pegar(CUERPO, 3, 4, ['cccccc', 'nccccn', 'cnnnnc', 'cccccc', 'ccnncc', 'ccnncc', 'ccnnss']),
+};
 /** El parpadeo: el párpado baja de arriba hasta la misma curva del dormido. */
 const PARPADO = {
   medio: pegar(CUERPO, 3, 4, ['cccccc', 'cccccc', 'cccccc', 'bbbnnb', 'bbbbbb', 'cbbbbc']),
@@ -267,6 +274,7 @@ export function crearTallos(s: Phaser.Scene, tallo: Tallo): void {
     tuki('gira', CUERPO, PIES.aire, gira); robot('gira', CHAPA, PIES.aire, gira);
     tuki('golpe', CUERPO_GOLPE, PIES.aire); robot('golpe', CHAPA_GOLPE, PIES.aire);
     tuki('dormido', CUERPO_DORMIDO, PIES.quieto); robot('dormido', CHAPA_DORMIDA, PIES.quieto);
+    for (const [cara, filas] of Object.entries(CARAS)) tuki(cara, filas, PIES.quieto);
     for (const ojo of ['medio', 'casi'] as const) tuki(ojo, PARPADO[ojo], PIES.quieto);
   });
   dibujar(s, `tallo-${tallo}-tuki`, v); dibujar(s, `tallo-${tallo}-robot`, deRobot(v), { e: FIJOS.g, d: FIJOS.G });
