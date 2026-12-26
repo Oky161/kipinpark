@@ -1,5 +1,5 @@
 // La rueda de gestos: está mientras se mantiene su tecla. Pasar el mouse por una mitad abre la de emotes o la de textos, y al soltar
-// la tecla sale lo que haya bajo el mouse. El clic no elige nada, y el personaje se sigue moviendo.
+// la tecla sale lo que haya bajo el mouse; en el medio, nada. Para volver a la primera se suelta y se aprieta de nuevo. El clic no elige nada, y el personaje se sigue moviendo.
 import { DESDE_TEXTOS, EMOTES, TEXTOS } from '../../red/gestos';
 import { lienzoTexto } from '../dibujo/fuente';
 import { pintarEmote } from '../dibujo/piezas/emotes';
@@ -20,18 +20,12 @@ const VISTAS: Record<Vista, { partes: number; desde: number; hasta: number; cent
   emotes: { partes: EMOTES.length, desde: 60, hasta: 104, centro: 83, gira: -0.5 / EMOTES.length, toca: 48 },
   textos: { partes: TEXTOS.length, desde: 32, hasta: 104, centro: 72, gira: 0, toca: 36 },
 };
-/** El botón del medio, que vuelve a la primera. Menos que el `toca` de la primera, para que no salte entre una y otra. */
-const VUELVE = 26;
-/** Lo que hay que quedarse en el medio para volver, en milisegundos: cruzarlo rápido, camino a un emote del otro lado, no cuenta. */
-const DEMORA = 110;
 /** Lo que hay que mover el mouse al abrir para que cuente: contra un borde, la rueda no queda centrada en él. */
 const QUIETO = 8;
 const FONDO = [244, 251, 247, 225], MARCA = [99, 201, 138, 255], TINTA = '#21484c';
 
 let vista: Vista | null = null;
 let elegida = -1;
-/** El reloj de DEMORA, mientras el mouse está en el medio. */
-let volviendo = 0;
 let centro = { x: 0, y: 0 };
 let punto = 1;
 let mouse: { x: number; y: number } | null = null;
@@ -52,16 +46,11 @@ function pintar(): void {
     // Cuánto falta hasta la línea que separa dos partes.
     const linea = Math.min(v - k, k + 1 - v) / partes * 2 * Math.PI * d, crece = k === elegida ? 2 : 0;
     if (d >= desde && d <= hasta + crece && linea > 0.8) im.data.set(d > hasta - 3 && k !== elegida ? [...borde, 225] : k === elegida ? MARCA : FONDO, i);
-    else if (d < (vista === 'inicio' ? 16 : VUELVE)) im.data.set([...FONDO.slice(0, 3), 170], i);
+    else if (d < 16) im.data.set([...FONDO.slice(0, 3), 170], i);
   }
   g.putImageData(im, 0, 0);
   g.fillStyle = TINTA;
-  // En el medio, la flecha de volver a la primera.
-  if (vista === 'inicio') g.fillRect(MEDIO - 2, MEDIO - 2, 4, 4);
-  else for (let i = -4; i <= 4; i++) {
-    g.fillRect(MEDIO + i - 1, MEDIO - 1, 2, 2);
-    if (i <= 0) { g.fillRect(MEDIO - 5 - i, MEDIO - 1 + i, 2, 2); g.fillRect(MEDIO - 5 - i, MEDIO - 1 - i, 2, 2); }
-  }
+  g.fillRect(MEDIO - 2, MEDIO - 2, 4, 4);
   for (let k = 0; k < partes; k++) {
     const a = ((k + 0.5) / partes + gira) * 2 * Math.PI, x = Math.round(MEDIO + Math.sin(a) * r), y = Math.round(MEDIO - Math.cos(a) * r);
     if (vista === 'emotes') pintarEmote(g, EMOTES[k], x - 12, y - 12, 24);
@@ -78,17 +67,13 @@ function apuntar(): void {
   if (!vista || !mouse) return;
   if (ancla && Math.hypot(mouse.x - ancla.x, mouse.y - ancla.y) > QUIETO) ancla = null;
   const { partes, toca, gira } = VISTAS[vista], dx = mouse.x - centro.x, dy = mouse.y - centro.y, d = Math.hypot(dx, dy) / punto;
-  if (vista === 'inicio' || d >= VUELVE) noVolver();
-  else volviendo = volviendo || window.setTimeout(() => { ver('inicio'); sonar('rueda-abre'); }, DEMORA);
   const k = ancla || d < toca ? -1 : Math.floor(((Math.atan2(dx, -dy) / (2 * Math.PI) - gira) % 1 + 1) % 1 * partes);
   if (vista === 'inicio') { if (k >= 0) { ver(k ? 'textos' : 'emotes'); sonar('rueda-abre'); apuntar(); } return; }
   if (k === elegida) return;
   elegida = k;
   pintar();
 }
-function noVolver(): void { clearTimeout(volviendo); volviendo = 0; }
 function ver(v: Vista): void {
-  noVolver();
   vista = v; elegida = -1;
   const c = $('rueda');
   c.classList.remove('entra'); void c.offsetWidth; c.classList.add('entra');
@@ -110,7 +95,6 @@ function abrir(): void {
 }
 export function cerrarRueda(): void {
   if (!vista) return;
-  noVolver();
   vista = null;
   $('rueda').classList.remove('entra');
   $('rueda').classList.add('sale');
