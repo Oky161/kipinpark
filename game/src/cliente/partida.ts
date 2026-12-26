@@ -35,6 +35,8 @@ let conexion: Conexion | null = null;
 /** El que se está jugando; -1 si ninguno. */
 let nivelActual = -1;
 let pausado = 0;
+/** De quiénes no se ven ni se oyen los gestos. Es de cada uno: a los demás no les cambia nada, ni se enteran. */
+const callados = new Set<number>();
 let avisar: Oyentes;
 
 // ---------- Preparar ----------
@@ -48,6 +50,7 @@ export function cargar(n: Nivel[], t: Transporte): void { niveles = n; transport
 export const losNiveles = (): Nivel[] => niveles;
 export const laSala = () => sala;
 export const persona = (id: number): Persona | undefined => sala?.gente.find((g) => g.id === id);
+export const callado = (id: number) => callados.has(id);
 export const soyHost = () => !!sala && sala.host === sala.yo;
 /** Ida y vuelta hasta el host, en ms; null si no se midió o si el host es uno mismo. */
 export const ping = (): number | null => conexion?.ping() ?? null;
@@ -70,11 +73,12 @@ function conectar(abrir: (ev: Eventos) => Conexion): void {
     paquete: aplicar,
     teclas: (id, b) => host?.tecla(id, b),
     pausa: (id) => host?.pausar(id),
-    gesto: (id, g) => { if (nivelActual >= 0) avisar.gesto(id, g); },
+    gesto: (id, g) => { if (nivelActual >= 0 && !callados.has(id)) avisar.gesto(id, g); },
     sala(s) {
       const nueva = !sala, eran = sala?.gente.length ?? 0;
       if (eran && s.gente.length !== eran) sonar(s.gente.length > eran ? 'entra' : 'sale');
       sala = s;
+      for (const id of callados) if (!persona(id)) callados.delete(id);
       if (nueva) avisar.entro();
       if (soyHost()) {
         host ??= new Host(niveles, (p) => { aplicar(p); conexion?.publicar(p); });
@@ -87,7 +91,7 @@ function conectar(abrir: (ev: Eventos) => Conexion): void {
 
 /** Corta todo y vuelve al inicio; `motivo` es lo que se le muestra a quien juega. */
 export function salir(motivo: string): void {
-  host?.cerrar(); host = null; sala = null; nivelActual = -1;
+  host?.cerrar(); host = null; sala = null; nivelActual = -1; callados.clear();
   conexion?.cerrar(); conexion = null;
   ponerPausa(0);
   avisar.fin(motivo);
@@ -132,6 +136,8 @@ export function gesticular(g: Gesto): boolean {
   conexion?.gesto(g);
   return true;
 }
+/** Deja de mostrar los gestos y las ondas de alguien, o los vuelve a mostrar, hasta que uno de los dos salga de la sala. */
+export const callar = (id: number, si: boolean): void => { if (si) callados.add(id); else callados.delete(id); };
 export const pedirColor = (c: number) => conexion?.color(c);
 /** Muestra a los invitados el nivel marcado. */
 export const marcarNivel = (n: number) => { if (soyHost()) conexion?.elegir(n); };

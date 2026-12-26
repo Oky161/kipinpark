@@ -6,7 +6,7 @@ import { VERSION, VERSION_PUBLICA } from '../red/version';
 import { cargarFuente } from './dibujo/fuente';
 import { prepararChangelog } from './pantallas/changelog';
 import { $, alTocar, avisar, mostrar } from './pantallas/comun';
-import { prepararConfiguracion } from './pantallas/configuracion';
+import { cerrarEnSala, prepararConfiguracion } from './pantallas/configuracion';
 import { anotar } from './logros/guardado';
 import { actualizar, prepararInicio, revisarCodigo, ver } from './pantallas/inicio';
 import { brincar, paisaje, parpadear, pintarTitulo, vestir } from './pantallas/interfaz';
@@ -24,12 +24,12 @@ import { alCambiarTema, marcarTema } from './tema';
 escucharPartida({
   entro() { elegirSiguiente(); avisar(''); mostrar('sala'); },
   sala(s) { mostrarGente(s); pintarSala(s); },
-  nivel: mostrarNivel,
+  nivel(n) { cerrarEnSala(); mostrarNivel(n); },
   foto: mostrarFoto,
   gesto: mostrarGesto,
   pausa(de) { cerrarRueda(); mostrarPausa(de); },
   espera(n) { if (n >= 0) elegirElDeAntes(n); mostrar('sala'); dejarCuenta(); },
-  fin(motivo) { dejarCuenta(); avisar(motivo); pintarPortada(); mostrar('inicio'); },
+  fin(motivo) { cerrarEnSala(); dejarCuenta(); avisar(motivo); pintarPortada(); mostrar('inicio'); },
 });
 escuchar(teclear);
 addEventListener('pagehide', () => { dejarCuenta(); cortar(); });

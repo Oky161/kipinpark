@@ -61,6 +61,13 @@
   </div>
 </dialog>
 
+<dialog id="config-sala" class="cartelera" aria-labelledby="config-titulo">
+  <div class="isla">
+    <h2 id="config-titulo">Configuración</h2>
+    <button id="cerrar-config" class="chico">Volver</button>
+  </div>
+</dialog>
+
 <main id="sala">
   <section class="isla">
     <h2>Sala</h2>
@@ -69,7 +76,7 @@
     <h2>Tu color</h2>
     <div id="colores" role="group" aria-label="Tu color"></div>
     <p id="espera" role="status"></p>
-    <button class="chico ver-logros" aria-haspopup="dialog">Logros</button>
+    <div class="par"><button id="ver-config" class="chico" aria-haspopup="dialog">Configuración</button><button class="chico ver-logros" aria-haspopup="dialog">Logros</button></div>
   </section>
   <section class="isla solo-host">
     <div id="mundos">

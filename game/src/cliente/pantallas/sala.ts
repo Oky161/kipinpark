@@ -1,11 +1,11 @@
 // La sala: código para compartir, colores, quiénes están y, para los invitados, el nivel que marcó el host.
 import { pintarMiniatura } from '../dibujo/piezas/miniatura';
 import { colorTexto, lienzoTuki, pintarMini } from '../dibujo/sprites';
-import { agregarBot, laSala, losNiveles, pedirColor, sacar, soyHost } from '../partida';
+import { agregarBot, callado, callar, laSala, losNiveles, pedirColor, sacar, soyHost } from '../partida';
 import { MAX, Persona, Sala } from '../../red/sala';
 import { alCambiarTema } from '../tema';
 import { $ } from './comun';
-import { lienzoCalavera, lienzoCorona, lienzoCruz, lienzoFlecha, lienzoMas } from './interfaz';
+import { lienzoCalavera, lienzoCorona, lienzoCruz, lienzoFlecha, lienzoMas, lienzoParlante } from './interfaz';
 import { loMio, pintarEmpezar, revisarNiveles, rotulo } from './niveles';
 
 const NOMBRES_COLOR = ['naranja', 'turquesa', 'amarillo', 'violeta', 'celeste', 'rosa', 'verde', 'gris'];
@@ -54,6 +54,19 @@ export function pintarMuertes(sala: Sala): void {
     return li;
   }));
 }
+/** El parlante de los demás, para no ver sus gestos. Se cambia en el lugar, sin rehacer la fila: así no pierde el foco. */
+function parlante(g: Persona): HTMLButtonElement {
+  const b = document.createElement('button');
+  const pintar = () => {
+    b.replaceChildren(lienzoParlante(!callado(g.id), 2));
+    b.title = callado(g.id) ? `Volver a ver los gestos de ${g.nombre}` : `Silenciar los gestos de ${g.nombre}`;
+    b.setAttribute('aria-label', b.title);
+  };
+  b.type = 'button'; b.className = 'callar';
+  b.onclick = (e) => { if (e.detail) b.blur(); callar(g.id, !callado(g.id)); pintar(); };
+  pintar();
+  return b;
+}
 /** Alguien de la sala. El host puede sacar a los demás con un clic: al pasar por encima se ve la cruz. */
 function integrante(g: Persona, sala: Sala): HTMLLIElement {
   const li = figura(g.color, g.bot ? '' : g.nombre, g.id === sala.yo, g.id === sala.host, g.bot);
@@ -62,7 +75,12 @@ function integrante(g: Persona, sala: Sala): HTMLLIElement {
     li.insertBefore(cuentaMuertes(g.muertes), li.querySelector('.tuki'));
     li.setAttribute('aria-label', `${li.getAttribute('aria-label')}, ${cuantasMuertes(g.muertes)}`);
   }
-  if (!soyHost() || g.id === sala.yo) return li;
+  if (g.id === sala.yo) return li;
+  // Los bots no mandan gestos. Con el parlante van también las muertes, para que la fila no crezca y tape los botones.
+  const voz = document.createElement('div'), muertes = li.querySelector('.muertes');
+  voz.className = 'voz';
+  if (!g.bot) voz.append(parlante(g), ...(muertes ? [muertes] : []));
+  if (!soyHost()) { if (!g.bot) li.prepend(voz); return li; }
   const b = document.createElement('button'), cruz = document.createElement('span');
   b.type = 'button'; b.className = 'sacar';
   b.title = g.bot ? 'Sacar bot' : `Expulsar a ${g.nombre}`;
@@ -70,7 +88,7 @@ function integrante(g: Persona, sala: Sala): HTMLLIElement {
   cruz.className = 'cruz'; cruz.append(lienzoCruz());
   b.append(...Array.from(li.childNodes), cruz);
   b.onclick = () => sacar(g.id);
-  li.append(b);
+  li.append(...(g.bot ? [] : [voz]), b);
   return li;
 }
 /** El lugar libre al final de la fila, para sumar un bot. Es siempre el mismo elemento: la fila se rehace con cada cambio y no tiene que perder el foco. */

@@ -201,6 +201,9 @@ body[data-pantalla=juego] #modo { opacity: .7; }
 /* Cuántas veces murió cada uno. */
 .muertes { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 16px; line-height: 20px; color: var(--suave); }
 #gente .flecha { animation: asoma .8s steps(2) infinite; }
+/* Silenciar los gestos de alguien. */
+#gente .voz { display: flex; align-items: center; justify-content: center; height: 20px; }
+#gente .callar { display: flex; align-items: center; justify-content: center; width: 36px; height: 20px; min-height: 0; padding: 0; border: 0; background: none; line-height: 0; cursor: pointer; pointer-events: auto; }
 /* Solo para el host: con el puntero o el foco encima se ve que un clic lo saca. */
 #gente .sacar { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 48px; min-height: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; pointer-events: auto; }
 #gente .cruz { position: absolute; left: 50%; bottom: 18px; margin-left: -18px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: #c8553d; clip-path: polygon(3px 0, 33px 0, 33px 3px, 36px 3px, 36px 33px, 33px 33px, 33px 36px, 3px 36px, 3px 33px, 0 33px, 0 3px, 3px 3px); opacity: 0; }

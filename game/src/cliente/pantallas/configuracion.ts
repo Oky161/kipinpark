@@ -1,4 +1,4 @@
-// Volumen, modo oscuro y teclas. Son los mismos controles en el inicio y en la pausa: se mudan al cartel de pausa mientras se usan.
+// Volumen, modo oscuro y teclas. Son los mismos controles en el inicio, en la sala y en la pausa: se mudan al cartel de cada una mientras se usan.
 import { ponerVolumen, silenciar, sonar, suena, volumenActual } from '../sonido/sonidos';
 import { ACCIONES } from '../asignacion';
 import { noReasignar, nombreTecla, reasignar } from '../teclas';
@@ -36,6 +36,22 @@ function pintarTeclas(): void {
 /** Deja de esperar una tecla nueva. */
 export function soltarTeclas(): void { noReasignar(); pintarTeclas(); }
 
+const enCasa = () => document.querySelector('[data-de=config]')!.prepend($('ajustes'));
+/** El cartel de la sala. */
+const panel = $<HTMLDialogElement>('config-sala');
+function abrirEnSala(): void {
+  soltarTeclas();
+  $('cerrar-config').before($('ajustes'));
+  panel.showModal();
+}
+/** También cuando empieza el nivel o se corta la sala con el cartel abierto. */
+export function cerrarEnSala(): void {
+  if (!panel.contains($('ajustes'))) return;
+  soltarTeclas();
+  enCasa();
+  panel.close();
+}
+
 /** Si está abierta en la pausa. */
 export const ajustando = () => !$('en-ajustes').hidden;
 export function ajustar(abrir: boolean): void {
@@ -46,10 +62,14 @@ export function ajustar(abrir: boolean): void {
   $('en-ajustes').hidden = !abrir;
   $('en-pausa').hidden = abrir;
   $('pausado').textContent = abrir ? 'Configuración' : 'Pausa';
-  (abrir ? $('en-ajustes') : document.querySelector('[data-de=config]')!).prepend($('ajustes'));
+  if (abrir) $('en-ajustes').prepend($('ajustes')); else enCasa();
 }
 
 export function prepararConfiguracion(): void {
+  $('ver-config').onclick = () => { $('ver-config').blur(); abrirEnSala(); };
+  $('cerrar-config').onclick = cerrarEnSala;
+  panel.onclose = cerrarEnSala;
+  panel.onclick = (e) => { if (e.target === panel) cerrarEnSala(); };
   $('silenciar').onclick = () => {
     $('silenciar').blur();
     // Con la barra en cero ya está en silencio: no hay nada que prender.

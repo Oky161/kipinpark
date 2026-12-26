@@ -186,7 +186,7 @@ const icono = (filas: string[], colores: Record<string, string>, k = 3) => {
 };
 const PARLANTE = ['....x......', '...xx...x..', 'xxxxx.x..x.', 'xxxxx..x.x.', 'xxxxx..x.x.', 'xxxxx.x..x.', '...xx...x..', '....x......'];
 const CALLADO = ['....x......', '...xx......', 'xxxxx.o...o', 'xxxxx..o.o.', 'xxxxx...o..', 'xxxxx..o.o.', '...xx.o...o', '....x......'];
-export const lienzoParlante = (suena: boolean) => icono(suena ? PARLANTE : CALLADO, { x: tono().tinta, o: oscuro() ? '#ff8a5c' : '#c8553d' });
+export const lienzoParlante = (suena: boolean, k?: number) => icono(suena ? PARLANTE : CALLADO, { x: tono().tinta, o: oscuro() ? '#ff8a5c' : '#c8553d' }, k);
 export const lienzoCorona = () => icono(CORONA, { o: '#eebb1f' });
 export const lienzoTilde = () => icono(TILDE, { x: tono().bien });
 /** 1 bronce, 2 plata, 3 oro. */
