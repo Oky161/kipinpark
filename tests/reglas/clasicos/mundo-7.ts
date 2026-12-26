@@ -1,7 +1,7 @@
 // "Clásicos", mundo 7: lo que se le pide a sus niveles y a las mecánicas que estrena.
 import assert from 'assert';
 import { DER, IZQ, Mundo, SALTAR } from '../../../game/src/sim/mundo';
-import { LADRON_ESPERA } from '../../../game/src/sim/constantes';
+import { DORMIDO, LADRON_ESPERA } from '../../../game/src/sim/constantes';
 import { luzDe } from '../../../game/src/sim/nivel';
 import { asomo } from '../../../game/src/sim/sistemas/plantas';
 import { nada } from '../../bots';
@@ -68,6 +68,25 @@ prueba('del que se despertó solo se salva quien ya estaba junto al portal y ent
     return m.fase;
   };
   assert.deepStrictEqual([llega(0), llega(4 * 16)], ['victoria', 'derrota']);
+});
+
+prueba('caminando de a poquito no titila: se queda rojo un rato antes de volver a violeta', () => {
+  const m = new Mundo(nivel('clasico-7-1'), [1, 2]), e = () => m.foto().dormido!.e;
+  correr(m, 30, nada);
+  andan(m, 2, 600, DER, () => e() === 1);
+  let cambios = 0, cruza = 0, antes = e(), rojo = !!m.dormido!.rojo;
+  for (let t = 0; t < 300; t++) {
+    correr(m, 1, () => (m.dormido!.ruido < m.dormido!.aguanta * DORMIDO.aviso ? DER : 0));
+    if (e() !== antes) cambios++;
+    if (!!m.dormido!.rojo !== rojo) cruza++;
+    antes = e(); rojo = !!m.dormido!.rojo;
+  }
+  assert(cruza > 10, `cruza la raya ${cruza} veces`);
+  assert.strictEqual(cambios, 0);
+  let tarda = 0;
+  while (m.dormido!.rojo) correr(m, 1, nada);
+  for (; e() === 1; tarda++) correr(m, 1, nada);
+  assert(Math.abs(tarda - DORMIDO.tarda) <= 1, `tarda ${tarda}`);
 });
 
 // ---------- 7-2: las luces ----------
@@ -201,4 +220,21 @@ prueba('lo nuevo del mundo 7 se revisa al cargar el nivel', () => {
   const con = ['.............LG', '...............', '........D......', 'P..............', '###############'];
   assert(/necesita aguanta y calma/.test(mal({}, { D: { tipo: 'dormido', aguanta: 0, calma: 1 } }, con)));
   assert(/necesita fuera y dentro/.test(mal({}, { D: { tipo: 'planta', fuera: 0.2, dentro: 2 } }, con)));
+});
+
+prueba('con `pesa`, saltar debajo de quien está al borde de una plataforma no lo levanta', () => {
+  const sube = (corre: number, reglas: object) => {
+    const m = new Mundo(mini(['...........LG', '............', '............', '............', '####........', 'P...........', '############'], {}, reglas as never), [1, 2]), [a, b] = m.jugadores;
+    // El de arriba asoma con el borde del cuerpo, y el otro salta pegado a la pared.
+    const y = 4 * 16 - a.h;
+    Object.assign(a, { x: 4 * 16 - a.w + corre, y, vy: 0 });
+    Object.assign(b, { x: 4 * 16, y: 6 * 16 - b.h, vy: 0 });
+    correr(m, 1, nada);
+    let alto = y, llega = b.y;
+    for (let t = 0; t < 60; t++) { m.paso(new Map([[2, SALTAR]])); alto = Math.min(alto, a.y); llega = Math.min(llega, b.y); }
+    assert(llega < y + a.h + 4, `llega a tocarlo: ${llega}`);
+    return y - alto;
+  };
+  assert.strictEqual(sube(8, { pesa: true }), 0);
+  assert(sube(8, {}) > 0, 'sin la regla lo levanta, como siempre');
 });

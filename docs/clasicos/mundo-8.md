@@ -24,6 +24,8 @@ Dos juegos, cada uno en dos versiones: un tablero común donde cada jugador baja
 - Que de costado sale casi acostada, apenas para arriba, y que pisándola desde arriba baja.
 - Que rotos todos los ladrillos las pelotas que quedan desaparecen.
 - Las velocidades de las piezas y de las pelotas, estimadas de las capturas. En el original, con 2, 8-1 lleva unos 115 s, 8-2 unos 138, 8-3 unos 97 y 8-4 unos 90.
+- 8-3 arranca a 0,30 s por casilla, no a 0,35: jugándolo se sentía lento.
+- La lámpara de 8-2 y 8-4 aparece al costado del portal, a un salto. En el original sale centrada sobre la puerta, pero nuestro portal es más alto y ahí se confundía con la copa.
 
 ## Los bots
 - Piezas: cada uno elige el lugar que deja el tablero más parejo, cuenta con el de los que ya eligieron y trata de no cruzarse. Si uno le tapa el paso, elige de nuevo. A veces pierden: solos, hasta 3 de cada 80 partidas en las pruebas.

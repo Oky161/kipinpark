@@ -132,7 +132,10 @@ const porLuces = (m: Mundo, j: Jugador, r: Reparto): number => {
 
 // ---------- 7-3: el ladrón ----------
 const mira = (j: Jugador, x: number) => (Math.sign(x - j.x) === j.dir ? 0 : x > j.x ? DER : IZQ);
+/** Parado en la punta de un escalón, le tapa la subida a quien viene de abajo: a los de la punta no los levanta nadie de un cabezazo. */
+const tapaEscalon = (m: Mundo, j: Jugador) => j.piso && j.x > 40 * T && vivos(m).some((q) => q !== j && j.x - q.x >= 0 && j.x - q.x < 24 && pies(q) > pies(j) + 4 && pies(q) <= pies(j) + 2 * T && celda(m, j.x + j.w - 1, pies(j) + 2) === '#');
 const tercero: Hace = (m, j, r) => {
+  if (tapaEscalon(m, j)) return DER;
   const f = m.fantasmas[0], a = m.ascensores[0], van = vivos(m), alto = 8 * T, k = robo(m, j, r, alto);
   const luz = m.farol.de < 0 ? null : m.jugadores.find((q) => q.id === m.farol.de)!;
   // Adentro del portal ya no lo mira nadie: el que llega primero lo frena hasta que se acerquen todos.

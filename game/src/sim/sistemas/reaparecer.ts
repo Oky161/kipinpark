@@ -1,6 +1,7 @@
 // Morir, y volver donde corresponde.
 import { ALTO, ANCHO, ANCHO_VISTA, REAPARECE, T } from '../constantes';
 import { cx, toca } from '../geometria';
+import { repartirTeclas } from '../nivel';
 import { ocupado, paredEn, solido } from './choques';
 import { perderFarol } from './farol';
 import { soltarA } from './habilidades';
@@ -70,6 +71,18 @@ export function alCielo(w: Mundo, c: Caja, alto = 9): void {
   while (suelo - c.y < alto * T && !paredEn(w, arriba()) && !w.pasables.some((q) => toca(arriba(), q))) c.y--;
 }
 
+/** Con las teclas repartidas, volver es otro intento: se sortean de nuevo, y nunca sale el mismo reparto si hay otro. */
+function repartirDeNuevo(w: Mundo): void {
+  if (!w.reglas.compartido || w.reglas.relevo) return;
+  for (let k = 0; k < 20; k++) {
+    const r = repartirTeclas(w.mandos.map((m) => m.id), w.reglas, false, Math.floor(w.sorteo() * 2 ** 32));
+    if (w.mandos.every((m) => r.get(m.id) === m.b)) continue;
+    w.reparto = r;
+    for (const m of w.mandos) m.b = r.get(m.id)!;
+    return;
+  }
+}
+
 /** Vuelve cayendo del cielo sobre su punto de control. */
 export function revivir(w: Mundo): void {
   for (const j of w.jugadores) {
@@ -84,6 +97,7 @@ export function revivir(w: Mundo): void {
     // En las colecciones cae derecho: moverse en el aire dejaba volver más adelante.
     if (w.nivel.coleccion) j.baja = true;
     volverAEmpezar(w, j);
+    repartirDeNuevo(w);
     if (w.reglas.mece) Object.assign(j, { mece: 0, trae: 0, pasa: 0, izado: undefined, tira: undefined, rebota: undefined, estirada: undefined });
   }
 }

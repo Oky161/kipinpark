@@ -39,6 +39,8 @@ export function dormir(w: Mundo): void {
   if (dentro > d.dentro) d.ruido = Math.max(d.ruido, d.aguanta * DORMIDO.portal);
   d.dentro = dentro;
   d.rojo = d.ruido >= d.aguanta * DORMIDO.aviso ? d.rojo + 1 : 0;
+  // Se ve rojo un rato más: caminando de a poquito, el ruido cruza la raya a cada rato y titilaba.
+  d.tarda = d.rojo ? DORMIDO.tarda : Math.max(0, d.tarda - 1);
   d.despierto = hacen > d.calma && d.ruido >= d.aguanta && d.rojo > DORMIDO.gracia;
 }
 

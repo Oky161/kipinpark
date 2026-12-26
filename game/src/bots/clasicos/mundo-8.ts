@@ -12,7 +12,8 @@ const piezas: Hace = (m, j) => (m.abierto ? alFinal(m, j) : acomodar(m, j.id));
 function pelotas(m: Mundo, j: Jugador, r: Reparto): number {
   if (m.abierto) return alFinal(m, j);
   if (m.ladrillos.length) return cabecear(m, j, r);
-  if (m.farol.de >= 0) return m.farol.de === j.id ? va(m, j, m.portal.x, 4) : 0;
+  // Con la lámpara al costado del portal, el que quede en el medio traba al que la trae.
+  if (m.farol.de >= 0) return alFinal(m, j);
   const lejos = (q: Jugador) => Math.abs(cx(q) - m.farol.x - 5);
   if (toma(m, r, 'luz', vivos(m).filter((q) => !vivos(m).some((o) => o !== q && encimaDe(o, q))).sort((a, b) => lejos(a) - lejos(b))) !== j.id) return 0;
   return lejos(j) > 3 ? va(m, j, m.farol.x - 1, 2) : j.piso ? (m.tick % 2 ? SALTAR : 0) : SALTAR;

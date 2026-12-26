@@ -1,7 +1,7 @@
 {
   "nombre": "Cada vez más rápido",
   "pista": "Otras diez filas. Cada fila completada apura la caída.",
-  "reglas": {"encastre": {"cada": 0.35, "apura": 0.1, "meta": 10, "bocas": true}, "sinLampara": true, "camara": "sala", "pesa": true},
+  "reglas": {"encastre": {"cada": 0.3, "apura": 0.1, "meta": 10, "bocas": true}, "sinLampara": true, "camara": "sala", "pesa": true},
   "mapa": [
     "###########################",
     "###########################",

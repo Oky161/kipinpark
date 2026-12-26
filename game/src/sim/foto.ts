@@ -67,7 +67,7 @@ export function sacarFoto(m: Mundo): Foto {
     escudos: m.escudos.filter((e) => !e.propio || enJuego(m.jugadores.find((j) => j.id === e.de)!)).map(({ x, y, de, arriba }) => ({ x, y, de, ...(arriba ? { arriba } : {}) })),
     ...(m.cronometros.length ? { cronometros: { lista: m.cronometros.map(({ x, y, w, de, t, frenado, mal }) => ({ x, y, w, de, t, frenado, mal })), estado: m.acertaron ? 2 : m.tachado ? 1 : 0 } } : {}),
     ...(m.medidas.length ? { medidas: m.medidas.map(({ x, y, w, s, de }) => ({ x, y, w, s, de })) } : {}),
-    ...(m.dormido ? { dormido: { x: m.dormido.x, y: m.dormido.y, w: m.dormido.w, h: m.dormido.h, ruido: Math.round(m.dormido.ruido / m.dormido.aguanta * 100) / 100, e: m.dormido.despierto ? 2 : m.dormido.rojo ? 1 : 0 } } : {}),
+    ...(m.dormido ? { dormido: { x: m.dormido.x, y: m.dormido.y, w: m.dormido.w, h: m.dormido.h, ruido: Math.round(m.dormido.ruido / m.dormido.aguanta * 100) / 100, e: m.dormido.despierto ? 2 : m.dormido.tarda ? 1 : 0 } } : {}),
     ...(m.plantas.length ? { plantas: m.plantas.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, sale: Math.round(asomo(p, m.tick) * 100) / 100 })) } : {}),
     pelotas: m.pelotas.map(({ x, y, de, toques }) => ({ x, y, de, toques })),
     dianas: m.dianas.map(({ x, y, w, h, activo, faltan }) => ({ x, y, w, h, activo, faltan })),

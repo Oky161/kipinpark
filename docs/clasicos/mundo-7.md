@@ -12,6 +12,8 @@ En los cuatro hay momentos para moverse y momentos para quedarse quietos.
 ## Decidido por el usuario
 - 7-1: el ruido se acumula. Moverse suma y quedarse quieto lo baja; primero se pone rojo, como aviso, y si siguen se despierta (qué pasa entonces, más abajo).
 - 7-1: cuenta la suma del ruido de todos, no el del que más hace.
+- 7-1: al calmarse sigue rojo un momento (tres cuartos de segundo) antes de volver a violeta. Es solo lo que se ve: el ruido y cuándo se despierta no cambian.
+- 7-3: saltar debajo de quien está al borde de una plataforma no lo levanta. Vale en los niveles con `pesa`, como los demás del mundo; en la campaña sigue como siempre.
 - 7-2: moverse en rojo reinicia el nivel, y la muerte le suma solo a quien se movió.
 - 7-4: vaciar la barra reinicia el nivel.
 

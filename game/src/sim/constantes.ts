@@ -81,8 +81,8 @@ export const MUESTRAS = [
   'ladrillos', 'semilla-propia', 'relojes', 'impulsor', 'botas', 'guantes', 'casco', 'alas', 'carro',
   'rampa', 'hielo', 'zona-invertida', 'giro', 'iman', 'niebla', 'campana',
 ] as const;
-/** El bicho dormido: qué parte del ruido que aguanta lo pone rojo, hasta dónde lo sube alguien que entra al portal, cuántos pasos pasan como mínimo en rojo antes de despertarse, y los píxeles por paso con que se lanza. */
-export const DORMIDO = { aviso: 0.6, portal: 0.8, gracia: 20, ataque: 7 };
+/** El bicho dormido: qué parte del ruido que aguanta lo pone rojo, hasta dónde lo sube alguien que entra al portal, cuántos pasos pasan como mínimo en rojo antes de despertarse, cuántos tarda en volver a violeta, y los píxeles por paso con que se lanza. */
+export const DORMIDO = { aviso: 0.6, portal: 0.8, gracia: 20, tarda: 45, ataque: 7 };
 /** El vidrio de la lámpara: lo que mide, el grosor de sus paredes, cuánto se levanta (pasa alguien grande) y a cuántos píxeles por paso. */
 export const VIDRIO = { w: 22, h: 19, borde: 2, alza: 34, lejos: 72, sube: 2, baja: 1 };
 /** Vehículo: lo que mide, en casillas, y cómo acelera, se deja ir, frena y retrocede. */

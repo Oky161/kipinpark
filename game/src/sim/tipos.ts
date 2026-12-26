@@ -453,6 +453,7 @@ export interface Roca extends Caja { id: number; vx: number; resto: number; cuen
 export interface Piso extends Caja { t: number }
 export interface Dormido extends Caja { aguanta: number; calma: number; ruido: number;
   /** Pasos que lleva en rojo. */ rojo: number;
+  /** Pasos que todavía se ve rojo, aunque el ruido ya haya bajado. */ tarda: number;
   /** Cuántos entraron al portal. */ dentro: number; despierto: boolean }
 export interface Planta extends Caja { fuera: number; dentro: number }
 export interface Fantasma extends Caja { quieto: boolean; resto: number }

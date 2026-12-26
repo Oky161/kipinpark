@@ -25,6 +25,17 @@ export function hondoDe({ mapa }: Nivel, x1: number, x2: number): number {
   return (f + 1 + TIERRA) * T;
 }
 
+/** Cuántas casillas antes empieza a acomodarse a otra hondura, para cada lado. */
+const ANTES = 4;
+/** `hondoDe` a 7 casillas del grupo, sin saltos: promedia tramos corridos de a una casilla. Todos incluyen esas 7, así que un pozo cercano se ve entero.
+ * Con uno solo, el encuadre subía de golpe al dejar atrás el último pozo, aunque adelante hubiera otro. */
+export function fondoDe(n: Nivel, x1: number, x2: number): number {
+  const lejos = (7 + ANTES) * T;
+  let suma = 0;
+  for (let k = -ANTES; k <= ANTES; k++) suma += hondoDe(n, x1 - lejos + k * T, x2 + lejos + k * T);
+  return suma / (2 * ANTES + 1);
+}
+
 /** Centro y ancho visible, en píxeles del juego. */
 interface Vista { x: number; y: number; w: number }
 /** Lo que quedó en pantalla, ya sin pasarse del nivel. */
@@ -62,7 +73,7 @@ export class Camara {
       const pide = Math.max(VISTA.w, x2 - x1 + ANCHO + (!vaJunto(nivel) ? MARGEN.grupo : nivel.coleccion ? 0 : MARGEN.junto), Math.min(h, y2 - y1 + 5 * T) * VISTA.w / VISTA.h);
       this.ancho = pide > this.ancho || pide === VISTA.w ? pide : Math.min(this.ancho, pide + SOBRA);
       // Sin llenar media pantalla de tierra: si abajo no hay nada, se ve más cielo.
-      const fondo = hondoDe(nivel, x1 - 7 * T, x2 + 7 * T) - this.ancho * VISTA.h / VISTA.w / 2;
+      const fondo = fondoDe(nivel, x1, x2) - this.ancho * VISTA.h / VISTA.w / 2;
       meta = { x: (x1 + x2) / 2, y: Math.min((y1 + y2) / 2, fondo), w: this.ancho };
     }
     // La sala se ve siempre entera: el problema se piensa antes de moverse.

@@ -53,6 +53,20 @@ prueba('en 6-4 tocar un botón rojo reinicia, y a la lámpara no se llega desde 
   assert(s.farol.de < 0 && s.fase === 'jugando', 'solo, saltando justo abajo, no la agarra');
 });
 
+prueba('en 6-1, quien cae pegado a una caja la mueve, esté apoyada o cayendo con él', () => {
+  const corre = (alto: number, cajaAlto: number) => {
+    const m = new Mundo(nivel('clasico-6-1'), [1, 2]), b = m.bloques.find((q) => q.w === 24)!, j = m.jugadores.find((q) => q.id === b.de)!;
+    m.jugadores.find((q) => q !== j)!.x = 2 * T;
+    b.x = 8 * T; b.y -= cajaAlto;
+    Object.assign(j, { x: b.x - j.w, y: b.y - alto, vy: 0, piso: false });
+    const x = b.x;
+    for (let t = 0; t < 120 && !(t && j.piso); t++) m.paso(new Map([[j.id, DER]]));
+    return b.x - x;
+  };
+  assert(corre(10, 0) >= 4, `apoyada: ${corre(10, 0)}`);
+  assert(corre(0, 6 * T) >= 12, `cayendo: ${corre(0, 6 * T)}`);
+});
+
 // ---------- Lo nuevo del motor ----------
 const ALTO = ['.........LG', 'P..........', '.B.........', '#####......', '#####......', '#####......', '###########'];
 const caja = (o: object) => mini(ALTO, { B: { tipo: 'bloque', empuje: 1, ...o } } as never);

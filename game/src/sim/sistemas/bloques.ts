@@ -31,9 +31,11 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
     if (w.rampas.some((q) => q.resbala)) for (const s of [1, -1])
       for (const j of contacto(w, b, s, 4)) if (w.teclas(j) & (s > 0 ? DER : IZQ)) firmes.add(j);
     const alcanza = b.hay >= b.pide;
+    // Quien empuja saltando o cayendo.
+    const volando = aire && alcanza && enElAire(w, a > c ? da : ic);
     if (aire && b.cae && alcanza && b.hay) {
       b.va = b.envion;
-      if (b.peso) tomarImpulso(b, true, AIRE);
+      if (b.peso) tomarImpulso(b, true, volando ? GOLPE : AIRE);
       b.envion = b.lado * ritmo(w, b);
       b.lanzada = b.lado;
     }
@@ -43,7 +45,7 @@ export function empujarBloques(w: Mundo): Set<Jugador> {
       continue;
     }
     // Según lo que pesa, hay pasos en los que todavía no junta un píxel. Lo juntado se guarda: saliendo de una cinta el contacto se corta a cada rato.
-    if (b.peso) tomarImpulso(b, alcanza);
+    if (b.peso) tomarImpulso(b, alcanza, volando ? GOLPE : IMPULSO);
     if (alcanza) b.resto += ritmo(w, b);
     const avanza = b.resto >= 1;
     if (avanza) b.resto--;
@@ -76,6 +78,9 @@ function tomarImpulso(b: Bloque, alcanza: boolean, pasos = IMPULSO): void {
 }
 /** Pasos que tarda en tomar toda la velocidad, y en perderla. En el aire nada la roza: responde antes, y alcanza para corregir la caída. */
 const IMPULSO = 40, FRENA = 10, AIRE = 20;
+/** Quien le llega saltando o cayendo la toca pocos pasos, y ya trae la velocidad: la caja la toma casi de una. */
+const GOLPE = 5;
+const enElAire = (w: Mundo, quienes: number[]): boolean => w.jugadores.some((j) => !j.piso && quienes.includes(j.id));
 
 /** Con naves, la que tiene `cae` se va al vacío en cuanto no le queda nada abajo: ya no choca con nadie, y al salir del mapa deja de estar. */
 function caerAlVacio(w: Mundo): void {

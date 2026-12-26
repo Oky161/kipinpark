@@ -216,7 +216,7 @@ function ponerObjeto(w: Mundo, o: Objeto, z: Caja, letra: string, ids: number[])
     }
     case 'cronometro': if (o.dueno <= n) w.cronometros.push({ x: z.x, y: z.y + z.h - 4, w: z.w, h: 4, de: ids[o.dueno - 1], t: segundos(w.reglas.cronometros?.desde ?? 10), frenado: false, pisa: false, mal: false }); break;
     case 'medida': w.medidas.push({ x: z.x, y: z.y + z.h - 4, w: z.w, h: 4, s: o.a === 'mas' ? 1 : -1, de: 0 }); break;
-    case 'dormido': w.dormido = { ...z, aguanta: segundos(o.aguanta), calma: o.calma, ruido: 0, rojo: 0, dentro: 0, despierto: false }; break;
+    case 'dormido': w.dormido = { ...z, aguanta: segundos(o.aguanta), calma: o.calma, ruido: 0, rojo: 0, tarda: 0, dentro: 0, despierto: false }; break;
     case 'planta': w.plantas.push({ ...z, fuera: segundos(o.fuera), dentro: segundos(o.dentro) }); break;
     case 'tamano': w.tamanos.push({ ...z, a: o.a }); break;
     case 'jefe': w.jefe = nacer(o, z, w.desde.fase, n); break;

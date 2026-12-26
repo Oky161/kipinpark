@@ -17,7 +17,7 @@ Correcciones del 2026-12-25, después de jugarlo:
 - 6-3: si uno muere, los demás siguen jugando mientras reaparece.
 
 Segunda ronda, del 2026-12-25:
-- 6-1: las cajas también se mueven en el aire.
+- 6-1: las cajas también se mueven en el aire, y también las mueve quien va cayendo.
 - 6-2: el tramo final es más largo, para que haya que empujar los bloques de verdad.
 
 ## Qué se supuso

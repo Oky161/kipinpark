@@ -37,8 +37,8 @@ export function repartirTeclas(ids: number[], reglas: Reglas, vehiculo: boolean,
     return xs;
   };
   const otras = [SALTAR, ...(!vehiculo && usaAccion(reglas) ? [ACCION] : []), ...(reglas.encastre ? [BAJAR] : [])];
-  // Con menos jugadores que teclas, izquierda y derecha nunca son del mismo. En el vehículo, quien frena salta.
-  const teclas = ids.length > otras.length + 2 ? mezclar([IZQ, DER, ...otras]) : [...(vehiculo ? [IZQ, DER] : mezclar([IZQ, DER])), ...mezclar(otras)];
+  // En el vehículo, con menos jugadores que teclas, acelerar y frenar nunca son del mismo, y quien frena salta. A pie, cualquiera puede tener cualquiera.
+  const teclas = vehiculo && ids.length <= otras.length + 2 ? [IZQ, DER, ...mezclar(otras)] : mezclar([IZQ, DER, ...otras]);
   const quienes = mezclar([...ids]), sale = new Map(ids.map((id) => [id, 0]));
   for (let i = 0; i < Math.max(teclas.length, ids.length); i++) {
     const id = quienes[i % ids.length];

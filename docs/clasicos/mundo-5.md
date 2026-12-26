@@ -15,6 +15,7 @@ Un solo personaje para todos en los cuatro niveles.
 - Quien vuelve cayendo del cielo no se mueve de costado hasta hacer pie.
 - En 5-2 y 5-4 no va nada en el cartel de arriba: el personaje no comparte el salto, cambia de dueño.
 - Teclas (5-1 y 5-3): todos juntos, como `compartido`: una tecla de varios anda solo si la aprietan todos.
+- 5-1 y 5-3: las teclas cambian también al volver en el banderín, y el azar es de verdad: con 2, a uno le pueden tocar los dos costados y al otro solo saltar. Antes una regla nuestra lo impedía.
 
 ## Qué se supuso
 No había referencia de seis jugadores: todo lo que pasa desde 3 es nuestro.
