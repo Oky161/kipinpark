@@ -2,8 +2,10 @@
 // npm run todo [-- texto] [--partes=14] [--anotar]     desde game/, o node tools/pruebas.js desde la raíz
 // Reparte según lo que tardó cada prueba la última vez, que queda en `game/dist/tiempos-pruebas.json`. Sin ese archivo, van por turno.
 // Compila en un archivo propio: dos chats en la misma carpeta no se pisan.
+// La suite completa va de a una en toda la PC: si otra copia la está corriendo, espera. Con un texto no espera.
 const fs = require('fs'), os = require('os'), path = require('path');
 const { spawn } = require('child_process');
+const turno = require('./turno');
 
 const game = path.join(__dirname, '../game'), args = process.argv.slice(2);
 const pedidas = Number((args.find((a) => a.startsWith('--partes=')) || '').slice(9));
@@ -36,6 +38,10 @@ function repartir(nombres, tiempos) {
 }
 
 async function principal() {
+  if (!resto.some((a) => !a.startsWith('--'))) {
+    const { raiz, comun } = turno.repo(__dirname);
+    turno.tomar(path.join(comun, 'turno-pruebas.json'), { quien: path.basename(raiz), avisar: (l) => console.log(`Esperando turno: está corriendo la suite de "${l.quien}".`) });
+  }
   const inicio = Date.now(), tipos = correr('node_modules/typescript/bin/tsc', '--noEmit');
   const armado = await correr('build.js', '--test', `--salida=${paquete}`);
   let mal = armado.codigo !== 0, van = 0, segundos = '';

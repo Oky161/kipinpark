@@ -40,7 +40,7 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 - `tests/` (`pruebas.ts` es la entrada): `reglas/`, mecánicas y red; `planes/`, los bots de cada nivel, un archivo por mundo; `campana.ts`, lo que se le pide a cada nivel; `bots.ts` y `escenas.ts`, ayudas; `personas.ts`, `personas-poderes.ts` y `personas-saltos.ts`, personas simuladas para probar los bots de la sala. Lo de "Clásicos" va un archivo por mundo, en `personas-clasicos/` y `reglas/clasicos/`.
 - `tests/huellas.json`: resumen de cada paso de cada nivel. Si una huella cambia sin querer, se rompió algo. Solo se rehace la de un nivel que cambia a propósito: se borra su entrada y `npm test -- --anotar` agrega las que faltan.
 - Comandos, desde `game/`: `npm start` (puerto 8080), `npm test`, `npm run check`. `npm test -- 44-botas` corre lo que tenga ese texto; `--parte=1/4`, una de cuatro partes, para correrlas a la vez.
-- `npm run todo`, desde `game/`: tipos y todas las pruebas en partes a la vez, repartidas según lo que tardó cada una la última vez, mostrando solo las fallas. Es lo que se corre antes de dar algo por terminado; con un texto, solo esas pruebas.
+- `npm run todo`, desde `game/`: tipos y todas las pruebas en partes a la vez, repartidas según lo que tardó cada una la última vez, mostrando solo las fallas. Es lo que se corre antes de dar algo por terminado; con un texto, solo esas pruebas. La completa va de a una en toda la PC: si otro chat la está corriendo, espera.
 - `node tools/tiempos.js`, desde la raíz: corre los bots y escribe `levels/tiempos.json`, de donde salen las medallas.
 - `node tools/medir.js`, desde la raíz: milisegundos por paso y por foto de cada nivel.
 - `node tools/ver.js "Caminos"`, desde la raíz: los mapas de un mundo en poco lugar. `node tools/probar.js 125 2,8`: corre los bots de un nivel y dice en qué etapa se traban.
@@ -55,6 +55,7 @@ Puzzles y plataformas multijugador. Inspirado en el género cooperativo; el obje
 - Las lecturas y búsquedas independientes van juntas en un mismo mensaje, y nunca con algo lento: lo rápido espera a lo lento.
 - `docs/decisiones.md`, `docs/mecanicas.md` y `docs/mega-pack.md` se consultan con Grep y por tramos, no enteros.
 - Un chat por mundo o tema. Al terminar uno y pasar a otra cosa, sugerir un chat nuevo.
+- Con varios chats a la vez manda el skill `orquestar`: cada uno es un frente, con su copia y sus archivos reservados en `tools/frentes.js`. Una edición "Bloqueado" no se hace por otro camino: se pide el archivo con `sumar`, o se avisa al chat director.
 - Si dos chats van a escribir a la vez, cada uno en su propia copia (worktree). Antes, avisar si hay cambios sin commit: la copia nueva no los tiene.
 - El usuario autoriza a usar subagentes sin preguntar cuando ahorran tiempo o contexto: `revisor-visual`, para más de tres imágenes; `constructor-nivel`, para niveles independientes ya diseñados, hasta tres a la vez; `buscador`, para lo que obliga a recorrer varios documentos; `game-designer`, para diseñar. Lo que se resuelve con pocas llamadas se hace en el chat: cada subagente también gasta.
 - Lo que devuelve un subagente se revisa antes de darlo por bueno.

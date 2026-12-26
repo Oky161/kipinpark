@@ -561,3 +561,10 @@ Del 2026-12-25. Lo que se supuso está en `docs/clasicos/mundo-N.md`.
 - Hay un panel con el roadmap al lado de cada chat de TukiPark, que vuelve con `/roadmap`. Es un espejo de `ROADMAP.md`: en la vista general van solo resúmenes, y cada etapa se abre en otra vista para editarla.
 - Cada chat recibe solo lo que está en curso y lo que sigue.
 - Los chats pueden cambiar todo lo que no esté cerrado.
+
+### Trabajo en paralelo (2026-12-25)
+
+- Hasta cuatro frentes a la vez, y uno solo en el motor. Un orquestador da vía libre o bloquea según los archivos: `tools/frentes.js` y el skill `orquestar`.
+- La suite completa va de a una en la PC. Un solo integrador junta los frentes y toca versión, changelog, decisiones, huellas y tiempos.
+- Se activa cuando terminen los mundos 6, 7 y 8, para no frenarlos a mitad de camino.
+- Orden: las piezas de los mundos 9 a 12 antes que sus niveles; los cosméticos, después de la rueda de gestos; los bots que faltan en la campaña, junto con la revisión de los originales.

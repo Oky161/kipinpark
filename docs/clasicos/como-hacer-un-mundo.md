@@ -49,6 +49,8 @@ Ya están creados y anotados en sus índices, que no se tocan.
 - Se le cuenta al usuario qué cambia según cuántos juegan, qué se supuso, qué quedó distinto y qué mirar primero, con la dirección para jugarlo. Ahí se frena: él lo prueba y pide correcciones.
 
 ## Publicar
+Si el mundo es un frente de `tools/frentes.js`, no publica su chat: deja el commit en su rama y avisa. Lo junta y lo publica el director, con el skill `orquestar`. Lo que sigue es para un mundo suelto.
+
 Solo cuando el usuario lo pide en ese chat, y un mundo por vez.
 1. `git fetch`. Juntar la rama en un solo commit y ponerla sobre `origin/main`. En `tiempos.json` y `huellas.json` se toma la versión de main y se agregan de nuevo las entradas del mundo.
 2. La versión es la que sigue a la de `origin/main`. Se sube en `package.json` y `package-lock.json`, y "Para publicar" pasa al changelog y las decisiones. El `ROADMAP.md` de la carpeta principal se copia tal cual, con el mundo marcado como hecho.

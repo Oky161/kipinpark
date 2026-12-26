@@ -3,6 +3,14 @@
   "permissions": {
     "deny": ["Read(./.env)", "Read(./.env.*)"]
   },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/tools/frentes.js\" gancho", "timeout": 10 }]
+      }
+    ]
+  },
   "modelSettings": {
     "claude-opus-5-6": {
       "effortLevel": "medium",
