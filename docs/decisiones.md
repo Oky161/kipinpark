@@ -566,5 +566,5 @@ Del 2026-12-25. Lo que se supuso está en `docs/clasicos/mundo-N.md`.
 
 - Hasta cuatro frentes a la vez, y uno solo en el motor. Un orquestador da vía libre o bloquea según los archivos: `tools/frentes.js` y el skill `orquestar`.
 - La suite completa va de a una en la PC. Un solo integrador junta los frentes y toca versión, changelog, decisiones, huellas y tiempos.
-- Se activa cuando terminen los mundos 6, 7 y 8, para no frenarlos a mitad de camino.
+- Se iba a activar al terminar los mundos 6, 7 y 8, para no frenarlos a mitad de camino. El usuario lo activó antes, el 2026-12-25: sus copias no tienen el bloqueo, así que siguen igual.
 - Orden: las piezas de los mundos 9 a 12 antes que sus niveles; los cosméticos, después de la rueda de gestos; los bots que faltan en la campaña, junto con la revisión de los originales.

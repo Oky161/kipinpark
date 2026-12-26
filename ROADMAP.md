@@ -47,10 +47,37 @@ Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `doc
 - [x] Mundo 5 de "Clásicos", corregido con la primera ronda de observaciones (1.14.3)
 - [x] Con 4 jugadores, 1-1, 1-3, 2-4, 3-1, 3-4, 4-1 y 4-3 ajustados al video de cuatro (`docs/escalado.md`) (1.14.3)
 - [x] Segunda ronda de observaciones de los mundos 1 a 5: peso de la soga, lámpara al caer, islote de 4-2, reloj de 4-3, sombreado y apodos (1.14.4)
-- [ ] Mundos 6 a 12 de "Clásicos"
+- [ ] Mundo 6 de "Clásicos": armado con sus bots, sin publicar; falta que el usuario lo pruebe
+- [ ] Mundo 7 de "Clásicos": probado por el usuario y corregido, sin publicar; falta que lo pruebe de nuevo
+- [ ] Mundo 8 de "Clásicos": armado con sus bots, sin publicar; falta que el usuario lo pruebe
+- [ ] Mundos 9 a 12 de "Clásicos"
 - [x] Mecánica nueva de 4-3, sumar cronómetros (1.14.3); se prueba con los mundos 1 a 5
 - [ ] Las dos mecánicas nuevas que faltan, con sus niveles: 9-2 y 10-2
 - [ ] Gran parte de "Clásicos 2"
+
+## Trabajo en paralelo
+
+> **Sigue** · El orquestador ya está activo; falta cerrar los mundos 6, 7 y 8 para abrir hasta cuatro frentes a la vez.
+
+Cada frente es un chat con su copia y sus archivos reservados. Uno solo toca el motor, y un integrador junta de a uno. El orden, acordado el 2026-12-25:
+
+| Tanda | Motor, uno solo | Al mismo tiempo |
+|---|---|---|
+| 0. Cierre | Juntar los mundos 6, 7 y 8, de a uno | El usuario prueba los mundos 1 a 5 |
+| 1 | Piezas que falten para los mundos 9 a 12, con las nuevas de 9-2 y 10-2 | Círculos, mouse y onda de la 1.15; fichas de "Clásicos 2" y capturas que faltan |
+| 2 | Correcciones que salgan de probar | Mundos 9 y 10, después 11 y 12; rueda de gestos de la 1.15 |
+| 3 | Piezas de "Clásicos 2" | Logros y prueba de cosméticos de la 1.16; revisión de los originales, por mundo |
+
+- Los cosméticos van después de la rueda: los dos tocan el dibujo de los personajes.
+- Los bots que faltan en la campaña van junto con la revisión de los originales, para no hacerlos dos veces.
+- El editor queda afuera hasta que esté definido.
+
+- [x] Orquestador armado y probado: reservas, bloqueo al editar, revisión al juntar y turno de pruebas
+- [x] Activado el 2026-12-25 en la carpeta principal, con el bloqueo comprobado y sin publicar. Las copias de los mundos 6, 7 y 8 son anteriores y no lo tienen
+- [ ] Tanda 0
+- [ ] Tanda 1
+- [ ] Tanda 2
+- [ ] Tanda 3
 
 ## Para llevar a los niveles originales
 
@@ -195,7 +222,7 @@ El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; est
 | 6. Llegar a más gente | Mando, celular e idiomas | Más amigos pueden entrar | Cambiar la decisión: hoy están descartados |
 | 7. Música | Temas propios por mundo | Le falta ambiente | Cambiar la decisión: hoy está descartada |
 
-En paralelo, sin versión propia: bots en los niveles que faltan y más mundos que cambien según cuántos juegan.
+Sin versión propia, junto con la revisión de los originales: bots en los niveles que faltan y más mundos que cambien según cuántos juegan.
 
 ## Dónde estamos
 
