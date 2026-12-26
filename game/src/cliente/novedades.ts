@@ -5,6 +5,27 @@ export const TIPOS: Record<Tipo, string> = { nuevo: 'Nuevo', cambio: 'Cambio', u
 export interface Version { v: string; cambios: [Tipo, string][] }
 
 export const NOVEDADES: Version[] = [
+  { v: '1.15.0', cambios: [
+    ['nuevo', 'Rueda de gestos: mantené Tab, pasá el mouse por los emotes o los textos y soltá sobre el que quieras. Mientras tanto te seguís moviendo, y la tecla se cambia en Configuración.'],
+    ['nuevo', 'Quince emotes, siete con cara propia del personaje, y ocho textos. Uno hace la cuenta: 3, 2, 1, ¡Vamos!'],
+    ['nuevo', 'Con un clic en el nivel sale una onda de tu color, para señalar. La ven todos. Y el juego tiene su propio puntero.'],
+    ['nuevo', 'Modo oscuro, en Configuración: cielo de noche y menús azules.'],
+    ['nuevo', 'Tocá un círculo en el selector y vas directo a ese mundo.'],
+    ['nuevo', 'En la sala, el parlante de cada uno silencia sus gestos, solo para vos.'],
+    ['ui', 'Configuración también se abre desde la sala.'],
+    ['ui', 'Los robots son más oscuros, para que no se pierdan contra el fondo.'],
+    ['ui', 'Los personajes tienen la cabeza más redondeada, igual que los robots.'],
+    ['cambio', 'La cámara ya no te frena antes de tiempo: se llega hasta el borde mismo de la pantalla, en todos los niveles.'],
+    ['cambio', 'En los niveles con un personaje para todos, las teclas se reparten de nuevo cada vez que vuelve, y ahora puede tocar cualquier combinación.'],
+    ['cambio', 'Cayendo también se empujan cajas.'],
+    ['cambio', '"Clásicos" 8-3 va un poco más rápido.'],
+    ['cambio', 'En "Clásicos" 7-1 el rojo dura un poquito más y no titila.'],
+    ['ui', 'La lámpara de "Clásicos" 8-2 y 8-4 aparece al costado del portal, bien a la vista.'],
+    ['fix', 'La cámara de "Clásicos" 5-1 ya no pega saltos.'],
+    ['fix', 'En "Clásicos" 7-2 el borde rojo ya no se corta en el contador de muertes.'],
+    ['fix', 'En "Clásicos" 7-3, saltar debajo de alguien parado en un borde ya no lo levanta.'],
+    ['fix', 'Los bots ya no se traban arriba de otro cuando el grupo se estira.'],
+  ] },
   { v: '1.14.5', cambios: [
     ['nuevo', '"Mundo 6" de "Clásicos": cajas que solo mueve su dueño y se empujan hasta en el aire, una pila que se corre en escalera, ascensores para todos y siete botones rojos que no hay que pisar.'],
     ['nuevo', '"Mundo 7" de "Clásicos": un bicho que duerme y se despierta con el ruido, luces para moverse o quedarse quietos, un fantasma que se roba la lámpara y una barra de aliento que gasta cada uno que se mueve.'],

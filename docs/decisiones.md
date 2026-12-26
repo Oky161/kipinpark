@@ -369,7 +369,7 @@ Tomadas el 2026-12-23 sobre el diseño de niveles, porque los que hay resultan l
 - Al perder, la cámara se queda donde estaba, para que se vea quién murió.
 - Con un personaje compartido, Bajar no se reparte: ningún nivel así tiene pisos finos.
 - Escaleras que crecen (1.12.1): 2 casillas con 2 o 3 jugadores, 3 con 4 a 6 y 4 con 7 u 8, lo más alto que se alcanza con n - 1 de escalera. Es el dato `crece` del nivel. Si los demás también tienen que pasar, quien sube les abre. La miniatura muestra la altura de 2. "Por turnos" quedó sin crecer: los bots no lo resolvían.
-- El borde de la cámara deja 22,5 casillas de punta a punta, frena solo a quien queda en la punta y afloja a los 5 segundos si la otra no se acerca. Un salto con envión siempre termina. Avisaba con un brillo ámbar; se sacó el 2026-12-25.
+- El borde de la cámara deja 24 casillas de punta a punta, el borde mismo de la pantalla (eran 22,5 hasta la 1.15), frena solo a quien queda en la punta y afloja a los 5 segundos si la otra no se acerca. Un salto con envión siempre termina. Avisaba con un brillo ámbar; se sacó el 2026-12-25.
 - Se sigue alejando en 23 niveles, con `"camara": "grupo"`. No puede llegar a un tercio de la campaña: lo cuida una prueba.
 - Contra la cinta rápida no se avanza. El envión se pierde con suelo, pared o compañero; el impulsor, el resorte y el vuelo mandan sobre él, y cajas, bichos y pelotas no lo tienen.
 - Los tiros van hasta 15 % más lentos con 8 jugadores, y su velocidad nunca baja a lo largo de la campaña. A oscuras brillan.
@@ -609,3 +609,21 @@ Pedido del usuario. Reemplaza a "se elige con las teclas de movimiento" y a los 
 - Emotes: 😂 😛 🙄 😡 🥱 😢 👍 🙏 💅 💀 👌 🔥 🥀 ❤️ 🤌. Abren un globo sobre el personaje, y con los principales el personaje además hace el gesto, como llorar o enojarse.
 - Los textos son ocho, básicos, elegidos por Claude: "¡Vamos!", "¡Esperen!", "¿Listos?", "¡Ahora!", "¡Vengan!", "¡Ayuda!", "¡Bien!" y "¡Perdón!".
 - Tienen que ser rápidos y poco invasivos.
+
+Segunda versión, después de probarla. Donde difiere, reemplaza a lo de arriba:
+
+- La rueda está mientras se mantiene Tab. Pasar el mouse por una mitad abre la de emotes o la de textos, y al soltar sale lo que haya debajo. El clic no hace nada en la rueda. El centro no vuelve a la principal: para eso se suelta Tab y se aprieta de nuevo.
+- Los personajes no rotan, no posan, no cambian de tamaño ni largan efectos: solo cambia el ojo y lo indispensable, como la lágrima. También hacen gesto lengua y ojos para arriba.
+- Textos: "¡Perdón!", "¡Bien!", "¡Gracias!", "¡Ayuda!", "¡Saltá!", "Pedilo", "Nashe" y una cuenta en cuatro globos, "3", "2", "1", "¡Vamos!".
+- La onda del clic es más traslúcida, sin sonido y se puede repetir muy rápido: el chiste es que moleste.
+- Silenciar los gestos de otro, solo desde la sala. Ahí también hay un botón de Configuración.
+- Modo oscuro en Configuración: el fondo pasa a ser de noche.
+- Robots con la chapa más oscura y esquinas recortadas. Las de arriba del jugador se recortan igual: reemplaza a la cabeza cuadrada de la 1.14.3.
+
+### Tercera ronda de "Clásicos" y límite de cámara, 1.15 (2026-12-26)
+
+- El límite de la cámara es el borde de la pantalla, 24 casillas, en la campaña y en "Clásicos".
+- Con un personaje para todos, las teclas se reparten al azar sin combinaciones prohibidas, y de nuevo cada vez que vuelve.
+- Las cajas también se empujan cayendo.
+- 8-3 va más rápido; 8-4 queda igual. La lámpara de 8-2 y 8-4 aparece al costado del portal.
+- La 1.15 se publica con todo junto, sin otra prueba del usuario: lo pidió así.

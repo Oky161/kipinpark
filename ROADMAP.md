@@ -10,7 +10,7 @@ En lo que sigue, **Pedido** es lo que definió el usuario; **Propuesta**, una id
 
 > **En curso** · Replicar "Clásicos" entero y gran parte de "Clásicos 2", y arreglar lo que salga de probar.
 
-Publicada hasta la 1.14.5: "Clásicos" tiene 8 de sus 12 mundos. Lo próximo es que el usuario pruebe las últimas correcciones; después sigue el mundo 9.
+Publicada hasta la 1.15.0: "Clásicos" tiene 8 de sus 12 mundos. Lo próximo es que el usuario pruebe las últimas correcciones; después sigue el mundo 9.
 
 ### Subversiones con lo que salga de probar
 El usuario probó la 1.14.0 hasta 6-1 y pasó sus observaciones, que se arreglaron en la 1.14.1. De ahí salió la forma que se busca para los niveles: largos, con varias mecánicas simples y todos haciendo falta en el medio, no en un botón al final. "Mitad y mitad" es la muestra, y le gustó.
@@ -50,7 +50,7 @@ Las reglas están en `docs/decisiones.md` y lo que se supuso para 3 a 8, en `doc
 - [x] Mundo 6 de "Clásicos", con las correcciones de probarlo (1.14.5)
 - [x] Mundo 7 de "Clásicos", con las correcciones de probarlo (1.14.5)
 - [x] Mundo 8 de "Clásicos", con las correcciones de probarlo (1.14.5)
-- [x] Tercera ronda de observaciones, mundos 5 a 8, y la cámara que llega hasta el borde de la pantalla en todos los niveles: lista en el frente `observaciones`, sale con la 1.15
+- [x] Tercera ronda de observaciones, mundos 5 a 8, y la cámara que llega hasta el borde de la pantalla en todos los niveles (1.15.0)
 - [ ] Que el usuario pruebe de nuevo lo último corregido: 5-1, 5-3, 6-1, 6-2, 7-1 a 7-4, 8-2 a 8-4 y el borde de la cámara
 - [ ] Mundos 9 a 12 de "Clásicos"
 - [x] Mecánica nueva de 4-3, sumar cronómetros (1.14.3); se prueba con los mundos 1 a 5
@@ -106,7 +106,7 @@ El motor es uno solo. Hasta terminar "Clásicos" los originales no se tocan; est
 
 ## 1.15: comunicación
 
-> **En curso** · Mouse propio, señalar con un clic y rueda de gestos y textos. Con gestos rehechos y modo oscuro. Construido en el frente `gestos`, sin juntar ni publicar; falta que el usuario pruebe la segunda versión.
+> **En curso** · Mouse propio, señalar con un clic y rueda de gestos y textos. Con gestos rehechos y modo oscuro. Publicada en la 1.15.0; falta que el usuario la juegue entera.
 
 **Pedido**
 
